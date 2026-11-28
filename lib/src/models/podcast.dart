@@ -44,6 +44,40 @@ class Podcast {
     );
   }
 
+  /// Builds a [Podcast] from an iTunes Search result, or null without a
+  /// feed URL (Apple lists some shows it doesn't give the feed of).
+  static Podcast? fromItunes(Map<String, dynamic> json) {
+    final feed = _uri(_nonEmpty(json['feedUrl']));
+    if (feed == null || !feed.hasScheme) return null;
+    final artwork =
+        _nonEmpty(json['artworkUrl600']) ?? _nonEmpty(json['artworkUrl100']);
+    return Podcast(
+      itunesId: switch (json['collectionId']) {
+        final int id when id > 0 => id,
+        _ => null,
+      },
+      title: _nonEmpty(json['collectionName']) ?? 'Untitled podcast',
+      feedUrl: feed,
+      author: _nonEmpty(json['artistName']),
+      artworkUrl: artwork == null ? null : Uri.tryParse(artwork),
+    );
+  }
+
+  /// This podcast with [itunesId], when it had none.
+  Podcast withItunesId(int? itunesId) =>
+      this.itunesId != null || itunesId == null
+      ? this
+      : Podcast(
+          title: title,
+          feedUrl: feedUrl,
+          id: id,
+          itunesId: itunesId,
+          author: author,
+          description: description,
+          artworkUrl: artworkUrl,
+          link: link,
+        );
+
   /// For storage (database rows).
   Map<String, Object?> toJson() => {
     'title': title,

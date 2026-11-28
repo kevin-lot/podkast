@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 import 'src/cast/cast_sync.dart';
 import 'src/cast/google_caster.dart';
 import 'src/data/cached_directory.dart';
+import 'src/data/itunes_search_client.dart';
+import 'src/data/merged_directory.dart';
 import 'src/data/podcast_index_client.dart';
 import 'src/data/rss_feed.dart';
 import 'src/data/typeahead_directory.dart';
@@ -79,7 +81,12 @@ Future<void> main() async {
   final podcastIndex = PodcastIndexClient(
     credentials: const PodcastIndexCredentials.fromEnvironment(),
   );
-  final directory = TypeaheadDirectory(CachedPodcastDirectory(podcastIndex));
+  // Apple ranks by popularity, Podcast Index knows more shows: both.
+  final directory = TypeaheadDirectory(
+    CachedPodcastDirectory(
+      MergedDirectory(index: podcastIndex, apple: ItunesSearchClient()),
+    ),
+  );
   runApp(
     ProviderScope(
       retry: noRetry,

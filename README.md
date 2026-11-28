@@ -4,7 +4,13 @@ A podcast application built with Flutter, for **Android** and **Linux**.
 
 ## Podcast sources
 
-- **Discovery**: [Podcast Index](https://podcastindex.org), for search and trending shows.
+- **Discovery**: [Podcast Index](https://podcastindex.org) for search and
+  trending shows, and Apple's [iTunes Search API](https://performance-partners.apple.com/search-api)
+  for search too (no key, French catalog). Apple ranks by popularity, Podcast
+  Index knows more shows: Apple's results come first, then those only Podcast
+  Index found; a show found by both is listed once (same Apple id or feed
+  URL), with Podcast Index's details. If one fails (Apple allows about 20
+  requests a minute), the other's results show alone.
 - **Episodes**: each show's **RSS feed**, fetched and parsed directly. The feed is the source of truth for episodes.
 
 ## Setup
@@ -88,7 +94,7 @@ On Debian or Ubuntu, install `libmpv2` instead.
   podcast playing. In "Up next", each queued episode has its own podcast's
   (a strip on the left, its buttons). One place: `lib/src/ui/podcast_colors.dart`.
 - **Subscriptions**: the search icon opens "Find podcasts"
-  (trending, or search Podcast Index). Subscribing and unsubscribing happen
+  (trending, or search Apple and Podcast Index). Subscribing and unsubscribing happen
   on a podcast's page only. Unsubscribing deletes the podcast's downloads:
   when it has some, a confirmation shows how many and their size.
 - **Browsing vs listening**: a podcast opened from "Find podcasts" lists
@@ -353,7 +359,9 @@ lib/
   main.dart                       App entry point and dependency wiring
   src/models/                     Podcast, Episode
   src/data/                       The outside world: Podcast Index
-                                  (podcast_index_client), RSS (rss_feed),
+                                  (podcast_index_client), Apple search
+                                  (itunes_search_client, merged_directory),
+                                  RSS (rss_feed),
                                   episode identity, EpisodeSource
   src/db/database.dart            SQLite schema (drift) and its migrations
   src/db/database.steps.dart      Generated: one typed step per version
