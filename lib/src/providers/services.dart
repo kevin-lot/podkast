@@ -1,0 +1,87 @@
+/// The app's services, as Riverpod providers.
+///
+/// Each is created by `main` (some need async setup: the database, the
+/// audio service) and handed to the [ProviderScope] as an override; tests
+/// override them with fakes. Reading one that wasn't overridden is a setup
+/// error.
+library;
+
+import 'package:file_selector/file_selector.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../cast/caster.dart';
+import '../data/episode_source.dart';
+import '../data/podcast_index_client.dart';
+import '../library/downloads.dart';
+import '../library/feed_repository.dart';
+import '../library/settings.dart';
+import '../library/storage_space.dart';
+import '../library/subscriptions.dart';
+import '../library/trending_store.dart';
+import '../local/local_library.dart';
+import '../playback/listening_history.dart';
+import '../playback/playback.dart';
+import '../ratings/apple_ratings.dart';
+
+part 'services.g.dart';
+
+Never _notOverridden(String name) =>
+    throw UnimplementedError('$name: override it in the ProviderScope');
+
+@Riverpod(keepAlive: true)
+Playback playback(Ref ref) => _notOverridden('playback');
+
+/// Saved listening progress (the player's).
+@Riverpod(keepAlive: true)
+ListeningHistory history(Ref ref) => ref.watch(playbackProvider).history;
+
+@Riverpod(keepAlive: true)
+SubscriptionStore subscriptions(Ref ref) => _notOverridden('subscriptions');
+
+@Riverpod(keepAlive: true)
+DownloadManager downloads(Ref ref) => _notOverridden('downloads');
+
+/// Online feeds, stored in the database.
+@Riverpod(keepAlive: true)
+FeedRepository feeds(Ref ref) => _notOverridden('feeds');
+
+/// The podcasts folder on the device.
+@Riverpod(keepAlive: true)
+LocalLibrary localLibrary(Ref ref) => _notOverridden('localLibrary');
+
+/// Podcast Index search and trending.
+@Riverpod(keepAlive: true)
+PodcastDirectory directory(Ref ref) => _notOverridden('directory');
+
+/// Google Cast (a [NoCaster] where unavailable).
+@Riverpod(keepAlive: true)
+Caster caster(Ref ref) => _notOverridden('caster');
+
+@Riverpod(keepAlive: true)
+AppleRatings ratings(Ref ref) => _notOverridden('ratings');
+
+@Riverpod(keepAlive: true)
+TrendingStore trending(Ref ref) => _notOverridden('trending');
+
+/// Small user choices, kept across runs.
+@Riverpod(keepAlive: true)
+Settings settings(Ref ref) => SharedPreferencesSettings();
+
+/// Free space, checked before downloading.
+@Riverpod(keepAlive: true)
+StorageSpace storageSpace(Ref ref) => const DeviceStorageSpace();
+
+/// Picks a folder; `null` when cancelled. The system picker, but tests.
+typedef FolderPicker = Future<String?> Function({String? initialDirectory});
+
+@Riverpod(keepAlive: true)
+FolderPicker folderPicker(Ref ref) =>
+    ({String? initialDirectory}) =>
+        getDirectoryPath(initialDirectory: initialDirectory);
+
+/// Where a podcast's episodes come from: its folder on the device, or its
+/// feed stored in the database.
+@Riverpod(keepAlive: true)
+EpisodeSource episodeSource(Ref ref, Uri feedUrl) => feedUrl.isScheme('file')
+    ? ref.watch(localLibraryProvider)
+    : ref.watch(feedsProvider);

@@ -1,0 +1,212 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast.dart';
+
+final _show = Podcast(
+  title: 'Show',
+  feedUrl: Uri.parse('https://example.com/feed.xml'),
+);
+final _episode = Episode(
+  guid: 'ep-1',
+  title: 'Episode 1',
+  audioUrl: Uri.parse('https://cdn.example.com/audio/ep1.MP3?token=x'),
+);
+final _bytes = List.generate(3000, (i) => i % 256);
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late AppDatabase db;
+  late Directory dir;
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    dir = Directory.systemTemp.createTempSync('podkast_dl_');
+  });
+  tearDown(() async {
+    await db.close();
+    dir.deleteSync(recursive: true);
+  });
+
+  http.Client server({int status = 200, Completer<void>? gate}) =>
+      MockClient.streaming((request, _) async {
+        expect(request.headers['User-Agent'], startsWith('Podkast/'));
+        Stream<List<int>> body() async* {
+          yield _bytes.sublist(0, 1000);
+          if (gate != null) await gate.future;
+          yield _bytes.sublist(1000);
+        }
+
+        return http.StreamedResponse(
+          status == 200 ? body() : const Stream.empty(),
+          status,
+          contentLength: status == 200 ? _bytes.length : 0,
+        );
+      });
+
+  DownloadManager manager(http.Client client) =>
+      DownloadManager(db: db, directory: dir.path, httpClient: client);
+
+  test('transfers 3 at a time, the others wait their turn', () async {
+    final gate = Completer<void>();
+    var requests = 0;
+    final client = MockClient.streaming((request, _) async {
+      requests++;
+      Stream<List<int>> body() async* {
+        await gate.future;
+        yield _bytes;
+      }
+
+      return http.StreamedResponse(body(), 200, contentLength: _bytes.length);
+    });
+    final downloads = manager(client);
+    final episodes = [
+      for (var i = 0; i < 4; i++)
+        Episode(
+          guid: 'ep-$i',
+          title: 'Episode $i',
+          audioUrl: Uri.parse('https://cdn.example.com/$i.mp3'),
+        ),
+    ];
+
+    final all = Future.wait([
+      for (final e in episodes) downloads.download(_show, e),
+    ]);
+    await pumpEventQueue();
+    expect(requests, DownloadManager.maxConcurrent);
+    // Waiting ones show as downloading.
+    expect(downloads.all.map((d) => d.status).toSet(), {
+      DownloadStatus.downloading,
+    });
+
+    gate.complete();
+    await all;
+    expect(requests, 4);
+    expect(downloads.all.every((d) => d.isDone), isTrue);
+  });
+
+  test('downloads to a file and reports it as playable offline', () async {
+    final downloads = manager(server());
+    expect(downloads.localFileFor(_show, _episode), isNull);
+
+    await downloads.download(_show, _episode);
+
+    final info = downloads.infoFor(_show, _episode)!;
+    expect(info.isDone, isTrue);
+    expect(info.progress, 1);
+    final file = File.fromUri(downloads.localFileFor(_show, _episode)!);
+    expect(file.readAsBytesSync(), _bytes);
+    // Extension kept (lower-cased), no leftover partial file.
+    expect(file.path, endsWith('.mp3'));
+    expect(dir.listSync().whereType<File>(), hasLength(1));
+
+    // Survives a restart.
+    final restarted = manager(server());
+    await restarted.load();
+    expect(restarted.localFileFor(_show, _episode), Uri.file(file.path));
+  });
+
+  test('marks HTTP errors as failed and allows a retry', () async {
+    final downloads = manager(server(status: 404));
+    await downloads.download(_show, _episode);
+    expect(downloads.infoFor(_show, _episode)!.status, DownloadStatus.failed);
+    expect(dir.listSync(), isEmpty);
+  });
+
+  test('cancel stops the transfer and removes everything', () async {
+    final gate = Completer<void>();
+    final downloads = manager(server(gate: gate));
+
+    final running = downloads.download(_show, _episode);
+    await pumpEventQueue();
+    expect(downloads.infoFor(_show, _episode)!.isDownloading, isTrue);
+
+    await downloads.cancel(_show, _episode);
+    gate.complete();
+    await running;
+
+    expect(downloads.infoFor(_show, _episode), isNull);
+    expect(dir.listSync(), isEmpty);
+    expect(await db.select(db.downloads).get(), isEmpty);
+  });
+
+  test('delete removes the file and the record', () async {
+    final downloads = manager(server());
+    await downloads.download(_show, _episode);
+
+    await downloads.delete(_show, _episode);
+
+    expect(downloads.localFileFor(_show, _episode), isNull);
+    expect(dir.listSync(), isEmpty);
+    expect(await db.select(db.downloads).get(), isEmpty);
+  });
+
+  test(
+    'on load: interrupted downloads fail, vanished files are forgotten',
+    () async {
+      final gate = Completer<void>();
+      final first = manager(server(gate: gate));
+      unawaited(first.download(_show, _episode)); // App "closes" mid-download.
+      await pumpEventQueue();
+
+      final afterCrash = manager(server());
+      await afterCrash.load();
+      expect(
+        afterCrash.infoFor(_show, _episode)!.status,
+        DownloadStatus.failed,
+      );
+
+      await afterCrash.download(_show, _episode); // Retry works.
+      File.fromUri(afterCrash.localFileFor(_show, _episode)!).deleteSync();
+      final again = manager(server());
+      await again.load();
+      expect(again.infoFor(_show, _episode), isNull);
+      // `first` stays stuck on the gate: a crashed app never resumes.
+    },
+  );
+
+  test('lists downloads by podcast and deletes them all at once', () async {
+    final other = Podcast(
+      title: 'Other',
+      feedUrl: Uri.parse('https://example.com/other.xml'),
+    );
+    Episode ep(String id) => Episode(
+      guid: id,
+      title: 'Episode $id',
+      audioUrl: Uri.parse('https://cdn.example.com/$id.mp3'),
+    );
+    var now = DateTime(2026, 11, 25, 9);
+    final downloads = DownloadManager(
+      db: db,
+      directory: dir.path,
+      httpClient: server(),
+      clock: () => now = now.add(const Duration(minutes: 1)),
+    );
+    await downloads.download(_show, ep('a'));
+    await downloads.download(_show, ep('b'));
+    await downloads.download(other, ep('c'));
+
+    expect(downloads.all.map((d) => d.episode.guid), ['c', 'b', 'a']);
+    expect(downloads.forPodcast(_show.feedUrl), hasLength(2));
+    expect(downloads.totalBytesOnDisk, 3 * _bytes.length);
+
+    // Podcast and episode details survive a restart.
+    final restarted = manager(server());
+    await restarted.load();
+    expect(restarted.all.first.podcast.title, 'Other');
+    expect(restarted.all.first.episode.title, 'Episode c');
+
+    await downloads.deleteAllFor(_show.feedUrl);
+    expect(downloads.forPodcast(_show.feedUrl), isEmpty);
+    expect(downloads.all.single.episode.guid, 'c');
+    expect(dir.listSync().whereType<File>(), hasLength(1));
+  });
+}

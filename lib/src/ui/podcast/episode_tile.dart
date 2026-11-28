@@ -1,0 +1,245 @@
+/// One episode row: badges, progress, play button and menu.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../providers/services.dart';
+import '../../providers/state.dart';
+import '../../db/database.dart' show DownloadStatus;
+import '../../library/downloads.dart';
+import '../../models/episode.dart';
+import '../../models/podcast.dart';
+import '../../playback/listening_history.dart';
+import '../../playback/playback.dart';
+import '../formatting.dart';
+import '../podcast_colors.dart';
+import '../progress_play_button.dart';
+import 'episode_menu.dart';
+
+/// How faded the rows of played episodes are.
+const playedOpacity = 0.45;
+
+/// How a row behaves while episodes are being selected (see
+/// `PodcastScreen`): a tap selects or unselects it, instead of playing.
+typedef EpisodeSelection = ({bool selected, VoidCallback onToggle});
+
+class EpisodeTile extends ConsumerWidget {
+  const EpisodeTile({
+    super.key,
+    required this.episode,
+    required this.podcast,
+    required this.readOnly,
+    this.selection,
+    this.onLongPress,
+  });
+
+  final Episode episode;
+  final Podcast podcast;
+  final bool readOnly;
+
+  /// Set while selecting: the play button and menu give way to a check.
+  final EpisodeSelection? selection;
+
+  /// Starts selecting, with this episode.
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playback = ref.watch(playbackProvider);
+    final canDownload = !episode.audioUrl.isScheme('file');
+    final item = NowPlaying(episode: episode, podcast: podcast);
+    // Only what this row shows: it rebuilds when one of these changes.
+    final queuedAt = ref.watch(
+      upNextProvider.select((queue) => queue.indexOf(item) + 1),
+    );
+    final download = canDownload
+        ? ref.watch(downloadInfoProvider(podcast, episode))
+        : null;
+    final isCurrent = ref.watch(
+      nowPlayingProvider.select((current) => current?.episode == episode),
+    );
+    final playing =
+        isCurrent &&
+        ref.watch(playbackStatusProvider.select((status) => status.playing));
+    final progress = ref.watch(episodeProgressProvider(podcast, episode));
+    final enabled = !readOnly;
+    final finished = progress?.isFinished ?? false;
+    final inProgress = !finished && progress?.resumePosition != null;
+    final left = inProgress ? _remaining(progress!) : null;
+
+    final meta = [
+      if (episode.publishedAt case final date?) formatDate(date),
+      if (finished)
+        'Played'
+      else if (left != null)
+        '${formatDuration(left)} left'
+      // The duration measured by the player beats the one from tags.
+      else if ((progress?.duration ?? episode.duration) case final duration?)
+        formatDuration(duration),
+    ].join(' · ');
+
+    final selection = this.selection;
+    final colors = Theme.of(context).colorScheme;
+    final tile = ListTile(
+      selected: selection?.selected ?? isCurrent,
+      selectedTileColor: selection == null
+          ? null
+          : colors.secondaryContainer.withValues(alpha: 0.6),
+      leading: selection == null
+          ? null
+          : Icon(
+              selection.selected
+                  ? Icons.check_circle
+                  : Icons.radio_button_unchecked,
+              color: selection.selected ? colors.primary : null,
+            ),
+      title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      // Badges inline with the date and duration: on a narrow row the
+      // line wraps, it never drops the duration.
+      subtitle: Text.rich(
+        TextSpan(
+          children: [
+            if (queuedAt > 0) _badge(_QueuedBadge(position: queuedAt)),
+            if (download != null) _badge(_DownloadBadge(download: download)),
+            TextSpan(text: meta),
+          ],
+        ),
+      ),
+      trailing: !enabled || selection != null
+          ? null
+          : Row(
+              mainAxisSize: .min,
+              children: [
+                IconButton(
+                  tooltip: playing
+                      ? 'Pause'
+                      : inProgress
+                      ? 'Resume'
+                      : 'Play',
+                  iconSize: 36,
+                  // Saved progress: recorded when playback starts,
+                  // then every 5 s while playing.
+                  icon: ProgressPlayIcon(
+                    fraction: finished ? 1 : progress?.fraction ?? 0,
+                    // As on the podcast's tile: started, or not played.
+                    color: finished
+                        ? null
+                        : inProgress
+                        ? colors.started
+                        : colors.unplayed,
+                    icon: playing
+                        ? Icons.pause
+                        : finished
+                        ? Icons.check
+                        : Icons.play_arrow,
+                  ),
+                  onPressed: playing
+                      ? playback.pause
+                      : () => playback.playEpisode(episode, podcast),
+                ),
+                EpisodeMenu(
+                  episode: episode,
+                  podcast: podcast,
+                  download: download,
+                  canDownload: canDownload,
+                ),
+              ],
+            ),
+      onTap: switch (selection) {
+        final selection? => selection.onToggle,
+        null when enabled => () => playback.playEpisode(episode, podcast),
+        null => null,
+      },
+      onLongPress: selection?.onToggle ?? onLongPress,
+    );
+    // Played: the whole row fades, text and buttons, so it stands out
+    // (buttons still work). Not while it's the episode in the player.
+    return finished && !isCurrent && selection == null
+        ? Opacity(opacity: playedOpacity, child: tile)
+        : tile;
+  }
+
+  static InlineSpan _badge(Widget badge) => WidgetSpan(
+    alignment: PlaceholderAlignment.middle,
+    child: Padding(padding: const EdgeInsets.only(right: 6), child: badge),
+  );
+
+  Duration? _remaining(EpisodeProgress progress) {
+    final total = progress.duration ?? episode.duration;
+    if (total == null) return null;
+    final left = total - progress.position;
+    return left.isNegative ? Duration.zero : left;
+  }
+}
+
+/// Marks an episode waiting in the queue, with its place in line.
+class _QueuedBadge extends StatelessWidget {
+  const _QueuedBadge({required this.position});
+
+  final int position;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Tooltip(
+      message: 'In queue (#$position)',
+      child: Row(
+        mainAxisSize: .min,
+        children: [
+          Icon(Icons.queue_music, size: 16, color: color),
+          const SizedBox(width: 2),
+          Text(
+            '$position',
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DownloadBadge extends StatelessWidget {
+  const _DownloadBadge({required this.download});
+
+  final DownloadInfo download;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return switch (download.status) {
+      DownloadStatus.done => Icon(
+        Icons.download_done,
+        size: 16,
+        color: colors.primary,
+        semanticLabel: 'Downloaded',
+      ),
+      // The play button's ring, small: fills as the file arrives (the
+      // stock "downloading" icon has a dashed circle of its own).
+      DownloadStatus.downloading => Tooltip(
+        message: switch (download.progress) {
+          final p? => 'Downloading · ${(p * 100).round()} %',
+          null => 'Downloading',
+        },
+        child: ProgressRing(
+          fraction: download.progress ?? 0,
+          size: 18,
+          strokeWidth: 2,
+          child: Icon(
+            Icons.arrow_downward,
+            size: 11,
+            color: colors.primary,
+            semanticLabel: 'Downloading',
+          ),
+        ),
+      ),
+      DownloadStatus.failed => Icon(
+        Icons.error_outline,
+        size: 16,
+        color: colors.error,
+        semanticLabel: 'Download failed',
+      ),
+    };
+  }
+}

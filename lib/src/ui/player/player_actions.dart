@@ -1,0 +1,140 @@
+/// The full player's secondary actions: speed, sleep timer, up next.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../providers/state.dart';
+import '../../playback/playback.dart';
+import '../../playback/sleep_timer.dart';
+import '../formatting.dart';
+import 'queue_screen.dart';
+
+const _speeds = [0.8, 1.0, 1.25, 1.5, 1.75, 2.0];
+
+/// The playback speed, and a menu to change it.
+class SpeedButton extends ConsumerWidget {
+  const SpeedButton({super.key, required this.playback});
+
+  final Playback playback;
+
+  /// `1×`, `1.25×`, `0.8×`.
+  static String _label(double speed) =>
+      '${speed.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(playbackStatusProvider);
+    return PopupMenuButton<double>(
+      tooltip: 'Playback speed',
+      initialValue: status.speed,
+      onSelected: playback.setSpeed,
+      itemBuilder: (_) => [
+        for (final speed in _speeds)
+          PopupMenuItem(value: speed, child: Text(_label(speed))),
+      ],
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(child: Text(_label(status.speed))),
+      ),
+    );
+  }
+}
+
+/// Sleep timer: shows the time left, and a menu to set or cancel it.
+class SleepTimerButton extends ConsumerWidget {
+  const SleepTimerButton({super.key, required this.playback});
+
+  final Playback playback;
+
+  static const _presets = [5, 10, 15];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final timer = ref.watch(sleepTimerProvider);
+    final label = switch (timer) {
+      null => 'Sleep',
+      SleepTimerState(endOfEpisode: true) => 'End of episode',
+      SleepTimerState(:final remaining) => formatPosition(remaining),
+    };
+    return PopupMenuButton<int>(
+      tooltip: 'Sleep timer',
+      // Minutes; 0 = end of episode, -1 = off.
+      onSelected: (value) => switch (value) {
+        -1 => playback.cancelSleepTimer(),
+        0 => playback.setSleepTimerToEndOfEpisode(),
+        _ => playback.setSleepTimer(Duration(minutes: value)),
+      },
+      itemBuilder: (_) => [
+        for (final minutes in _presets)
+          PopupMenuItem(value: minutes, child: Text('$minutes minutes')),
+        const PopupMenuItem(value: 0, child: Text('End of episode')),
+        if (timer != null)
+          const PopupMenuItem(value: -1, child: Text('Turn off')),
+      ],
+      child: LabelledIcon(
+        icon: timer == null ? Icons.bedtime_outlined : Icons.bedtime,
+        label: label,
+        active: timer != null,
+      ),
+    );
+  }
+}
+
+/// Opens the "up next" queue, showing how many episodes wait in it.
+class QueueButton extends ConsumerWidget {
+  const QueueButton({super.key, required this.playback});
+
+  final Playback playback;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final queue = ref.watch(upNextProvider);
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Navigator.of(context).push(QueueScreen.route(context)),
+      child: Tooltip(
+        message: 'Up next',
+        child: LabelledIcon(
+          icon: Icons.queue_music,
+          label: queue.isEmpty ? 'Up next' : 'Up next (${queue.length})',
+          active: queue.isNotEmpty,
+        ),
+      ),
+    );
+  }
+}
+
+class LabelledIcon extends StatelessWidget {
+  const LabelledIcon({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? Theme.of(context).colorScheme.primary : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Column(
+        mainAxisSize: .min,
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}

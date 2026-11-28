@@ -1,0 +1,219 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../providers/feeds.dart';
+import '../data/podcast_index_client.dart';
+import '../models/podcast.dart';
+import 'artwork.dart';
+import 'player/player_frame.dart';
+import 'podcast/podcast_screen.dart';
+
+/// "Find podcasts": trending podcasts, or search results while typing, to
+/// open or subscribe to.
+class DiscoverScreen extends ConsumerStatefulWidget {
+  const DiscoverScreen({super.key});
+
+  @override
+  ConsumerState<DiscoverScreen> createState() => _DiscoverScreenState();
+}
+
+class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
+  /// Wait this long after the last keystroke before searching.
+  static const _debounce = Duration(milliseconds: 700);
+
+  /// Shorter queries aren't sent: too vague, and they'd fire while typing.
+  static const minQueryLength = 3;
+
+  final _searchController = TextEditingController();
+  Timer? _debounceTimer;
+
+  /// What's searched; empty: trending.
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // Stale (or never fetched): fetch "Trending" again, after the first
+    // frame (a provider can't change while widgets build).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(trendingRefreshProvider.notifier).refresh(force: false);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onQueryChanged(String value) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(_debounce, () => _runQuery(value));
+  }
+
+  void _runQuery(String value) {
+    var query = value.trim();
+    // Too short: keep showing trending rather than searching.
+    if (query.length < minQueryLength) query = '';
+    if (query == _query) return;
+    setState(() => _query = query);
+  }
+
+  void _retry() {
+    if (_query.isEmpty) {
+      ref.read(trendingRefreshProvider.notifier).refresh();
+    } else {
+      ref.invalidate(searchResultsProvider(_query));
+    }
+  }
+
+  void _open(Podcast podcast) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PodcastScreen(
+          podcast: podcast,
+          // Browsing: episodes are listed for information only.
+          readOnly: true,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PlayerFrame(
+      builder: (context, bottomBar) => Scaffold(
+        bottomNavigationBar: bottomBar,
+        appBar: AppBar(
+          title: const Text('Find podcasts'),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(72),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: SearchBar(
+                controller: _searchController,
+                hintText: 'Search podcasts (3+ letters)',
+                leading: const Icon(Icons.search),
+                onChanged: _onQueryChanged,
+                onSubmitted: (value) {
+                  _debounceTimer?.cancel();
+                  _runQuery(value);
+                },
+              ),
+            ),
+          ),
+        ),
+        body: _query.isEmpty ? _trendingBody() : _searchBody(),
+      ),
+    );
+  }
+
+  Widget _trendingBody() {
+    final podcasts = ref.watch(trendingPodcastsProvider).value;
+    final refresh = ref.watch(trendingRefreshProvider);
+    if (podcasts == null) {
+      // Never fetched: the first refresh is on its way, or failed.
+      return switch (refresh) {
+        AsyncError(:final error) => _Message(
+          icon: Icons.cloud_off,
+          text: _errorText(error),
+          onRetry: _retry,
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      };
+    }
+    if (podcasts.isEmpty) {
+      return const _Message(
+        icon: Icons.search_off,
+        text: 'Nothing trending right now.',
+      );
+    }
+    return _list('Trending', podcasts);
+  }
+
+  Widget _searchBody() => switch (ref.watch(searchResultsProvider(_query))) {
+    AsyncData(value: final podcasts) when podcasts.isEmpty => _Message(
+      icon: Icons.search_off,
+      text: 'No podcasts found for “$_query”.',
+    ),
+    AsyncData(value: final podcasts) => _list('Results', podcasts),
+    AsyncError(:final error) => _Message(
+      icon: Icons.cloud_off,
+      text: _errorText(error),
+      onRetry: _retry,
+    ),
+    _ => const Center(child: CircularProgressIndicator()),
+  };
+
+  Widget _list(String title, List<Podcast> podcasts) => ListView.builder(
+    itemCount: podcasts.length + 1,
+    itemBuilder: (context, index) {
+      if (index == 0) {
+        return ListTile(
+          title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        );
+      }
+      final podcast = podcasts[index - 1];
+      return ListTile(
+        leading: Artwork(url: podcast.artworkUrl),
+        title: Text(
+          podcast.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: podcast.author == null
+            ? null
+            : Text(
+                podcast.author!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+        onTap: () => _open(podcast),
+      );
+    },
+  );
+
+  String _errorText(Object error) => switch (error) {
+    PodcastIndexException(statusCode: null, :final message) => message,
+    PodcastIndexException(statusCode: 401) =>
+      'Podcast Index rejected the API credentials.',
+    _ => 'Could not reach the podcast directory.',
+  };
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.icon, required this.text, this.onRetry});
+
+  final IconData icon;
+  final String text;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: .min,
+          children: [
+            Icon(icon, size: 48),
+            const SizedBox(height: 16),
+            Text(text, textAlign: .center),
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              FilledButton.tonal(
+                onPressed: onRetry,
+                child: const Text('Retry'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

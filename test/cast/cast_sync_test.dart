@@ -1,0 +1,115 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/cast/cast_sync.dart';
+import 'package:podkast/src/cast/caster.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/playback/playback.dart';
+
+import '../support/fakes.dart';
+
+void main() {
+  const kitchen = CastTarget(id: 'k', name: 'Kitchen');
+  late FakeCaster caster;
+  late FakePlayback playback;
+  late CastSync sync;
+
+  NowPlaying item(Episode episode) =>
+      NowPlaying(episode: episode, podcast: dartPodcast);
+
+  setUp(() {
+    caster = FakeCaster();
+    playback = FakePlayback();
+    sync = CastSync(caster: caster, playback: playback)..start();
+  });
+  tearDown(() => sync.dispose());
+
+  Duration? savedAt(Episode episode) =>
+      playback.history.progressOf(dartPodcast, episode)?.position;
+
+  test('saves progress as the speaker plays, and on pause', () async {
+    playback.nowPlaying.value = item(nullSafetyEpisode);
+    await caster.cast(
+      kitchen,
+      item(nullSafetyEpisode),
+      const Duration(minutes: 1),
+    );
+    await pumpEventQueue();
+    expect(savedAt(nullSafetyEpisode), const Duration(minutes: 1));
+
+    // Less than 5 s on: not yet.
+    caster.advanceTo(const Duration(minutes: 1, seconds: 3));
+    await pumpEventQueue();
+    expect(savedAt(nullSafetyEpisode), const Duration(minutes: 1));
+    caster.advanceTo(const Duration(minutes: 1, seconds: 6));
+    await pumpEventQueue();
+    expect(savedAt(nullSafetyEpisode), const Duration(minutes: 1, seconds: 6));
+
+    // Paused on the speaker: saved where it stopped.
+    caster.advanceTo(const Duration(minutes: 1, seconds: 8), playing: false);
+    await pumpEventQueue();
+    expect(savedAt(nullSafetyEpisode), const Duration(minutes: 1, seconds: 8));
+  });
+
+  test('while casting, the volume keys go to the speaker', () async {
+    expect(playback.remoteVolume, isNull);
+    await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero);
+    expect(playback.remoteVolume, same(caster));
+    await caster.stopCasting();
+    expect(playback.remoteVolume, isNull);
+  });
+
+  test('an episode ending on the speaker: played, the next one plays '
+      'there from where it was', () async {
+    await playback.history.record(
+      dartPodcast,
+      olderEpisode,
+      position: const Duration(minutes: 7),
+    );
+    playback
+      ..nowPlaying.value = item(nullSafetyEpisode)
+      ..upNext.value = [item(olderEpisode)];
+    await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero);
+
+    caster.finish();
+    await pumpEventQueue();
+
+    expect(
+      playback.history.progressOf(dartPodcast, nullSafetyEpisode)?.isFinished,
+      isTrue,
+    );
+    expect(playback.nowPlaying.value, item(olderEpisode));
+    expect(caster.calls.last, 'cast Kitchen 420');
+    expect(caster.item, item(olderEpisode));
+  });
+
+  test('nothing queued: casting ends', () async {
+    playback.nowPlaying.value = item(nullSafetyEpisode);
+    await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero);
+
+    caster.finish();
+    await pumpEventQueue();
+
+    expect(playback.nowPlaying.value, isNull);
+    expect(caster.calls.last, 'stopCasting');
+    expect(caster.isCasting, isFalse);
+  });
+
+  test(
+    'a file on the phone next: casting ends, it waits on the phone',
+    () async {
+      final local = NowPlaying(
+        episode: localShow.episodes.single,
+        podcast: localShow.podcast,
+      );
+      playback
+        ..nowPlaying.value = item(nullSafetyEpisode)
+        ..upNext.value = [local];
+      await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero);
+
+      caster.finish();
+      await pumpEventQueue();
+
+      expect(playback.nowPlaying.value, local);
+      expect(caster.calls.last, 'stopCasting');
+    },
+  );
+}

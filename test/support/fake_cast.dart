@@ -1,0 +1,126 @@
+/// A Cast speaker that records calls instead of playing.
+library;
+
+import 'dart:async';
+
+import 'package:podkast/src/cast/caster.dart';
+import 'package:podkast/src/playback/playback.dart';
+
+/// A Cast SDK stand-in that records calls, with one speaker on the network.
+class FakeCaster extends Caster {
+  FakeCaster({this.speakers = const [CastTarget(id: 'k', name: 'Kitchen')]});
+
+  final List<CastTarget> speakers;
+
+  /// Makes the next [cast] fail, like an unreachable speaker.
+  bool failNextCast = false;
+  final calls = <String>[];
+  bool _discovering = false;
+  CastTarget? _castingTo;
+  NowPlaying? _item;
+  bool _playing = false;
+  Duration _position = Duration.zero;
+  double? _volume = 0.5;
+
+  @override
+  bool get isSupported => true;
+  @override
+  NowPlaying? get item => _castingTo == null ? null : _item;
+  @override
+  double? get volume => _volume;
+
+  @override
+  Future<void> setVolume(double volume) async {
+    calls.add('setVolume $volume');
+    _volume = volume;
+    notifyListeners();
+  }
+
+  /// The speaker moves on by itself, as while playing.
+  void advanceTo(Duration position, {bool? playing}) {
+    _position = position;
+    if (playing != null) _playing = playing;
+    notifyListeners();
+  }
+
+  /// The episode on the speaker plays to its end.
+  void finish() {
+    final ended = _item;
+    _playing = false;
+    _item = null;
+    notifyListeners();
+    if (ended != null) reportFinished(ended);
+  }
+
+  @override
+  List<CastTarget> get targets => _discovering ? speakers : const [];
+  @override
+  CastTarget? get castingTo => _castingTo;
+  @override
+  bool get isConnecting => false;
+  @override
+  bool get isPlaying => _playing;
+  @override
+  Duration get position => _position;
+  @override
+  Duration? get duration => const Duration(minutes: 42);
+
+  @override
+  Future<void> startDiscovery() async {
+    calls.add('startDiscovery');
+    _discovering = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> stopDiscovery() async {
+    calls.add('stopDiscovery');
+    _discovering = false;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {
+    calls.add('cast ${target.name} ${from.inSeconds}');
+    if (failNextCast) {
+      failNextCast = false;
+      throw TimeoutException('speaker unreachable');
+    }
+    _castingTo = target;
+    _item = item;
+    _playing = true;
+    _position = from;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> play() async {
+    calls.add('play');
+    _playing = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> pause() async {
+    calls.add('pause');
+    _playing = false;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> seekTo(Duration position) async {
+    calls.add('seekTo ${position.inSeconds}');
+    _position = position;
+    notifyListeners();
+  }
+
+  @override
+  Future<Duration> stopCasting() async {
+    calls.add('stopCasting');
+    _castingTo = null;
+    _item = null;
+    _playing = false;
+    notifyListeners();
+    return _position;
+  }
+}

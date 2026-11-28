@@ -1,0 +1,322 @@
+/// A podcast's page: summary, rating, episodes and their progress.
+library;
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/playback/listening_history.dart';
+import 'package:podkast/src/ratings/apple_ratings.dart';
+import 'package:podkast/src/ui/formatting.dart';
+import 'package:podkast/src/ui/podcast/episode_tile.dart' show playedOpacity;
+import 'package:podkast/src/ui/progress_play_button.dart';
+
+import '../support/app_harness.dart';
+import '../support/fakes.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  testWidgets('podcast page sums up the listening', (tester) async {
+    final app = await pumpApp(
+      tester,
+      seedProgress: (history) => history.markPlayed(dartPodcast, olderEpisode),
+    );
+    final playback = app.playback;
+    final history = playback.history;
+    await openDartWeekly(tester);
+    expect(find.textContaining('/ 2 played'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing); // The ratio says it.
+    expect(find.text('42 min left'), findsOneWidget);
+    expect(find.text('Since 2026'), findsOneWidget);
+
+    // Live: finishing the other one.
+    await history.markPlayed(dartPodcast, nullSafetyEpisode);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('All 2 played'), findsOneWidget);
+    expect(find.textContaining('left'), findsNothing);
+  });
+
+  testWidgets('podcast page shows its Apple rating', (tester) async {
+    await pumpApp(
+      tester,
+      ratingSource: FakeRatingSource({
+        77: const AppleRating(average: 4.62, count: 1546),
+      }),
+    );
+    await openDartWeekly(tester, subscribe: false);
+    expect(find.text('4.6 (1.5K)'), findsOneWidget);
+    expect(find.byTooltip('Apple Podcasts rating (France)'), findsOneWidget);
+  });
+
+  testWidgets('no rating line when Apple has none', (tester) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester, subscribe: false);
+    expect(find.byIcon(Icons.star), findsNothing);
+  });
+
+  testWidgets('episode list shows saved progress', (tester) async {
+    final history = ListeningHistory(InMemoryProgressStore());
+    await history.record(
+      dartPodcast,
+      nullSafetyEpisode,
+      position: const Duration(minutes: 30),
+    );
+    await pumpApp(tester, history: history);
+    await openDartWeekly(tester);
+
+    expect(find.text('20 Nov 2026 · 12 min left'), findsOneWidget);
+    expect(find.byTooltip('Resume'), findsOneWidget);
+    // The play button is a pie, filled to the listened share.
+    ProgressPlayIcon pie(String episode) => tester.widget(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(episode),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.byType(ProgressPlayIcon),
+      ),
+    );
+    expect(pie('Null safety deep dive').fraction, closeTo(30 / 42, 0.001));
+    expect(pie('Null safety deep dive').icon, Icons.play_arrow);
+    expect(pie('Records and patterns').fraction, 0);
+    // No more thin bar under the text.
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    // Finishing it (e.g. from the player) updates the list live.
+    await history.record(
+      dartPodcast,
+      nullSafetyEpisode,
+      position: const Duration(minutes: 42),
+      completed: true,
+    );
+    await tester.pump();
+    expect(find.text('20 Nov 2026 · Played'), findsOneWidget);
+    // The whole played row fades (text and buttons), not just the title.
+    final faded = find.ancestor(
+      of: find.text('Null safety deep dive'),
+      matching: find.byType(Opacity),
+    );
+    expect(tester.widget<Opacity>(faded.first).opacity, playedOpacity);
+    expect(
+      find.descendant(of: faded.first, matching: find.byTooltip('More')),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: find.text('Records and patterns'),
+        matching: find.byType(Opacity),
+      ),
+      findsNothing,
+    );
+    expect(pie('Null safety deep dive').fraction, 1);
+    expect(pie('Null safety deep dive').icon, Icons.check);
+  });
+
+  testWidgets('the ring follows the saved progress', (tester) async {
+    final history = ListeningHistory(InMemoryProgressStore());
+    await pumpApp(tester, history: history);
+    await openDartWeekly(tester);
+
+    ProgressPlayIcon ring() => tester.widget(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Null safety deep dive'),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.byType(ProgressPlayIcon),
+      ),
+    );
+    expect(ring().fraction, 0);
+
+    // What the player saves at start, then every 5 s.
+    await history.record(
+      dartPodcast,
+      nullSafetyEpisode,
+      position: const Duration(minutes: 21),
+    );
+    await tester.pump();
+    expect(ring().fraction, closeTo(0.5, 0.001));
+  });
+
+  testWidgets('episode list prefers the duration measured by the player', (
+    tester,
+  ) async {
+    final history = ListeningHistory(InMemoryProgressStore());
+    // Barely started: not "in progress", but the real length is known.
+    await history.record(
+      dartPodcast,
+      nullSafetyEpisode,
+      position: const Duration(seconds: 2),
+      duration: const Duration(minutes: 50),
+    );
+    await pumpApp(tester, history: history);
+    await openDartWeekly(tester);
+
+    expect(find.text('20 Nov 2026 · 50 min'), findsOneWidget);
+  });
+
+  group('podcast page', () {
+    testWidgets('read-only from Find podcasts, full from the podcast list', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester);
+      final playback = app.playback;
+      await openFindPodcasts(tester);
+      // No subscribe button in the results: subscribing is on the page.
+      expect(find.byTooltip('Subscribe'), findsNothing);
+
+      await tester.tap(find.text('Trending Show'));
+      await tester.pumpAndSettle();
+      const hint =
+          'Subscribe, then open it from your podcasts to play or download episodes.';
+      // Opened from Find podcasts: episodes are for information only...
+      expect(find.text(hint), findsOneWidget);
+      expect(find.byTooltip('Play'), findsNothing);
+      expect(find.byTooltip('More'), findsNothing);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      expect(playback.calls, isEmpty);
+
+      // ...even once subscribed.
+      await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+      await tester.pumpAndSettle();
+      expect(app.subscriptions.podcasts, hasLength(1));
+      expect(find.byTooltip('Play'), findsNothing);
+      expect(find.text(hint), findsOneWidget);
+
+      // Opened from On air: every action.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dart Weekly').first);
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsNothing);
+      expect(find.byTooltip('Play'), findsNWidgets(2));
+      expect(find.byTooltip('More'), findsNWidgets(2));
+
+      // Unsubscribing from this page keeps the actions here.
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+      await tester.pumpAndSettle();
+      expect(app.subscriptions.podcasts, isEmpty);
+      expect(find.byTooltip('Play'), findsNWidgets(2));
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      expect(playback.calls, ['playEpisode 1']);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No podcasts yet'), findsOneWidget);
+    });
+
+    testWidgets('marks queued episodes with their place in line', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester);
+      final playback = app.playback;
+      await openDartWeekly(tester);
+      expect(find.byIcon(Icons.queue_music), findsNothing);
+
+      final third = Episode(
+        guid: '2',
+        title: 'Third',
+        audioUrl: Uri.parse('https://example.com/2.mp3'),
+      );
+      await playback.playEpisode(third, dartPodcast);
+      await playback.addToQueue(olderEpisode, dartPodcast);
+      await playback.playNext(nullSafetyEpisode, dartPodcast);
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('In queue (#1)'), findsOneWidget);
+      expect(find.byTooltip('In queue (#2)'), findsOneWidget);
+      Finder badgeOf(String episode) => find.descendant(
+        of: find.ancestor(
+          of: find.text(episode),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.byIcon(Icons.queue_music),
+      );
+      expect(badgeOf('Null safety deep dive'), findsOneWidget);
+      expect(badgeOf('Records and patterns'), findsOneWidget);
+
+      await playback.clearQueue();
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.queue_music), findsNothing);
+    });
+
+    testWidgets('shows an offline banner for a saved copy of the feed', (
+      tester,
+    ) async {
+      final network = FakeFeedFetcher();
+      await pumpApp(tester, feedFetcher: network);
+      await openDartWeekly(tester); // Read once: stored.
+      expect(find.byIcon(Icons.cloud_off), findsNothing);
+
+      // Pull to refresh while offline: the stored episodes stay, flagged.
+      network.offline = true;
+      await tester.fling(
+        find.text('Null safety deep dive'),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      final today = formatDate(DateTime.now());
+      expect(find.text('Null safety deep dive'), findsOneWidget);
+      expect(
+        find.textContaining('Offline · episodes as of $today'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('pull to refresh on a podcast page', (tester) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+
+    await tester.fling(
+      find.text('Null safety deep dive'),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Null safety deep dive'), findsOneWidget);
+  });
+
+  testWidgets('mark an episode as played, then unplayed, from its menu', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    final playback = app.playback;
+    await openDartWeekly(tester);
+    Future<void> menu(String item) async {
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Records and patterns'),
+            matching: find.byType(ListTile),
+          ),
+          matching: find.byTooltip('More'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item));
+      await tester.pumpAndSettle();
+    }
+
+    await menu('Mark as played');
+    expect(
+      playback.history.progressOf(dartPodcast, olderEpisode)?.isFinished,
+      isTrue,
+    );
+    expect(find.text('13 Nov 2026 · Played'), findsOneWidget);
+
+    await menu('Mark as unplayed');
+    final progress = playback.history.progressOf(dartPodcast, olderEpisode)!;
+    expect(progress.isFinished, isFalse);
+    expect(progress.position, Duration.zero);
+    expect(find.text('13 Nov 2026 · 38 min'), findsOneWidget);
+  });
+}

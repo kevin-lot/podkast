@@ -1,0 +1,72 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/providers/provider_scope.dart';
+import 'package:podkast/src/providers/services.dart';
+import 'package:podkast/src/providers/state.dart';
+
+import '../support/fakes.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late AppDatabase db;
+  late FakePlayback playback;
+  late ProviderContainer container;
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    playback = FakePlayback();
+    container = ProviderContainer(
+      retry: noRetry,
+      overrides: [
+        playbackProvider.overrideWithValue(playback),
+        subscriptionsProvider.overrideWithValue(SubscriptionStore(db)),
+      ],
+    );
+  });
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+  });
+
+  test('one episode\'s progress notifies only when it changes', () async {
+    final seen = <String>[];
+    container.listen(
+      episodeProgressProvider(dartPodcast, nullSafetyEpisode),
+      (_, next) => seen.add('a ${next?.position.inMinutes}'),
+    );
+    container.listen(
+      episodeProgressProvider(dartPodcast, olderEpisode),
+      (_, next) => seen.add('b ${next?.position.inMinutes}'),
+    );
+
+    await playback.history.record(
+      dartPodcast,
+      nullSafetyEpisode,
+      position: const Duration(minutes: 3),
+    );
+    await container.pump();
+    // Only the episode that moved: the other one's value is the same.
+    expect(seen, ['a 3']);
+  });
+
+  test('subscribed or not follows the store', () async {
+    final url = dartPodcast.feedUrl;
+    expect(container.read(isSubscribedProvider(url)), isFalse);
+    container.listen(isSubscribedProvider(url), (_, _) {});
+    await container.read(subscriptionsProvider).subscribe(dartPodcast);
+    await container.pump();
+    expect(container.read(isSubscribedProvider(url)), isTrue);
+  });
+
+  test('the player state follows the player', () async {
+    container.listen(nowPlayingProvider, (_, _) {});
+    expect(container.read(nowPlayingProvider), isNull);
+    await playback.playEpisode(nullSafetyEpisode, dartPodcast);
+    await container.pump();
+    expect(container.read(nowPlayingProvider)?.episode, nullSafetyEpisode);
+  });
+}

@@ -1,0 +1,193 @@
+/// The podcast list: subscriptions and the folder on the device.
+library;
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/local/local_library.dart';
+import 'package:podkast/src/ui/app_logo.dart';
+import 'package:podkast/src/ui/player/mini_player.dart';
+
+import '../support/app_harness.dart';
+import '../support/fakes.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  testWidgets('one grid: subscriptions and the folder, sorted, counted', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      ),
+    );
+    expect(find.text('Podcasts'), findsOneWidget);
+    Finder count(String n) =>
+        find.descendant(of: find.byType(AppBar), matching: find.text(n));
+    expect(count('1'), findsOneWidget);
+    await openDartWeekly(tester); // Subscribes.
+    // Back home (podcast page, then Find podcasts).
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(count('2'), findsOneWidget);
+    // By title, wherever the episodes come from.
+    final tiles = find.byType(Tooltip);
+    final titles = [
+      for (final tile in tester.widgetList<Tooltip>(tiles))
+        if (tile.message case final message?) message.split(' · ').first,
+    ].where((t) => t == 'Archive Talk' || t == 'Dart Weekly').toList();
+    expect(titles, ['Archive Talk', 'Dart Weekly']);
+  });
+
+  testWidgets('a folder\'s shows are listed and play their files', (
+    tester,
+  ) async {
+    final app = await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      ),
+    );
+    final playback = app.playback;
+
+    expect(find.text('Podcasts'), findsOneWidget);
+    expect(find.text('Archive Talk'), findsWidgets);
+
+    await tester.tap(find.text('Archive Talk').first);
+    await tester.pumpAndSettle();
+    expect(find.text('55 min'), findsOneWidget);
+
+    await tester.tap(find.text('Old episode 2'));
+    await tester.pumpAndSettle();
+    expect(playback.calls, [
+      'playEpisode /music/Podcasts/Archive Talk/ep2.mp3',
+    ]);
+    expect(
+      playback.nowPlaying.value?.episode.audioUrl,
+      Uri.file('/music/Podcasts/Archive Talk/ep2.mp3'),
+    );
+    expect(find.byType(MiniPlayer), findsOneWidget);
+  });
+
+  testWidgets('asks for access to the folder, then shows its podcasts', (
+    tester,
+  ) async {
+    final permission = FakePermission(LocalAccess.denied);
+    await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+        permission: permission,
+      ),
+    );
+
+    expect(
+      find.textContaining('needs access to your audio files'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Allow access'));
+    await tester.pumpAndSettle();
+
+    expect(permission.requests, 1);
+    expect(find.text('Archive Talk'), findsWidgets);
+  });
+
+  testWidgets('a missing folder can be swapped for another', (tester) async {
+    final scanner = FakeScanner(missing: {'/music/Podcasts'});
+    final picked = <String?>[];
+    await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(db: db, scanner: scanner),
+      pickFolder: ({initialDirectory}) async {
+        picked.add(initialDirectory);
+        scanner.shows = [localShowIn('/music/Elsewhere')];
+        return '/music/Elsewhere';
+      },
+    );
+    expect(find.text('Folder not found: /music/Podcasts'), findsOneWidget);
+
+    await tester.tap(find.text('Choose folder'));
+    await tester.pumpAndSettle();
+
+    expect(picked, ['/music/Podcasts']);
+    expect(scanner.scanned.last, '/music/Elsewhere');
+    expect(find.byKey(const ValueKey('folder-banner')), findsNothing);
+    expect(find.text('Archive Talk'), findsWidgets);
+  });
+
+  testWidgets('the logo opens the settings, where the folder is chosen', (
+    tester,
+  ) async {
+    final scanner = FakeScanner(shows: [localShow]);
+    await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(db: db, scanner: scanner),
+      pickFolder: ({initialDirectory}) async => '/music/Elsewhere',
+    );
+    // No longer in the tabs' bars.
+    expect(find.byTooltip('Downloads'), findsNothing);
+    expect(find.byTooltip('Choose folder'), findsNothing);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing downloaded'), findsOneWidget);
+    expect(find.text('/music/Podcasts'), findsOneWidget);
+    await tester.tap(find.text('Podcasts folder'));
+    await tester.pumpAndSettle();
+    expect(find.text('/music/Elsewhere'), findsOneWidget);
+    expect(scanner.scanned.last, '/music/Elsewhere');
+  });
+
+  testWidgets('one list: logo, "Podcasts" and search in the bar', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(SegmentedButton<int>), findsNothing);
+    expect(find.byType(PageView), findsNothing);
+    // Logo, then the title (no app name), on one line.
+    expect(find.text('Podkast'), findsNothing);
+    final logo = find.byType(AppLogo);
+    final title = find.text('Podcasts');
+    expect(tester.getCenter(title).dy, closeTo(tester.getCenter(logo).dy, 2));
+    expect(tester.getTopRight(logo).dx, lessThan(tester.getTopLeft(title).dx));
+    // A search icon (only) to find more.
+    expect(find.byTooltip('Find podcasts'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.textContaining('No podcasts yet'), findsOneWidget);
+  });
+
+  testWidgets('the bar fits on a phone', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpApp(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Podcasts'), findsOneWidget);
+    expect(find.byTooltip('Find podcasts'), findsOneWidget);
+  });
+
+  testWidgets('the folder banner shows only when the folder needs it', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      ),
+    );
+    expect(find.byKey(const ValueKey('folder-banner')), findsNothing);
+    expect(find.text('Archive Talk'), findsWidgets);
+  });
+}

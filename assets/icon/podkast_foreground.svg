@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(0.6) translate(-527 -518)">
+  <!-- K: the microphone is the stem; the two arms leave from its cradle. -->
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Mic stand: pole and base -->
+    <path d="M370 590 V786" stroke-width="72"/>
+    <path d="M286 800 H454" stroke-width="60"/>
+    <!-- Mic cradle (U around the capsule) -->
+    <path d="M262 430 A108 108 0 0 0 478 430" stroke-width="44"/>
+    <!-- K arms -->
+    <path d="M478 512 L726 262" stroke-width="76"/>
+    <path d="M478 512 L736 786" stroke-width="76"/>
+  </g>
+  <!-- Mic capsule with grille lines -->
+  <rect x="306" y="206" width="128" height="300" rx="64" fill="#FFFFFF"/>
+  <g stroke="#5E35B1" stroke-width="14" stroke-linecap="round">
+    <path d="M338 292 H402"/>
+    <path d="M338 342 H402"/>
+    <path d="M338 392 H402"/>
+  </g>
+  </g>
+</svg>

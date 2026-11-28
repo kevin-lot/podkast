@@ -1,0 +1,360 @@
+import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/local/local_library.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/playback/listening_history.dart';
+
+import '../support/fakes.dart';
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = memoryDatabase());
+  tearDown(() => db.close());
+
+  test('scans the default folder when access is already granted', () async {
+    final scanner = FakeScanner(shows: [localShow]);
+    final library = fakeLibrary(db: db, scanner: scanner);
+
+    await library.init();
+
+    expect(library.folder, '/music/Podcasts');
+    expect(library.access, LocalAccess.granted);
+    expect(scanner.scanned, ['/music/Podcasts']);
+    expect(library.shows, sameFeeds([localShow]));
+    expect(library.folderMissing, isFalse);
+  });
+
+  test('uses the saved folder', () async {
+    final scanner = FakeScanner();
+    final library = fakeLibrary(
+      db: db,
+      scanner: scanner,
+      folder: MemoryFolderPreference('/sdcard/Shows'),
+    );
+
+    await library.init();
+
+    expect(library.folder, '/sdcard/Shows');
+    expect(scanner.scanned, ['/sdcard/Shows']);
+  });
+
+  test('waits for access before scanning', () async {
+    final scanner = FakeScanner(shows: [localShow]);
+    final permission = FakePermission(LocalAccess.denied);
+    final library = fakeLibrary(
+      db: db,
+      scanner: scanner,
+      permission: permission,
+    );
+
+    await library.init();
+    expect(library.access, LocalAccess.denied);
+    expect(library.shows, isNull);
+    expect(scanner.scanned, isEmpty);
+
+    await library.requestAccess();
+    expect(permission.requests, 1);
+    expect(library.access, LocalAccess.granted);
+    expect(library.shows, sameFeeds([localShow]));
+  });
+
+  test('sends a permanently refused permission to the settings', () async {
+    final permission = FakePermission(LocalAccess.permanentlyDenied);
+    final library = fakeLibrary(db: db, permission: permission);
+    await library.init();
+
+    await library.requestAccess();
+
+    expect(permission.settingsOpened, 1);
+    expect(permission.requests, 0);
+    expect(library.access, LocalAccess.permanentlyDenied);
+  });
+
+  test('reports a missing folder, then recovers on folder change', () async {
+    final scanner = FakeScanner(
+      shows: [localShow, localShowIn('/music/Other')],
+      missing: {'/music/Podcasts'},
+    );
+    final folder = MemoryFolderPreference();
+    final library = fakeLibrary(db: db, scanner: scanner, folder: folder);
+
+    await library.init();
+    expect(library.folderMissing, isTrue);
+    expect(library.shows, isEmpty);
+
+    await library.changeFolder('/music/Other');
+    expect(folder.path, '/music/Other');
+    expect(library.folderMissing, isFalse);
+    expect(library.shows, sameFeeds([localShowIn('/music/Other')]));
+  });
+
+  group('in the database', () {
+    test('shows the stored shows at once, before the scan', () async {
+      await fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      ).init();
+
+      // Next start: the folder is slow to scan (here: unreachable).
+      final library = fakeLibrary(
+        db: db,
+        scanner: FakeScanner(missing: {'/music/Podcasts'}),
+      );
+      final seen = <List<PodcastFeed>?>[];
+      library.addListener(() => seen.add(library.shows));
+      await library.init();
+
+      expect(seen.first, sameFeeds([localShow]));
+      // A missing folder keeps the rows: back once it's mounted again.
+      expect(library.folderMissing, isTrue);
+      expect(await library.watch(localShow.podcast).first, sameFeed(localShow));
+    });
+
+    test('a show opens from its rows, and refreshing rescans it', () async {
+      final scanner = FakeScanner(shows: [localShow]);
+      final library = fakeLibrary(db: db, scanner: scanner);
+      await library.init();
+      expect(await library.watch(localShow.podcast).first, sameFeed(localShow));
+
+      final added = Episode(
+        guid: '/music/Podcasts/Archive Talk/ep3.mp3',
+        title: 'Episode 3',
+        audioUrl: Uri.file('/music/Podcasts/Archive Talk/ep3.mp3'),
+      );
+      scanner.shows = [
+        PodcastFeed(
+          podcast: localShow.podcast,
+          episodes: [added, ...localShow.episodes],
+        ),
+      ];
+      await library.refresh(localShow.podcast);
+
+      final feed = await library.watch(localShow.podcast).first;
+      expect(feed?.episodes.map((e) => e.title), [
+        'Episode 3',
+        'Old episode 2',
+      ]);
+      expect(library.shows?.single.episodes, hasLength(2));
+
+      await expectLater(
+        library.scanShow(Uri.parse('https://example.com/feed.xml')),
+        throwsA(isA<FeedException>()),
+      );
+    });
+
+    test('tells the scanner what it read before', () async {
+      final scanner = FakeScanner(shows: [localShow]);
+      final library = fakeLibrary(db: db, scanner: scanner);
+      await library.init();
+      expect(scanner.knownSeen.single, isEmpty);
+
+      await library.rescan();
+
+      final known = scanner.knownSeen.last.values.single;
+      expect(known.episode, localShow.episodes.single);
+      expect(known.isCurrent(0, DateTime(2026)), isTrue);
+    });
+
+    test('an unchanged rescan writes nothing', () async {
+      final library = fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      );
+      await library.init();
+      final updates = <Object>[];
+      final subscription = db
+          .tableUpdates(
+            TableUpdateQuery.onAllTables([db.episodes, db.podcasts]),
+          )
+          .listen(updates.add);
+      addTearDown(subscription.cancel);
+
+      await library.rescan();
+      await pumpEventQueue();
+
+      expect(updates, isEmpty);
+    });
+
+    test('a show deleted from the folder is deleted', () async {
+      final scanner = FakeScanner(shows: [localShow]);
+      final library = fakeLibrary(db: db, scanner: scanner);
+      await library.init();
+
+      scanner.shows = [];
+      await library.rescan();
+
+      expect(library.shows, isEmpty);
+      expect(await library.watch(localShow.podcast).first, isNull);
+      expect(await db.select(db.localFiles).get(), isEmpty);
+    });
+
+    test('changing folders forgets the old rows, not the progress', () async {
+      final history = ListeningHistory(InMemoryProgressStore());
+      final episode = localShow.episodes.single;
+      await history.record(
+        localShow.podcast,
+        episode,
+        position: const Duration(minutes: 3),
+      );
+      final library = fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+        history: history,
+      );
+      await library.init();
+
+      await library.changeFolder('/music/Other');
+
+      expect(await library.watch(localShow.podcast).first, isNull);
+      expect(history.progressOf(localShow.podcast, episode), isNotNull);
+    });
+
+    test('survive the startup cleanup of unfollowed feeds', () async {
+      await fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      ).init();
+
+      await SubscriptionStore(db).load();
+
+      expect(await db.select(db.podcasts).get(), hasLength(1));
+    });
+
+    test('the listening summary comes from the database', () async {
+      final history = ListeningHistory(DatabaseProgressStore(db));
+      await history.load();
+      final library = fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+        history: history,
+      );
+      await library.init();
+
+      await history.markPlayed(localShow.podcast, localShow.episodes.single);
+      final stats = await library.watchStats(localShow.podcast).first;
+
+      expect(stats.total, 1);
+      expect(stats.played, 1);
+      expect(stats.left, Duration.zero);
+    });
+  });
+
+  group('deleted local files', () {
+    final kept = localShow.episodes.single;
+    final deleted = Episode(
+      guid: '/music/Podcasts/Archive Talk/deleted.mp3',
+      title: 'Deleted',
+      audioUrl: Uri.file('/music/Podcasts/Archive Talk/deleted.mp3'),
+    );
+    final otherShow = Podcast(
+      title: 'Elsewhere',
+      feedUrl: Uri.directory('/music/Other/Elsewhere'),
+    );
+    final otherFile = Episode(
+      guid: '/music/Other/Elsewhere/ep.mp3',
+      title: 'Other folder',
+      audioUrl: Uri.file('/music/Other/Elsewhere/ep.mp3'),
+    );
+    final goneShow = Podcast(
+      title: 'Gone',
+      feedUrl: Uri.directory('/music/Podcasts/Gone'),
+    );
+    final goneFile = Episode(
+      guid: '/music/Podcasts/Gone/ep.mp3',
+      title: 'Whole show deleted',
+      audioUrl: Uri.file('/music/Podcasts/Gone/ep.mp3'),
+    );
+
+    Future<ListeningHistory> seededHistory() async {
+      final history = ListeningHistory(InMemoryProgressStore());
+      const at = Duration(minutes: 3);
+      await history.record(localShow.podcast, kept, position: at);
+      await history.record(localShow.podcast, deleted, position: at);
+      await history.record(goneShow, goneFile, position: at);
+      await history.record(otherShow, otherFile, position: at);
+      await history.record(dartPodcast, nullSafetyEpisode, position: at);
+      return history;
+    }
+
+    test('lose their progress after a folder scan', () async {
+      final history = await seededHistory();
+      final library = fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+        history: history,
+      );
+
+      await library.init();
+
+      expect(history.progressOf(localShow.podcast, deleted), isNull);
+      expect(history.progressOf(goneShow, goneFile), isNull);
+      // Still on disk, outside the scanned folder, or online: kept.
+      expect(history.progressOf(localShow.podcast, kept), isNotNull);
+      expect(history.progressOf(otherShow, otherFile), isNotNull);
+      expect(history.progressOf(dartPodcast, nullSafetyEpisode), isNotNull);
+      expect(history.length, 3);
+    });
+
+    test('keep it when the folder is missing', () async {
+      final history = await seededHistory();
+      final library = fakeLibrary(
+        db: db,
+        scanner: FakeScanner(missing: {'/music/Podcasts'}),
+        history: history,
+      );
+
+      await library.init();
+
+      expect(library.folderMissing, isTrue);
+      expect(history.length, 5);
+    });
+
+    test('after refreshing a single show, only in that show', () async {
+      final history = await seededHistory();
+      final library = fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+        // No scan at startup: only the show's.
+        permission: FakePermission(LocalAccess.denied),
+        history: history,
+      );
+      await library.init();
+      expect(history.length, 5);
+
+      await library.scanShow(localShow.podcast.feedUrl);
+
+      expect(history.progressOf(localShow.podcast, deleted), isNull);
+      expect(history.progressOf(goneShow, goneFile), isNotNull);
+      expect(history.length, 4);
+    });
+
+    test('leave the queue', () async {
+      final scanner = FakeScanner(
+        shows: [
+          PodcastFeed(
+            podcast: localShow.podcast,
+            episodes: [deleted, ...localShow.episodes],
+          ),
+        ],
+      );
+      final gone = <Uri>{};
+      final library = fakeLibrary(
+        db: db,
+        scanner: scanner,
+        onFilesGone: (urls) async => gone.addAll(urls),
+      );
+      await library.init();
+      expect(gone, isEmpty);
+
+      scanner.shows = [localShow];
+      await library.rescan();
+
+      expect(gone, {deleted.audioUrl});
+    });
+  });
+}

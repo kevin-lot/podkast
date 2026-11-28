@@ -1,0 +1,197 @@
+/// The listening summary of a stored podcast, computed by the database
+/// (`StoredFeeds.watchStats`, `watchCounts`); filled here by reading a
+/// feed.
+library;
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/feed_repository.dart';
+import 'package:podkast/src/library/podcast_stats.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/playback/listening_history.dart';
+
+import '../support/fakes.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late AppDatabase db;
+  late FakeFeedFetcher network;
+  var now = DateTime.utc(2026, 11, 26, 9);
+
+  FeedRepository repository() =>
+      FeedRepository(db: db, fetcher: network, clock: () => now);
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    network = FakeFeedFetcher(etag: '"v1"');
+    now = DateTime.utc(2026, 11, 26, 9);
+  });
+  tearDown(() => db.close());
+
+  group('listening summary, by the database', () {
+    Episode episode(int n, {DateTime? at, int? minutes}) => Episode(
+      guid: 'e$n',
+      title: 'E$n',
+      audioUrl: Uri.parse('https://example.com/e$n.mp3'),
+      publishedAt: at,
+      duration: minutes == null ? null : Duration(minutes: minutes),
+    );
+
+    // Weekly, with one undated and one without a duration.
+    final episodes = [
+      for (var i = 0; i < 14; i++)
+        episode(
+          i,
+          at: DateTime.utc(2025, 1, 6).add(Duration(days: 7 * i)),
+          minutes: i == 3 ? null : 30 + i,
+        ),
+      episode(99, minutes: 20),
+    ];
+
+    Future<FeedRepository> stored() async {
+      network
+        ..etag = null
+        ..feed = PodcastFeed(podcast: dartPodcast, episodes: episodes);
+      final repo = repository();
+      await repo.refresh(dartPodcast);
+      return repo;
+    }
+
+    test('counts played, started, and the time left', () async {
+      final repo = await stored();
+      final history = ListeningHistory(DatabaseProgressStore(db));
+      await history.load();
+      await history.markPlayed(dartPodcast, episodes[0]);
+      await history.markPlayed(dartPodcast, episodes[5]);
+      // Started (past 5 s), barely started (under 5 s: not counted), and
+      // started past the end of what the feed says.
+      await history.record(
+        dartPodcast,
+        episodes[1],
+        position: const Duration(minutes: 10),
+      );
+      await history.record(
+        dartPodcast,
+        episodes[2],
+        position: const Duration(seconds: 3),
+      );
+      await history.record(
+        dartPodcast,
+        episodes[4],
+        position: const Duration(minutes: 33),
+        duration: const Duration(minutes: 40),
+      );
+
+      final fromDb = await repo.watchStats(dartPodcast).first;
+      expect(fromDb.total, 15);
+      expect(fromDb.played, 2);
+      expect(fromDb.started, 2);
+      // 21 left in E1, all of E2 (started under 5 s), 7 in E4 (by its
+      // own duration), 36 to 43 in E6 to E13, 20 in the undated one; E3
+      // has no duration.
+      expect(fromDb.left, const Duration(minutes: 21 + 32 + 7 + 316 + 20));
+      expect(fromDb.leftIsPartial, isTrue);
+      expect(fromDb.cadence, const Duration(days: 7));
+      expect(fromDb.firstPublished, DateTime.utc(2025, 1, 6));
+    });
+
+    test('the rhythm: the median gap of the latest 12 episodes', () async {
+      List<Episode> weekly(int count, {int from = 0}) => [
+        for (var i = 0; i < count; i++)
+          episode(from + i, at: DateTime.utc(2026).add(Duration(days: 7 * i))),
+      ];
+      Future<Duration?> cadenceOf(List<Episode> episodes) async {
+        network
+          ..etag = null
+          ..feed = PodcastFeed(podcast: dartPodcast, episodes: episodes);
+        final repo = repository();
+        await repo.refresh(dartPodcast, force: true);
+        return (await repo.watchStats(dartPodcast).first).cadence;
+      }
+
+      // An old two-year hiatus doesn't count: only the latest 12.
+      expect(
+        await cadenceOf([episode(100, at: DateTime.utc(2024)), ...weekly(13)]),
+        const Duration(days: 7),
+      );
+      // None with fewer than 4 dated episodes.
+      expect(await cadenceOf(weekly(3)), isNull);
+    });
+
+    test('started and unplayed episodes, by podcast', () async {
+      final repo = await stored();
+      final history = ListeningHistory(DatabaseProgressStore(db));
+      await history.load();
+      final counts = <Map<Uri, ListeningCounts>>[];
+      final subscription = repo.watchCounts().listen(counts.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+      expect(counts.last, {dartPodcast.feedUrl: (started: 0, unplayed: 15)});
+
+      await history.record(
+        dartPodcast,
+        episodes[1],
+        position: const Duration(minutes: 10),
+      );
+      await history.record(
+        dartPodcast,
+        episodes[2],
+        position: const Duration(minutes: 1),
+      );
+      // Barely started, or finished: not to finish.
+      await history.record(
+        dartPodcast,
+        episodes[3],
+        position: const Duration(seconds: 3),
+      );
+      await history.markPlayed(dartPodcast, episodes[4]);
+      await pumpEventQueue();
+
+      // Barely started counts as unplayed, not as started.
+      expect(counts.last, {dartPodcast.feedUrl: (started: 2, unplayed: 14)});
+    });
+
+    test('counts downloads, and updates live', () async {
+      final repo = await stored();
+      final seen = <PodcastStats>[];
+      final subscription = repo.watchStats(dartPodcast).listen(seen.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+      expect(seen.last.downloaded, 0);
+      expect(seen.last.played, 0);
+
+      await db
+          .into(db.downloads)
+          .insert(
+            DownloadsCompanion.insert(
+              episodeKey: episodeKey(dartPodcast.feedUrl, 'e1'),
+              podcastJson: '{}',
+              episodeJson: '{}',
+              filePath: '/tmp/e1.mp3',
+              status: DownloadStatus.done,
+              createdAt: now,
+            ),
+          );
+      final history = ListeningHistory(DatabaseProgressStore(db));
+      await history.markPlayed(dartPodcast, episodes[2]);
+      await pumpEventQueue();
+      expect(seen.last.downloaded, 1);
+      expect(seen.last.played, 1);
+    });
+
+    test('no rhythm with fewer than 4 dated episodes', () async {
+      network
+        ..etag = null
+        ..feed = PodcastFeed(
+          podcast: dartPodcast,
+          episodes: episodes.sublist(0, 3),
+        );
+      final repo = repository();
+      await repo.refresh(dartPodcast);
+      expect((await repo.watchStats(dartPodcast).first).cadence, isNull);
+    });
+  });
+}

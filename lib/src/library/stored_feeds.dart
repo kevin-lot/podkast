@@ -1,0 +1,214 @@
+/// Podcasts and episodes as the database stores them, online or local: see
+/// [StoredFeeds].
+library;
+
+import 'dart:async';
+
+import 'package:drift/drift.dart';
+
+import '../data/rss_feed.dart';
+import '../db/database.dart';
+import '../models/episode.dart';
+import '../models/podcast.dart';
+import '../playback/listening_history.dart' show minResumePosition;
+import 'podcast_stats.dart';
+
+/// Reads the [Podcasts] and [Episodes] rows of a feed, and their listening
+/// summary. Shared by the online feeds (`FeedRepository`) and the device
+/// folder (`LocalLibrary`): they differ in how the rows are written, not in
+/// how they're read.
+class StoredFeeds {
+  const StoredFeeds(this._db);
+
+  final AppDatabase _db;
+
+  /// The stored feed, again on every change; null while never stored.
+  Stream<PodcastFeed?> watch(Uri feedUrl) {
+    final url = feedUrl.toString();
+    // Re-read whenever either table changes (a 304 only touches podcasts).
+    return _db
+        .customSelect('SELECT 1', readsFrom: {_db.podcasts, _db.episodes})
+        .watch()
+        .asyncMap((_) => _read(url));
+  }
+
+  /// The stored feed, or null when never stored.
+  Future<PodcastFeed?> read(Uri feedUrl) => _read(feedUrl.toString());
+
+  Future<PodcastFeed?> _read(String url) async {
+    final row = await (_db.select(
+      _db.podcasts,
+    )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
+    if (row == null) return null;
+    final episodes =
+        await (_db.select(_db.episodes)
+              ..where((e) => e.feedUrl.equals(url))
+              ..orderBy([
+                // Newest first, undated ones last, in feed order.
+                (e) => OrderingTerm(
+                  expression: e.publishedAt,
+                  mode: OrderingMode.desc,
+                  nulls: NullsOrder.last,
+                ),
+                (e) => OrderingTerm(expression: e.feedOrder),
+              ]))
+            .get();
+    return PodcastFeed(
+      podcast: podcastOf(row),
+      episodes: [for (final e in episodes) episodeOf(e)],
+      cachedAt: row.fetchedAt,
+    );
+  }
+
+  /// The listening summary, computed by the database: counts and sums over
+  /// the episodes joined with their progress and downloads, and the
+  /// publishing rhythm (the median gap between the latest 12 episodes).
+  Stream<PodcastStats> watchStats(Uri feedUrl) {
+    final url = Variable<String>(feedUrl.toString());
+    final resumeMs = Variable<int>(minResumePosition.inMilliseconds);
+    final done = Variable<int>(DownloadStatus.done.index);
+    // Unfinished: what's left, from the resume point (none below 5 s).
+    const leftMs =
+        'MAX(COALESCE(p.duration_ms, e.duration_ms) - '
+        'CASE WHEN p.position_ms >= ?2 THEN p.position_ms ELSE 0 END, 0)';
+    final counts = _db.customSelect(
+      'SELECT COUNT(*) AS total, '
+      'COALESCE(SUM(p.finished = 1), 0) AS played, '
+      'COALESCE(SUM(p.finished = 0 AND p.position_ms >= ?2), 0) AS started, '
+      'COALESCE(SUM(CASE WHEN p.finished = 1 THEN 0 ELSE $leftMs END), 0) '
+      '  AS left_ms, '
+      'COALESCE(SUM(COALESCE(p.finished, 0) = 0 AND '
+      '  COALESCE(p.duration_ms, e.duration_ms) IS NULL), 0) AS unknown, '
+      'COALESCE(SUM(d.status = ?3), 0) AS downloaded, '
+      'MIN(e.published_at) AS first_published '
+      'FROM episodes e '
+      'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
+      'LEFT JOIN downloads d ON d.episode_key = e.episode_key '
+      'WHERE e.feed_url = ?1',
+      variables: [url, resumeMs, done],
+      readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.downloads},
+    );
+    return counts.watchSingle().asyncMap((row) async {
+      final firstPublished = row.read<int?>('first_published');
+      return PodcastStats(
+        total: row.read<int>('total'),
+        played: row.read<int>('played'),
+        started: row.read<int>('started'),
+        left: Duration(milliseconds: row.read<int>('left_ms')),
+        leftIsPartial: row.read<int>('unknown') > 0,
+        downloaded: row.read<int>('downloaded'),
+        cadence: await _cadence(url),
+        firstPublished: firstPublished == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(
+                firstPublished * 1000,
+                isUtc: true,
+              ),
+      );
+    });
+  }
+
+  /// The median gap between the latest 12 dated episodes, so a past hiatus
+  /// or a burst of bonus episodes doesn't skew it; with at least 4 of them,
+  /// null otherwise.
+  Future<Duration?> _cadence(Variable<String> url) async {
+    final row = await _db
+        .customSelect(
+          'WITH recent AS ('
+          '  SELECT published_at AS at FROM episodes '
+          '  WHERE feed_url = ?1 AND published_at IS NOT NULL '
+          '  ORDER BY published_at DESC LIMIT 12), '
+          'gaps AS ('
+          '  SELECT at - LAG(at) OVER (ORDER BY at) AS gap FROM recent), '
+          'valid AS (SELECT gap FROM gaps WHERE gap IS NOT NULL) '
+          'SELECT gap FROM valid '
+          'WHERE (SELECT COUNT(*) FROM valid) >= 3 '
+          'ORDER BY gap LIMIT 1 OFFSET (SELECT COUNT(*) FROM valid) / 2',
+          variables: [url],
+          readsFrom: {_db.episodes},
+        )
+        .getSingleOrNull();
+    final seconds = row?.read<int>('gap');
+    return seconds == null ? null : Duration(seconds: seconds);
+  }
+
+  /// For every stored podcast (online or local), live: how many episodes
+  /// are started (past the resume threshold) and not finished, and how
+  /// many aren't finished at all.
+  Stream<Map<Uri, ListeningCounts>> watchCounts() => _db
+      .customSelect(
+        'SELECT e.feed_url AS feed, '
+        'COALESCE(SUM(p.finished = 0 AND p.position_ms >= ?1), 0) '
+        '  AS started, '
+        'SUM(COALESCE(p.finished, 0) = 0) AS unplayed '
+        'FROM episodes e '
+        'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
+        'GROUP BY e.feed_url',
+        variables: [Variable<int>(minResumePosition.inMilliseconds)],
+        readsFrom: {_db.episodes, _db.episodeProgressEntries},
+      )
+      .watch()
+      .map(
+        (rows) => {
+          for (final row in rows)
+            Uri.parse(row.read<String>('feed')): (
+              started: row.read<int>('started'),
+              unplayed: row.read<int>('unplayed'),
+            ),
+        },
+      );
+
+  /// The row of [episode], [order]th in its feed.
+  static EpisodesCompanion rowOf(
+    Uri feedUrl,
+    Episode episode,
+    int order, {
+    required DateTime firstSeenAt,
+  }) => EpisodesCompanion.insert(
+    episodeKey: episodeKey(feedUrl, episode.guid),
+    feedUrl: feedUrl.toString(),
+    guid: episode.guid,
+    title: episode.title,
+    audioUrl: episode.audioUrl.toString(),
+    mimeType: Value(episode.mimeType),
+    sizeInBytes: Value(episode.sizeInBytes),
+    description: Value(episode.description),
+    publishedAt: Value(episode.publishedAt),
+    durationMs: Value(episode.duration?.inMilliseconds),
+    imageUrl: Value(episode.imageUrl?.toString()),
+    link: Value(episode.link?.toString()),
+    feedOrder: order,
+    firstSeenAt: firstSeenAt,
+    // Back in the feed (or still there): not removed.
+    removedAt: const Value(null),
+  );
+
+  static Podcast podcastOf(PodcastRow row) => Podcast(
+    title: row.title,
+    feedUrl: Uri.parse(row.feedUrl),
+    id: row.podcastIndexId,
+    itunesId: row.itunesId,
+    author: row.author,
+    description: row.description,
+    artworkUrl: _uri(row.artworkUrl),
+    link: _uri(row.link),
+  );
+
+  static Episode episodeOf(EpisodeRow row) => Episode(
+    guid: row.guid,
+    title: row.title,
+    audioUrl: Uri.parse(row.audioUrl),
+    mimeType: row.mimeType,
+    sizeInBytes: row.sizeInBytes,
+    description: row.description,
+    publishedAt: row.publishedAt?.toUtc(),
+    duration: switch (row.durationMs) {
+      final ms? => Duration(milliseconds: ms),
+      null => null,
+    },
+    imageUrl: _uri(row.imageUrl),
+    link: _uri(row.link),
+  );
+
+  static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
+}

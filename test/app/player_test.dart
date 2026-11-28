@@ -1,0 +1,433 @@
+/// The players: mini, side (landscape) and full, and their sheets.
+library;
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/ui/artwork.dart';
+import 'package:podkast/src/ui/player/mini_player.dart';
+import 'package:podkast/src/ui/player/player_screen.dart';
+import 'package:podkast/src/ui/player/queue_screen.dart';
+import 'package:podkast/src/ui/player/side_player.dart';
+
+import '../support/app_harness.dart';
+import '../support/fakes.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  testWidgets('plays an episode and controls it from the mini player', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    final playback = app.playback;
+    await openDartWeekly(tester);
+
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    expect(playback.calls, ['playEpisode 1']);
+
+    final miniPlayer = find.byType(MiniPlayer);
+    expect(
+      find.descendant(of: miniPlayer, matching: find.text('Dart Weekly')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.descendant(of: miniPlayer, matching: find.byTooltip('Pause')),
+    );
+    await tester.pump();
+    expect(playback.calls.last, 'pause');
+    expect(
+      find.descendant(of: miniPlayer, matching: find.byTooltip('Play')),
+      findsOneWidget,
+    );
+
+    // The mini player follows navigation back to the home screen.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(MiniPlayer), findsOneWidget);
+    expect(find.text('Null safety deep dive'), findsOneWidget);
+  });
+
+  testWidgets('full player seeks, skips and changes speed', (tester) async {
+    final app = await pumpApp(tester);
+    final playback = app.playback;
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.text('Null safety deep dive'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerScreen), findsOneWidget);
+    expect(find.text('0:00'), findsOneWidget);
+    expect(find.text('-42:00'), findsOneWidget);
+    // Fits the screen: nothing scrolls vertically.
+    expect(
+      find.descendant(
+        of: find.byType(PlayerScreen),
+        matching: find.byType(SingleChildScrollView),
+      ),
+      findsNothing,
+    );
+
+    await tester.tap(find.byTooltip('Forward 10 seconds').last);
+    await tester.pump();
+    expect(playback.calls.last, 'seekBy 10');
+    expect(find.text('0:10'), findsOneWidget);
+    expect(find.text('-41:50'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back 10 seconds').last);
+    await tester.pump();
+    expect(playback.calls.last, 'seekBy -10');
+
+    // Drag the seek bar to the middle.
+    await tester.tap(find.byType(Slider));
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, startsWith('seek '));
+    final seconds = int.parse(playback.calls.last.split(' ').last);
+    expect(seconds, closeTo(21 * 60, 60));
+
+    // Second row of controls: below the fold of the 800x600 test screen.
+    await tester.ensureVisible(find.byTooltip('Playback speed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Playback speed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1.5×').last);
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, 'setSpeed 1.5');
+    expect(find.text('1.5×'), findsOneWidget);
+
+    // No close button: the sheet is swiped down (or closed with back).
+    expect(find.byIcon(Icons.keyboard_arrow_down), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerScreen), findsNothing);
+  });
+
+  group('landscape', () {
+    void phoneOnItsSide(WidgetTester tester) {
+      tester.view.physicalSize = const Size(900, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    testWidgets('the player is a column on the left of every screen', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      expect(find.byType(SidePlayer), findsOneWidget);
+      expect(find.byType(MiniPlayer), findsNothing);
+      expect(find.text('Nothing playing'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(SidePlayer)).dx,
+        lessThan(tester.getTopLeft(find.byTooltip('Settings')).dx),
+      );
+
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SidePlayer), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SidePlayer),
+          matching: find.text('Null safety deep dive'),
+        ),
+        findsOneWidget,
+      );
+
+      // Its buttons work, a tap elsewhere opens the full player.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SidePlayer),
+          matching: find.byTooltip('Forward 10 seconds'),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SidePlayer),
+          matching: find.text('Dart Weekly'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayerScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('turning the phone keeps a podcast page as it was', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      expect(find.text('Null safety deep dive'), findsOneWidget);
+      expect(find.byType(MiniPlayer), findsOneWidget);
+
+      for (final size in [const Size(900, 400), const Size(400, 900)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.text('Null safety deep dive'), findsOneWidget);
+        expect(find.textContaining('/ 2 played'), findsOneWidget);
+      }
+    });
+
+    testWidgets('the full player puts the artwork beside the controls', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(SidePlayer));
+      await tester.pumpAndSettle();
+
+      final player = find.byType(PlayerScreen);
+      final art = find.descendant(of: player, matching: find.byType(Artwork));
+      final seek = find.descendant(of: player, matching: find.byType(Slider));
+      expect(tester.getCenter(art).dx, lessThan(tester.getTopLeft(seek).dx));
+      // The titles under the artwork, the controls alone on the right.
+      final title = find.descendant(
+        of: player,
+        matching: find.text('Null safety deep dive'),
+      );
+      expect(
+        tester.getTopLeft(title).dy,
+        greaterThan(tester.getBottomLeft(art).dy),
+      );
+      expect(tester.getCenter(title).dx, lessThan(tester.getTopLeft(seek).dx));
+      // Every control on screen, without scrolling.
+      expect(
+        find.descendant(of: player, matching: find.byType(Scrollable)),
+        findsNothing,
+      );
+      final cast = find.descendant(
+        of: player,
+        matching: find.byTooltip('Up next'),
+      );
+      expect(tester.getBottomLeft(cast).dy, lessThanOrEqualTo(400));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('shows playback errors in the mini player', (tester) async {
+    final app = await pumpApp(tester);
+    final playback = app.playback;
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+
+    playback.status.value = playback.status.value.copyWith(
+      playing: false,
+      error: 'Source error',
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.text('Source error'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('mini player: +10 s after play, same height on every screen', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    final playback = app.playback;
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+
+    final mini = find.byType(MiniPlayer);
+    final onPodcastScreen = tester.getSize(mini);
+
+    // Order in the bar: back 10, play/pause, forward 10.
+    double x(String tooltip) => tester
+        .getCenter(find.descendant(of: mini, matching: find.byTooltip(tooltip)))
+        .dx;
+    expect(x('Back 10 seconds'), lessThan(x('Pause')));
+    expect(x('Pause'), lessThan(x('Forward 10 seconds')));
+
+    await tester.tap(
+      find.descendant(of: mini, matching: find.byTooltip('Forward 10 seconds')),
+    );
+    await tester.pump();
+    expect(playback.calls.last, 'seekBy 10');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(MiniPlayer)), onPodcastScreen);
+    // Taller than the old 68 px bar (44 px artwork).
+    expect(onPodcastScreen.height, greaterThanOrEqualTo(80));
+  });
+
+  testWidgets('sleep timer from the full player', (tester) async {
+    final app = await pumpApp(tester);
+    final playback = app.playback;
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.text('Dart Weekly'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final timer = find.byTooltip('Sleep timer');
+    await tester.ensureVisible(timer);
+    await tester.tap(timer);
+    await tester.pumpAndSettle();
+    expect(find.text('5 minutes'), findsOneWidget);
+    expect(find.text('10 minutes'), findsOneWidget);
+    await tester.tap(find.text('15 minutes'));
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, 'setSleepTimer 15');
+    expect(find.text('15:00'), findsOneWidget);
+
+    await tester.tap(timer);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End of episode').last);
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, 'setSleepTimerToEndOfEpisode');
+
+    await tester.tap(timer);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn off'));
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, 'cancelSleepTimer');
+    expect(find.text('Sleep'), findsOneWidget);
+  });
+
+  testWidgets('tapping a queued episode plays it, current goes first', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    final playback = app.playback;
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    await playback.addToQueue(olderEpisode, dartPodcast);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.text('Dart Weekly'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Up next (1)'));
+    await tester.tap(find.text('Up next (1)'));
+    await tester.pumpAndSettle();
+
+    // The row plays it now (there's no separate play button).
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(ReorderableListView),
+            matching: find.text('Records and patterns'),
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+
+    expect(playback.calls.last, 'playFromQueue 0');
+    expect(playback.nowPlaying.value?.episode, olderEpisode);
+    expect(playback.upNext.value.map((i) => i.episode), [nullSafetyEpisode]);
+  });
+
+  group('sheets and mini player', () {
+    testWidgets('the mini player is always there, idle without an episode', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final mini = find.byType(MiniPlayer);
+      expect(mini, findsOneWidget);
+      expect(
+        find.descendant(of: mini, matching: find.text('Nothing playing')),
+        findsOneWidget,
+      );
+      final play = tester.widget<IconButton>(
+        find.descendant(
+          of: mini,
+          matching: find.widgetWithIcon(IconButton, Icons.play_arrow),
+        ),
+      );
+      expect(play.onPressed, isNull);
+
+      // Nothing to open.
+      await tester.fling(mini, const Offset(0, -300), 1000);
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayerScreen), findsNothing);
+    });
+
+    testWidgets('swipe the mini player up to open, the player down to close', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+
+      await tester.fling(find.byType(MiniPlayer), const Offset(0, -300), 1000);
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayerScreen), findsOneWidget);
+
+      // Swipe the sheet down by its artwork.
+      await tester.fling(
+        find.descendant(
+          of: find.byType(PlayerScreen),
+          matching: find.byType(Artwork),
+        ),
+        const Offset(0, 500),
+        1500,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayerScreen), findsNothing);
+    });
+
+    testWidgets('pulling the queue list down past its top closes it', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester);
+      final playback = app.playback;
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      await playback.addToQueue(olderEpisode, dartPodcast);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(MiniPlayer));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Up next (1)'));
+      await tester.tap(find.text('Up next (1)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QueueScreen), findsOneWidget);
+
+      await tester.drag(
+        find.descendant(
+          of: find.byType(QueueScreen),
+          matching: find.text('Now playing'),
+        ),
+        const Offset(0, 300),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(QueueScreen), findsNothing);
+      expect(find.byType(PlayerScreen), findsOneWidget);
+    });
+  });
+}

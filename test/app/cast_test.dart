@@ -1,0 +1,140 @@
+/// Playing on a Google Cast speaker.
+library;
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/ui/player/mini_player.dart';
+import 'package:podkast/src/ui/player/player_screen.dart';
+
+import '../support/app_harness.dart';
+import '../support/fakes.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  group('Google Cast', () {
+    Future<void> openPlayer(WidgetTester tester, String title) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MiniPlayer),
+          matching: find.text(title),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayerScreen), findsOneWidget);
+    }
+
+    testWidgets('no Cast button where casting is unavailable', (tester) async {
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      await openPlayer(tester, 'Null safety deep dive');
+      expect(find.byIcon(Icons.cast), findsNothing);
+    });
+
+    testWidgets('casts to a speaker, controls it there, then hands back', (
+      tester,
+    ) async {
+      final caster = FakeCaster();
+      final app = await pumpApp(tester, caster: caster);
+      final playback = app.playback;
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      await openPlayer(tester, 'Null safety deep dive');
+      await tester.tap(find.byTooltip('Forward 10 seconds').last);
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Cast'));
+      await tester.pumpAndSettle();
+      expect(find.text('Play on'), findsOneWidget);
+      await tester.tap(find.text('Kitchen'));
+      await tester.pumpAndSettle();
+      expect(caster.calls, [
+        'startDiscovery',
+        'stopDiscovery',
+        'cast Kitchen 10',
+      ]);
+      expect(playback.calls.last, 'pause');
+      expect(find.byIcon(Icons.cast_connected), findsOneWidget);
+      expect(find.text('On Kitchen'), findsOneWidget);
+      // The controls drive the speaker, not the phone.
+      final phoneCalls = playback.calls.length;
+      await tester.tap(find.byTooltip('Pause').last);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Forward 10 seconds').last);
+      await tester.pump();
+      expect(caster.calls.sublist(3), ['pause', 'seekTo 20']);
+      expect(playback.calls.length, phoneCalls);
+      expect(find.text('0:20'), findsOneWidget);
+
+      // Stop casting: the phone resumes where the speaker was.
+      await tester.tap(find.byIcon(Icons.cast_connected));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop casting'));
+      await tester.pumpAndSettle();
+      expect(caster.calls.last, 'stopCasting');
+      expect(playback.calls.last, 'seek 20');
+      expect(find.byIcon(Icons.cast), findsOneWidget);
+    });
+
+    testWidgets('a failed cast says so and keeps playing on the phone', (
+      tester,
+    ) async {
+      final caster = FakeCaster()..failNextCast = true;
+      final app = await pumpApp(tester, caster: caster);
+      final playback = app.playback;
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      await openPlayer(tester, 'Null safety deep dive');
+
+      await tester.tap(find.byTooltip('Cast'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kitchen'));
+      await tester.pumpAndSettle();
+      // On the player and the screen behind it.
+      expect(find.text('Couldn\u2019t play on Kitchen'), findsWidgets);
+      expect(caster.isCasting, isFalse);
+      expect(playback.calls.sublist(playback.calls.length - 2), [
+        'pause',
+        'play',
+      ]);
+      expect(find.byIcon(Icons.cast), findsOneWidget);
+    });
+
+    testWidgets('Cast is greyed out for an episode on the device', (
+      tester,
+    ) async {
+      final caster = FakeCaster();
+      await pumpApp(
+        tester,
+        caster: caster,
+        library: (db) => fakeLibrary(
+          db: db,
+          scanner: FakeScanner(shows: [localShow]),
+        ),
+      );
+      await tester.tap(find.text('Archive Talk').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Old episode 2'));
+      await tester.pumpAndSettle();
+      await openPlayer(tester, 'Old episode 2');
+
+      final cast = tester.widget<InkWell>(
+        find
+            .ancestor(
+              of: find.byIcon(Icons.cast),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      expect(cast.onTap, isNull);
+      await tester.tap(find.byIcon(Icons.cast), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(caster.calls, isEmpty);
+    });
+  });
+}

@@ -1,0 +1,98 @@
+/// Stand-ins for the network: Podcast Index, RSS feeds, Apple.
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/ratings/apple_ratings.dart';
+
+import 'fixtures.dart';
+
+class FakeDirectory implements PodcastDirectory {
+  final searches = <String>[];
+  var trendingCalls = 0;
+
+  /// Fails like a phone offline.
+  bool offline = false;
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async {
+    trendingCalls++;
+    if (offline) throw const SocketException('offline');
+    return [trendingPodcast, dartPodcast];
+  }
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    searches.add(term);
+    return term.contains('dart') ? [dartPodcast] : const [];
+  }
+}
+
+/// The network side of feeds: serves [feed], and answers 304 when the
+/// `ETag` sent matches [etag].
+class FakeFeedFetcher implements FeedFetcher {
+  FakeFeedFetcher({PodcastFeed? feed, this.etag})
+    : feed =
+          feed ??
+          PodcastFeed(
+            podcast: dartPodcast,
+            episodes: [nullSafetyEpisode, olderEpisode],
+          );
+
+  PodcastFeed feed;
+  String? etag;
+
+  /// Fails like a phone offline.
+  bool offline = false;
+
+  /// Each request: the URL and the `ETag` sent.
+  final requests = <(Uri, String?)>[];
+
+  @override
+  Future<FeedFetch> fetchFeed(
+    Uri feedUrl, {
+    String? etag,
+    String? lastModified,
+  }) async {
+    requests.add((feedUrl, etag));
+    if (offline) throw const SocketException('offline');
+    if (etag != null && etag == this.etag) return const FeedNotModified();
+    return FeedFetched(feed, etag: this.etag);
+  }
+}
+
+/// Apple ratings by Apple id; records what was asked.
+class FakeRatingSource implements AppleRatingSource {
+  FakeRatingSource([this.ratings = const {}]);
+
+  final Map<int, AppleRating> ratings;
+  final asked = <int>[];
+
+  /// Fails like a phone offline.
+  bool fail = false;
+
+  @override
+  Future<AppleRating?> ratingFor(int itunesId) async {
+    asked.add(itunesId);
+    if (fail) throw const SocketException('offline');
+    return ratings[itunesId];
+  }
+}
+
+/// Always answers [id].
+class FakeItunesIdLookup implements ItunesIdLookup {
+  FakeItunesIdLookup(this.id);
+
+  final int? id;
+  final asked = <Podcast>[];
+
+  @override
+  Future<int?> itunesIdFor(Podcast podcast) async {
+    asked.add(podcast);
+    return id;
+  }
+}

@@ -1,0 +1,172 @@
+/// The whole app, pumped with fakes for the outside world, and the steps
+/// most app tests start with.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:podkast/main.dart';
+import 'package:podkast/src/cast/caster.dart';
+import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/library/feed_repository.dart';
+import 'package:podkast/src/library/settings.dart';
+import 'package:podkast/src/library/storage_space.dart';
+import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/library/trending_store.dart';
+import 'package:podkast/src/local/local_library.dart';
+import 'package:podkast/src/playback/listening_history.dart';
+import 'package:podkast/src/providers/provider_scope.dart';
+import 'package:podkast/src/providers/services.dart';
+import 'package:podkast/src/ratings/apple_ratings.dart';
+
+import 'fakes.dart';
+
+/// The app under test: its player (a fake) and the stores tests inspect.
+class TestApp {
+  const TestApp({
+    required this.playback,
+    required this.subscriptions,
+    required this.downloads,
+  });
+
+  final FakePlayback playback;
+  final SubscriptionStore subscriptions;
+  final DownloadManager downloads;
+}
+
+/// Pumps the app with its services as in `main`, fakes for the network,
+/// the player, the folder and the disk; each can be replaced.
+Future<TestApp> pumpApp(
+  WidgetTester tester, {
+  FakeDirectory? directory,
+  ListeningHistory? history,
+  LocalLibrary Function(AppDatabase db)? library,
+  FolderPicker? pickFolder,
+  FakeFeedFetcher? feedFetcher,
+  http.Client? downloadClient,
+  Caster? caster,
+  AppleRatingSource? ratingSource,
+  Future<void> Function(ListeningHistory history)? seedProgress,
+  StorageSpace? storage,
+}) async {
+  final db = memoryDatabase();
+  addTearDown(db.close);
+  // As in the app: progress in the database (the listening summary reads
+  // it there). [seedProgress] sets some before the app starts.
+  final progress = history ?? ListeningHistory(DatabaseProgressStore(db));
+  await seedProgress?.call(progress);
+  final playback = FakePlayback(history: progress);
+  final localLibrary = (library ?? (db) => fakeLibrary(db: db))(db);
+  await localLibrary.init();
+  final subscriptions = SubscriptionStore(db);
+  final downloadDir = Directory.systemTemp.createTempSync('podkast_app_');
+  addTearDown(() => downloadDir.deleteSync(recursive: true));
+  final downloads = DownloadManager(
+    db: db,
+    directory: downloadDir.path,
+    // No real network in tests: every download fails unless overridden.
+    httpClient:
+        downloadClient ?? MockClient((_) async => http.Response('', 404)),
+  );
+  final podcastDirectory = directory ?? FakeDirectory();
+  await tester.pumpWidget(
+    ProviderScope(
+      retry: noRetry,
+      overrides: [
+        playbackProvider.overrideWithValue(playback),
+        subscriptionsProvider.overrideWithValue(subscriptions),
+        downloadsProvider.overrideWithValue(downloads),
+        feedsProvider.overrideWithValue(
+          FeedRepository(db: db, fetcher: feedFetcher ?? FakeFeedFetcher()),
+        ),
+        localLibraryProvider.overrideWithValue(localLibrary),
+        directoryProvider.overrideWithValue(podcastDirectory),
+        casterProvider.overrideWithValue(caster ?? NoCaster()),
+        ratingsProvider.overrideWithValue(
+          AppleRatings(
+            db: db,
+            source: ratingSource ?? FakeRatingSource(),
+            lookup: FakeItunesIdLookup(77),
+          ),
+        ),
+        trendingProvider.overrideWithValue(
+          TrendingStore(db: db, directory: podcastDirectory),
+        ),
+        storageSpaceProvider.overrideWithValue(storage ?? FakeStorageSpace()),
+        settingsProvider.overrideWithValue(MemorySettings()),
+        if (pickFolder != null)
+          folderPickerProvider.overrideWithValue(pickFolder),
+      ],
+      child: const PodkastApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return TestApp(
+    playback: playback,
+    subscriptions: subscriptions,
+    downloads: downloads,
+  );
+}
+
+/// Lets the search debounce (700 ms) fire and the results render.
+Future<void> waitForSearch(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 800));
+  await tester.pumpAndSettle();
+}
+
+/// The podcast list → Find podcasts (trending and search).
+Future<void> openFindPodcasts(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Find podcasts'));
+  await tester.pumpAndSettle();
+}
+
+/// Searches "dart" and opens Dart Weekly from the results (read-only page).
+/// With [subscribe] (default), subscribes there, goes back to the podcast
+/// list and opens it from there: the page where episodes can be played.
+Future<void> openDartWeekly(
+  WidgetTester tester, {
+  bool subscribe = true,
+}) async {
+  if (find.byType(SearchBar).evaluate().isEmpty) {
+    await openFindPodcasts(tester);
+  }
+  await tester.enterText(find.byType(SearchBar), 'dart');
+  await waitForSearch(tester);
+  await tester.tap(find.text('Dart Weekly').first);
+  await tester.pumpAndSettle();
+  if (!subscribe) return;
+
+  await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+  await tester.pumpAndSettle();
+  await tester.pageBack(); // → Find podcasts
+  await tester.pumpAndSettle();
+  await tester.pageBack(); // → the podcast list
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Dart Weekly').first);
+  await tester.pumpAndSettle();
+}
+
+/// Opens [episode]'s ⋮ menu in a podcast's list and picks [item].
+Future<void> pickFromEpisodeMenu(
+  WidgetTester tester,
+  String episode,
+  String item,
+) async {
+  await tester.tap(
+    find.descendant(
+      of: find.ancestor(
+        of: find.text(episode),
+        matching: find.byType(ListTile),
+      ),
+      matching: find.byTooltip('More'),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(item));
+  await tester.pumpAndSettle();
+}

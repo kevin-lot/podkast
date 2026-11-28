@@ -1,0 +1,224 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/providers/feeds.dart';
+import 'package:podkast/src/providers/services.dart';
+import 'package:podkast/src/ui/artwork.dart';
+import 'package:podkast/src/ui/podcast_colors.dart';
+import 'package:podkast/src/ui/podcast_grid.dart';
+
+import '../support/fakes.dart';
+
+void main() {
+  /// The grid's columns on a [width] × [height] screen (logical pixels).
+  Future<int> columnsOn(
+    WidgetTester tester,
+    double width,
+    double height,
+  ) async {
+    tester.view.physicalSize = Size(width, height);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tiles = [
+      for (var i = 0; i < 12; i++)
+        PodcastTileData(
+          podcast: Podcast(
+            title: 'Show $i',
+            feedUrl: Uri.parse('https://example.com/$i.xml'),
+          ),
+          onTap: () {},
+        ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playbackProvider.overrideWithValue(FakePlayback()),
+          listeningCountsProvider.overrideWith((_) => Stream.value({})),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: PodcastGrid(tiles: tiles)),
+        ),
+      ),
+    );
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    final delegate =
+        grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+    return delegate.crossAxisCount;
+  }
+
+  testWidgets('a phone: 4 per row in portrait', (tester) async {
+    expect(await columnsOn(tester, 360, 800), 4);
+  });
+
+  testWidgets('a phone: 5 per row in landscape, beside the side player', (
+    tester,
+  ) async {
+    // 800 wide, less the 280 of the side player.
+    expect(await columnsOn(tester, 520, 360), 5);
+  });
+
+  testWidgets('more on a wide window', (tester) async {
+    expect(await columnsOn(tester, 1200, 800), 10);
+  });
+
+  testWidgets('marks the podcast in the player, playing or paused', (
+    tester,
+  ) async {
+    final playback = FakePlayback();
+    final other = Podcast(
+      title: 'Other',
+      feedUrl: Uri.parse('https://example.com/other.xml'),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playbackProvider.overrideWithValue(playback),
+          listeningCountsProvider.overrideWith((_) => Stream.value({})),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: PodcastGrid(
+              tiles: [
+                for (final podcast in [dartPodcast, other])
+                  PodcastTileData(podcast: podcast, onTap: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final mark = find.byKey(const ValueKey('now-playing-mark'));
+    double opacityOf(int i) =>
+        tester.widget<AnimatedOpacity>(mark.at(i)).opacity;
+    expect([opacityOf(0), opacityOf(1)], [0, 0]);
+
+    playback.nowPlaying.value = NowPlaying(
+      episode: nullSafetyEpisode,
+      podcast: dartPodcast,
+    );
+    playback.status.value = playback.status.value.copyWith(playing: true);
+    await tester.pumpAndSettle();
+    expect([opacityOf(0), opacityOf(1)], [1, 0]);
+    Finder iconOfFirst(IconData icon) =>
+        find.descendant(of: mark.at(0), matching: find.byIcon(icon));
+    expect(iconOfFirst(Icons.graphic_eq), findsOneWidget);
+    expect(find.byTooltip('Dart Weekly · now playing'), findsOneWidget);
+
+    playback.status.value = playback.status.value.copyWith(playing: false);
+    await tester.pumpAndSettle();
+    expect(iconOfFirst(Icons.pause), findsOneWidget);
+  });
+
+  testWidgets('counts started and unplayed episodes under the tile', (
+    tester,
+  ) async {
+    final other = Podcast(
+      title: 'Other',
+      feedUrl: Uri.parse('https://example.com/other.xml'),
+    );
+    final never = Podcast(
+      title: 'Never read',
+      feedUrl: Uri.parse('https://example.com/never.xml'),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playbackProvider.overrideWithValue(FakePlayback()),
+          listeningCountsProvider.overrideWith(
+            (_) => Stream.value({
+              dartPodcast.feedUrl: (started: 2, unplayed: 37),
+              other.feedUrl: (started: 0, unplayed: 0),
+            }),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: PodcastGrid(
+              tiles: [
+                for (final podcast in [dartPodcast, other, never])
+                  PodcastTileData(podcast: podcast, onTap: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('tile-counts')), findsNWidgets(2));
+    expect(find.text('2'), findsOneWidget);
+    // 9+ from 10: the tooltip has the number.
+    expect(find.text('9+'), findsOneWidget);
+    expect(find.byIcon(Icons.timelapse), findsOneWidget);
+    expect(find.byIcon(Icons.library_music), findsOneWidget);
+    expect(find.byIcon(Icons.done_all), findsOneWidget);
+    expect(
+      find.byTooltip('Dart Weekly · 2 started · 37 unplayed'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Never read'), findsOneWidget);
+    // Below the artwork, not over it.
+    final art = find.byType(Artwork).first;
+    expect(
+      tester.getTopLeft(find.text('9+')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(art).dy),
+    );
+  });
+
+  testWidgets('the marks take the cover colour', (tester) async {
+    final cover = Uri.parse('https://example.com/cover.png');
+    final podcast = Podcast(
+      title: 'Coloured',
+      feedUrl: Uri.parse('https://example.com/coloured.xml'),
+      artworkUrl: cover,
+    );
+    final scheme = ColorScheme.fromSeed(seedColor: Colors.orange);
+    final playback = FakePlayback()
+      ..nowPlaying.value = NowPlaying(
+        episode: nullSafetyEpisode,
+        podcast: podcast,
+      );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playbackProvider.overrideWithValue(playback),
+          listeningCountsProvider.overrideWith(
+            (_) => Stream.value({podcast.feedUrl: (started: 1, unplayed: 3)}),
+          ),
+          coverColorsProvider(
+            cover,
+            'Coloured',
+            Brightness.light,
+          ).overrideWith((_) async => scheme),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: PodcastGrid(
+              tiles: [PodcastTileData(podcast: podcast, onTap: () {})],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Color? iconColor(IconData icon) =>
+        tester.widget<Icon>(find.byIcon(icon)).color;
+    expect(iconColor(Icons.timelapse), scheme.primary);
+    expect(iconColor(Icons.library_music), isNot(scheme.primary));
+    // The now-playing badge (paused) and ring.
+    expect(iconColor(Icons.pause), scheme.onPrimary);
+    final ring = tester.widgetList<DecoratedBox>(
+      find.descendant(
+        of: find.byKey(const ValueKey('now-playing-mark')),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+    expect(
+      ring.map((box) => (box.decoration as BoxDecoration).border?.top.color),
+      contains(scheme.primary),
+    );
+  });
+}

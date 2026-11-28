@@ -1,0 +1,356 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../data/podcast_index_client.dart' show PodcastIndexClient;
+import '../db/database.dart';
+import '../models/episode.dart';
+import '../models/podcast.dart';
+import '../playback/listening_history.dart';
+
+/// State of one episode's download.
+@immutable
+class DownloadInfo {
+  const DownloadInfo({
+    required this.podcast,
+    required this.episode,
+    required this.status,
+    required this.filePath,
+    required this.createdAt,
+    this.receivedBytes = 0,
+    this.totalBytes,
+  });
+
+  final Podcast podcast;
+  final Episode episode;
+  final DownloadStatus status;
+  final DateTime createdAt;
+  final String filePath;
+  final int receivedBytes;
+  final int? totalBytes;
+
+  bool get isDone => status == DownloadStatus.done;
+  bool get isDownloading => status == DownloadStatus.downloading;
+
+  /// Between 0 and 1, when the server sent the size.
+  double? get progress {
+    final total = totalBytes;
+    if (total == null || total <= 0) return null;
+    return (receivedBytes / total).clamp(0.0, 1.0);
+  }
+
+  DownloadInfo copyWith({
+    DownloadStatus? status,
+    int? receivedBytes,
+    int? totalBytes,
+  }) => DownloadInfo(
+    podcast: podcast,
+    episode: episode,
+    createdAt: createdAt,
+    status: status ?? this.status,
+    filePath: filePath,
+    receivedBytes: receivedBytes ?? this.receivedBytes,
+    totalBytes: totalBytes ?? this.totalBytes,
+  );
+
+  /// A value: what the screens compare to know whether to rebuild.
+  @override
+  bool operator ==(Object other) =>
+      other is DownloadInfo &&
+      other.podcast == podcast &&
+      other.episode == episode &&
+      other.status == status &&
+      other.createdAt == createdAt &&
+      other.filePath == filePath &&
+      other.receivedBytes == receivedBytes &&
+      other.totalBytes == totalBytes;
+
+  @override
+  int get hashCode => Object.hash(
+    podcast,
+    episode,
+    status,
+    createdAt,
+    filePath,
+    receivedBytes,
+    totalBytes,
+  );
+}
+
+/// Saves episodes to the app's private storage for offline listening.
+///
+/// Files are written to `<name>.part` and renamed once complete, so a file
+/// under its final name is always whole. Downloads run while the app runs;
+/// one interrupted by the app closing shows as failed and can be retried.
+class DownloadManager extends ChangeNotifier {
+  DownloadManager({
+    required this._db,
+    required this._directory,
+    http.Client? httpClient,
+    DateTime Function()? clock,
+  }) : _http = httpClient ?? http.Client(),
+       _clock = clock ?? DateTime.now;
+
+  final AppDatabase _db;
+  final String _directory;
+  final http.Client _http;
+  final DateTime Function() _clock;
+
+  final Map<String, DownloadInfo> _byKey = {};
+  final Map<String, _Transfer> _transfers = {};
+
+  /// Notifies listeners at most this often while bytes arrive.
+  static const _progressInterval = Duration(milliseconds: 250);
+
+  /// Transfers at once; the other downloads wait their turn (shown as
+  /// downloading, at 0 %).
+  static const maxConcurrent = 3;
+  int _running = 0;
+  final _waiting = Queue<Completer<void>>();
+
+  /// Where the files are saved.
+  String get directory => _directory;
+
+  DownloadInfo? infoFor(Podcast podcast, Episode episode) =>
+      _byKey[ListeningHistory.keyFor(podcast, episode)];
+
+  /// Every download (done, in progress or failed), most recent first.
+  List<DownloadInfo> get all =>
+      _byKey.values.toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  /// The downloads of one podcast.
+  List<DownloadInfo> forPodcast(Uri feedUrl) =>
+      all.where((d) => d.podcast.feedUrl == feedUrl).toList();
+
+  /// Bytes used on disk by finished downloads.
+  int get totalBytesOnDisk => _byKey.values
+      .where((d) => d.isDone)
+      .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
+
+  /// Deletes (or cancels) every download of one podcast.
+  Future<void> deleteAllFor(Uri feedUrl) async {
+    for (final info in forPodcast(feedUrl)) {
+      await delete(info.podcast, info.episode);
+    }
+  }
+
+  /// The downloaded file to play instead of streaming, if complete.
+  Uri? localFileFor(Podcast podcast, Episode episode) {
+    final info = infoFor(podcast, episode);
+    return info != null && info.isDone ? Uri.file(info.filePath) : null;
+  }
+
+  /// Loads downloads; ones cut short by the app closing become failed, and
+  /// finished ones whose file disappeared are forgotten.
+  Future<void> load() async {
+    final rows = await _db.select(_db.downloads).get();
+    _byKey.clear();
+    for (final row in rows) {
+      var status = row.status;
+      if (status == DownloadStatus.downloading) {
+        status = DownloadStatus.failed;
+        await _deleteIfExists('${row.filePath}.part');
+        await _setStatus(row.episodeKey, status);
+      } else if (status == DownloadStatus.done &&
+          !File(row.filePath).existsSync()) {
+        await _deleteRow(row.episodeKey);
+        continue;
+      }
+      _byKey[row.episodeKey] = DownloadInfo(
+        podcast: Podcast.fromJson(
+          jsonDecode(row.podcastJson) as Map<String, Object?>,
+        ),
+        episode: Episode.fromJson(
+          jsonDecode(row.episodeJson) as Map<String, Object?>,
+        ),
+        createdAt: row.createdAt,
+        status: status,
+        filePath: row.filePath,
+        receivedBytes: row.receivedBytes,
+        totalBytes: row.totalBytes,
+      );
+    }
+    notifyListeners();
+  }
+
+  /// Starts (or retries) downloading [episode]. Completes when it ends.
+  Future<void> download(Podcast podcast, Episode episode) async {
+    final key = ListeningHistory.keyFor(podcast, episode);
+    final current = _byKey[key];
+    if (current != null && (current.isDone || current.isDownloading)) return;
+
+    final path = '$_directory/${_fileName(key, episode)}';
+    final part = File('$path.part');
+    final createdAt = _clock();
+    _byKey[key] = DownloadInfo(
+      podcast: podcast,
+      episode: episode,
+      createdAt: createdAt,
+      status: DownloadStatus.downloading,
+      filePath: path,
+    );
+    notifyListeners();
+    await _db
+        .into(_db.downloads)
+        .insertOnConflictUpdate(
+          DownloadsCompanion.insert(
+            episodeKey: key,
+            podcastJson: jsonEncode(podcast.toJson()),
+            episodeJson: jsonEncode(episode.toJson()),
+            filePath: path,
+            status: DownloadStatus.downloading,
+            createdAt: createdAt,
+          ),
+        );
+
+    final transfer = _Transfer();
+    _transfers[key] = transfer;
+    await _acquire();
+    try {
+      // Cancelled while waiting its turn.
+      if (transfer.cancelled) return;
+      final request = http.Request('GET', episode.audioUrl)
+        ..headers['User-Agent'] = PodcastIndexClient.userAgent;
+      final response = await _http.send(request);
+      if (response.statusCode != 200) {
+        throw HttpException('HTTP ${response.statusCode}');
+      }
+      await part.parent.create(recursive: true);
+      final total = response.contentLength;
+      var received = 0;
+      var lastNotified = DateTime.fromMillisecondsSinceEpoch(0);
+      final sink = part.openWrite();
+      transfer.sink = sink;
+      try {
+        await for (final chunk in response.stream) {
+          if (transfer.cancelled) break;
+          sink.add(chunk);
+          received += chunk.length;
+          final now = DateTime.now();
+          if (now.difference(lastNotified) >= _progressInterval) {
+            lastNotified = now;
+            _byKey[key] = _byKey[key]!.copyWith(
+              receivedBytes: received,
+              totalBytes: total,
+            );
+            notifyListeners();
+          }
+        }
+      } finally {
+        await sink.close();
+      }
+      if (transfer.cancelled) return; // cancel() cleaned up.
+
+      await part.rename(path);
+      _byKey[key] = _byKey[key]!.copyWith(
+        status: DownloadStatus.done,
+        receivedBytes: received,
+        totalBytes: total ?? received,
+      );
+      notifyListeners();
+      await (_db.update(
+        _db.downloads,
+      )..where((d) => d.episodeKey.equals(key))).write(
+        DownloadsCompanion(
+          status: const Value(DownloadStatus.done),
+          receivedBytes: Value(received),
+          totalBytes: Value(total ?? received),
+        ),
+      );
+    } on Exception catch (e) {
+      if (transfer.cancelled) return;
+      debugPrint('Download failed for ${episode.audioUrl}: $e');
+      await _deleteIfExists(part.path);
+      if (_byKey[key] case final info?) {
+        _byKey[key] = info.copyWith(status: DownloadStatus.failed);
+        notifyListeners();
+      }
+      await _setStatus(key, DownloadStatus.failed);
+    } finally {
+      _transfers.remove(key);
+      _release();
+    }
+  }
+
+  Future<void> _acquire() async {
+    if (_running < maxConcurrent) {
+      _running++;
+      return;
+    }
+    final turn = Completer<void>();
+    _waiting.add(turn);
+    await turn.future;
+  }
+
+  /// Hands the slot to the next waiting download, or frees it.
+  void _release() {
+    if (_waiting.isNotEmpty) {
+      _waiting.removeFirst().complete();
+    } else {
+      _running--;
+    }
+  }
+
+  /// Stops a download in progress and forgets it.
+  Future<void> cancel(Podcast podcast, Episode episode) async {
+    final key = ListeningHistory.keyFor(podcast, episode);
+    _transfers[key]?.cancelled = true;
+    await _forget(key);
+  }
+
+  /// Deletes a downloaded (or failed) episode's file and record.
+  Future<void> delete(Podcast podcast, Episode episode) =>
+      cancel(podcast, episode);
+
+  Future<void> _forget(String key) async {
+    final info = _byKey.remove(key);
+    notifyListeners();
+    if (info != null) {
+      await _deleteIfExists('${info.filePath}.part');
+      await _deleteIfExists(info.filePath);
+    }
+    await _deleteRow(key);
+  }
+
+  Future<void> _setStatus(String key, DownloadStatus status) =>
+      (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key))).write(
+        DownloadsCompanion(status: Value(status)),
+      );
+
+  Future<void> _deleteRow(String key) =>
+      (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key))).go();
+
+  static Future<void> _deleteIfExists(String path) async {
+    final file = File(path);
+    if (await file.exists()) await file.delete();
+  }
+
+  /// Unique, filesystem-safe name; keeps the audio extension for players.
+  static String _fileName(String key, Episode episode) {
+    final hash = sha1.convert(utf8.encode(key)).toString();
+    final segment = episode.audioUrl.pathSegments.lastOrNull ?? '';
+    final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
+    return '$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
+  }
+
+  @override
+  void dispose() {
+    for (final transfer in _transfers.values) {
+      transfer.cancelled = true;
+    }
+    _http.close();
+    super.dispose();
+  }
+}
+
+class _Transfer {
+  bool cancelled = false;
+  IOSink? sink;
+}

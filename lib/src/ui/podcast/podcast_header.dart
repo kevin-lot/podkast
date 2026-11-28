@@ -1,0 +1,104 @@
+/// The top of a podcast’s page: artwork, author, Apple rating, subscribe button, description.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../providers/feeds.dart';
+import '../../models/podcast.dart';
+import '../artwork.dart';
+import '../formatting.dart';
+import '../subscribe_button.dart';
+
+class PodcastHeader extends StatelessWidget {
+  const PodcastHeader({super.key, required this.podcast});
+
+  final Podcast podcast;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final description = podcast.description;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: .start,
+        children: [
+          Row(
+            children: [
+              Artwork(url: podcast.artworkUrl, size: 112),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: .start,
+                  children: [
+                    Text(podcast.title, style: text.titleLarge),
+                    if (podcast.author != null) ...[
+                      const SizedBox(height: 4),
+                      Text(podcast.author!, style: text.bodyMedium),
+                    ],
+                    // Online podcasts only: local folders aren't feeds.
+                    if (!podcast.feedUrl.isScheme('file')) ...[
+                      _AppleRatingLine(podcast: podcast),
+                      const SizedBox(height: 12),
+                      SubscribeButton(podcast: podcast),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (description != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              plainText(description),
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodyMedium,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "★ 4.6 (534)": the podcast's rating on Apple Podcasts (France), shown
+/// once known; nothing when Apple has none.
+class _AppleRatingLine extends ConsumerWidget {
+  const _AppleRatingLine({required this.podcast});
+
+  final Podcast podcast;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rating = ref.watch(appleRatingProvider(podcast)).value;
+    if (rating == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final average = rating.average.toStringAsFixed(1);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Tooltip(
+        message: 'Apple Podcasts rating (France)',
+        child: Row(
+          mainAxisSize: .min,
+          children: [
+            Icon(Icons.star, size: 16, color: Colors.amber.shade700),
+            const SizedBox(width: 4),
+            Text(
+              '$average (${_compact(rating.count)})',
+              style: theme.textTheme.bodyMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 534, 1.2K, 106K.
+  static String _compact(int n) {
+    if (n < 1000) return '$n';
+    final k = n / 1000;
+    return k < 10 ? '${k.toStringAsFixed(1)}K' : '${k.round()}K';
+  }
+}

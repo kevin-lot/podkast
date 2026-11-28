@@ -1,0 +1,73 @@
+/// Podcast Index's "Trending", kept in the database: see [TrendingStore].
+library;
+
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../data/podcast_index_client.dart';
+import '../db/database.dart';
+import '../models/podcast.dart';
+
+/// The last "Trending" list: shown at once (even offline) by Find podcasts,
+/// then refreshed when older than [maxAge].
+class TrendingStore {
+  TrendingStore({
+    required this._db,
+    required this._directory,
+    DateTime Function()? clock,
+    this.maxAge = const Duration(hours: 1),
+  }) : _clock = clock ?? DateTime.now;
+
+  final AppDatabase _db;
+  final PodcastDirectory _directory;
+  final DateTime Function() _clock;
+  final Duration maxAge;
+
+  /// The stored list, in order, then again after each refresh. Null when
+  /// never fetched.
+  Stream<List<Podcast>?> watch() =>
+      (_db.select(
+        _db.trendingPodcasts,
+      )..orderBy([(t) => OrderingTerm(expression: t.position)])).watch().map(
+        (rows) => rows.isEmpty
+            ? null
+            : [
+                for (final row in rows)
+                  Podcast.fromJson(
+                    jsonDecode(row.podcastJson) as Map<String, Object?>,
+                  ),
+              ],
+      );
+
+  /// Fetches the list again when it's stale (or [force]), and replaces the
+  /// stored one. Throws on failure; the stored list stays.
+  Future<void> refresh({bool force = false}) async {
+    if (!force && !await _isStale()) return;
+    final podcasts = await _directory.trending();
+    final now = _clock();
+    await _db.transaction(() async {
+      await _db.delete(_db.trendingPodcasts).go();
+      await _db.batch(
+        (batch) => batch.insertAll(_db.trendingPodcasts, [
+          for (final (position, podcast) in podcasts.indexed)
+            TrendingPodcastsCompanion.insert(
+              position: Value(position),
+              podcastJson: jsonEncode(podcast.toJson()),
+              fetchedAt: now,
+            ),
+        ]),
+      );
+    });
+  }
+
+  Future<bool> _isStale() async {
+    final row =
+        await (_db.selectOnly(_db.trendingPodcasts)
+              ..addColumns([_db.trendingPodcasts.fetchedAt])
+              ..limit(1))
+            .getSingleOrNull();
+    final fetchedAt = row?.read(_db.trendingPodcasts.fetchedAt);
+    return fetchedAt == null || _clock().difference(fetchedAt) >= maxAge;
+  }
+}

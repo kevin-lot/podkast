@@ -1,0 +1,264 @@
+/// The player: loading, progress, and the episode kept across runs.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/playback/audio_handler.dart';
+import 'package:podkast/src/playback/audio_player.dart';
+import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/playback/queue_store.dart';
+
+import 'handler_fixture.dart';
+
+void main() {
+  final f = HandlerFixture.setUp();
+
+  test('plays an episode from the start when nothing is saved', () async {
+    final episode = anEpisode('a');
+    await f.handler.playEpisode(episode, podcast);
+
+    expect(f.platform.player.loads, [('https://example.com/a.mp3', null)]);
+    expect(f.handler.nowPlaying.value?.episode, episode);
+    expect(f.handler.status.value.playing, isTrue);
+    expect(f.handler.status.value.duration, const Duration(minutes: 30));
+  });
+
+  test('sends the User-Agent natively, without the local proxy', () async {
+    await f.handler.playEpisode(anEpisode('a'), podcast);
+
+    // A proxied load would point at http://127.0.0.1:<port>/ instead.
+    expect(f.platform.player.loads.single.$1, 'https://example.com/a.mp3');
+    expect(f.platform.player.loadHeaders.single, {
+      'User-Agent': PodcastIndexClient.userAgent,
+    });
+  });
+
+  test('system skip controls move by 10 s both ways', () async {
+    await f.handler.playEpisode(anEpisode('a'), podcast);
+    await f.handler.pause();
+    await f.handler.seek(const Duration(minutes: 5));
+
+    await f.handler.fastForward();
+    expect(
+      f.handler.position.value,
+      around(const Duration(minutes: 5, seconds: 10)),
+    );
+    await f.handler.rewind();
+    expect(f.handler.position.value, around(const Duration(minutes: 5)));
+  });
+
+  test('saves the position on pause and seek', () async {
+    final episode = anEpisode('a');
+    await f.handler.playEpisode(episode, podcast);
+
+    await f.handler.seek(const Duration(minutes: 12));
+    expect(
+      f.store.entries[f.key(episode)]?.position,
+      around(const Duration(minutes: 12)),
+    );
+
+    await f.handler.pause();
+    final saved = f.store.entries[f.key(episode)]!;
+    expect(saved.position, around(const Duration(minutes: 12)));
+    expect(saved.duration, const Duration(minutes: 30));
+    expect(saved.completed, isFalse);
+  });
+
+  test('saves the previous episode when switching', () async {
+    final first = anEpisode('a');
+    await f.handler.playEpisode(first, podcast);
+    await f.handler.seek(const Duration(minutes: 7));
+    f.store.entries.clear(); // Only the save done by the switch counts.
+
+    await f.handler.playEpisode(anEpisode('b'), podcast);
+
+    expect(
+      f.store.entries[f.key(first)]?.position,
+      around(const Duration(minutes: 7)),
+    );
+  });
+
+  test('resumes from the saved position', () async {
+    final episode = anEpisode('a');
+    await f.history.record(
+      podcast,
+      episode,
+      position: const Duration(minutes: 20),
+      duration: const Duration(minutes: 30),
+    );
+
+    await f.handler.playEpisode(episode, podcast);
+
+    expect(f.platform.player.loads.single.$2, const Duration(minutes: 20));
+    expect(f.handler.position.value, around(const Duration(minutes: 20)));
+  });
+
+  test('a finished episode started again loses its finished state', () async {
+    final episode = anEpisode('a');
+    await f.handler.playEpisode(episode, podcast);
+    f.platform.player.complete();
+    await pumpEventQueue();
+    expect(f.store.entries[f.key(episode)]!.isFinished, isTrue);
+
+    await f.handler.stop();
+    await f.handler.playEpisode(episode, podcast);
+
+    final saved = f.store.entries[f.key(episode)]!;
+    expect(saved.isFinished, isFalse);
+    expect(saved.position, Duration.zero);
+    expect(f.platform.players.last.loads.last.$2, isNull); // From the start.
+  });
+
+  test('records progress as soon as playback starts', () async {
+    final episode = anEpisode('a');
+    await f.handler.playEpisode(episode, podcast);
+
+    final saved = f.store.entries[f.key(episode)]!;
+    expect(saved.position, Duration.zero);
+    expect(saved.duration, const Duration(minutes: 30));
+    expect(saved.completed, isFalse);
+  });
+
+  test('marks the episode played at the end, then restarts it', () async {
+    final episode = anEpisode('a');
+    await f.handler.playEpisode(episode, podcast);
+
+    f.platform.player.complete();
+    await pumpEventQueue();
+
+    final saved = f.store.entries[f.key(episode)]!;
+    expect(saved.completed, isTrue);
+    expect(saved.isFinished, isTrue);
+    expect(f.handler.status.value.phase, PlayerPhase.completed);
+
+    // A later pause must not overwrite the finished state.
+    await f.handler.pause();
+    expect(f.store.entries[f.key(episode)]!.completed, isTrue);
+
+    // Playing it again starts over.
+    await f.handler.stop();
+    await f.handler.playEpisode(episode, podcast);
+    expect(f.platform.players.last.loads.last.$2, isNull);
+  });
+
+  test('reports why audio is unavailable instead of playing', () async {
+    final unavailable = PodkastAudioHandler(
+      history: f.history,
+      unavailableReason: 'No audio backend',
+      player: createAudioPlayer(
+        handleInterruptions: false,
+        handleAudioSessionActivation: false,
+      ),
+    );
+    addTearDown(unavailable.dispose);
+
+    await unavailable.playEpisode(anEpisode('a'), podcast);
+
+    expect(unavailable.status.value.error, 'No audio backend');
+    expect(unavailable.status.value.playing, isFalse);
+    expect(f.store.entries, isEmpty);
+  });
+
+  group('last episode', () {
+    test('is restored paused at its saved position, loaded on play', () async {
+      final queueStore = InMemoryQueueStore();
+      final first = PodkastAudioHandler(
+        history: f.history,
+        queueStore: queueStore,
+        player: createAudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        ),
+      );
+      await first.playEpisode(anEpisode('a'), podcast);
+      await first.seek(const Duration(minutes: 12));
+      await first.pause();
+      await first.dispose();
+
+      // Next app start.
+      final restored = PodkastAudioHandler(
+        history: f.history,
+        queueStore: queueStore,
+        player: createAudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        ),
+      );
+      addTearDown(restored.dispose);
+      final loadsBefore = f.platform.players.last.loads.length;
+      await restored.loadQueue();
+
+      expect(restored.nowPlaying.value?.episode.guid, 'a');
+      expect(restored.status.value.playing, isFalse);
+      expect(restored.position.value, around(const Duration(minutes: 12)));
+      expect(restored.status.value.duration, const Duration(minutes: 30));
+      // Nothing loaded until played.
+      expect(f.platform.players.last.loads, hasLength(loadsBefore));
+
+      await restored.play();
+      expect(
+        f.platform.players.last.loads.last.$1,
+        'https://example.com/a.mp3',
+      );
+      expect(
+        f.platform.players.last.loads.last.$2,
+        around(const Duration(minutes: 12)),
+      );
+      expect(restored.status.value.playing, isTrue);
+    });
+
+    test(
+      'a restored queue never repeats an episode or the current one',
+      () async {
+        NowPlaying item(String id) =>
+            NowPlaying(episode: anEpisode(id), podcast: podcast);
+        final queueStore = InMemoryQueueStore()
+          ..current = item('a')
+          ..saved = [item('b'), item('a'), item('c'), item('b')];
+        final restored = PodkastAudioHandler(
+          history: f.history,
+          queueStore: queueStore,
+          player: createAudioPlayer(
+            handleInterruptions: false,
+            handleAudioSessionActivation: false,
+          ),
+        );
+        addTearDown(restored.dispose);
+
+        await restored.loadQueue();
+
+        expect(restored.nowPlaying.value?.episode.guid, 'a');
+        expect(restored.upNext.value.map((i) => i.episode.guid), ['b', 'c']);
+      },
+    );
+
+    test('stop (notification dismissed) keeps the episode, paused', () async {
+      final queueStore = InMemoryQueueStore();
+      final first = PodkastAudioHandler(
+        history: f.history,
+        queueStore: queueStore,
+        player: createAudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        ),
+      );
+      addTearDown(first.dispose);
+      final episode = anEpisode('a');
+      await first.playEpisode(episode, podcast);
+      await first.seek(const Duration(minutes: 3));
+      await first.stop();
+
+      // Still in the mini player, at its saved position, and after a
+      // restart too.
+      expect(first.nowPlaying.value?.episode.guid, 'a');
+      expect(first.position.value.inSeconds, 180);
+      expect(first.status.value.playing, isFalse);
+      expect(queueStore.current?.episode.guid, 'a');
+
+      // Playing loads it again, from there.
+      // (The first load was from the start: this one is the reload.)
+      await first.play();
+      expect(f.platform.players.last.loads.last.$2?.inSeconds, 180);
+    });
+  });
+}

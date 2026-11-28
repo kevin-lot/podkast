@@ -1,0 +1,170 @@
+/// Downloading episodes, from a podcast's page to the settings.
+library;
+
+import 'dart:async';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/ui/progress_play_button.dart';
+
+import '../support/app_harness.dart';
+import '../support/fakes.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  group('downloads', () {
+    /// A server that serves 1 KB of audio.
+    final okServer = MockClient(
+      (_) async => http.Response.bytes(List.filled(1024, 7), 200),
+    );
+
+    /// File I/O only progresses in real time: alternate real time and
+    /// frames until [done].
+    Future<void> settleIo(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 50 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    /// Started in real time (file I/O), then settled with frames in
+    /// between: the live queries of the open page run on the test clock,
+    /// and awaiting the download alone would leave them stuck.
+    Future<void> downloadInRealTime(
+      WidgetTester tester,
+      DownloadManager downloads,
+      Episode episode,
+    ) async {
+      var finished = false;
+      await tester.runAsync(() async {
+        unawaited(
+          downloads
+              .download(dartPodcast, episode)
+              .whenComplete(() => finished = true),
+        );
+      });
+      await settleIo(tester, () => finished);
+    }
+
+    testWidgets('a small ring while downloading, then the icon; the date '
+        'and duration stay', (tester) async {
+      final body = StreamController<List<int>>();
+      final app = await pumpApp(
+        tester,
+        downloadClient: MockClient.streaming(
+          (_, _) async =>
+              http.StreamedResponse(body.stream, 200, contentLength: 2048),
+        ),
+      );
+      await openDartWeekly(tester);
+
+      // Started in real time (file I/O), not awaited: it ends with the body.
+      await tester.runAsync(() async {
+        unawaited(app.downloads.download(dartPodcast, nullSafetyEpisode));
+      });
+      await tester.runAsync(() async => body.add(List.filled(1024, 7)));
+      await settleIo(
+        tester,
+        () =>
+            (app.downloads.infoFor(dartPodcast, nullSafetyEpisode)?.progress ??
+                0) >
+            0,
+      );
+      final ring = tester.widget<ProgressRing>(
+        find.descendant(
+          of: find.byTooltip('Downloading · 50 %'),
+          matching: find.byType(ProgressRing),
+        ),
+      );
+      expect(ring.fraction, 0.5);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.textContaining('20 Nov 2026 · 42 min'), findsOneWidget);
+
+      await tester.runAsync(() async {
+        body.add(List.filled(1024, 7));
+        unawaited(body.close());
+      });
+      await settleIo(
+        tester,
+        () =>
+            app.downloads.infoFor(dartPodcast, nullSafetyEpisode)?.isDone ??
+            false,
+      );
+      expect(find.byIcon(Icons.download_done), findsOneWidget);
+      expect(find.byType(ProgressRing), findsNWidgets(2)); // Play buttons.
+      expect(find.textContaining('20 Nov 2026 · 42 min'), findsOneWidget);
+    });
+
+    testWidgets('listed in one screen, from the settings, and deletable', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester, downloadClient: okServer);
+      final playback = app.playback;
+      await downloadInRealTime(tester, app.downloads, nullSafetyEpisode);
+      await downloadInRealTime(tester, app.downloads, olderEpisode);
+      await tester.pumpAndSettle();
+
+      // In the settings, opened from the logo.
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 episodes · 2 KB on this device'), findsOneWidget);
+      await tester.tap(find.text('Downloads'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 episodes · 2 KB on this device'), findsOneWidget);
+      expect(find.text('Null safety deep dive'), findsOneWidget);
+      expect(find.text('Records and patterns'), findsOneWidget);
+
+      // Tap plays the downloaded episode.
+      await tester.tap(find.text('Records and patterns'));
+      await tester.pumpAndSettle();
+      expect(playback.calls.last, 'playEpisode 0');
+
+      // Delete one (file deletion runs in real time).
+      await tester.tap(find.byTooltip('Delete download').first);
+      await settleIo(tester, () => app.downloads.all.length == 1);
+      expect(app.downloads.all, hasLength(1));
+      expect(find.text('1 episode · 1 KB on this device'), findsOneWidget);
+    });
+
+    testWidgets('unsubscribing deletes downloads, after confirmation', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester, downloadClient: okServer);
+      await openDartWeekly(tester); // Subscribes.
+      await downloadInRealTime(tester, app.downloads, nullSafetyEpisode);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.download_done), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Its 1 downloaded episode (1 KB) will be deleted from this device.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(app.subscriptions.podcasts, hasLength(1));
+      expect(app.downloads.all, hasLength(1));
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Unsubscribe and delete'),
+      );
+      await settleIo(tester, () => app.subscriptions.podcasts.isEmpty);
+      expect(app.subscriptions.podcasts, isEmpty);
+      expect(app.downloads.all, isEmpty);
+    });
+  });
+}

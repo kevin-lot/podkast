@@ -1,0 +1,67 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/playback/media_item.dart';
+import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/ui/formatting.dart';
+
+final _podcast = Podcast(
+  title: 'Example Show',
+  author: 'Jane Doe',
+  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  artworkUrl: Uri.parse('https://example.com/show.jpg'),
+);
+
+Episode _episode({Uri? imageUrl}) => Episode(
+  guid: 'ep-1',
+  title: 'Episode 1',
+  audioUrl: Uri.parse('https://example.com/ep1.mp3'),
+  duration: const Duration(minutes: 30),
+  imageUrl: imageUrl,
+);
+
+void main() {
+  test('mediaItemFor maps episode and show for system controls', () {
+    final item = mediaItemFor(
+      NowPlaying(episode: _episode(), podcast: _podcast),
+    );
+
+    expect(item.id, 'https://example.com/ep1.mp3');
+    expect(item.title, 'Episode 1');
+    expect(item.album, 'Example Show');
+    expect(item.artist, 'Jane Doe');
+    expect(item.duration, const Duration(minutes: 30));
+    expect(item.artUri, Uri.parse('https://example.com/show.jpg'));
+    expect(item.extras, {'guid': 'ep-1'});
+  });
+
+  test('episode artwork wins over show artwork', () {
+    final nowPlaying = NowPlaying(
+      episode: _episode(imageUrl: Uri.parse('https://example.com/ep.jpg')),
+      podcast: _podcast,
+    );
+    expect(nowPlaying.artworkUrl, Uri.parse('https://example.com/ep.jpg'));
+  });
+
+  test('PlaybackStatus.copyWith keeps or clears the error', () {
+    const failed = PlaybackStatus(error: 'boom');
+    expect(failed.copyWith(playing: true).error, 'boom');
+    expect(failed.copyWith(clearError: true).error, isNull);
+  });
+
+  test('formatBytes', () {
+    expect(formatBytes(512), '512 B');
+    expect(formatBytes(2048), '2 KB');
+    expect(formatBytes(45 * 1024 * 1024), '45 MB');
+    expect(formatBytes(1395864371), '1.3 GB');
+  });
+
+  test('formatPosition uses clock style', () {
+    expect(formatPosition(Duration.zero), '0:00');
+    expect(formatPosition(const Duration(minutes: 2, seconds: 3)), '2:03');
+    expect(
+      formatPosition(const Duration(hours: 1, minutes: 2, seconds: 3)),
+      '1:02:03',
+    );
+  });
+}

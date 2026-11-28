@@ -1,0 +1,159 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+
+import '../models/podcast.dart';
+
+/// Credentials for https://api.podcastindex.org.
+///
+/// Get a free key and secret at https://api.podcastindex.org/signup.
+class PodcastIndexCredentials {
+  const PodcastIndexCredentials({
+    required this.apiKey,
+    required this.apiSecret,
+  });
+
+  /// Reads credentials passed with `--dart-define` (or
+  /// `--dart-define-from-file`), so they never live in source control.
+  const PodcastIndexCredentials.fromEnvironment()
+    : apiKey = const String.fromEnvironment('PODCAST_INDEX_KEY'),
+      apiSecret = const String.fromEnvironment('PODCAST_INDEX_SECRET');
+
+  final String apiKey;
+  final String apiSecret;
+
+  bool get isConfigured => apiKey.isNotEmpty && apiSecret.isNotEmpty;
+}
+
+class PodcastIndexException implements Exception {
+  const PodcastIndexException(this.message, {this.statusCode});
+
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() => statusCode == null
+      ? 'PodcastIndexException: $message'
+      : 'PodcastIndexException($statusCode): $message';
+}
+
+/// Searches and browses a podcast directory.
+abstract interface class PodcastDirectory {
+  Future<List<Podcast>> search(String term, {int max});
+  Future<List<Podcast>> trending({int max});
+}
+
+/// Finds a podcast's Apple Podcasts id.
+abstract interface class ItunesIdLookup {
+  Future<int?> itunesIdFor(Podcast podcast);
+}
+
+/// Minimal client for the Podcast Index API (v1.0).
+///
+/// Docs: https://podcastindex-org.github.io/docs-api/
+class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
+  PodcastIndexClient({
+    required this._credentials,
+    http.Client? httpClient,
+    DateTime Function()? clock,
+  }) : _http = httpClient ?? http.Client(),
+       _clock = clock ?? DateTime.now;
+
+  static final Uri _baseUrl = Uri.https('api.podcastindex.org', '/api/1.0/');
+  static const String userAgent = 'Podkast/0.1';
+
+  final PodcastIndexCredentials _credentials;
+  final http.Client _http;
+  final DateTime Function() _clock;
+
+  /// Searches podcasts by title, author or owner.
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    final query = term.trim();
+    if (query.isEmpty) return const [];
+    final body = await _get('search/byterm', {'q': query, 'max': '$max'});
+    return _feeds(body);
+  }
+
+  /// Podcasts currently trending in the index.
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async {
+    final body = await _get('podcasts/trending', {'max': '$max'});
+    return _feeds(body);
+  }
+
+  /// The Apple id Podcast Index has for [podcast] (by feed id, else by
+  /// feed URL), for podcasts saved before ids were kept.
+  @override
+  Future<int?> itunesIdFor(Podcast podcast) async {
+    final body = await switch (podcast.id) {
+      final id? => _get('podcasts/byfeedid', {'id': '$id'}),
+      null => _get('podcasts/byfeedurl', {'url': podcast.feedUrl.toString()}),
+    };
+    return switch (body['feed']) {
+      {'itunesId': final int id} when id > 0 => id,
+      _ => null,
+    };
+  }
+
+  void close() => _http.close();
+
+  List<Podcast> _feeds(Map<String, dynamic> body) {
+    final feeds = body['feeds'] as List<dynamic>? ?? const [];
+    return [
+      for (final feed in feeds.cast<Map<String, dynamic>>())
+        if (feed['url'] is String) Podcast.fromPodcastIndex(feed),
+    ];
+  }
+
+  Future<Map<String, dynamic>> _get(
+    String path,
+    Map<String, String> queryParameters,
+  ) async {
+    if (!_credentials.isConfigured) {
+      throw const PodcastIndexException(
+        'Missing API credentials: set PODCAST_INDEX_KEY and '
+        'PODCAST_INDEX_SECRET with --dart-define.',
+      );
+    }
+
+    final uri = _baseUrl
+        .resolve(path)
+        .replace(queryParameters: queryParameters);
+    final response = await _http.get(uri, headers: authHeaders());
+
+    if (response.statusCode != 200) {
+      throw PodcastIndexException(
+        response.reasonPhrase ?? 'Request failed',
+        statusCode: response.statusCode,
+      );
+    }
+
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is! Map<String, dynamic>) {
+      throw const PodcastIndexException('Unexpected response format');
+    }
+    if (decoded['status'] == 'false' || decoded['status'] == false) {
+      throw PodcastIndexException(
+        decoded['description'] as String? ?? 'Request rejected',
+      );
+    }
+    return decoded;
+  }
+
+  /// Headers required by Podcast Index: the Authorization value is
+  /// `sha1(apiKey + apiSecret + unixTimeSeconds)` as lowercase hex.
+  Map<String, String> authHeaders() {
+    final epoch = (_clock().millisecondsSinceEpoch ~/ 1000).toString();
+    final hash = sha1.convert(
+      utf8.encode(_credentials.apiKey + _credentials.apiSecret + epoch),
+    );
+    return {
+      'User-Agent': userAgent,
+      'X-Auth-Key': _credentials.apiKey,
+      'X-Auth-Date': epoch,
+      'Authorization': hash.toString(),
+    };
+  }
+}

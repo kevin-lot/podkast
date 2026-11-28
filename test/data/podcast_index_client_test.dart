@@ -1,0 +1,164 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/models/podcast.dart';
+
+const _credentials = PodcastIndexCredentials(
+  apiKey: 'key',
+  apiSecret: 'secret',
+);
+final _now = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
+
+PodcastIndexClient _client(MockClientHandler handler) => PodcastIndexClient(
+  credentials: _credentials,
+  httpClient: MockClient(handler),
+  clock: () => _now,
+);
+
+http.Response _json(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);
+
+void main() {
+  test('auth headers follow the Podcast Index scheme', () {
+    final headers = _client((_) async => _json({})).authHeaders();
+
+    expect(headers['X-Auth-Key'], 'key');
+    expect(headers['X-Auth-Date'], '1700000000');
+    // sha1("key" + "secret" + "1700000000")
+    expect(
+      headers['Authorization'],
+      'abaf71c02050c31e4d4e6b08c1625173af0445ba',
+    );
+    expect(headers['User-Agent'], isNotEmpty);
+  });
+
+  test('search calls search/byterm and maps feeds', () async {
+    late http.Request sent;
+    final client = _client((request) async {
+      sent = request;
+      return _json({
+        'status': 'true',
+        'feeds': [
+          {
+            'id': 920666,
+            'title': 'Podcasting 2.0',
+            'url': 'https://mp3s.nashownotes.com/pc20rss.xml',
+            'author': 'Adam Curry & Dave Jones',
+            'artwork': '',
+            'image': 'https://example.com/art.png',
+            'description': 'The official podcast',
+          },
+          {'id': 1, 'title': 'Broken entry without url'},
+        ],
+      });
+    });
+
+    final podcasts = await client.search('  podcasting 2.0 ');
+
+    expect(sent.url.path, '/api/1.0/search/byterm');
+    expect(sent.url.queryParameters['q'], 'podcasting 2.0');
+    expect(sent.headers['X-Auth-Key'], 'key');
+    expect(podcasts, hasLength(1));
+    final podcast = podcasts.single;
+    expect(podcast.id, 920666);
+    expect(podcast.title, 'Podcasting 2.0');
+    expect(
+      podcast.feedUrl,
+      Uri.parse('https://mp3s.nashownotes.com/pc20rss.xml'),
+    );
+    expect(podcast.author, 'Adam Curry & Dave Jones');
+    // Empty `artwork` falls back to `image`.
+    expect(podcast.artworkUrl, Uri.parse('https://example.com/art.png'));
+  });
+
+  test('trending calls podcasts/trending', () async {
+    late Uri url;
+    final client = _client((request) async {
+      url = request.url;
+      return _json({'status': 'true', 'feeds': <Object>[]});
+    });
+
+    expect(await client.trending(max: 10), isEmpty);
+    expect(url.path, '/api/1.0/podcasts/trending');
+    expect(url.queryParameters['max'], '10');
+  });
+
+  test('blank search returns nothing without a request', () async {
+    final client = _client((_) => fail('should not send a request'));
+    expect(await client.search('   '), isEmpty);
+  });
+
+  test('HTTP errors surface as PodcastIndexException', () async {
+    final client = _client((_) async => http.Response('nope', 401));
+    await expectLater(
+      client.search('x'),
+      throwsA(
+        isA<PodcastIndexException>().having(
+          (e) => e.statusCode,
+          'statusCode',
+          401,
+        ),
+      ),
+    );
+  });
+
+  test('missing credentials fail before any request', () async {
+    final client = PodcastIndexClient(
+      credentials: const PodcastIndexCredentials(apiKey: '', apiSecret: ''),
+      httpClient: MockClient((_) => fail('should not send a request')),
+    );
+    await expectLater(client.trending(), throwsA(isA<PodcastIndexException>()));
+  });
+
+  group('itunesIdFor', () {
+    test('asks by feed id when known', () async {
+      late Uri asked;
+      final client = _client((request) async {
+        asked = request.url;
+        return _json({
+          'status': 'true',
+          'feed': {'id': 7, 'itunesId': 1200361736},
+        });
+      });
+      final id = await client.itunesIdFor(
+        Podcast(title: 'T', feedUrl: Uri.parse('https://x/f.xml'), id: 7),
+      );
+      expect(id, 1200361736);
+      expect(asked.path, endsWith('podcasts/byfeedid'));
+      expect(asked.queryParameters['id'], '7');
+    });
+
+    test('else by feed URL; no or zero id means none', () async {
+      late Uri asked;
+      final client = _client((request) async {
+        asked = request.url;
+        return _json({
+          'status': 'true',
+          'feed': {'itunesId': 0},
+        });
+      });
+      final id = await client.itunesIdFor(
+        Podcast(title: 'T', feedUrl: Uri.parse('https://x/f.xml')),
+      );
+      expect(id, isNull);
+      expect(asked.path, endsWith('podcasts/byfeedurl'));
+      expect(asked.queryParameters['url'], 'https://x/f.xml');
+    });
+  });
+
+  test('feeds keep their Apple id', () {
+    final podcast = Podcast.fromPodcastIndex({
+      'url': 'https://x/f.xml',
+      'title': 'T',
+      'itunesId': 42,
+    });
+    expect(podcast.itunesId, 42);
+    expect(Podcast.fromJson(podcast.toJson()).itunesId, 42);
+  });
+}

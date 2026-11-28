@@ -1,0 +1,60 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/playback/queue_store.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
+
+NowPlaying _item(String id) => NowPlaying(
+  podcast: Podcast(
+    title: 'Show',
+    feedUrl: Uri.parse('https://example.com/feed.xml'),
+    artworkUrl: Uri.parse('https://example.com/art.jpg'),
+  ),
+  episode: Episode(
+    guid: id,
+    title: 'Episode $id',
+    audioUrl: Uri.parse('https://example.com/$id.mp3'),
+    duration: const Duration(minutes: 42),
+    publishedAt: DateTime.utc(2026, 11, 20),
+  ),
+);
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  test('DatabaseQueueStore keeps the order and episode details', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = DatabaseQueueStore(db);
+
+    await store.save([_item('b'), _item('a'), _item('c')]);
+    await store.save([_item('c'), _item('a')]); // Replaces, doesn't append.
+
+    final loaded = await DatabaseQueueStore(db).load();
+    expect(loaded.map((i) => i.episode.guid), ['c', 'a']);
+    final first = loaded.first;
+    expect(first.episode.duration, const Duration(minutes: 42));
+    expect(first.episode.publishedAt, DateTime.utc(2026, 11, 20));
+    expect(first.podcast.artworkUrl, Uri.parse('https://example.com/art.jpg'));
+  });
+
+  group('SleepTimer', () {
+    test('end of episode with an unknown length waits for the end', () {
+      final timer = SleepTimer()..startEndOfEpisode(Duration.zero);
+      expect(timer.tick(const Duration(minutes: 5)), isFalse);
+      expect(timer.isEndOfEpisode, isTrue);
+    });
+
+    test('expires once, then is cleared', () {
+      final timer = SleepTimer()..start(const Duration(seconds: 2));
+      expect(timer.tick(const Duration(seconds: 1)), isFalse);
+      expect(timer.tick(const Duration(seconds: 1)), isTrue);
+      expect(timer.isActive, isFalse);
+      expect(timer.tick(const Duration(seconds: 1)), isFalse);
+    });
+  });
+}
