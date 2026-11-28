@@ -246,7 +246,11 @@ class DownloadManager extends ChangeNotifier {
       } finally {
         await sink.close();
       }
-      if (transfer.cancelled) return; // cancel() cleaned up.
+      if (transfer.cancelled) {
+        // cancel() deleted it already, unless the sink created it after.
+        await _deleteIfExists(part.path);
+        return;
+      }
 
       await part.rename(path);
       _byKey[key] = _byKey[key]!.copyWith(
