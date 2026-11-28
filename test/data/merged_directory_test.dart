@@ -11,6 +11,9 @@ Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
       id: id,
       itunesId: itunesId,
       description: id == null ? null : 'From Podcast Index',
+      foundBy: {
+        id == null ? DirectorySource.apple : DirectorySource.podcastIndex,
+      },
     );
 
 class _Search implements PodcastDirectory, PodcastSearch {
@@ -63,6 +66,12 @@ void main() {
     expect(merged[1].description, 'From Podcast Index');
     expect(merged[2].feedUrl, sameFeedIndexed.feedUrl);
     expect(merged[2].itunesId, 3);
+    expect(merged[0].foundBy, {DirectorySource.apple});
+    expect(merged[1].foundBy, {
+      DirectorySource.apple,
+      DirectorySource.podcastIndex,
+    });
+    expect(merged[4].foundBy, {DirectorySource.podcastIndex});
     // Matched by Apple id: Podcast Index's (newer) feed URL wins.
     expect(merged[3].feedUrl, byIdIndexed.feedUrl);
   });
@@ -92,12 +101,36 @@ void main() {
     );
   });
 
-  test('trending comes from Podcast Index, and the size is kept', () async {
+  test('trending comes from Podcast Index', () async {
     final directory = MergedDirectory(
       index: _Search([onlyIndexed]),
       apple: _Search([popular, both]),
     );
     expect(await directory.trending(), [onlyIndexed]);
-    expect(await directory.search('x', max: 2), [popular, both]);
+  });
+
+  test('titles with what was typed first, and a show only Podcast Index '
+      "knows isn't pushed out by Apple's results", () async {
+    final nova = _podcast('La dernière', 'https://nova.fr/feed', id: 1);
+    final audiomeans = _podcast('La dernière', 'https://am.fr/f', itunesId: 9);
+    final apple = [
+      _podcast('La dernière plume', 'https://a.fr/1', itunesId: 10),
+      audiomeans,
+      for (var i = 0; i < 30; i++)
+        _podcast('Un dernier disque $i', 'https://b.fr/$i', itunesId: 20 + i),
+    ];
+    final directory = MergedDirectory(
+      index: _Search([nova]),
+      apple: _Search(apple),
+    );
+
+    final found = await directory.search(' La Dernière', max: 30);
+
+    expect(found.take(3).map((p) => p.feedUrl.toString()), [
+      'https://a.fr/1',
+      'https://am.fr/f',
+      'https://nova.fr/feed',
+    ]);
+    expect(found, hasLength(33));
   });
 }

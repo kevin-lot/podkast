@@ -1,3 +1,13 @@
+/// A podcast directory a search result came from.
+enum DirectorySource {
+  apple('Apple'),
+  podcastIndex('Podcast Index');
+
+  const DirectorySource(this.label);
+
+  final String label;
+}
+
 /// A podcast show, as returned by a directory or read from its RSS feed.
 class Podcast {
   const Podcast({
@@ -9,6 +19,9 @@ class Podcast {
     this.description,
     this.artworkUrl,
     this.link,
+    this.episodeCount,
+    this.lastEpisodeAt,
+    this.foundBy = const {},
   });
 
   /// Podcast Index feed id, when the podcast came from the directory.
@@ -22,6 +35,14 @@ class Podcast {
   final String? description;
   final Uri? artworkUrl;
   final Uri? link;
+
+  /// What a directory says of the feed, to tell search results apart (the
+  /// same show is often listed under several feeds). Not stored.
+  final int? episodeCount;
+  final DateTime? lastEpisodeAt;
+
+  /// The directories that found it, for search results. Not stored.
+  final Set<DirectorySource> foundBy;
 
   /// Builds a [Podcast] from a Podcast Index `feed` object.
   factory Podcast.fromPodcastIndex(Map<String, dynamic> json) {
@@ -41,6 +62,16 @@ class Podcast {
         final String link => Uri.tryParse(link),
         null => null,
       },
+      episodeCount: switch (json['episodeCount']) {
+        final int count when count > 0 => count,
+        _ => null,
+      },
+      lastEpisodeAt: switch (json['newestItemPubdate']) {
+        final int seconds when seconds > 0 =>
+          DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
+        _ => null,
+      },
+      foundBy: const {DirectorySource.podcastIndex},
     );
   }
 
@@ -60,23 +91,33 @@ class Podcast {
       feedUrl: feed,
       author: _nonEmpty(json['artistName']),
       artworkUrl: artwork == null ? null : Uri.tryParse(artwork),
+      episodeCount: switch (json['trackCount']) {
+        final int count when count > 0 => count,
+        _ => null,
+      },
+      lastEpisodeAt: switch (json['releaseDate']) {
+        final String date => DateTime.tryParse(date),
+        _ => null,
+      },
+      foundBy: const {DirectorySource.apple},
     );
   }
 
-  /// This podcast with [itunesId], when it had none.
-  Podcast withItunesId(int? itunesId) =>
-      this.itunesId != null || itunesId == null
-      ? this
-      : Podcast(
-          title: title,
-          feedUrl: feedUrl,
-          id: id,
-          itunesId: itunesId,
-          author: author,
-          description: description,
-          artworkUrl: artworkUrl,
-          link: link,
-        );
+  /// This podcast, also found as [other] by another directory: keeps its
+  /// details, takes [other]'s Apple id when it had none.
+  Podcast foundAlsoAs(Podcast other) => Podcast(
+    title: title,
+    feedUrl: feedUrl,
+    id: id,
+    itunesId: itunesId ?? other.itunesId,
+    author: author,
+    description: description,
+    artworkUrl: artworkUrl,
+    link: link,
+    episodeCount: episodeCount ?? other.episodeCount,
+    lastEpisodeAt: lastEpisodeAt ?? other.lastEpisodeAt,
+    foundBy: {...foundBy, ...other.foundBy},
+  );
 
   /// For storage (database rows).
   Map<String, Object?> toJson() => {

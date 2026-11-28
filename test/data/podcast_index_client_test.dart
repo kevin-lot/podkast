@@ -53,6 +53,8 @@ void main() {
             'artwork': '',
             'image': 'https://example.com/art.png',
             'description': 'The official podcast',
+            'episodeCount': 91,
+            'newestItemPubdate': 1795820403,
           },
           {'id': 1, 'title': 'Broken entry without url'},
         ],
@@ -75,6 +77,51 @@ void main() {
     expect(podcast.author, 'Adam Curry & Dave Jones');
     // Empty `artwork` falls back to `image`.
     expect(podcast.artworkUrl, Uri.parse('https://example.com/art.png'));
+    expect(podcast.episodeCount, 91);
+    expect(
+      podcast.lastEpisodeAt,
+      DateTime.fromMillisecondsSinceEpoch(1795820403000, isUtc: true),
+    );
+    expect(podcast.foundBy, {DirectorySource.podcastIndex});
+  });
+
+  group('copies of a show under several feed URLs', () {
+    final last = DateTime.utc(2026, 11, 25);
+    Podcast feed(
+      String url, {
+      String title = 'Les pieds sur terre',
+      int? count = 91,
+      DateTime? lastEpisode,
+      int? itunesId,
+    }) => Podcast(
+      title: title,
+      feedUrl: Uri.parse(url),
+      episodeCount: count,
+      lastEpisodeAt: lastEpisode ?? last,
+      itunesId: itunesId,
+    );
+
+    test('same title, episode count and last episode: one, the first, '
+        'with an Apple id found on a copy', () {
+      final kept = PodcastIndexClient.withoutCopies([
+        feed('https://rf.net/a'),
+        feed('https://rf.net/b', title: 'Les Pieds sur terre ', itunesId: 7),
+      ]);
+      expect(kept.single.feedUrl, Uri.parse('https://rf.net/a'));
+      expect(kept.single.itunesId, 7);
+    });
+
+    test('told apart by any of them, or unknown: all stay', () {
+      final kept = PodcastIndexClient.withoutCopies([
+        feed('https://rf.net/a'),
+        feed('https://rf.net/b', count: 750),
+        feed('https://rf.net/c', lastEpisode: DateTime.utc(2025)),
+        feed('https://rf.net/d', title: 'Affaires sensibles'),
+        feed('https://rf.net/e', count: null),
+        feed('https://rf.net/f', count: null),
+      ]);
+      expect(kept, hasLength(6));
+    });
   });
 
   test('trending calls podcasts/trending', () async {

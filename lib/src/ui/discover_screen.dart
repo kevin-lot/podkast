@@ -9,6 +9,7 @@ import '../models/podcast.dart';
 import 'artwork.dart';
 import 'player/player_frame.dart';
 import 'podcast/podcast_screen.dart';
+import 'search_result_details.dart';
 
 /// "Find podcasts": trending podcasts, or search results while typing, to
 /// open or subscribe to.
@@ -166,13 +167,20 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: podcast.author == null
-            ? null
-            : Text(
-                podcast.author!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+        subtitle: Column(
+          crossAxisAlignment: .start,
+          children: [
+            if (podcast.author case final author?)
+              Text(author, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(
+              resultDetails(podcast),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+        isThreeLine: podcast.author != null,
+        trailing: podcast.foundBy.isEmpty ? null : FoundBy(podcast.foundBy),
         onTap: () => _open(podcast),
       );
     },

@@ -12,6 +12,11 @@ import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'fixtures.dart';
 
 class FakeDirectory implements PodcastDirectory {
+  FakeDirectory({this.results});
+
+  /// What every search finds; by default, [dartPodcast] for "dart".
+  final List<Podcast>? results;
+
   final searches = <String>[];
   var trendingCalls = 0;
 
@@ -28,6 +33,7 @@ class FakeDirectory implements PodcastDirectory {
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     searches.add(term);
+    if (results case final results?) return results;
     return term.contains('dart') ? [dartPodcast] : const [];
   }
 }

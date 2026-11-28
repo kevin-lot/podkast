@@ -4,6 +4,7 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/models/podcast.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -31,6 +32,45 @@ void main() {
     expect(directory.searches, ['nothing', 'dart']);
     expect(find.text('Null safety deep dive'), findsOneWidget);
     expect(find.text('20 Nov 2026 · 42 min'), findsOneWidget);
+  });
+
+  testWidgets('search results tell copies apart: episodes, last episode, '
+      'host, and the directories that found them', (tester) async {
+    final last = DateTime.utc(2026, 11, 25, 12);
+    final directory = FakeDirectory(
+      results: [
+        Podcast(
+          title: 'Affaires sensibles',
+          author: 'France Inter',
+          feedUrl: Uri.parse('https://www.radiofrance-podcast.net/a.xml'),
+          episodeCount: 147,
+          lastEpisodeAt: last,
+          foundBy: const {DirectorySource.apple, DirectorySource.podcastIndex},
+        ),
+        Podcast(
+          title: 'Affaires sensibles',
+          feedUrl: Uri.parse('https://www.spreaker.com/show/1/episodes/feed'),
+          episodeCount: 750,
+          lastEpisodeAt: last,
+          foundBy: const {DirectorySource.podcastIndex},
+        ),
+      ],
+    );
+    await pumpApp(tester, directory: directory);
+    await openFindPodcasts(tester);
+    await tester.enterText(find.byType(SearchBar), 'affaires');
+    await waitForSearch(tester);
+
+    expect(
+      find.text('147 episodes · 25 Nov 2026 · radiofrance-podcast.net'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('750 episodes · 25 Nov 2026 · spreaker.com'),
+      findsOneWidget,
+    );
+    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Podcast Index'), findsNWidgets(2));
   });
 
   testWidgets('Find podcasts shows the stored Trending at once, offline too', (

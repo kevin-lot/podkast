@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/itunes_search_client.dart';
+import 'package:podkast/src/models/podcast.dart';
 
 void main() {
   test('searches French podcasts and maps the results', () async {
@@ -24,6 +25,8 @@ void main() {
                       'https://radiofrance-podcast.net/podcast09/rss_10078.xml',
                   'artworkUrl100': 'https://example.com/100.jpg',
                   'artworkUrl600': 'https://example.com/600.jpg',
+                  'trackCount': 91,
+                  'releaseDate': '2026-11-25T07:00:00Z',
                 },
                 // Apple lists some shows without their feed.
                 {'collectionId': 2, 'collectionName': 'No feed'},
@@ -54,6 +57,9 @@ void main() {
       Uri.parse('https://radiofrance-podcast.net/podcast09/rss_10078.xml'),
     );
     expect(podcast.artworkUrl, Uri.parse('https://example.com/600.jpg'));
+    expect(podcast.episodeCount, 91);
+    expect(podcast.lastEpisodeAt, DateTime.utc(2026, 11, 25, 7));
+    expect(podcast.foundBy, {DirectorySource.apple});
   });
 
   test('blank search returns nothing without a request', () async {

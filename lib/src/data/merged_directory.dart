@@ -10,8 +10,11 @@ import 'podcast_index_client.dart';
 ///
 /// Apple ranks by popularity, Podcast Index knows more podcasts (and gives
 /// each its feed id and description). So:
-/// - Apple's results come first, in Apple's order, then the podcasts only
-///   Podcast Index found;
+/// - results whose title contains what was typed come first, the others
+///   after; in each group, Apple's results in Apple's order, then the
+///   podcasts only Podcast Index found. Nothing is cut: both lists are
+///   kept whole (up to twice `max`), so a show only Podcast Index knows
+///   isn't pushed out by Apple's;
 /// - a podcast found by both (same Apple id, or same feed URL) is listed
 ///   once, with Podcast Index's details and Apple's id;
 /// - when one of them fails (Apple's rate limit, missing Podcast Index
@@ -40,10 +43,10 @@ class MergedDirectory implements PodcastDirectory {
     if (fromApple.error case final error?) {
       debugPrint('Apple search failed: $error');
     }
-    return merge(
-      apple: fromApple.podcasts,
-      index: fromIndex.podcasts,
-    ).take(max).toList();
+    final merged = merge(apple: fromApple.podcasts, index: fromIndex.podcasts);
+    final typed = term.trim().toLowerCase();
+    bool matches(Podcast p) => p.title.toLowerCase().contains(typed);
+    return [...merged.where(matches), ...merged.where((p) => !matches(p))];
   }
 
   /// [apple]'s order, then the rest of [index]; duplicates once, with
@@ -61,9 +64,7 @@ class MergedDirectory implements PodcastDirectory {
     for (final podcast in apple) {
       final match =
           byItunesId[podcast.itunesId] ?? byFeed[_feedKey(podcast.feedUrl)];
-      final chosen = match == null
-          ? podcast
-          : match.withItunesId(podcast.itunesId);
+      final chosen = match == null ? podcast : match.foundAlsoAs(podcast);
       if (match != null) used.add(match);
       if (seen.add(_feedKey(chosen.feedUrl))) merged.add(chosen);
     }

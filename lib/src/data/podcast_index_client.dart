@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../models/podcast.dart';
@@ -101,10 +102,40 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
 
   List<Podcast> _feeds(Map<String, dynamic> body) {
     final feeds = body['feeds'] as List<dynamic>? ?? const [];
-    return [
+    return withoutCopies([
       for (final feed in feeds.cast<Map<String, dynamic>>())
         if (feed['url'] is String) Podcast.fromPodcastIndex(feed),
-    ];
+    ]);
+  }
+
+  /// Podcast Index lists some shows under several feed URLs serving the
+  /// same episodes (Radio France publishes each show at two or three). Those
+  /// with the same title, episode count and last episode are one: the first
+  /// stays, with an Apple id when one of them has it. Shows told apart by
+  /// any of these (a copy on another host with more or fewer episodes)
+  /// stay, for the user to choose.
+  @visibleForTesting
+  static List<Podcast> withoutCopies(List<Podcast> podcasts) {
+    final kept = <(String, int, DateTime), int>{};
+    final result = <Podcast>[];
+    for (final podcast in podcasts) {
+      final (count, last) = (podcast.episodeCount, podcast.lastEpisodeAt);
+      if (count == null || last == null) {
+        result.add(podcast);
+        continue;
+      }
+      final key = (podcast.title.trim().toLowerCase(), count, last);
+      final at = kept[key];
+      if (at == null) {
+        kept[key] = result.length;
+        result.add(podcast);
+        continue;
+      }
+      if (result[at].itunesId == null && podcast.itunesId != null) {
+        result[at] = result[at].foundAlsoAs(podcast);
+      }
+    }
+    return result;
   }
 
   Future<Map<String, dynamic>> _get(
