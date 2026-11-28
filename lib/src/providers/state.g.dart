@@ -562,6 +562,103 @@ final class DownloadInfoFamily extends $Family
   String toString() => r'downloadInfoProvider';
 }
 
+/// The save to the device of [podcast] in progress, or null. A snapshot:
+/// the job itself changes in place.
+
+@ProviderFor(archiveProgress)
+final archiveProgressProvider = ArchiveProgressFamily._();
+
+/// The save to the device of [podcast] in progress, or null. A snapshot:
+/// the job itself changes in place.
+
+final class ArchiveProgressProvider
+    extends
+        $FunctionalProvider<
+          ({int handled, int total})?,
+          ({int handled, int total})?,
+          ({int handled, int total})?
+        >
+    with $Provider<({int handled, int total})?> {
+  /// The save to the device of [podcast] in progress, or null. A snapshot:
+  /// the job itself changes in place.
+  ArchiveProgressProvider._({
+    required ArchiveProgressFamily super.from,
+    required Podcast super.argument,
+  }) : super(
+         retry: null,
+         name: r'archiveProgressProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$archiveProgressHash();
+
+  @override
+  String toString() {
+    return r'archiveProgressProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<({int handled, int total})?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ({int handled, int total})? create(Ref ref) {
+    final argument = this.argument as Podcast;
+    return archiveProgress(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(({int handled, int total})? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<({int handled, int total})?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ArchiveProgressProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$archiveProgressHash() => r'6685e542b22e6a1417f0eb3bbaa2eb59f10c01ca';
+
+/// The save to the device of [podcast] in progress, or null. A snapshot:
+/// the job itself changes in place.
+
+final class ArchiveProgressFamily extends $Family
+    with $FunctionalFamilyOverride<({int handled, int total})?, Podcast> {
+  ArchiveProgressFamily._()
+    : super(
+        retry: null,
+        name: r'archiveProgressProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The save to the device of [podcast] in progress, or null. A snapshot:
+  /// the job itself changes in place.
+
+  ArchiveProgressProvider call(Podcast podcast) =>
+      ArchiveProgressProvider._(argument: podcast, from: this);
+
+  @override
+  String toString() => r'archiveProgressProvider';
+}
+
 /// Every download, most recent first, and the space used.
 
 @ProviderFor(downloadList)

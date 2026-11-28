@@ -7,10 +7,33 @@ A podcast application built with Flutter, for **Android** and **Linux**.
 - **Discovery**: [Podcast Index](https://podcastindex.org) for search and
   trending shows, and Apple's [iTunes Search API](https://performance-partners.apple.com/search-api)
   for search too (no key, French catalog). Apple ranks by popularity, Podcast
-  Index knows more shows: Apple's results come first, then those only Podcast
-  Index found; a show found by both is listed once (same Apple id or feed
+  Index knows more shows: titles containing what was typed come first; in
+  each group Apple's results first, then those only Podcast Index found (none
+  are cut, so Apple's can't push them out); a show found by both is listed once (same Apple id or feed
   URL), with Podcast Index's details. If one fails (Apple allows about 20
   requests a minute), the other's results show alone.
+- **Where it comes from**: under a podcast's header, its feed's server
+  ("Feed: podcasts.nova.fr") and its audio files' ("Audio:
+  audio.audiomeans.fr", with a count per server when they're spread over
+  several), past measurement redirects such as Podtrac or Chartable. The
+  audio server is what matters to keep the files: a big host, or the
+  creator's own server, which may go.
+- **Save to device**: the save icon on an online podcast's page copies
+  every episode into the device folder, under `<folder>/<podcast title>/`
+  as `<yyyy-mm-dd> - <episode title>.<ext>`, with `cover.jpg`; the folder
+  then lists it as a podcast of its own, kept even if its server goes. A
+  one-off copy, by hand (the online podcast knows nothing of it): saving
+  again adds only the episodes not there yet. It asks first (count, size,
+  where, a warning when space runs short), copies episodes already
+  downloaded in the app, fetches the others one at a time (through a
+  temporary file: never a file cut short in the folder), and shows its
+  progress on the page, with Stop. `lib/src/library/podcast_archive.dart`.
+- **Telling results apart**: the same show is often listed under several
+  feeds. Each result shows its episode count, last episode date and feed host
+  ("147 episodes · 25 Nov 2026 · radiofrance-podcast.net"), and on the right
+  which directories found it. Podcast Index feeds with the same title,
+  episode count and last episode are exact copies (Radio France publishes
+  each show at two or three URLs): only one is listed.
 - **Episodes**: each show's **RSS feed**, fetched and parsed directly. The feed is the source of truth for episodes.
 
 ## Setup

@@ -19,6 +19,7 @@ import 'src/library/feed_refresher.dart';
 import 'src/library/feed_repository.dart';
 import 'src/library/trending_store.dart';
 import 'src/library/downloads.dart';
+import 'src/library/podcast_archive.dart';
 import 'src/library/subscriptions.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
@@ -56,7 +57,10 @@ Future<void> main() async {
   final cache = await getApplicationCacheDirectory();
   final library = LocalLibrary(
     db: db,
-    scanner: LocalScanner(artworkCachePath: '${cache.path}/artwork'),
+    scanner: LocalScanner(
+      artworkCachePath: '${cache.path}/artwork',
+      savedCoversPath: '${support.path}/covers',
+    ),
     permission: Platform.isAndroid
         ? AndroidAudioFilesPermission()
         : const NoPermissionNeeded(),
@@ -94,6 +98,13 @@ Future<void> main() async {
         playbackProvider.overrideWithValue(playback),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
+        archiveProvider.overrideWithValue(
+          PodcastArchive(
+            downloads: downloads,
+            tempDirectory: '${cache.path}/archive',
+            coversDirectory: '${support.path}/covers',
+          ),
+        ),
         feedsProvider.overrideWithValue(feeds),
         localLibraryProvider.overrideWithValue(library),
         directoryProvider.overrideWithValue(directory),

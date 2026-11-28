@@ -14,8 +14,10 @@ import '../player/player_frame.dart';
 import '../podcast_colors.dart';
 import 'selection_bar.dart';
 import 'episode_tile.dart';
+import 'feed_sources.dart';
 import 'podcast_header.dart';
 import 'podcast_stats.dart';
+import 'save_to_device.dart';
 
 /// A podcast's details and episode list, loaded from its RSS feed.
 ///
@@ -106,7 +108,21 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
         },
         child: Scaffold(
           appBar: selection == null
-              ? AppBar(title: Text(widget.podcast.title))
+              ? AppBar(
+                  title: Text(widget.podcast.title),
+                  actions: [
+                    // A copy to keep, for online podcasts.
+                    if (feed != null &&
+                        all.isNotEmpty &&
+                        !podcast.feedUrl.isScheme('file'))
+                      IconButton(
+                        icon: const Icon(Icons.save_alt),
+                        tooltip: 'Save to device',
+                        onPressed: () =>
+                            saveToDevice(context, ref, podcast, all),
+                      ),
+                  ],
+                )
               : SelectionBar(
                   selected: selection,
                   podcast: podcast,
@@ -193,10 +209,21 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                       SliverToBoxAdapter(
                         child: PodcastHeader(podcast: podcast),
                       ),
+                      // Online podcasts only: a local folder is on the phone.
+                      if (feed != null && !podcast.feedUrl.isScheme('file'))
+                        SliverToBoxAdapter(
+                          child: FeedSources(
+                            feedUrl: podcast.feedUrl,
+                            episodes: all,
+                          ),
+                        ),
                       if (feed != null && feed.episodes.isNotEmpty)
                         SliverToBoxAdapter(
                           child: PodcastStatsCard(podcast: podcast),
                         ),
+                      SliverToBoxAdapter(
+                        child: ArchiveBanner(podcast: podcast),
+                      ),
                       if (refreshFailed && feed?.cachedAt != null)
                         SliverToBoxAdapter(
                           child: _OfflineBanner(savedAt: feed!.cachedAt!),

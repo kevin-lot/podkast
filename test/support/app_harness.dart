@@ -14,6 +14,7 @@ import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/library/feed_repository.dart';
+import 'package:podkast/src/library/podcast_archive.dart';
 import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/library/storage_space.dart';
 import 'package:podkast/src/library/subscriptions.dart';
@@ -32,11 +33,13 @@ class TestApp {
     required this.playback,
     required this.subscriptions,
     required this.downloads,
+    required this.archive,
   });
 
   final FakePlayback playback;
   final SubscriptionStore subscriptions;
   final DownloadManager downloads;
+  final PodcastArchive archive;
 }
 
 /// Pumps the app with its services as in `main`, fakes for the network,
@@ -73,6 +76,13 @@ Future<TestApp> pumpApp(
     httpClient:
         downloadClient ?? MockClient((_) async => http.Response('', 404)),
   );
+  final archive = PodcastArchive(
+    downloads: downloads,
+    tempDirectory: '${downloadDir.path}/archive',
+    coversDirectory: '${downloadDir.path}/covers',
+    httpClient:
+        downloadClient ?? MockClient((_) async => http.Response('', 404)),
+  );
   final podcastDirectory = directory ?? FakeDirectory();
   await tester.pumpWidget(
     ProviderScope(
@@ -81,6 +91,7 @@ Future<TestApp> pumpApp(
         playbackProvider.overrideWithValue(playback),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
+        archiveProvider.overrideWithValue(archive),
         feedsProvider.overrideWithValue(
           FeedRepository(db: db, fetcher: feedFetcher ?? FakeFeedFetcher()),
         ),
@@ -110,6 +121,7 @@ Future<TestApp> pumpApp(
     playback: playback,
     subscriptions: subscriptions,
     downloads: downloads,
+    archive: archive,
   );
 }
 

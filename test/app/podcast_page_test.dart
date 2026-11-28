@@ -37,6 +37,15 @@ void main() {
     expect(find.textContaining('left'), findsNothing);
   });
 
+  testWidgets("podcast page shows the feed's and the audio's servers", (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    expect(find.text('Feed: example.com'), findsOneWidget);
+    expect(find.text('Audio: example.com'), findsOneWidget);
+  });
+
   testWidgets('podcast page shows its Apple rating', (tester) async {
     await pumpApp(
       tester,

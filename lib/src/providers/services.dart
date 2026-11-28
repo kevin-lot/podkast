@@ -14,6 +14,7 @@ import '../data/episode_source.dart';
 import '../data/podcast_index_client.dart';
 import '../library/downloads.dart';
 import '../library/feed_repository.dart';
+import '../library/podcast_archive.dart';
 import '../library/settings.dart';
 import '../library/storage_space.dart';
 import '../library/subscriptions.dart';
@@ -40,6 +41,10 @@ SubscriptionStore subscriptions(Ref ref) => _notOverridden('subscriptions');
 
 @Riverpod(keepAlive: true)
 DownloadManager downloads(Ref ref) => _notOverridden('downloads');
+
+/// Saves whole podcasts into the device folder.
+@Riverpod(keepAlive: true)
+PodcastArchive archive(Ref ref) => _notOverridden('archive');
 
 /// Online feeds, stored in the database.
 @Riverpod(keepAlive: true)

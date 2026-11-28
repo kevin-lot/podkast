@@ -1,0 +1,55 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/data/audio_source.dart';
+import 'package:podkast/src/models/episode.dart';
+
+void main() {
+  String host(String url) => audioHost(Uri.parse(url));
+
+  test('the host of a plain URL, without www.', () {
+    expect(
+      host('https://audio.audiomeans.fr/file/Kx/842.mp3?_=1&ps=9f'),
+      'audio.audiomeans.fr',
+    );
+    expect(host('https://WWW.Example.com/a.mp3'), 'example.com');
+  });
+
+  test('past measurement redirects, even chained', () {
+    expect(
+      host('https://dts.podtrac.com/redirect.mp3/media.example.com/a.mp3'),
+      'media.example.com',
+    );
+    expect(
+      host(
+        'https://chtbl.com/track/ABC12/op3.dev/e/traffic.libsyn.com/show/a.mp3',
+      ),
+      'traffic.libsyn.com',
+    );
+    expect(
+      host('https://pdst.fm/e/www.buzzsprout.com/123/456.mp3'),
+      'buzzsprout.com',
+    );
+  });
+
+  test('a file name with dots is not a host', () {
+    expect(
+      host('https://api.spreaker.com/download/episode/7/show.final.mp3'),
+      'api.spreaker.com',
+    );
+  });
+
+  test('hosts by episode count, the most used first', () {
+    Episode episode(String url) =>
+        Episode(guid: url, title: url, audioUrl: Uri.parse(url));
+    expect(
+      audioHosts([
+        episode('https://old.example.com/1.mp3'),
+        episode('https://cdn.host.fr/2.mp3'),
+        episode('https://cdn.host.fr/3.mp3'),
+      ]),
+      [
+        (host: 'cdn.host.fr', episodes: 2),
+        (host: 'old.example.com', episodes: 1),
+      ],
+    );
+  });
+}

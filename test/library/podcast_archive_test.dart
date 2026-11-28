@@ -1,0 +1,207 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/library/podcast_archive.dart';
+import 'package:podkast/src/local/local_scanner.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast.dart';
+
+import '../support/fakes.dart';
+
+final _podcast = Podcast(
+  title: 'Les pieds: sur terre',
+  feedUrl: Uri.parse('https://rf.net/feed.xml'),
+  artworkUrl: Uri.parse('https://rf.net/art.png'),
+);
+
+Episode _episode(String id, {DateTime? date, String? title, String? url}) =>
+    Episode(
+      guid: id,
+      title: title ?? 'Episode $id',
+      audioUrl: Uri.parse(url ?? 'https://cdn.rf.net/$id.m4a?x=1'),
+      publishedAt: date,
+    );
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  late Directory temp;
+  late String root;
+  late AppDatabase db;
+  late DownloadManager downloads;
+  late List<Uri> fetched;
+
+  /// Serves each URL's path as its content; 404 for paths with "missing".
+  http.Client server() => MockClient((request) async {
+    fetched.add(request.url);
+    if (request.url.path.contains('missing')) return http.Response('', 404);
+    return http.Response(request.url.path, 200);
+  });
+
+  PodcastArchive archive() => PodcastArchive(
+    downloads: downloads,
+    tempDirectory: '${temp.path}/tmp',
+    coversDirectory: '${temp.path}/covers',
+    httpClient: server(),
+  );
+
+  String folder() => '$root/Les pieds sur terre';
+  List<String> names() =>
+      (Directory(folder())
+          .listSync()
+          .map((f) => f.uri.pathSegments.last)
+          .toList()
+        ..sort());
+
+  setUp(() async {
+    temp = Directory.systemTemp.createTempSync('podkast_archive_');
+    root = '${temp.path}/Podcasts';
+    fetched = [];
+    db = memoryDatabase();
+    downloads = DownloadManager(
+      db: db,
+      directory: '${temp.path}/downloads',
+      httpClient: server(),
+    );
+    await downloads.load();
+  });
+
+  tearDown(() async {
+    await db.close();
+    temp.deleteSync(recursive: true);
+  });
+
+  test('file names: date, safe title, the audio extension', () {
+    expect(
+      PodcastArchive.fileNameFor(
+        _episode('1', date: DateTime(2026, 11, 5), title: ' What? / Why: '),
+      ),
+      '2026-11-05 - What Why.m4a',
+    );
+    expect(
+      PodcastArchive.fileNameFor(
+        Episode(
+          guid: '2',
+          title: 'Trailer...',
+          audioUrl: Uri.parse('https://x.com/play?id=2'),
+          mimeType: 'audio/mpeg',
+        ),
+      ),
+      'Trailer.mp3',
+    );
+    expect(PodcastArchive.safeFileName('a' * 150), hasLength(100));
+  });
+
+  test(
+    'saves every episode and the cover into the podcast\'s folder',
+    () async {
+      final episodes = [
+        _episode('2', date: DateTime(2026, 2, 1)),
+        _episode('1', date: DateTime(2026, 1, 1)),
+        // Same date and title: told apart.
+        _episode('3', date: DateTime(2026, 1, 1), title: 'Episode 1'),
+      ];
+
+      final job = await archive().save(_podcast, episodes, root: root);
+
+      expect((job.total, job.saved, job.failed), (3, 3, 0));
+      expect(names(), [
+        '2026-01-01 - Episode 1 (2).m4a',
+        '2026-01-01 - Episode 1.m4a',
+        '2026-02-01 - Episode 2.m4a',
+        'cover.png',
+      ]);
+      expect(
+        File('${folder()}/2026-02-01 - Episode 2.m4a').readAsStringSync(),
+        '/2.m4a',
+      );
+      expect(Directory('${temp.path}/tmp').listSync(), isEmpty);
+    },
+  );
+
+  test('a folder refusing images: the cover is kept in the app, and the '
+      'scanner finds it there', () async {
+    final covers = '${temp.path}/covers';
+    // As Android's Podcasts/: cover.png can't be created (a directory of
+    // that name is in the way).
+    final blocker = Directory('${folder()}/cover.png')
+      ..createSync(recursive: true);
+
+    await archive().save(_podcast, [_episode('1')], root: root);
+    blocker.deleteSync();
+
+    final kept = savedCoverFile(covers, folder());
+    expect(kept.readAsStringSync(), '/art.png');
+    final show = scanShowSync(
+      Directory(folder()),
+      artworkCachePath: '${temp.path}/cache',
+      savedCoversPath: covers,
+    );
+    expect(show.podcast.artworkUrl, Uri.file(kept.path));
+  });
+
+  test('saving again adds only the missing episodes', () async {
+    final first = _episode('1', date: DateTime(2026, 1, 1));
+    final second = _episode('2', date: DateTime(2026, 2, 1));
+    await archive().save(_podcast, [first], root: root);
+    fetched.clear();
+
+    expect(PodcastArchive.missing(root, _podcast, [first, second]), [second]);
+    final job = await archive().save(_podcast, [first, second], root: root);
+
+    expect((job.total, job.saved), (1, 1));
+    expect(fetched, [Uri.parse('https://cdn.rf.net/2.m4a?x=1')]);
+  });
+
+  test('an episode downloaded in the app is copied, not fetched', () async {
+    final episode = _episode('1', date: DateTime(2026, 1, 1));
+    await downloads.download(_podcast, episode);
+    fetched.clear();
+
+    await archive().save(_podcast, [episode], root: root);
+
+    expect(fetched, [_podcast.artworkUrl]);
+    expect(names(), contains('2026-01-01 - Episode 1.m4a'));
+  });
+
+  test(
+    'a failed episode is counted, leaves no file, and the rest go on',
+    () async {
+      final job = await archive().save(_podcast, [
+        _episode(
+          '1',
+          date: DateTime(2026, 1, 1),
+          url: 'https://x.com/missing.mp3',
+        ),
+        _episode('2', date: DateTime(2026, 2, 1)),
+      ], root: root);
+
+      expect((job.saved, job.failed), (1, 1));
+      expect(names(), ['2026-02-01 - Episode 2.m4a', 'cover.png']);
+    },
+  );
+
+  test('cancel stops after the episode being saved', () async {
+    final saving = archive();
+    final episodes = [
+      for (var i = 1; i <= 3; i++) _episode('$i', date: DateTime(2026, i)),
+    ];
+    var cancelled = false;
+    saving.addListener(() {
+      if (!cancelled && (saving.jobFor(_podcast)?.saved ?? 0) == 1) {
+        cancelled = true;
+        saving.cancel(_podcast);
+      }
+    });
+
+    final job = await saving.save(_podcast, episodes, root: root);
+
+    expect((job.cancelled, job.saved), (true, 1));
+    expect(saving.jobFor(_podcast), isNull);
+  });
+}

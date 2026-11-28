@@ -78,6 +78,19 @@ void main() {
     expect(show.podcast.artworkUrl, tagged.imageUrl);
   });
 
+  test('a saved podcast\'s file names give the date and title, when tags '
+      "don't", () {
+    put(_untagged, 'Saved/2026-11-25 - The last one.mp3');
+
+    final episode = scanAllSync(
+      root,
+      artworkCachePath: cache,
+    ).single.files.single.episode;
+
+    expect(episode.title, 'The last one');
+    expect(episode.publishedAt, DateTime(2026, 11, 25));
+  });
+
   test('computes MP3 durations from the frame headers', () {
     // audio_metadata_reader reads this 8 s file as about 4.6 s.
     put(File('test/fixtures/durations/cbr32_info.mp3'), 'Show/low.mp3');

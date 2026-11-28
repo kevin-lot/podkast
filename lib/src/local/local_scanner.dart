@@ -41,10 +41,14 @@ const looseFilesTitle = 'Local files';
 /// Incremental: given the files a previous scan read ([KnownFiles]), it
 /// only reads those that are new or changed (size or modification time).
 class LocalScanner {
-  const LocalScanner({required this.artworkCachePath});
+  const LocalScanner({required this.artworkCachePath, this.savedCoversPath});
 
   /// Where embedded cover images are extracted so they can be displayed.
   final String artworkCachePath;
+
+  /// Where covers of saved podcasts are kept when their folder refuses
+  /// images (see [savedCoverFile]).
+  final String? savedCoversPath;
 
   /// Scans every show under [rootPath], sorted by title.
   ///
@@ -53,9 +57,14 @@ class LocalScanner {
     String rootPath, {
     KnownFiles known = const {},
   }) {
-    final cache = artworkCachePath;
+    final (cache, covers) = (artworkCachePath, savedCoversPath);
     return Isolate.run(
-      () => scanAllSync(rootPath, artworkCachePath: cache, known: known),
+      () => scanAllSync(
+        rootPath,
+        artworkCachePath: cache,
+        savedCoversPath: covers,
+        known: known,
+      ),
     );
   }
 
@@ -65,12 +74,13 @@ class LocalScanner {
     String showPath, {
     KnownFiles known = const {},
   }) {
-    final cache = artworkCachePath;
+    final (cache, covers) = (artworkCachePath, savedCoversPath);
     return Isolate.run(
       () => scanShowSync(
         Directory(showPath),
         isRoot: _normalize(showPath) == _normalize(rootPath),
         artworkCachePath: cache,
+        savedCoversPath: covers,
         known: known,
       ),
     );
@@ -80,6 +90,7 @@ class LocalScanner {
 List<ScannedShow> scanAllSync(
   String rootPath, {
   required String artworkCachePath,
+  String? savedCoversPath,
   KnownFiles known = const {},
 }) {
   final root = Directory(_normalize(rootPath));
@@ -88,6 +99,7 @@ List<ScannedShow> scanAllSync(
   ScannedShow scan(Directory dir, {bool isRoot = false}) => scanShowSync(
     dir,
     artworkCachePath: artworkCachePath,
+    savedCoversPath: savedCoversPath,
     isRoot: isRoot,
     known: known,
   );
@@ -107,6 +119,7 @@ List<ScannedShow> scanAllSync(
 ScannedShow scanShowSync(
   Directory directory, {
   required String artworkCachePath,
+  String? savedCoversPath,
   bool isRoot = false,
   KnownFiles known = const {},
 }) {
@@ -143,6 +156,7 @@ ScannedShow scanShowSync(
     author: _mostCommon(scanned.map((f) => f.artist)),
     artworkUrl:
         _folderCover(dir) ??
+        _savedCover(savedCoversPath, dir.path) ??
         scanned.map((f) => f.episode.imageUrl).nonNulls.firstOrNull,
   );
   return ScannedShow(podcast: podcast, files: scanned, filesRead: read);
@@ -157,16 +171,17 @@ ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
     // the file is still playable, so fall back to its name.
   }
 
-  final name = _basename(file.path);
+  final name = _withoutExtension(_basename(file.path));
+  final dated = _datedName.firstMatch(name);
   return ScannedFile(
     episode: Episode(
       guid: file.path,
-      title: _nonEmpty(tags?.title) ?? _withoutExtension(name),
+      title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
       audioUrl: Uri.file(file.path),
       mimeType: audioMimeTypes[_extension(file.path)],
       sizeInBytes: stat.size,
       duration: _duration(file, tags),
-      publishedAt: _fullDate(tags?.year),
+      publishedAt: _fullDate(tags?.year) ?? _dateOf(dated),
       imageUrl: _embeddedCover(tags, file, stat, artworkCachePath),
     ),
     sizeInBytes: stat.size,
@@ -194,6 +209,21 @@ int _newestFirst(ScannedFile a, ScannedFile b) {
   if (da != null && db != null && da != db) return db.compareTo(da);
   if ((da == null) != (db == null)) return da == null ? 1 : -1;
   return compareNatural(_basename(b.path), _basename(a.path));
+}
+
+/// `2026-11-25 - Title`: how saved podcasts name their files (see
+/// `PodcastArchive`), the date when tags have none.
+final _datedName = RegExp(
+  r'^(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2}) - (?<title>.+)$',
+);
+
+DateTime? _dateOf(RegExpMatch? dated) {
+  if (dated == null) return null;
+  final [y, m, d] = [
+    for (final g in ['y', 'm', 'd']) int.parse(dated.namedGroup(g)!),
+  ];
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  return DateTime(y, m, d);
 }
 
 /// Tags often only store a year, which the reader turns into 1 January.
@@ -230,6 +260,19 @@ Uri? _embeddedCover(
   } on FileSystemException {
     return null;
   }
+}
+
+/// Where the cover of the podcast saved in [folderPath] is kept when the
+/// folder refuses images (Android's `Podcasts/` only takes audio): one file
+/// per folder under [coversPath], named from the folder's path.
+File savedCoverFile(String coversPath, String folderPath) => File(
+  '$coversPath/${sha1.convert(utf8.encode(_normalize(folderPath)))}.img',
+);
+
+Uri? _savedCover(String? coversPath, String folderPath) {
+  if (coversPath == null) return null;
+  final file = savedCoverFile(coversPath, folderPath);
+  return file.existsSync() ? Uri.file(file.path) : null;
 }
 
 Uri? _folderCover(Directory dir) {
