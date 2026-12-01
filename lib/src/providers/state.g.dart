@@ -330,16 +330,26 @@ final class EpisodeProgressFamily extends $Family
 }
 
 /// The guids of [podcast]'s episodes listened to the end, live.
+///
+/// Recomputed on every change to the history (every 5 s while playing),
+/// but only a different set notifies: a new set with the same guids would
+/// rebuild the whole podcast page each time.
 
-@ProviderFor(playedEpisodes)
+@ProviderFor(PlayedEpisodes)
 final playedEpisodesProvider = PlayedEpisodesFamily._();
 
 /// The guids of [podcast]'s episodes listened to the end, live.
-
+///
+/// Recomputed on every change to the history (every 5 s while playing),
+/// but only a different set notifies: a new set with the same guids would
+/// rebuild the whole podcast page each time.
 final class PlayedEpisodesProvider
-    extends $FunctionalProvider<Set<String>, Set<String>, Set<String>>
-    with $Provider<Set<String>> {
+    extends $NotifierProvider<PlayedEpisodes, Set<String>> {
   /// The guids of [podcast]'s episodes listened to the end, live.
+  ///
+  /// Recomputed on every change to the history (every 5 s while playing),
+  /// but only a different set notifies: a new set with the same guids would
+  /// rebuild the whole podcast page each time.
   PlayedEpisodesProvider._({
     required PlayedEpisodesFamily super.from,
     required Podcast super.argument,
@@ -363,14 +373,7 @@ final class PlayedEpisodesProvider
 
   @$internal
   @override
-  $ProviderElement<Set<String>> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  Set<String> create(Ref ref) {
-    final argument = this.argument as Podcast;
-    return playedEpisodes(ref, argument);
-  }
+  PlayedEpisodes create() => PlayedEpisodes();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(Set<String> value) {
@@ -391,12 +394,23 @@ final class PlayedEpisodesProvider
   }
 }
 
-String _$playedEpisodesHash() => r'6bf21715ad21ada28dde164cc11c24dad19ca109';
+String _$playedEpisodesHash() => r'f1d912090e21a379ae9c605fe33b7c52991d5bd8';
 
 /// The guids of [podcast]'s episodes listened to the end, live.
+///
+/// Recomputed on every change to the history (every 5 s while playing),
+/// but only a different set notifies: a new set with the same guids would
+/// rebuild the whole podcast page each time.
 
 final class PlayedEpisodesFamily extends $Family
-    with $FunctionalFamilyOverride<Set<String>, Podcast> {
+    with
+        $ClassFamilyOverride<
+          PlayedEpisodes,
+          Set<String>,
+          Set<String>,
+          Set<String>,
+          Podcast
+        > {
   PlayedEpisodesFamily._()
     : super(
         retry: null,
@@ -407,12 +421,43 @@ final class PlayedEpisodesFamily extends $Family
       );
 
   /// The guids of [podcast]'s episodes listened to the end, live.
+  ///
+  /// Recomputed on every change to the history (every 5 s while playing),
+  /// but only a different set notifies: a new set with the same guids would
+  /// rebuild the whole podcast page each time.
 
   PlayedEpisodesProvider call(Podcast podcast) =>
       PlayedEpisodesProvider._(argument: podcast, from: this);
 
   @override
   String toString() => r'playedEpisodesProvider';
+}
+
+/// The guids of [podcast]'s episodes listened to the end, live.
+///
+/// Recomputed on every change to the history (every 5 s while playing),
+/// but only a different set notifies: a new set with the same guids would
+/// rebuild the whole podcast page each time.
+
+abstract class _$PlayedEpisodes extends $Notifier<Set<String>> {
+  late final _$args = ref.$arg as Podcast;
+  Podcast get podcast => _$args;
+
+  Set<String> build(Podcast podcast);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<String>, Set<String>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<String>, Set<String>>,
+              Set<String>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
 }
 
 /// Episode lists hide the played episodes: one choice for every podcast,

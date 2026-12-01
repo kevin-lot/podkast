@@ -72,11 +72,22 @@ EpisodeProgress? episodeProgress(Ref ref, Podcast podcast, Episode episode) {
 }
 
 /// The guids of [podcast]'s episodes listened to the end, live.
+///
+/// Recomputed on every change to the history (every 5 s while playing),
+/// but only a different set notifies: a new set with the same guids would
+/// rebuild the whole podcast page each time.
 @riverpod
-Set<String> playedEpisodes(Ref ref, Podcast podcast) {
-  final history = ref.watch(historyProvider);
-  _follow(ref, history);
-  return history.finishedGuidsOf(podcast);
+class PlayedEpisodes extends _$PlayedEpisodes {
+  @override
+  Set<String> build(Podcast podcast) {
+    final history = ref.watch(historyProvider);
+    _follow(ref, history);
+    return history.finishedGuidsOf(podcast);
+  }
+
+  @override
+  bool updateShouldNotify(Set<String> previous, Set<String> next) =>
+      !setEquals(previous, next);
 }
 
 /// Episode lists hide the played episodes: one choice for every podcast,

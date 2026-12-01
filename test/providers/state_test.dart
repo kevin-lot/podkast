@@ -53,6 +53,27 @@ void main() {
     expect(seen, ['a 3']);
   });
 
+  test('the played set notifies only when it changes', () async {
+    var notified = 0;
+    container.listen(playedEpisodesProvider(dartPodcast), (_, _) => notified++);
+
+    // Playing moves a position: same played set, no rebuild of the page.
+    await playback.history.record(
+      dartPodcast,
+      nullSafetyEpisode,
+      position: const Duration(minutes: 3),
+    );
+    await container.pump();
+    expect(notified, 0);
+
+    await playback.history.markPlayed(dartPodcast, olderEpisode);
+    await container.pump();
+    expect(notified, 1);
+    expect(container.read(playedEpisodesProvider(dartPodcast)), {
+      olderEpisode.guid,
+    });
+  });
+
   test('subscribed or not follows the store', () async {
     final url = dartPodcast.feedUrl;
     expect(container.read(isSubscribedProvider(url)), isFalse);
