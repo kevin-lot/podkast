@@ -157,6 +157,84 @@ void main() {
       );
     });
 
+    Future<void> pumpTen(WidgetTester tester) async {
+      // Tall enough for every episode: no scrolling.
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(
+        tester,
+        feedFetcher: FakeFeedFetcher(
+          feed: PodcastFeed(
+            podcast: dartPodcast,
+            episodes: [
+              for (var i = 1; i <= 10; i++)
+                Episode(
+                  guid: 'm$i',
+                  title: 'Episode $i',
+                  audioUrl: Uri.parse('https://example.com/m$i.mp3'),
+                ),
+            ],
+          ),
+        ),
+      );
+      await openDartWeekly(tester);
+    }
+
+    List<int> selectedNumbers(WidgetTester tester) => [
+      for (var i = 1; i <= 10; i++)
+        if (tester.widget<ListTile>(row('Episode $i')).selected) i,
+    ];
+
+    testWidgets('a long press while selecting selects a range, from the '
+        'episode touched last', (tester) async {
+      await pumpTen(tester);
+      Future<void> longPress(int i) async {
+        await tester.longPress(find.text('Episode $i'));
+        await tester.pumpAndSettle();
+      }
+
+      await longPress(3);
+      await longPress(7);
+      expect(selectedNumbers(tester), [3, 4, 5, 6, 7]);
+
+      // Unselected by a tap, still where the next range starts.
+      await tester.tap(find.text('Episode 9'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Episode 9'));
+      await tester.pumpAndSettle();
+      await longPress(10);
+      expect(selectedNumbers(tester), [3, 4, 5, 6, 7, 9, 10]);
+
+      // Upwards too; a range only adds.
+      await longPress(1);
+      expect(selectedNumbers(tester), List.generate(10, (i) => i + 1));
+      expect(find.text('10 selected'), findsOneWidget);
+    });
+
+    testWidgets('a selected row paints its own background, to stretch with '
+        'the list', (tester) async {
+      await pumpTen(tester);
+      await tester.longPress(find.text('Episode 1'));
+      await tester.pumpAndSettle();
+
+      // The nearest Material, where a ListTile paints its background: the
+      // row's own, not the page's under the list.
+      final surface = tester.widget<Material>(
+        find
+            .ancestor(of: row('Episode 1'), matching: find.byType(Material))
+            .first,
+      );
+      expect(surface.type, MaterialType.transparency);
+      expect(
+        find.descendant(
+          of: find.byType(SliverList),
+          matching: find.byWidget(surface),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('played episodes can be hidden, and shown again', (
       tester,
     ) async {

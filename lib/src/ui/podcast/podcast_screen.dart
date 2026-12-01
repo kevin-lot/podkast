@@ -61,14 +61,33 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   /// The selected episodes; null when not selecting.
   Set<Episode>? _selection;
 
+  /// The episode touched last while selecting: where a range starts.
+  Episode? _anchor;
+
   void _select(Episode episode) => setState(() {
+    _anchor = episode;
     final selection = {...?_selection};
     if (!selection.remove(episode)) selection.add(episode);
     // Nothing left selected: back to the plain list.
     _selection = selection.isEmpty ? null : selection;
   });
 
-  void _endSelection() => setState(() => _selection = null);
+  /// Selects [listed] from the anchor to [episode], both included: the
+  /// episodes as shown, played ones left out while they're hidden.
+  void _selectRange(List<Episode> listed, Episode episode) => setState(() {
+    final from = listed.indexOf(_anchor ?? episode);
+    final to = listed.indexOf(episode);
+    _anchor = episode;
+    // The anchor no longer shown (played, now hidden): this one only.
+    final start = from < 0 ? to : from;
+    final (first, last) = start <= to ? (start, to) : (to, start);
+    _selection = {...?_selection, ...listed.sublist(first, last + 1)};
+  });
+
+  void _endSelection() => setState(() {
+    _selection = null;
+    _anchor = null;
+  });
 
   /// After a failure with nothing to show: watch again, and refresh.
   void _retry() {
@@ -192,6 +211,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                         : (
                             selected: selection.contains(items[i]),
                             onToggle: () => _select(items[i]),
+                            onRange: () => _selectRange(items, items[i]),
                           ),
                     onLongPress: widget.readOnly
                         ? null

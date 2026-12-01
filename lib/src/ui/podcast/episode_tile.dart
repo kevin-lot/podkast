@@ -21,8 +21,13 @@ import 'episode_menu.dart';
 const playedOpacity = 0.45;
 
 /// How a row behaves while episodes are being selected (see
-/// `PodcastScreen`): a tap selects or unselects it, instead of playing.
-typedef EpisodeSelection = ({bool selected, VoidCallback onToggle});
+/// `PodcastScreen`): a tap selects or unselects it, instead of playing; a
+/// long press selects every episode from the one touched last to it.
+typedef EpisodeSelection = ({
+  bool selected,
+  VoidCallback onToggle,
+  VoidCallback onRange,
+});
 
 class EpisodeTile extends ConsumerWidget {
   const EpisodeTile({
@@ -151,13 +156,17 @@ class EpisodeTile extends ConsumerWidget {
         null when enabled => () => playback.playEpisode(episode, podcast),
         null => null,
       },
-      onLongPress: selection?.onToggle ?? onLongPress,
+      onLongPress: selection?.onRange ?? onLongPress,
     );
+    // The row's own surface: a ListTile paints its background (and its
+    // splash) on the nearest Material, the page's, under the list; there
+    // it wouldn't stretch with the row when the list is pulled past an end.
+    final row = Material(type: MaterialType.transparency, child: tile);
     // Played: the whole row fades, text and buttons, so it stands out
     // (buttons still work). Not while it's the episode in the player.
     return finished && !isCurrent && selection == null
-        ? Opacity(opacity: playedOpacity, child: tile)
-        : tile;
+        ? Opacity(opacity: playedOpacity, child: row)
+        : row;
   }
 
   static InlineSpan _badge(Widget badge) => WidgetSpan(

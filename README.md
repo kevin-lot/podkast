@@ -168,7 +168,9 @@ On Debian or Ubuntu, install `libmpv2` instead.
     (or doesn't fit). Sizes come from the feed, else the duration at
     128 kbit/s, else 50 MB (`DownloadPlan`).
 - **Selecting episodes**: a long press on an episode of a podcast's page
-  starts selecting; taps then select or unselect. The bar downloads the
+  starts selecting; taps then select or unselect, and a long press selects
+  every episode from the one touched last to it (as listed: played ones
+  left out while hidden). The bar downloads the
   selection, or marks it as played or unplayed, then selecting ends (a
   message says what was done). Back, the cross, or unselecting the last
   one ends it too. More than 9 selected: the action asks first. Not in Find
