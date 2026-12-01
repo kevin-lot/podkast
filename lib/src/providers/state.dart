@@ -113,11 +113,18 @@ DownloadInfo? downloadInfo(Ref ref, Podcast podcast, Episode episode) {
 /// The save to the device of [podcast] in progress, or null. A snapshot:
 /// the job itself changes in place.
 @riverpod
-({int total, int handled})? archiveProgress(Ref ref, Podcast podcast) {
+({int total, int handled, DateTime? waitingUntil})? archiveProgress(
+  Ref ref,
+  Podcast podcast,
+) {
   final archive = ref.watch(archiveProvider);
   _follow(ref, archive);
   return switch (archive.jobFor(podcast)) {
-    final job? => (total: job.total, handled: job.handled),
+    final job? => (
+      total: job.total,
+      handled: job.handled,
+      waitingUntil: job.waitingUntil,
+    ),
     null => null,
   };
 }

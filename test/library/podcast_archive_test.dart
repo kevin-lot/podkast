@@ -43,11 +43,16 @@ void main() {
     return http.Response(request.url.path, 200);
   });
 
-  PodcastArchive archive() => PodcastArchive(
+  PodcastArchive archive({
+    http.Client? client,
+    List<Duration> retryDelays = const [],
+  }) => PodcastArchive(
     downloads: downloads,
     tempDirectory: '${temp.path}/tmp',
     coversDirectory: '${temp.path}/covers',
-    httpClient: server(),
+    httpClient: client ?? server(),
+    pause: Duration.zero,
+    retryDelays: retryDelays,
   );
 
   String folder() => '$root/Les pieds sur terre';
@@ -203,5 +208,93 @@ void main() {
 
     expect((job.cancelled, job.saved), (true, 1));
     expect(saving.jobFor(_podcast), isNull);
+  });
+
+  group('busy servers', () {
+    /// 429 for [busyHost] the first [refusals] times, with [retryAfter].
+    http.Client limiting({
+      String busyHost = 'cdn.rf.net',
+      int refusals = 1 << 30,
+      String? retryAfter,
+    }) {
+      var refused = 0;
+      return MockClient((request) async {
+        fetched.add(request.url);
+        if (request.url.host == busyHost && refused < refusals) {
+          refused++;
+          return http.Response('', 429, headers: {'retry-after': ?retryAfter});
+        }
+        return http.Response(request.url.path, 200);
+      });
+    }
+
+    final episodes = [
+      _episode('1', date: DateTime(2026, 1, 1)),
+      _episode('2', date: DateTime(2026, 2, 1)),
+      _episode('3', date: DateTime(2026, 3, 1), url: 'https://other.net/3.mp3'),
+    ];
+
+    test('Retry-After: seconds or an HTTP date', () {
+      final now = DateTime.utc(2026, 11, 29, 14);
+      expect(PodcastArchive.retryAfter('120', now), Duration(minutes: 2));
+      expect(
+        PodcastArchive.retryAfter('Sun, 29 Nov 2026 14:05:00 GMT', now),
+        Duration(minutes: 5),
+      );
+      expect(PodcastArchive.retryAfter('soon', now), isNull);
+      expect(PodcastArchive.retryAfter(null, now), isNull);
+    });
+
+    test('a refused episode is tried again, from the feed\'s URL', () async {
+      final job = await archive(
+        client: limiting(refusals: 1),
+        retryDelays: [Duration.zero],
+      ).save(_podcast, episodes.take(1).toList(), root: root);
+
+      expect((job.saved, job.failed), (1, 0));
+      final tries = fetched.where((u) => u.path == '/1.m4a').toList();
+      expect(tries, [episodes[0].audioUrl, episodes[0].audioUrl]);
+    });
+
+    test('a server still refusing is left for this save; other servers go '
+        'on', () async {
+      final job = await archive(
+        client: limiting(),
+        retryDelays: [Duration.zero],
+      ).save(_podcast, episodes, root: root);
+
+      expect((job.saved, job.failed, job.limited), (1, 2, 2));
+      // Episode 2 isn't asked for: its server refused episode 1 twice.
+      expect(fetched.where((u) => u.path == '/2.m4a'), isEmpty);
+      expect(names(), ['2026-03-01 - Episode 3.mp3', 'cover.png']);
+    });
+
+    test('a Retry-After beyond the longest wait: given up at once', () async {
+      final job = await archive(
+        client: limiting(retryAfter: '3600'),
+        retryDelays: [Duration.zero, Duration.zero],
+      ).save(_podcast, episodes, root: root);
+
+      expect((job.saved, job.limited), (1, 2));
+      expect(fetched.where((u) => u.path == '/1.m4a'), hasLength(1));
+    });
+
+    test('cancel ends a wait at once', () async {
+      final saving = archive(
+        client: limiting(),
+        retryDelays: [const Duration(minutes: 1)],
+      );
+      saving.addListener(() {
+        if (saving.jobFor(_podcast)?.waitingUntil != null) {
+          saving.cancel(_podcast);
+        }
+      });
+
+      final job = await saving
+          .save(_podcast, episodes, root: root)
+          .timeout(const Duration(seconds: 5));
+
+      expect((job.cancelled, job.saved, job.failed), (true, 0, 0));
+    });
   });
 }

@@ -82,6 +82,8 @@ Future<TestApp> pumpApp(
     coversDirectory: '${downloadDir.path}/covers',
     httpClient:
         downloadClient ?? MockClient((_) async => http.Response('', 404)),
+    pause: Duration.zero,
+    retryDelays: const [],
   );
   final podcastDirectory = directory ?? FakeDirectory();
   await tester.pumpWidget(

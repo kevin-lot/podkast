@@ -18,15 +18,18 @@ A podcast application built with Flutter, for **Android** and **Linux**.
   several), past measurement redirects such as Podtrac or Chartable. The
   audio server is what matters to keep the files: a big host, or the
   creator's own server, which may go.
-- **Save to device**: the save icon on an online podcast's page copies
-  every episode into the device folder, under `<folder>/<podcast title>/`
+- **Save to computer** (Linux only: a phone hasn't the room, the files
+  are then moved by hand to where they're kept): the save icon on an
+  online podcast's page copies every episode into the podcasts folder, under `<folder>/<podcast title>/`
   as `<yyyy-mm-dd> - <episode title>.<ext>`, with `cover.jpg`; the folder
   then lists it as a podcast of its own, kept even if its server goes. A
   one-off copy, by hand (the online podcast knows nothing of it): saving
   again adds only the episodes not there yet. It asks first (count, size,
   where, a warning when space runs short), copies episodes already
   downloaded in the app, fetches the others one at a time (through a
-  temporary file: never a file cut short in the folder), and shows its
+  temporary file: never a file cut short in the folder), 3 s apart, tries
+  a busy server again (its `Retry-After`, else after 30 s, 1 min, 2 min)
+  and leaves one that keeps refusing for a later save, and shows its
   progress on the page, with Stop. `lib/src/library/podcast_archive.dart`.
 - **Telling results apart**: the same show is often listed under several
   feeds. Each result shows its episode count, last episode date and feed host

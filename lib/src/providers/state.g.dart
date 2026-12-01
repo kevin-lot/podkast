@@ -574,11 +574,11 @@ final archiveProgressProvider = ArchiveProgressFamily._();
 final class ArchiveProgressProvider
     extends
         $FunctionalProvider<
-          ({int handled, int total})?,
-          ({int handled, int total})?,
-          ({int handled, int total})?
+          ({int handled, int total, DateTime? waitingUntil})?,
+          ({int handled, int total, DateTime? waitingUntil})?,
+          ({int handled, int total, DateTime? waitingUntil})?
         >
-    with $Provider<({int handled, int total})?> {
+    with $Provider<({int handled, int total, DateTime? waitingUntil})?> {
   /// The save to the device of [podcast] in progress, or null. A snapshot:
   /// the job itself changes in place.
   ArchiveProgressProvider._({
@@ -604,21 +604,25 @@ final class ArchiveProgressProvider
 
   @$internal
   @override
-  $ProviderElement<({int handled, int total})?> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<({int handled, int total, DateTime? waitingUntil})?>
+  $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
-  ({int handled, int total})? create(Ref ref) {
+  ({int handled, int total, DateTime? waitingUntil})? create(Ref ref) {
     final argument = this.argument as Podcast;
     return archiveProgress(ref, argument);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(({int handled, int total})? value) {
+  Override overrideWithValue(
+    ({int handled, int total, DateTime? waitingUntil})? value,
+  ) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<({int handled, int total})?>(value),
+      providerOverride:
+          $SyncValueProvider<
+            ({int handled, int total, DateTime? waitingUntil})?
+          >(value),
     );
   }
 
@@ -633,13 +637,17 @@ final class ArchiveProgressProvider
   }
 }
 
-String _$archiveProgressHash() => r'6685e542b22e6a1417f0eb3bbaa2eb59f10c01ca';
+String _$archiveProgressHash() => r'1fb10d5abe215cc90464cf1e9f54d1dc1df1d288';
 
 /// The save to the device of [podcast] in progress, or null. A snapshot:
 /// the job itself changes in place.
 
 final class ArchiveProgressFamily extends $Family
-    with $FunctionalFamilyOverride<({int handled, int total})?, Podcast> {
+    with
+        $FunctionalFamilyOverride<
+          ({int handled, int total, DateTime? waitingUntil})?,
+          Podcast
+        > {
   ArchiveProgressFamily._()
     : super(
         retry: null,

@@ -41,7 +41,7 @@ void main() {
       ),
     );
     await openDartWeekly(tester);
-    await tester.tap(find.byTooltip('Save to device'));
+    await tester.tap(find.byTooltip('Save to computer'));
     await settleIo(
       tester,
       () => find.byType(AlertDialog).evaluate().isNotEmpty,
@@ -50,6 +50,8 @@ void main() {
 
   const folder = 'Dart Weekly';
   final saved = find.textContaining('2 episodes saved to');
+
+  final linux = TargetPlatformVariant.only(TargetPlatform.linux);
 
   testWidgets('asks first, then saves every episode into the folder', (
     tester,
@@ -68,12 +70,18 @@ void main() {
       '2026-11-13 - Records and patterns.mp3',
       '2026-11-20 - Null safety deep dive.mp3',
     ]);
-  });
+  }, variant: linux);
 
   testWidgets('cancelled: nothing saved', (tester) async {
     await openSaveDialog(tester);
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();
     expect(Directory('${root.path}/$folder').existsSync(), isFalse);
-  });
+  }, variant: linux);
+
+  testWidgets('not on the phone', (tester) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    expect(find.byTooltip('Save to computer'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }
