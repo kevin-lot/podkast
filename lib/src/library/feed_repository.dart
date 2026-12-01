@@ -178,6 +178,7 @@ class FeedRepository implements EpisodeSource {
           row.episodeKey: row,
       };
       var changed = stored == null;
+      final rows = <EpisodesCompanion>[];
 
       for (final (order, episode) in feed.episodes.indexed) {
         final key = episodeKey(known.feedUrl, episode.guid);
@@ -193,8 +194,12 @@ class FeedRepository implements EpisodeSource {
             !_sameContent(before, row)) {
           changed = true;
         }
-        await _db.into(_db.episodes).insertOnConflictUpdate(row);
+        rows.add(row);
       }
+      // One statement prepared once, not a round trip per episode.
+      await _db.batch(
+        (batch) => batch.insertAllOnConflictUpdate(_db.episodes, rows),
+      );
 
       // Gone from the feed: kept while in use, else deleted.
       if (existing.isNotEmpty) {

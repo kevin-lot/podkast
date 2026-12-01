@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
@@ -94,10 +95,17 @@ class RssFeedClient implements FeedFetcher {
         statusCode: response.statusCode,
       );
     }
+    // Off the UI's isolate: a long-running show's feed is megabytes of XML.
     // Feeds are almost always UTF-8, but servers often omit the charset.
-    final xml = utf8.decode(response.bodyBytes, allowMalformed: true);
+    final bytes = response.bodyBytes;
+    final feed = await Isolate.run(
+      () => parseRssFeed(
+        utf8.decode(bytes, allowMalformed: true),
+        feedUrl: feedUrl,
+      ),
+    );
     return FeedFetched(
-      parseRssFeed(xml, feedUrl: feedUrl),
+      feed,
       etag: response.headers['etag'],
       lastModified: response.headers['last-modified'],
     );

@@ -66,6 +66,28 @@ void main() {
     expect(seen.last, 2);
   });
 
+  test('watch stays quiet when another feed is refreshed', () async {
+    final repo = repository();
+    await repo.refresh(dartPodcast);
+    var seen = 0;
+    final subscription = repo.watch(dartPodcast).listen((_) => seen++);
+    addTearDown(subscription.cancel);
+    await pumpEventQueue();
+    expect(seen, 1);
+
+    await repo.refresh(
+      Podcast(title: 'Other', feedUrl: Uri.parse('https://x/other.xml')),
+    );
+    await pumpEventQueue();
+    expect(seen, 1);
+
+    // Its own refresh, even unchanged (a 304), shows: "saved at" moves.
+    now = now.add(const Duration(hours: 2));
+    await repo.refresh(dartPodcast);
+    await pumpEventQueue();
+    expect(seen, 2);
+  });
+
   group('when to download', () {
     test('on open, only when older than an hour', () async {
       final repo = repository();

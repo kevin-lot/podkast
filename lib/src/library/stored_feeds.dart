@@ -23,26 +23,46 @@ class StoredFeeds {
   final AppDatabase _db;
 
   /// The stored feed, again on every change; null while never stored.
+  ///
+  /// The tables are watched whole: another feed's refresh wakes this one
+  /// too. An online feed is then read again only when its own row changed
+  /// (each read of it sets `fetchedAt`, each change `changedAt`); a device
+  /// folder's rows carry no such mark, it's read every time.
   Stream<PodcastFeed?> watch(Uri feedUrl) {
     final url = feedUrl.toString();
-    // Re-read whenever either table changes (a 304 only touches podcasts).
+    final marked = !feedUrl.isScheme('file');
+    PodcastRow? last;
+    var first = true;
+    Future<_Read> read(_) async {
+      final row = await _row(url);
+      if (!first && marked && row == last) return const _Read.same();
+      first = false;
+      last = row;
+      return _Read(row == null ? null : await _feedOf(row));
+    }
+
     return _db
         .customSelect('SELECT 1', readsFrom: {_db.podcasts, _db.episodes})
         .watch()
-        .asyncMap((_) => _read(url));
+        .asyncMap(read)
+        .where((read) => !read.same)
+        .map((read) => read.feed);
   }
 
   /// The stored feed, or null when never stored.
-  Future<PodcastFeed?> read(Uri feedUrl) => _read(feedUrl.toString());
+  Future<PodcastFeed?> read(Uri feedUrl) async {
+    final row = await _row(feedUrl.toString());
+    return row == null ? null : _feedOf(row);
+  }
 
-  Future<PodcastFeed?> _read(String url) async {
-    final row = await (_db.select(
-      _db.podcasts,
-    )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
-    if (row == null) return null;
+  Future<PodcastRow?> _row(String url) => (_db.select(
+    _db.podcasts,
+  )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
+
+  Future<PodcastFeed> _feedOf(PodcastRow row) async {
     final episodes =
         await (_db.select(_db.episodes)
-              ..where((e) => e.feedUrl.equals(url))
+              ..where((e) => e.feedUrl.equals(row.feedUrl))
               ..orderBy([
                 // Newest first, undated ones last, in feed order.
                 (e) => OrderingTerm(
@@ -211,4 +231,13 @@ class StoredFeeds {
   );
 
   static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
+}
+
+/// A read of [StoredFeeds.watch]: the feed, or nothing new ([same]).
+class _Read {
+  const _Read(this.feed) : same = false;
+  const _Read.same() : feed = null, same = true;
+
+  final PodcastFeed? feed;
+  final bool same;
 }
