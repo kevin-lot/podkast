@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
+import '../../playback/playback.dart' show NowPlaying;
 import '../../providers/services.dart';
 import 'download_episodes.dart';
 
@@ -140,9 +141,16 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     List<Episode> episodes,
   ) async {
     final playback = ref.read(playbackProvider);
-    for (final episode in episodes) {
-      // The episode in the player leaves it.
-      await playback.markPlayed(episode, podcast);
+    final inPlayer = playback.nowPlaying.value;
+    bool playing(Episode e) =>
+        inPlayer == NowPlaying(episode: e, podcast: podcast);
+    // All at once: hundreds one by one kept the app busy for long.
+    await ref
+        .read(historyProvider)
+        .markAllPlayed(podcast, episodes.where((e) => !playing(e)));
+    // The episode in the player leaves it.
+    if (episodes.any(playing)) {
+      await playback.markPlayed(inPlayer!.episode, podcast);
     }
     return '${_count(episodes.length)} marked as played';
   }
@@ -152,10 +160,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     WidgetRef ref,
     List<Episode> episodes,
   ) async {
-    final history = ref.read(historyProvider);
-    for (final episode in episodes) {
-      await history.markUnplayed(podcast, episode);
-    }
+    await ref.read(historyProvider).markAllUnplayed(podcast, episodes);
     return '${_count(episodes.length)} marked as unplayed';
   }
 

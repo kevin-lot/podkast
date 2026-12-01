@@ -276,6 +276,15 @@ void main() {
         find.textContaining('Offline · episodes as of $today'),
         findsOneWidget,
       );
+
+      // Selecting works offline too.
+      await tester.longPress(find.text('Records and patterns'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 selected'), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_off), findsOneWidget);
     });
   });
 

@@ -66,6 +66,9 @@ class EpisodeProgress {
 abstract interface class ProgressStore {
   Future<Map<String, EpisodeProgress>> loadAll();
   Future<void> save(String key, EpisodeProgress progress);
+
+  /// Saves many entries at once.
+  Future<void> saveAll(Map<String, EpisodeProgress> entries);
   Future<void> removeAll(Set<String> keys);
 }
 
@@ -101,6 +104,7 @@ class DatabaseProgressStore implements ProgressStore {
       .insertOnConflictUpdate(_row(key, progress));
 
   /// Saves many entries in one transaction.
+  @override
   Future<void> saveAll(Map<String, EpisodeProgress> entries) => _db.batch((
     batch,
   ) {
@@ -140,6 +144,10 @@ class InMemoryProgressStore implements ProgressStore {
   @override
   Future<void> save(String key, EpisodeProgress progress) async =>
       entries[key] = progress;
+
+  @override
+  Future<void> saveAll(Map<String, EpisodeProgress> entries) async =>
+      this.entries.addAll(entries);
 
   @override
   Future<void> removeAll(Set<String> keys) async =>
@@ -212,6 +220,72 @@ class ListeningHistory extends ChangeNotifier {
     bool completed = false,
   }) async {
     final key = keyFor(podcast, episode);
+    final progress = _progress(
+      key,
+      episode,
+      position: position,
+      duration: duration,
+      completed: completed,
+    );
+    if (progress == null) return;
+    _entries[key] = progress;
+    notifyListeners();
+    await _store.save(key, progress);
+    await _evictOldest();
+  }
+
+  /// [episodes] of [podcast] as listened to the end, at once: one
+  /// notification and one write, however many (hundreds, from a
+  /// selection). The episode in the player goes through the player
+  /// instead (see `Playback.markPlayed`).
+  Future<void> markAllPlayed(Podcast podcast, Iterable<Episode> episodes) =>
+      _recordAll(podcast, episodes, (episode) {
+        final duration =
+            progressOf(podcast, episode)?.duration ?? episode.duration;
+        return (position: duration ?? Duration.zero, completed: true);
+      });
+
+  /// [episodes] of [podcast] back to unplayed, at once (see
+  /// [markAllPlayed]).
+  Future<void> markAllUnplayed(Podcast podcast, Iterable<Episode> episodes) =>
+      _recordAll(
+        podcast,
+        episodes,
+        (_) => (position: Duration.zero, completed: false),
+      );
+
+  Future<void> _recordAll(
+    Podcast podcast,
+    Iterable<Episode> episodes,
+    ({Duration position, bool completed}) Function(Episode) target,
+  ) async {
+    final changed = <String, EpisodeProgress>{};
+    for (final episode in episodes) {
+      final key = keyFor(podcast, episode);
+      final (:position, :completed) = target(episode);
+      final progress = _progress(
+        key,
+        episode,
+        position: position,
+        completed: completed,
+      );
+      if (progress != null) changed[key] = progress;
+    }
+    if (changed.isEmpty) return;
+    _entries.addAll(changed);
+    notifyListeners();
+    await _store.saveAll(changed);
+    await _evictOldest();
+  }
+
+  /// The new progress of [key], or null when it wouldn't change.
+  EpisodeProgress? _progress(
+    String key,
+    Episode episode, {
+    required Duration position,
+    Duration? duration,
+    bool completed = false,
+  }) {
     final previous = _entries[key];
     final total = duration ?? previous?.duration ?? episode.duration;
     final progress = EpisodeProgress(
@@ -224,12 +298,9 @@ class ListeningHistory extends ChangeNotifier {
         previous.position == progress.position &&
         previous.completed == progress.completed &&
         previous.duration == progress.duration) {
-      return;
+      return null;
     }
-    _entries[key] = progress;
-    notifyListeners();
-    await _store.save(key, progress);
-    await _evictOldest();
+    return progress;
   }
 
   /// Marks [episode] as listened to the end ("Played"), by hand.

@@ -289,6 +289,41 @@ void main() {
       expect((await store.loadAll()).keys, ['b']);
     });
 
+    test('marking hundreds as played or unplayed: one notification, one '
+        'write, kept', () async {
+      final history = ListeningHistory(
+        DatabaseProgressStore(db),
+        clock: () => _now,
+      );
+      final many = [
+        for (var i = 0; i < 500; i++)
+          Episode(
+            guid: 'm$i',
+            title: 'Episode $i',
+            audioUrl: Uri.parse('https://example.com/m$i.mp3'),
+            duration: const Duration(minutes: 30),
+          ),
+      ];
+      await history.markPlayed(_podcast, many.first);
+      var notified = 0;
+      history.addListener(() => notified++);
+
+      await history.markAllPlayed(_podcast, many);
+      expect(notified, 1);
+      final reloaded = ListeningHistory(DatabaseProgressStore(db));
+      await reloaded.load();
+      expect(reloaded.finishedGuidsOf(_podcast), hasLength(500));
+
+      await history.markAllUnplayed(_podcast, many.take(10));
+      expect(notified, 2);
+      expect(history.finishedGuidsOf(_podcast), hasLength(490));
+      expect(history.progressOf(_podcast, many.first)?.position, Duration.zero);
+
+      // Nothing to change: no notification.
+      await history.markAllPlayed(_podcast, many.skip(10));
+      expect(notified, 2);
+    });
+
     test('ListeningHistory works on top of it', () async {
       final history = ListeningHistory(
         DatabaseProgressStore(db),
