@@ -50,6 +50,8 @@ Future<TestApp> pumpApp(
   ListeningHistory? history,
   LocalLibrary Function(AppDatabase db)? library,
   FolderPicker? pickFolder,
+  ExportFolder? exportFolder,
+  TextFilePicker? pickTextFile,
   FakeFeedFetcher? feedFetcher,
   http.Client? downloadClient,
   Caster? caster,
@@ -114,6 +116,10 @@ Future<TestApp> pumpApp(
         settingsProvider.overrideWithValue(MemorySettings()),
         if (pickFolder != null)
           folderPickerProvider.overrideWithValue(pickFolder),
+        if (exportFolder != null)
+          exportFolderProvider.overrideWithValue(exportFolder),
+        if (pickTextFile != null)
+          textFilePickerProvider.overrideWithValue(pickTextFile),
       ],
       child: const PodkastApp(),
     ),

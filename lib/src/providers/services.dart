@@ -6,7 +6,10 @@
 /// error.
 library;
 
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../cast/caster.dart';
@@ -90,3 +93,21 @@ FolderPicker folderPicker(Ref ref) =>
 EpisodeSource episodeSource(Ref ref, Uri feedUrl) => feedUrl.isScheme('file')
     ? ref.watch(localLibraryProvider)
     : ref.watch(feedsProvider);
+
+/// Where exports go: the Download folder, which any app may write to.
+typedef ExportFolder = Future<String> Function();
+
+@Riverpod(keepAlive: true)
+ExportFolder exportFolder(Ref ref) => () async {
+  if (Platform.isAndroid) return '/storage/emulated/0/Download';
+  final downloads = await getDownloadsDirectory();
+  return downloads?.path ?? Platform.environment['HOME'] ?? '.';
+};
+
+/// Picks a file and reads it as text; `null` when cancelled. The system
+/// picker, but tests.
+typedef TextFilePicker = Future<String?> Function();
+
+@Riverpod(keepAlive: true)
+TextFilePicker textFilePicker(Ref ref) =>
+    () async => (await openFile())?.readAsString();

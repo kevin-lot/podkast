@@ -167,6 +167,13 @@ On Debian or Ubuntu, install `libmpv2` instead.
     question comes only when the download would leave less than 1 GiB free
     (or doesn't fit). Sizes come from the feed, else the duration at
     128 kbit/s, else 50 MB (`DownloadPlan`).
+- **Export and import** (Settings, "Subscriptions"): export writes the
+  subscriptions as OPML, the list every podcast app reads, into Download
+  (`podkast-subscriptions-<yyyy-mm-dd>.opml`; the folder's shows aren't
+  subscriptions). Import reads an OPML file from any app, folders
+  included, and subscribes to the podcasts not followed yet; their feeds
+  are then read in the background, for artwork and episodes.
+  `lib/src/library/opml.dart`, `subscriptions_transfer.dart`.
 - **Selecting episodes**: a long press on an episode of a podcast's page
   starts selecting; taps then select or unselect, and a long press selects
   every episode from the one touched last to it (as listed: played ones
@@ -490,4 +497,3 @@ flutter test
 - "Latest episodes" across subscriptions, search in every episode title
 - Recent searches in Find podcasts
 - Queue and downloads pointing at episode rows instead of JSON copies
-- OPML import and export

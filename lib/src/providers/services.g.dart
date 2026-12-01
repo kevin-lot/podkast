@@ -729,3 +729,85 @@ final class EpisodeSourceFamily extends $Family
   @override
   String toString() => r'episodeSourceProvider';
 }
+
+@ProviderFor(exportFolder)
+final exportFolderProvider = ExportFolderProvider._();
+
+final class ExportFolderProvider
+    extends $FunctionalProvider<ExportFolder, ExportFolder, ExportFolder>
+    with $Provider<ExportFolder> {
+  ExportFolderProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'exportFolderProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$exportFolderHash();
+
+  @$internal
+  @override
+  $ProviderElement<ExportFolder> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ExportFolder create(Ref ref) {
+    return exportFolder(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ExportFolder value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ExportFolder>(value),
+    );
+  }
+}
+
+String _$exportFolderHash() => r'a692f7041b78de4dd2225619ebe153c1a0f95cb7';
+
+@ProviderFor(textFilePicker)
+final textFilePickerProvider = TextFilePickerProvider._();
+
+final class TextFilePickerProvider
+    extends $FunctionalProvider<TextFilePicker, TextFilePicker, TextFilePicker>
+    with $Provider<TextFilePicker> {
+  TextFilePickerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'textFilePickerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$textFilePickerHash();
+
+  @$internal
+  @override
+  $ProviderElement<TextFilePicker> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  TextFilePicker create(Ref ref) {
+    return textFilePicker(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TextFilePicker value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TextFilePicker>(value),
+    );
+  }
+}
+
+String _$textFilePickerHash() => r'e1edcd787614c7064fbe6ddf7150d94d6d312c23';
