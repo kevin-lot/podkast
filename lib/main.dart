@@ -20,12 +20,14 @@ import 'src/library/feed_repository.dart';
 import 'src/library/trending_store.dart';
 import 'src/library/downloads.dart';
 import 'src/library/podcast_archive.dart';
+import 'src/library/settings.dart';
 import 'src/library/subscriptions.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
 import 'src/playback/audio_handler.dart';
 import 'src/playback/listening_history.dart';
 import 'src/playback/playback.dart';
+import 'src/playback/podcast_sound.dart';
 import 'src/playback/queue_store.dart';
 import 'src/providers/provider_scope.dart';
 import 'src/providers/services.dart';
@@ -45,8 +47,11 @@ Future<void> main() async {
   );
   await Future.wait([history.load(), subscriptions.load(), downloads.load()]);
 
+  final sounds = PodcastSoundStore(SharedPreferencesSettings());
+  await sounds.load();
   final playback = await initPlayback(
     history: history,
+    sounds: sounds,
     queueStore: DatabaseQueueStore(db),
     // Downloaded episodes play from their file, so they work offline.
     audioUriFor: (podcast, episode) =>

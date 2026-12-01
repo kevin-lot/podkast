@@ -192,6 +192,52 @@ final class UpNextProvider
 
 String _$upNextHash() => r'637af537e93ca70b298a93028c4d4de90442396a';
 
+/// The speed and boost of the podcast in the player, or null.
+
+@ProviderFor(currentSound)
+final currentSoundProvider = CurrentSoundProvider._();
+
+/// The speed and boost of the podcast in the player, or null.
+
+final class CurrentSoundProvider
+    extends $FunctionalProvider<PodcastSound?, PodcastSound?, PodcastSound?>
+    with $Provider<PodcastSound?> {
+  /// The speed and boost of the podcast in the player, or null.
+  CurrentSoundProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'currentSoundProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentSoundHash();
+
+  @$internal
+  @override
+  $ProviderElement<PodcastSound?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PodcastSound? create(Ref ref) {
+    return currentSound(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PodcastSound? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PodcastSound?>(value),
+    );
+  }
+}
+
+String _$currentSoundHash() => r'c66e88ea8ee014cd43393bfc724a929a99c03f54';
+
 @ProviderFor(sleepTimer)
 final sleepTimerProvider = SleepTimerProvider._();
 

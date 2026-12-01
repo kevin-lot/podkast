@@ -1,4 +1,5 @@
-/// The full player's secondary actions: speed, sleep timer, up next.
+/// The full player's secondary actions: speed, boost, sleep timer, up
+/// next.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,13 +7,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../providers/state.dart';
 import '../../playback/playback.dart';
+import '../../playback/podcast_sound.dart';
 import '../../playback/sleep_timer.dart';
 import '../formatting.dart';
 import 'queue_screen.dart';
 
-const _speeds = [0.8, 1.0, 1.25, 1.5, 1.75, 2.0];
+/// Besides 1×, which "Turn off" goes back to.
+const _speeds = [0.8, 0.9, 1.1, 1.2, 1.3];
 
-/// The playback speed, and a menu to change it.
+/// The playback speed, and a menu to change it; kept for the podcast
+/// playing.
 class SpeedButton extends ConsumerWidget {
   const SpeedButton({super.key, required this.playback});
 
@@ -32,11 +36,43 @@ class SpeedButton extends ConsumerWidget {
       itemBuilder: (_) => [
         for (final speed in _speeds)
           PopupMenuItem(value: speed, child: Text(_label(speed))),
+        if (status.speed != 1.0)
+          const PopupMenuItem(value: 1.0, child: Text('Turn off')),
       ],
-      child: SizedBox(
-        width: 48,
-        height: 48,
-        child: Center(child: Text(_label(status.speed))),
+      // Like the other actions: "Speed", or the speed when it's not 1×.
+      child: LabelledIcon(
+        icon: Icons.speed,
+        label: status.speed == 1.0 ? 'Speed' : _label(status.speed),
+        active: status.speed != 1.0,
+      ),
+    );
+  }
+}
+
+/// The gain boost of the podcast playing, for quiet ones: a menu of
+/// [boostLevels]. Kept for that podcast. Android only.
+class BoostButton extends ConsumerWidget {
+  const BoostButton({super.key, required this.playback});
+
+  final Playback playback;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!playback.canBoost) return const SizedBox.shrink();
+    final boost = ref.watch(currentSoundProvider)?.boostDb ?? 0;
+    return PopupMenuButton<int>(
+      tooltip: 'Volume boost',
+      initialValue: boost,
+      onSelected: playback.setBoost,
+      itemBuilder: (_) => [
+        for (final db in boostLevels.where((db) => db > 0))
+          PopupMenuItem(value: db, child: Text('+$db dB')),
+        if (boost > 0) const PopupMenuItem(value: 0, child: Text('Turn off')),
+      ],
+      child: LabelledIcon(
+        icon: boost == 0 ? Icons.volume_up_outlined : Icons.volume_up,
+        label: boost == 0 ? 'Boost' : '+$boost dB',
+        active: boost > 0,
       ),
     );
   }
@@ -122,7 +158,8 @@ class LabelledIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = active ? Theme.of(context).colorScheme.primary : null;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      // Five side by side fit the landscape player's column.
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Column(
         mainAxisSize: .min,
         children: [

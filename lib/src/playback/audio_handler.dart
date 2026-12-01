@@ -12,6 +12,8 @@ import 'audio_player.dart';
 import 'listening_history.dart';
 import 'media_item.dart';
 import 'playback.dart';
+import 'podcast_sound.dart';
+import '../library/settings.dart' show MemorySettings;
 import 'queue_store.dart';
 import 'remote_volume.dart';
 import 'sleep_timer_control.dart';
@@ -28,6 +30,7 @@ const _saveInterval = Duration(seconds: 5);
 /// still runs, and trying to play shows that reason instead of crashing.
 Future<PodkastAudioHandler> initPlayback({
   required ListeningHistory history,
+  required PodcastSoundStore sounds,
   QueueStore? queueStore,
   AudioUriResolver? audioUriFor,
   String? unavailableReason,
@@ -36,12 +39,23 @@ Future<PodkastAudioHandler> initPlayback({
   await session.configure(const AudioSessionConfiguration.speech());
 
   final handler = await AudioService.init(
-    builder: () => PodkastAudioHandler(
-      history: history,
-      queueStore: queueStore,
-      audioUriFor: audioUriFor,
-      unavailableReason: unavailableReason,
-    ),
+    builder: () {
+      // Android's loudness enhancer, on the player's audio session.
+      final boost = defaultTargetPlatform == TargetPlatform.android
+          ? AndroidLoudnessBoost()
+          : null;
+      return PodkastAudioHandler(
+        history: history,
+        sounds: sounds,
+        boost: boost,
+        player: boost == null
+            ? null
+            : createAudioPlayer(pipeline: boost.pipeline),
+        queueStore: queueStore,
+        audioUriFor: audioUriFor,
+        unavailableReason: unavailableReason,
+      );
+    },
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'me.kevinlot.podkast.playback',
       androidNotificationChannelName: 'Playback',
@@ -65,11 +79,15 @@ class PodkastAudioHandler extends BaseAudioHandler
     implements Playback {
   PodkastAudioHandler({
     required this.history,
+    PodcastSoundStore? sounds,
+    LoudnessBoost? boost,
     AudioPlayer? player,
     QueueStore? queueStore,
     AudioUriResolver? audioUriFor,
     this.unavailableReason,
-  }) : _player = player ?? createAudioPlayer(),
+  }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
+       _boost = boost ?? const NoLoudnessBoost(),
+       _player = player ?? createAudioPlayer(),
        _queueStore = queueStore ?? InMemoryQueueStore(),
        _audioUriFor = audioUriFor ?? ((_, episode) => episode.audioUrl) {
     _subscriptions = [
@@ -78,6 +96,8 @@ class PodkastAudioHandler extends BaseAudioHandler
         onError: _onPlayerError,
       ),
       _player.playingStream.listen((_) => _broadcast()),
+      // Each podcast's speed, set as its episode loads: shown at once.
+      _player.speedStream.listen((_) => _broadcast()),
       _player.durationStream.listen(_onDuration),
       _player.positionStream.listen(_onPosition),
     ];
@@ -91,6 +111,14 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   final ListeningHistory history;
+
+  @override
+  final PodcastSoundStore sounds;
+
+  final LoudnessBoost _boost;
+
+  @override
+  bool get canBoost => _boost is! NoLoudnessBoost;
 
   final AudioPlayer _player;
   final QueueStore _queueStore;
@@ -188,7 +216,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     _status.value = PlaybackStatus(
       phase: PlayerPhase.loading,
       duration: episode.duration,
-      speed: _player.speed,
+      speed: sounds.of(podcast.feedUrl).speed,
     );
     mediaItem.add(item);
 
@@ -198,6 +226,9 @@ class PodkastAudioHandler extends BaseAudioHandler
         AudioSource.uri(_audioUriFor(podcast, episode), tag: item),
         initialPosition: resumeAt,
       );
+      // Once loaded: on the episode before, still "completed", a speed
+      // change would be seen as its end again, and chain the queue twice.
+      await _applySound(podcast);
     } on PlayerInterruptedException {
       return; // Another episode was requested while this one was loading.
     } on PlayerException catch (e) {
@@ -258,7 +289,27 @@ class PodkastAudioHandler extends BaseAudioHandler
   Future<void> fastForward() => seekBy(fastForwardInterval);
 
   @override
-  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
+  Future<void> setSpeed(double speed) async {
+    if (_nowPlaying.value case final current?) {
+      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    }
+    await _player.setSpeed(speed);
+  }
+
+  @override
+  Future<void> setBoost(int db) async {
+    if (_nowPlaying.value case final current?) {
+      await sounds.setBoost(current.podcast.feedUrl, db);
+    }
+    await _boost.setGain(db);
+  }
+
+  /// [podcast]'s speed and boost, on the player.
+  Future<void> _applySound(Podcast podcast) async {
+    final sound = sounds.of(podcast.feedUrl);
+    await _player.setSpeed(sound.speed);
+    await _boost.setGain(sound.boostDb);
+  }
 
   /// The system's "stop" (e.g. the media notification swiped away while
   /// paused): releases the player and ends the service, but the episode
@@ -280,9 +331,11 @@ class PodkastAudioHandler extends BaseAudioHandler
     _position.value = progress?.resumePosition ?? Duration.zero;
     _status.value = PlaybackStatus(
       duration: progress?.duration ?? episode.duration,
-      speed: _player.speed,
+      speed: sounds.of(podcast.feedUrl).speed,
     );
     mediaItem.add(mediaItemFor(current));
+    // Its own speed and boost, shown before it's loaded.
+    unawaited(_applySound(podcast));
   }
 
   // ---- Queue

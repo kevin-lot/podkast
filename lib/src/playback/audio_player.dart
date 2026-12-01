@@ -19,9 +19,40 @@ const fastForwardInterval = Duration(seconds: 10);
 AudioPlayer createAudioPlayer({
   bool handleInterruptions = true,
   bool handleAudioSessionActivation = true,
+  AudioPipeline? pipeline,
 }) => AudioPlayer(
   userAgent: PodcastIndexClient.userAgent,
   useProxyForRequestHeaders: false,
   handleInterruptions: handleInterruptions,
   handleAudioSessionActivation: handleAudioSessionActivation,
+  audioPipeline: pipeline,
 );
+
+/// Makes a quiet podcast louder: a gain in dB, beyond the phone's volume.
+/// Loud passages may then clip.
+abstract interface class LoudnessBoost {
+  /// 0: off.
+  Future<void> setGain(int db);
+}
+
+/// Android's loudness enhancer, an effect on the player's audio session:
+/// pass [pipeline] to [createAudioPlayer].
+class AndroidLoudnessBoost implements LoudnessBoost {
+  final _enhancer = AndroidLoudnessEnhancer();
+
+  AudioPipeline get pipeline => AudioPipeline(androidAudioEffects: [_enhancer]);
+
+  @override
+  Future<void> setGain(int db) async {
+    await _enhancer.setTargetGain(db.toDouble());
+    await _enhancer.setEnabled(db > 0);
+  }
+}
+
+/// Where there's no enhancer (Linux, tests).
+class NoLoudnessBoost implements LoudnessBoost {
+  const NoLoudnessBoost();
+
+  @override
+  Future<void> setGain(int db) async {}
+}

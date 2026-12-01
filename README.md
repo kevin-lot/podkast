@@ -92,6 +92,12 @@ On Debian or Ubuntu, install `libmpv2` instead.
   attribute downloads in their statistics. The header goes straight to
   ExoPlayer or mpv (`useProxyForRequestHeaders: false`), not through
   just_audio's local HTTP proxy.
+- **Speed and boost, per podcast**: the speed chosen in the player, and its
+  volume boost (Off, +5, +10, +15 dB, for quiet podcasts; loud passages may
+  then clip), are kept for the podcast playing and applied to each of its
+  episodes; others play at 1×, unboosted. The boost is Android's loudness
+  enhancer on the player's audio session: Android only, and not on a Cast
+  speaker. `lib/src/playback/podcast_sound.dart`.
 - Listening progress is saved per episode (database) when an episode starts,
   every 5 seconds while playing, on pause, seek and episode switch, and when
   the app goes to the background. Episodes resume where you left off.

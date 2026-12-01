@@ -154,6 +154,7 @@ class _PlayerControls extends ConsumerWidget {
           mainAxisAlignment: .spaceEvenly,
           children: [
             SpeedButton(playback: playback),
+            BoostButton(playback: playback),
             SleepTimerButton(playback: playback),
             QueueButton(playback: playback),
             CastButton(playback: playback, nowPlaying: nowPlaying),

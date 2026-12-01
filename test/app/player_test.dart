@@ -98,10 +98,26 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Playback speed'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('1.5×').last);
+    await tester.tap(find.text('1.2×').last);
     await tester.pumpAndSettle();
-    expect(playback.calls.last, 'setSpeed 1.5');
-    expect(find.text('1.5×'), findsOneWidget);
+    expect(playback.calls.last, 'setSpeed 1.2');
+    expect(find.text('1.2×'), findsOneWidget);
+
+    // A boost, for this podcast.
+    await tester.tap(find.byTooltip('Volume boost'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+10 dB').last);
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, 'setBoost 10');
+    expect(find.text('+10 dB'), findsOneWidget);
+
+    // "Turn off", as for the sleep timer: back to "Speed".
+    await tester.tap(find.byTooltip('Playback speed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn off').last);
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, 'setSpeed 1.0');
+    expect(find.text('Speed'), findsOneWidget);
 
     // No close button: the sheet is swiped down (or closed with back).
     expect(find.byIcon(Icons.keyboard_arrow_down), findsNothing);

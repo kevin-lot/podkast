@@ -5,11 +5,13 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
+import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/listening_history.dart';
+import 'package:podkast/src/playback/podcast_sound.dart';
 
 import 'fake_audio_platform.dart';
 
@@ -49,13 +51,22 @@ class HandlerFixture {
   late InMemoryProgressStore store;
   late ListeningHistory history;
   late PodkastAudioHandler handler;
+  late PodcastSoundStore sounds;
+  late FakeLoudnessBoost boost;
 
   void _create() {
     platform = FakeJustAudioPlatform();
     JustAudioPlatform.instance = platform;
     store = InMemoryProgressStore();
     history = ListeningHistory(store);
-    handler = PodkastAudioHandler(history: history, player: newPlayer());
+    sounds = PodcastSoundStore(MemorySettings());
+    boost = FakeLoudnessBoost();
+    handler = PodkastAudioHandler(
+      history: history,
+      sounds: sounds,
+      boost: boost,
+      player: newPlayer(),
+    );
   }
 
   /// A player that leaves interruptions and the audio session alone.
@@ -65,4 +76,12 @@ class HandlerFixture {
   );
 
   String key(Episode episode) => ListeningHistory.keyFor(podcast, episode);
+}
+
+/// Records the gains set, in dB.
+class FakeLoudnessBoost implements LoudnessBoost {
+  final gains = <int>[];
+
+  @override
+  Future<void> setGain(int db) async => gains.add(db);
 }

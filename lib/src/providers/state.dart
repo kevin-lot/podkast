@@ -18,6 +18,7 @@ import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
+import '../playback/podcast_sound.dart';
 import '../playback/sleep_timer.dart';
 import 'services.dart';
 
@@ -56,6 +57,17 @@ Duration playbackPosition(Ref ref) =>
 @riverpod
 List<NowPlaying> upNext(Ref ref) =>
     _value(ref, ref.watch(playbackProvider).upNext);
+
+/// The speed and boost of the podcast in the player, or null.
+@riverpod
+PodcastSound? currentSound(Ref ref) {
+  final playback = ref.watch(playbackProvider);
+  _follow(ref, playback.sounds);
+  return switch (ref.watch(nowPlayingProvider)) {
+    final current? => playback.sounds.of(current.podcast.feedUrl),
+    null => null,
+  };
+}
 
 @riverpod
 SleepTimerState? sleepTimer(Ref ref) =>

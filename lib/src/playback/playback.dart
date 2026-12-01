@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import 'listening_history.dart';
+import 'podcast_sound.dart';
 import 'sleep_timer.dart';
 
 /// The episode loaded in the player, with the show it belongs to.
@@ -94,6 +95,12 @@ abstract interface class Playback {
   /// Saved listening progress, updated as episodes play.
   ListeningHistory get history;
 
+  /// Each podcast's speed and boost, applied to its episodes.
+  PodcastSoundStore get sounds;
+
+  /// Whether [setBoost] can make anything louder here (Android).
+  bool get canBoost;
+
   ValueListenable<NowPlaying?> get nowPlaying;
   ValueListenable<PlaybackStatus> get status;
 
@@ -110,7 +117,13 @@ abstract interface class Playback {
 
   /// Seeks relative to the current position, clamped to the episode.
   Future<void> seekBy(Duration offset);
+
+  /// The speed, kept for the podcast playing.
   Future<void> setSpeed(double speed);
+
+  /// The gain boost in dB (see `boostLevels`), kept for the podcast
+  /// playing.
+  Future<void> setBoost(int db);
   Future<void> stop();
 
   /// Episodes to play after the current one, in order.

@@ -7,7 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/playback/listening_history.dart';
+import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/playback/podcast_sound.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 
 /// In-memory [Playback] that records calls and updates state instantly.
@@ -52,6 +54,7 @@ class FakePlayback implements Playback {
       playing: true,
       phase: PlayerPhase.ready,
       duration: episode.duration,
+      speed: sounds.of(podcast.feedUrl).speed,
     );
   }
 
@@ -82,7 +85,24 @@ class FakePlayback implements Playback {
   @override
   Future<void> setSpeed(double speed) async {
     calls.add('setSpeed $speed');
+    if (nowPlaying.value case final current?) {
+      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    }
     status.value = status.value.copyWith(speed: speed);
+  }
+
+  @override
+  final sounds = PodcastSoundStore(MemorySettings());
+
+  @override
+  bool canBoost = true;
+
+  @override
+  Future<void> setBoost(int db) async {
+    calls.add('setBoost $db');
+    if (nowPlaying.value case final current?) {
+      await sounds.setBoost(current.podcast.feedUrl, db);
+    }
   }
 
   /// Where the volume keys go: null for the phone.
