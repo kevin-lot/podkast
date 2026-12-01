@@ -254,11 +254,24 @@ class StoredFeeds {
   /// Stores [episode] of [podcast] unless it's stored already, before the
   /// queue, the player or a download points at it.
   Future<void> keep(Podcast podcast, Episode episode) async {
+    await keepPodcast(podcast);
+    await _db
+        .into(_db.episodes)
+        .insert(
+          rowOf(podcast.feedUrl, episode, 0, firstSeenAt: DateTime.now()),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  /// Stores [podcast] unless it's stored already; a stored one gets what
+  /// it lacks (ids from a directory, artwork), the feed's details win.
+  Future<void> keepPodcast(Podcast podcast) async {
+    final url = podcast.feedUrl.toString();
     await _db
         .into(_db.podcasts)
         .insert(
           PodcastsCompanion.insert(
-            feedUrl: podcast.feedUrl.toString(),
+            feedUrl: url,
             title: podcast.title,
             author: Value(podcast.author),
             description: Value(podcast.description),
@@ -269,12 +282,22 @@ class StoredFeeds {
           ),
           mode: InsertMode.insertOrIgnore,
         );
-    await _db
-        .into(_db.episodes)
-        .insert(
-          rowOf(podcast.feedUrl, episode, 0, firstSeenAt: DateTime.now()),
-          mode: InsertMode.insertOrIgnore,
-        );
+    await _db.customUpdate(
+      'UPDATE podcasts SET '
+      'artwork_url = COALESCE(artwork_url, ?2), '
+      'link = COALESCE(link, ?3), '
+      'podcast_index_id = COALESCE(podcast_index_id, ?4), '
+      'itunes_id = COALESCE(itunes_id, ?5) '
+      'WHERE feed_url = ?1',
+      variables: [
+        Variable<String>(url),
+        Variable<String>(podcast.artworkUrl?.toString()),
+        Variable<String>(podcast.link?.toString()),
+        Variable<int>(podcast.id),
+        Variable<int>(podcast.itunesId),
+      ],
+      updates: {_db.podcasts},
+    );
   }
 
   /// The row of [episode], [order]th in its feed.

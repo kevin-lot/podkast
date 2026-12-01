@@ -140,8 +140,10 @@ All data is in SQLite (drift), in `podkast.sqlite` in the app's data folder
 - **Merging a feed**: new episodes are added, others updated. An episode gone
   from the feed is kept while it is in use (progress, download, queue,
   player), else deleted.
-- **The queue, the player's episode and downloads** point at `episodes`
-  rows. These rows stay while they are pointed at, even after unsubscribing.
+- **Subscriptions, the queue, the player's episode and downloads** point at
+  `podcasts` and `episodes` rows, so they show the feed's current title and
+  artwork. These rows stay while they are pointed at, even after
+  unsubscribing or choosing another folder.
 - Feeds nobody subscribes to are deleted at the next start, except rows in
   use.
 - `podcasts.seen_at` is when a podcast's page was last open: episodes
@@ -192,7 +194,8 @@ provider:
 dart run build_runner build -d
 ```
 
-Check and test:
+GitHub Actions checks the format, runs `flutter analyze` and the tests on
+every push (`.github/workflows/ci.yml`). Locally:
 
 ```bash
 flutter analyze

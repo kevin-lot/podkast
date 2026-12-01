@@ -151,8 +151,9 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   Future<void> changeFolder(String path) async {
     if (_folder case final old?) {
       final prefix = folderUrl(old);
+      // Its files are still there: what's queued or playing stays.
       await _db.transaction(
-        () => _rows.delete((feed) => feed.startsWith(prefix)),
+        () => _rows.delete((feed) => feed.startsWith(prefix), keepInUse: true),
       );
     }
     _folder = path;

@@ -7,6 +7,8 @@ import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/playback/listening_history.dart';
+import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/playback/queue_store.dart';
 
 import '../support/fakes.dart';
 
@@ -212,6 +214,25 @@ void main() {
 
       expect(await library.watch(localShow.podcast).first, isNull);
       expect(history.progressOf(localShow.podcast, episode), isNotNull);
+    });
+
+    test('changing folders keeps the queued episode, still playable', () async {
+      final library = fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      );
+      await library.init();
+      final queued = NowPlaying(
+        podcast: localShow.podcast,
+        episode: localShow.episodes.single,
+      );
+      await DatabaseQueueStore(db).save([queued]);
+
+      await library.changeFolder('/music/Other');
+
+      expect(await DatabaseQueueStore(db).load(), [queued]);
+      // Not listed among the new folder's shows.
+      expect(library.shows, isNot(contains(sameFeed(localShow))));
     });
 
     test('survive the startup cleanup of unfollowed feeds', () async {

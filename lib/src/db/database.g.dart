@@ -20,17 +20,6 @@ class $SubscriptionsTable extends Subscriptions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _podcastJsonMeta = const VerificationMeta(
-    'podcastJson',
-  );
-  @override
-  late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
-    'podcast_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _subscribedAtMeta = const VerificationMeta(
     'subscribedAt',
   );
@@ -43,7 +32,7 @@ class $SubscriptionsTable extends Subscriptions
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [feedUrl, podcastJson, subscribedAt];
+  List<GeneratedColumn> get $columns => [feedUrl, subscribedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -63,17 +52,6 @@ class $SubscriptionsTable extends Subscriptions
       );
     } else if (isInserting) {
       context.missing(_feedUrlMeta);
-    }
-    if (data.containsKey('podcast_json')) {
-      context.handle(
-        _podcastJsonMeta,
-        podcastJson.isAcceptableOrUnknown(
-          data['podcast_json']!,
-          _podcastJsonMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_podcastJsonMeta);
     }
     if (data.containsKey('subscribed_at')) {
       context.handle(
@@ -99,10 +77,6 @@ class $SubscriptionsTable extends Subscriptions
         DriftSqlType.string,
         data['${effectivePrefix}feed_url'],
       )!,
-      podcastJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}podcast_json'],
-      )!,
       subscribedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}subscribed_at'],
@@ -117,21 +91,14 @@ class $SubscriptionsTable extends Subscriptions
 }
 
 class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
+  /// Its [Podcasts] row: title, artwork, ids.
   final String feedUrl;
-
-  /// `Podcast.toJson()`.
-  final String podcastJson;
   final DateTime subscribedAt;
-  const SubscriptionRow({
-    required this.feedUrl,
-    required this.podcastJson,
-    required this.subscribedAt,
-  });
+  const SubscriptionRow({required this.feedUrl, required this.subscribedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['feed_url'] = Variable<String>(feedUrl);
-    map['podcast_json'] = Variable<String>(podcastJson);
     map['subscribed_at'] = Variable<DateTime>(subscribedAt);
     return map;
   }
@@ -139,7 +106,6 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
   SubscriptionsCompanion toCompanion(bool nullToAbsent) {
     return SubscriptionsCompanion(
       feedUrl: Value(feedUrl),
-      podcastJson: Value(podcastJson),
       subscribedAt: Value(subscribedAt),
     );
   }
@@ -151,7 +117,6 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SubscriptionRow(
       feedUrl: serializer.fromJson<String>(json['feedUrl']),
-      podcastJson: serializer.fromJson<String>(json['podcastJson']),
       subscribedAt: serializer.fromJson<DateTime>(json['subscribedAt']),
     );
   }
@@ -160,26 +125,18 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'feedUrl': serializer.toJson<String>(feedUrl),
-      'podcastJson': serializer.toJson<String>(podcastJson),
       'subscribedAt': serializer.toJson<DateTime>(subscribedAt),
     };
   }
 
-  SubscriptionRow copyWith({
-    String? feedUrl,
-    String? podcastJson,
-    DateTime? subscribedAt,
-  }) => SubscriptionRow(
-    feedUrl: feedUrl ?? this.feedUrl,
-    podcastJson: podcastJson ?? this.podcastJson,
-    subscribedAt: subscribedAt ?? this.subscribedAt,
-  );
+  SubscriptionRow copyWith({String? feedUrl, DateTime? subscribedAt}) =>
+      SubscriptionRow(
+        feedUrl: feedUrl ?? this.feedUrl,
+        subscribedAt: subscribedAt ?? this.subscribedAt,
+      );
   SubscriptionRow copyWithCompanion(SubscriptionsCompanion data) {
     return SubscriptionRow(
       feedUrl: data.feedUrl.present ? data.feedUrl.value : this.feedUrl,
-      podcastJson: data.podcastJson.present
-          ? data.podcastJson.value
-          : this.podcastJson,
       subscribedAt: data.subscribedAt.present
           ? data.subscribedAt.value
           : this.subscribedAt,
@@ -190,51 +147,43 @@ class SubscriptionRow extends DataClass implements Insertable<SubscriptionRow> {
   String toString() {
     return (StringBuffer('SubscriptionRow(')
           ..write('feedUrl: $feedUrl, ')
-          ..write('podcastJson: $podcastJson, ')
           ..write('subscribedAt: $subscribedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(feedUrl, podcastJson, subscribedAt);
+  int get hashCode => Object.hash(feedUrl, subscribedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SubscriptionRow &&
           other.feedUrl == this.feedUrl &&
-          other.podcastJson == this.podcastJson &&
           other.subscribedAt == this.subscribedAt);
 }
 
 class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
   final Value<String> feedUrl;
-  final Value<String> podcastJson;
   final Value<DateTime> subscribedAt;
   final Value<int> rowid;
   const SubscriptionsCompanion({
     this.feedUrl = const Value.absent(),
-    this.podcastJson = const Value.absent(),
     this.subscribedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SubscriptionsCompanion.insert({
     required String feedUrl,
-    required String podcastJson,
     required DateTime subscribedAt,
     this.rowid = const Value.absent(),
   }) : feedUrl = Value(feedUrl),
-       podcastJson = Value(podcastJson),
        subscribedAt = Value(subscribedAt);
   static Insertable<SubscriptionRow> custom({
     Expression<String>? feedUrl,
-    Expression<String>? podcastJson,
     Expression<DateTime>? subscribedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (feedUrl != null) 'feed_url': feedUrl,
-      if (podcastJson != null) 'podcast_json': podcastJson,
       if (subscribedAt != null) 'subscribed_at': subscribedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -242,13 +191,11 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
 
   SubscriptionsCompanion copyWith({
     Value<String>? feedUrl,
-    Value<String>? podcastJson,
     Value<DateTime>? subscribedAt,
     Value<int>? rowid,
   }) {
     return SubscriptionsCompanion(
       feedUrl: feedUrl ?? this.feedUrl,
-      podcastJson: podcastJson ?? this.podcastJson,
       subscribedAt: subscribedAt ?? this.subscribedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -259,9 +206,6 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
     final map = <String, Expression>{};
     if (feedUrl.present) {
       map['feed_url'] = Variable<String>(feedUrl.value);
-    }
-    if (podcastJson.present) {
-      map['podcast_json'] = Variable<String>(podcastJson.value);
     }
     if (subscribedAt.present) {
       map['subscribed_at'] = Variable<DateTime>(subscribedAt.value);
@@ -276,7 +220,6 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionRow> {
   String toString() {
     return (StringBuffer('SubscriptionsCompanion(')
           ..write('feedUrl: $feedUrl, ')
-          ..write('podcastJson: $podcastJson, ')
           ..write('subscribedAt: $subscribedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4292,14 +4235,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 typedef $$SubscriptionsTableCreateCompanionBuilder =
     SubscriptionsCompanion Function({
       required String feedUrl,
-      required String podcastJson,
       required DateTime subscribedAt,
       Value<int> rowid,
     });
 typedef $$SubscriptionsTableUpdateCompanionBuilder =
     SubscriptionsCompanion Function({
       Value<String> feedUrl,
-      Value<String> podcastJson,
       Value<DateTime> subscribedAt,
       Value<int> rowid,
     });
@@ -4315,11 +4256,6 @@ class $$SubscriptionsTableFilterComposer
   });
   ColumnFilters<String> get feedUrl => $composableBuilder(
     column: $table.feedUrl,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4343,11 +4279,6 @@ class $$SubscriptionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<DateTime> get subscribedAt => $composableBuilder(
     column: $table.subscribedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4365,11 +4296,6 @@ class $$SubscriptionsTableAnnotationComposer
   });
   GeneratedColumn<String> get feedUrl =>
       $composableBuilder(column: $table.feedUrl, builder: (column) => column);
-
-  GeneratedColumn<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => column,
-  );
 
   GeneratedColumn<DateTime> get subscribedAt => $composableBuilder(
     column: $table.subscribedAt,
@@ -4409,24 +4335,20 @@ class $$SubscriptionsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> feedUrl = const Value.absent(),
-                Value<String> podcastJson = const Value.absent(),
                 Value<DateTime> subscribedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SubscriptionsCompanion(
                 feedUrl: feedUrl,
-                podcastJson: podcastJson,
                 subscribedAt: subscribedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String feedUrl,
-                required String podcastJson,
                 required DateTime subscribedAt,
                 Value<int> rowid = const Value.absent(),
               }) => SubscriptionsCompanion.insert(
                 feedUrl: feedUrl,
-                podcastJson: podcastJson,
                 subscribedAt: subscribedAt,
                 rowid: rowid,
               ),

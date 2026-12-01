@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
@@ -40,6 +40,40 @@ void main() {
       final again = SubscriptionStore(db);
       await again.load();
       expect(again.podcasts, isEmpty);
+    });
+
+    test('shows the podcast as its row is now: a renamed feed, new '
+        'artwork', () async {
+      final store = SubscriptionStore(db);
+      await store.load();
+      await store.subscribe(
+        Podcast(
+          title: _show.title,
+          feedUrl: _show.feedUrl,
+          artworkUrl: _show.artworkUrl,
+          id: 7,
+        ),
+      );
+      var notified = 0;
+      store.addListener(() => notified++);
+
+      // As a feed read does.
+      await (db.update(
+        db.podcasts,
+      )..where((p) => p.feedUrl.equals(_show.feedUrl.toString()))).write(
+        const PodcastsCompanion(
+          title: Value('Show, renamed'),
+          artworkUrl: Value('https://example.com/new.jpg'),
+        ),
+      );
+      await pumpEventQueue();
+
+      final podcast = store.podcasts.single;
+      expect(podcast.title, 'Show, renamed');
+      expect(podcast.artworkUrl, Uri.parse('https://example.com/new.jpg'));
+      expect(podcast.id, 7); // From the directory, kept.
+      expect(notified, greaterThan(0));
+      store.dispose();
     });
 
     test('sorts by title, ignoring case', () async {

@@ -261,7 +261,10 @@ class FeedRepository implements EpisodeSource {
               title: podcast.title,
               author: Value(podcast.author),
               description: Value(podcast.description),
-              artworkUrl: Value(podcast.artworkUrl?.toString()),
+              // A feed without artwork keeps the directory's.
+              artworkUrl: Value(
+                podcast.artworkUrl?.toString() ?? stored?.artworkUrl,
+              ),
               link: Value(podcast.link?.toString()),
               podcastIndexId: Value(known.id ?? stored?.podcastIndexId),
               itunesId: Value(known.itunesId ?? stored?.itunesId),

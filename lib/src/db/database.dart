@@ -5,16 +5,15 @@ import 'package:path_provider/path_provider.dart';
 import 'database.steps.dart';
 import 'imports/feed_cache_importer.dart';
 import 'imports/json_copies_importer.dart';
+import 'imports/subscriptions_importer.dart';
 
 part 'database.g.dart';
 
 /// Podcasts the user follows ("On air").
 @DataClassName('SubscriptionRow')
 class Subscriptions extends Table {
+  /// Its [Podcasts] row: title, artwork, ids.
   TextColumn get feedUrl => text()();
-
-  /// `Podcast.toJson()`.
-  TextColumn get podcastJson => text()();
   DateTimeColumn get subscribedAt => dateTime()();
 
   @override
@@ -249,8 +248,10 @@ class AppDatabase extends _$AppDatabase {
   /// 7: the queue, the player's episode and downloads point at [Episodes]
   ///    rows (`episode_key`) instead of holding JSON copies.
   /// 8: [Podcasts.seenAt], for new episodes.
+  /// 9: [Subscriptions] read their podcast from its [Podcasts] row, not a
+  ///    JSON copy.
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -296,6 +297,10 @@ class AppDatabase extends _$AppDatabase {
         );
         // Its key was there already: the JSON columns just go.
         await m.alterTable(TableMigration(schema.downloads));
+      },
+      from8To9: (m, schema) async {
+        await SubscriptionsImporter(m.database, schema).run();
+        await m.alterTable(TableMigration(schema.subscriptions));
       },
       from7To8: (m, schema) async {
         await m.addColumn(schema.podcasts, schema.podcasts.seenAt);

@@ -48,33 +48,17 @@ Future<({int added, int already})> importSubscriptions(
   for (final podcast in added) {
     await subscriptions.subscribe(podcast);
   }
-  unawaited(_completeFromFeeds(added, subscriptions, feeds));
+  unawaited(_completeFromFeeds(added, feeds));
   return (added: added.length, already: listed.length - added.length);
 }
 
 /// An OPML file names a feed and a title: the rest (artwork, author) is in
-/// the feed, read here and kept with the subscription.
+/// the feed. Read here, it fills the podcast's row, which the subscription
+/// shows.
 Future<void> _completeFromFeeds(
   List<Podcast> added,
-  SubscriptionStore subscriptions,
   FeedRepository feeds,
 ) async {
   await feeds.refreshAll(added);
-  for (final podcast in added) {
-    final feed = await feeds.read(podcast.feedUrl);
-    // Unsubscribed meanwhile, or the feed couldn't be read: as it is.
-    if (feed == null || !subscriptions.isSubscribed(podcast.feedUrl)) continue;
-    final read = feed.podcast;
-    await subscriptions.subscribe(
-      Podcast(
-        title: read.title,
-        feedUrl: podcast.feedUrl,
-        author: read.author,
-        description: read.description,
-        artworkUrl: read.artworkUrl,
-        link: read.link ?? podcast.link,
-      ),
-    );
-  }
   debugPrint('Imported ${added.length} subscriptions');
 }

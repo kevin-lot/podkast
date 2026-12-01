@@ -13,6 +13,7 @@ import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
 import 'generated/schema_v8.dart' as v8;
+import 'generated/schema_v9.dart' as v9;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -318,6 +319,58 @@ void main() {
         };
         expect(seen['https://example.com/dart.xml'], isNotNull);
         expect(seen['file:///music/Podcasts/Show'], isNull);
+      },
+    );
+  });
+
+  test('8 to 9: subscriptions read their podcast row, added or completed '
+      'from the copy', () async {
+    const stored = 'https://example.com/dart.xml';
+    const missing = 'https://example.com/imported.xml';
+    await verifier.testWithDataIntegrity(
+      oldVersion: 8,
+      newVersion: 9,
+      createOld: v8.DatabaseAtV8.new,
+      createNew: v9.DatabaseAtV9.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch
+          ..insert(
+            oldDb.podcasts,
+            const v8.PodcastsData(feedUrl: stored, title: 'From the feed'),
+          )
+          ..insert(
+            oldDb.subscriptions,
+            const v8.SubscriptionsData(
+              feedUrl: stored,
+              podcastJson:
+                  '{"title":"Copy","feedUrl":"$stored","id":7,'
+                  '"artworkUrl":"https://example.com/art.jpg"}',
+              subscribedAt: 1,
+            ),
+          )
+          ..insert(
+            oldDb.subscriptions,
+            const v8.SubscriptionsData(
+              feedUrl: missing,
+              podcastJson: '{"title":"Imported","feedUrl":"$missing"}',
+              subscribedAt: 2,
+            ),
+          );
+      },
+      validateItems: (newDb) async {
+        final podcasts = {
+          for (final p in await newDb.select(newDb.podcasts).get())
+            p.feedUrl: p,
+        };
+        expect(podcasts[stored]!.title, 'From the feed');
+        expect(podcasts[stored]!.podcastIndexId, 7);
+        expect(podcasts[stored]!.artworkUrl, 'https://example.com/art.jpg');
+        expect(podcasts[missing]!.title, 'Imported');
+        expect(
+          (await newDb.select(newDb.subscriptions).get()).map((s) => s.feedUrl),
+          unorderedEquals([stored, missing]),
+        );
       },
     );
   });

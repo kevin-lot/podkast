@@ -100,16 +100,37 @@ class LocalShowStore {
     return true;
   }
 
-  /// Deletes the stored shows whose feed URL matches [inFeed].
-  Future<void> delete(bool Function(String feedUrl) inFeed) async {
+  /// Deletes the stored shows whose feed URL matches [inFeed]. With
+  /// [keepInUse] (their files are still there, another folder was chosen),
+  /// the episodes the queue or the player point at stay, with their show.
+  Future<void> delete(
+    bool Function(String feedUrl) inFeed, {
+    bool keepInUse = false,
+  }) async {
     final urls = [
       for (final url in await _localFeedUrls())
         if (inFeed(url)) url,
     ];
     if (urls.isEmpty) return;
-    await (_db.delete(_db.episodes)..where((e) => e.feedUrl.isIn(urls))).go();
     await (_db.delete(_db.localFiles)..where((f) => f.feedUrl.isIn(urls))).go();
-    await (_db.delete(_db.podcasts)..where((p) => p.feedUrl.isIn(urls))).go();
+    final marks = List.filled(urls.length, '?').join(', ');
+    final variables = [for (final url in urls) Variable<String>(url)];
+    final unlessInUse = keepInUse
+        ? ' AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})'
+        : '';
+    await _db.customUpdate(
+      'DELETE FROM episodes WHERE feed_url IN ($marks)$unlessInUse',
+      variables: variables,
+      updates: {_db.episodes},
+      updateKind: UpdateKind.delete,
+    );
+    await _db.customUpdate(
+      'DELETE FROM podcasts WHERE feed_url IN ($marks) '
+      'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
+      variables: variables,
+      updates: {_db.podcasts},
+      updateKind: UpdateKind.delete,
+    );
   }
 
   Future<List<String>> _localFeedUrls() async => [
