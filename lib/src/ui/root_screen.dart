@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_logo.dart';
 import 'common.dart';
 import 'discover_screen.dart';
+import 'latest_episodes_screen.dart';
 import 'layout.dart';
 import 'library_screen.dart';
 import 'player/player_frame.dart';
@@ -35,6 +36,12 @@ class RootScreen extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           actions: [
+            IconButton(
+              tooltip: 'Latest episodes',
+              icon: const Icon(Icons.new_releases_outlined),
+              onPressed: () =>
+                  Navigator.of(context).push(LatestEpisodesScreen.route()),
+            ),
             IconButton(
               tooltip: 'Find podcasts',
               icon: const Icon(Icons.search),

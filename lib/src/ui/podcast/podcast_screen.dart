@@ -1,10 +1,13 @@
 /// A podcast’s page: header, then its episodes.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers/feeds.dart';
+import '../../providers/services.dart';
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../providers/state.dart';
@@ -48,14 +51,30 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   FeedRefresh get _refresher =>
       ref.read(feedRefreshProvider(widget.podcast).notifier);
 
+  /// Marks the podcast's episodes as seen (no longer new): read in
+  /// [initState], as [dispose] can't use `ref`.
+  late final Future<void> Function() _markSeen;
+
   @override
   void initState() {
     super.initState();
+    final feeds = ref.read(feedsProvider);
+    final url = widget.podcast.feedUrl;
+    _markSeen = url.isScheme('file') ? () async {} : () => feeds.markSeen(url);
     // Stale (or never read): read the feed again, in the background. After
     // the first frame: a provider can't change while widgets build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _refresher.refresh(force: false);
+      if (!mounted) return;
+      _refresher.refresh(force: false);
+      unawaited(_markSeen());
     });
+  }
+
+  @override
+  void dispose() {
+    // Episodes that arrived while the page was open were seen too.
+    unawaited(_markSeen());
+    super.dispose();
   }
 
   /// The selected episodes; null when not selecting.

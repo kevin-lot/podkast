@@ -1,5 +1,5 @@
 /// What a podcast's tile shows besides its artwork: the podcast playing,
-/// and the episodes left to listen to.
+/// its new episodes, and the episodes left to listen to.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -79,6 +79,32 @@ class NowPlayingMark extends StatelessWidget {
   }
 }
 
+/// On a tile's corner: how many episodes are new (arrived since its page
+/// was last open, not started), 9+ from 10.
+class NewBadge extends StatelessWidget {
+  const NewBadge({super.key, required this.count, required this.colors});
+
+  final int count;
+  final ColorScheme colors;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('new-badge'),
+    constraints: const BoxConstraints(minWidth: 22),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      color: colors.primary,
+      borderRadius: BorderRadius.circular(11),
+    ),
+    child: Text(
+      count > 9 ? '9+' : '$count',
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: colors.onPrimary, fontWeight: FontWeight.bold),
+    ),
+  );
+}
+
 /// Under a tile: episodes started and not finished (a part-filled clock),
 /// and episodes not finished at all (a stack of music), each an icon and a
 /// number (9+ from 10), in the podcast's colours ([ListeningColors]).
@@ -96,7 +122,7 @@ class TileCounts extends StatelessWidget {
   Widget build(BuildContext context) {
     final counts = this.counts;
     if (counts == null) return const SizedBox(height: height);
-    final (:started, :unplayed) = counts;
+    final (:started, :unplayed, fresh: _) = counts;
     return SizedBox(
       height: height,
       child: Padding(

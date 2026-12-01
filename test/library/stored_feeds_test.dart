@@ -129,7 +129,9 @@ void main() {
       final subscription = repo.watchCounts().listen(counts.add);
       addTearDown(subscription.cancel);
       await pumpEventQueue();
-      expect(counts.last, {dartPodcast.feedUrl: (started: 0, unplayed: 15)});
+      expect(counts.last, {
+        dartPodcast.feedUrl: (started: 0, unplayed: 15, fresh: 0),
+      });
 
       await history.record(
         dartPodcast,
@@ -151,7 +153,9 @@ void main() {
       await pumpEventQueue();
 
       // Barely started counts as unplayed, not as started.
-      expect(counts.last, {dartPodcast.feedUrl: (started: 2, unplayed: 14)});
+      expect(counts.last, {
+        dartPodcast.feedUrl: (started: 2, unplayed: 14, fresh: 0),
+      });
     });
 
     test('counts downloads, and updates live', () async {
@@ -168,8 +172,6 @@ void main() {
           .insert(
             DownloadsCompanion.insert(
               episodeKey: episodeKey(dartPodcast.feedUrl, 'e1'),
-              podcastJson: '{}',
-              episodeJson: '{}',
               filePath: '/tmp/e1.mp3',
               status: DownloadStatus.done,
               createdAt: now,

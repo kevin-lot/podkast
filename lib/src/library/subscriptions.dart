@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 
 import '../db/database.dart';
 import '../models/podcast.dart';
+import 'stored_feeds.dart';
 
 /// The podcasts the user subscribed to, kept in memory and in the database.
 ///
@@ -39,16 +40,27 @@ class SubscriptionStore extends ChangeNotifier {
       );
     // Feeds only browsed (Find podcasts) are forgotten at startup; the
     // device folder's shows (`file:`) are the local library's.
-    final followed = rows.map((r) => r.feedUrl);
+    // What the queue, the player or a download points at stays.
+    final followed = [for (final row in rows) Variable<String>(row.feedUrl)];
+    final marks = List.filled(followed.length, '?').join(', ');
+    final notFollowed = followed.isEmpty
+        ? "feed_url NOT LIKE 'file:%'"
+        : "feed_url NOT IN ($marks) AND feed_url NOT LIKE 'file:%'";
     await _db.transaction(() async {
-      await (_db.delete(_db.episodes)..where(
-            (e) => e.feedUrl.isNotIn(followed) & e.feedUrl.like('file:%').not(),
-          ))
-          .go();
-      await (_db.delete(_db.podcasts)..where(
-            (p) => p.feedUrl.isNotIn(followed) & p.feedUrl.like('file:%').not(),
-          ))
-          .go();
+      await _db.customUpdate(
+        'DELETE FROM episodes WHERE $notFollowed '
+        'AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})',
+        variables: followed,
+        updates: {_db.episodes},
+        updateKind: UpdateKind.delete,
+      );
+      await _db.customUpdate(
+        'DELETE FROM podcasts WHERE $notFollowed '
+        'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
+        variables: followed,
+        updates: {_db.podcasts},
+        updateKind: UpdateKind.delete,
+      );
     });
     notifyListeners();
   }

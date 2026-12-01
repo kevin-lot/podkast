@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'database.steps.dart';
 import 'imports/feed_cache_importer.dart';
+import 'imports/json_copies_importer.dart';
 
 part 'database.g.dart';
 
@@ -44,6 +45,10 @@ class Podcasts extends Table {
   /// content changed.
   DateTimeColumn get fetchedAt => dateTime().nullable()();
   DateTimeColumn get changedAt => dateTime().nullable()();
+
+  /// When its page was last open: episodes first seen after are "new".
+  /// Null: never stored as a feed of its own (nothing is new).
+  DateTimeColumn get seenAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {feedUrl};
@@ -127,13 +132,12 @@ class LocalFiles extends Table {
 
 enum DownloadStatus { downloading, done, failed }
 
-/// Episodes saved for offline listening.
+/// Episodes saved for offline listening. The episode and its podcast are
+/// their [Episodes] and [Podcasts] rows, kept while downloaded.
 @DataClassName('DownloadRow')
 class Downloads extends Table {
-  /// `ListeningHistory.keyFor(podcast, episode)`.
+  /// `ListeningHistory.keyFor(podcast, episode)`: its [Episodes] row.
   TextColumn get episodeKey => text()();
-  TextColumn get podcastJson => text()();
-  TextColumn get episodeJson => text()();
   TextColumn get filePath => text()();
   IntColumn get status => intEnum<DownloadStatus>()();
   IntColumn get receivedBytes => integer().withDefault(const Constant(0))();
@@ -144,13 +148,13 @@ class Downloads extends Table {
   Set<Column> get primaryKey => {episodeKey};
 }
 
-/// Episodes to play after the current one, in order.
+/// Episodes to play after the current one, in order: their [Episodes]
+/// rows, kept while queued.
 @DataClassName('QueueRow')
 class QueueItems extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get position => integer()();
-  TextColumn get podcastJson => text()();
-  TextColumn get episodeJson => text()();
+  TextColumn get episodeKey => text()();
 }
 
 /// The episode loaded in the player when the app last ran (one row), so
@@ -158,8 +162,9 @@ class QueueItems extends Table {
 @DataClassName('CurrentEpisodeRow')
 class CurrentEpisode extends Table {
   IntColumn get id => integer().withDefault(const Constant(0))();
-  TextColumn get podcastJson => text()();
-  TextColumn get episodeJson => text()();
+
+  /// Its [Episodes] row, kept while in the player.
+  TextColumn get episodeKey => text()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -241,8 +246,11 @@ class AppDatabase extends _$AppDatabase {
   ///    (imported by [FeedCacheImporter]); [TrendingPodcasts].
   /// 6: podcasts of the device folder as rows too (`file:` feed URLs, filled
   ///    by the first scan), with [LocalFiles].
+  /// 7: the queue, the player's episode and downloads point at [Episodes]
+  ///    rows (`episode_key`) instead of holding JSON copies.
+  /// 8: [Podcasts.seenAt], for new episodes.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -260,6 +268,42 @@ class AppDatabase extends _$AppDatabase {
       },
       from5To6: (m, schema) async {
         await m.createTable(schema.localFiles);
+      },
+      from6To7: (m, schema) async {
+        await JsonCopiesImporter(
+          m.database,
+          schema,
+          now: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        ).run();
+        // `feed_url#guid`, as `episodeKey` builds it.
+        const key = CustomExpression<String>(
+          "json_extract(podcast_json, '\$.feedUrl') || '#' || "
+          "json_extract(episode_json, '\$.guid')",
+        );
+        await m.alterTable(
+          TableMigration(
+            schema.queueItems,
+            columnTransformer: {schema.queueItems.episodeKey: key},
+            newColumns: [schema.queueItems.episodeKey],
+          ),
+        );
+        await m.alterTable(
+          TableMigration(
+            schema.currentEpisode,
+            columnTransformer: {schema.currentEpisode.episodeKey: key},
+            newColumns: [schema.currentEpisode.episodeKey],
+          ),
+        );
+        // Its key was there already: the JSON columns just go.
+        await m.alterTable(TableMigration(schema.downloads));
+      },
+      from7To8: (m, schema) async {
+        await m.addColumn(schema.podcasts, schema.podcasts.seenAt);
+        // Nothing is new yet: from now on.
+        await m.database.customStatement(
+          "UPDATE podcasts SET seen_at = CAST(strftime('%s', 'now') AS INTEGER) "
+          "WHERE feed_url NOT LIKE 'file:%'",
+        );
       },
     ),
   );

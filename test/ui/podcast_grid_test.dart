@@ -128,8 +128,8 @@ void main() {
           playbackProvider.overrideWithValue(FakePlayback()),
           listeningCountsProvider.overrideWith(
             (_) => Stream.value({
-              dartPodcast.feedUrl: (started: 2, unplayed: 37),
-              other.feedUrl: (started: 0, unplayed: 0),
+              dartPodcast.feedUrl: (started: 2, unplayed: 37, fresh: 3),
+              other.feedUrl: (started: 0, unplayed: 0, fresh: 0),
             }),
           ),
         ],
@@ -155,7 +155,16 @@ void main() {
     expect(find.byIcon(Icons.library_music), findsOneWidget);
     expect(find.byIcon(Icons.done_all), findsOneWidget);
     expect(
-      find.byTooltip('Dart Weekly · 2 started · 37 unplayed'),
+      find.byTooltip('Dart Weekly · 3 new · 2 started · 37 unplayed'),
+      findsOneWidget,
+    );
+    // New episodes: a badge on the artwork's corner, only where there are.
+    expect(find.byKey(const ValueKey('new-badge')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('new-badge')),
+        matching: find.text('3'),
+      ),
       findsOneWidget,
     );
     expect(find.byTooltip('Never read'), findsOneWidget);
@@ -185,7 +194,9 @@ void main() {
         overrides: [
           playbackProvider.overrideWithValue(playback),
           listeningCountsProvider.overrideWith(
-            (_) => Stream.value({podcast.feedUrl: (started: 1, unplayed: 3)}),
+            (_) => Stream.value({
+              podcast.feedUrl: (started: 1, unplayed: 3, fresh: 0),
+            }),
           ),
           coverColorsProvider(
             cover,

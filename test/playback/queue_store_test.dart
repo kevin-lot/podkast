@@ -1,7 +1,8 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/playback/playback.dart';
@@ -40,6 +41,31 @@ void main() {
     expect(first.episode.duration, const Duration(minutes: 42));
     expect(first.episode.publishedAt, DateTime.utc(2026, 11, 20));
     expect(first.podcast.artworkUrl, Uri.parse('https://example.com/art.jpg'));
+  });
+
+  test('DatabaseQueueStore reads the episode rows: current details, kept '
+      'when unsubscribed, left out once deleted', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = DatabaseQueueStore(db);
+    await store.save([_item('a'), _item('b')]);
+    await store.saveCurrent(_item('c'));
+
+    // The feed renamed an episode: the queue shows the new title.
+    await (db.update(db.episodes)..where((e) => e.guid.equals('a'))).write(
+      const EpisodesCompanion(title: Value('Renamed')),
+    );
+    // Not subscribed (as after unsubscribing): the startup cleanup keeps
+    // what the queue and the player point at.
+    await SubscriptionStore(db).load();
+    var loaded = await DatabaseQueueStore(db).load();
+    expect(loaded.map((i) => i.episode.title), ['Renamed', 'Episode b']);
+    expect((await store.loadCurrent())?.episode.guid, 'c');
+
+    // A row gone (a deleted local file): left out, the rest still loads.
+    await (db.delete(db.episodes)..where((e) => e.guid.equals('a'))).go();
+    loaded = await DatabaseQueueStore(db).load();
+    expect(loaded.map((i) => i.episode.guid), ['b']);
   });
 
   group('SleepTimer', () {

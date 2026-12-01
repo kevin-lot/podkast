@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
@@ -260,14 +259,11 @@ void main() {
       final c = olderEpisode;
       serve([a, b, c]);
       await repo.refresh(dartPodcast);
-      final podcastJson = jsonEncode(dartPodcast.toJson());
       await db
           .into(db.downloads)
           .insert(
             DownloadsCompanion.insert(
               episodeKey: episodeKey(dartPodcast.feedUrl, a.guid),
-              podcastJson: podcastJson,
-              episodeJson: jsonEncode(a.toJson()),
               filePath: '/tmp/a.mp3',
               status: DownloadStatus.done,
               createdAt: now,
@@ -278,8 +274,7 @@ void main() {
           .insert(
             QueueItemsCompanion.insert(
               position: 0,
-              podcastJson: podcastJson,
-              episodeJson: jsonEncode(b.toJson()),
+              episodeKey: episodeKey(dartPodcast.feedUrl, b.guid),
             ),
           );
       await db
@@ -287,8 +282,7 @@ void main() {
           .insert(
             CurrentEpisodeCompanion.insert(
               id: const Value(0),
-              podcastJson: podcastJson,
-              episodeJson: jsonEncode(c.toJson()),
+              episodeKey: episodeKey(dartPodcast.feedUrl, c.guid),
             ),
           );
 
@@ -328,6 +322,54 @@ void main() {
       expect(feed.podcast.id, 7);
       expect(feed.podcast.itunesId, 42);
     });
+  });
+
+  test('new episodes: those that arrived since the page was last open, '
+      'not started', () async {
+    final repo = repository();
+    Future<int?> fresh() async =>
+        (await repo.watchCounts().first)[dartPodcast.feedUrl]?.fresh;
+    final macros = Episode(
+      guid: 'new',
+      title: 'Macros',
+      audioUrl: Uri.parse('https://example.com/new.mp3'),
+      publishedAt: DateTime.utc(2026, 11, 27),
+    );
+    // First read (subscribing): nothing is new.
+    await repo.refresh(dartPodcast);
+    expect(await fresh(), 0);
+
+    now = now.add(const Duration(days: 1));
+    network
+      ..etag = null
+      ..feed = PodcastFeed(
+        podcast: dartPodcast,
+        episodes: [macros, nullSafetyEpisode, olderEpisode],
+      );
+    await repo.refresh(dartPodcast, force: true);
+    expect(await fresh(), 1);
+
+    // Its page opened: seen.
+    now = now.add(const Duration(minutes: 1));
+    await repo.markSeen(dartPodcast.feedUrl);
+    expect(await fresh(), 0);
+  });
+
+  test('latest episodes: the subscriptions\' episodes, newest first', () async {
+    final repo = repository();
+    final store = SubscriptionStore(db);
+    await store.subscribe(dartPodcast);
+    final browsed = Podcast(
+      title: 'Browsed',
+      feedUrl: Uri.parse('https://example.com/other.xml'),
+    );
+    await repo.refresh(dartPodcast);
+    await repo.refresh(browsed);
+
+    final latest = await repo.watchLatest().first;
+    expect(latest.map((i) => i.podcast.feedUrl).toSet(), {dartPodcast.feedUrl});
+    final dates = [for (final i in latest) i.episode.publishedAt!];
+    expect(dates, [...dates]..sort((a, b) => b.compareTo(a)));
   });
 
   test('browsed and unsubscribed feeds are forgotten at start', () async {

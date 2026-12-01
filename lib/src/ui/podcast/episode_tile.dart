@@ -12,6 +12,7 @@ import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../playback/listening_history.dart';
 import '../../playback/playback.dart';
+import '../artwork.dart';
 import '../formatting.dart';
 import '../podcast_colors.dart';
 import '../progress_play_button.dart';
@@ -37,6 +38,7 @@ class EpisodeTile extends ConsumerWidget {
     required this.readOnly,
     this.selection,
     this.onLongPress,
+    this.showPodcast = false,
   });
 
   final Episode episode;
@@ -48,6 +50,9 @@ class EpisodeTile extends ConsumerWidget {
 
   /// Starts selecting, with this episode.
   final VoidCallback? onLongPress;
+
+  /// In lists across podcasts: its podcast's artwork and title too.
+  final bool showPodcast;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,6 +79,7 @@ class EpisodeTile extends ConsumerWidget {
     final left = inProgress ? _remaining(progress!) : null;
 
     final meta = [
+      if (showPodcast) podcast.title,
       if (episode.publishedAt case final date?) formatDate(date),
       if (finished)
         'Played'
@@ -91,14 +97,20 @@ class EpisodeTile extends ConsumerWidget {
       selectedTileColor: selection == null
           ? null
           : colors.secondaryContainer.withValues(alpha: 0.6),
-      leading: selection == null
-          ? null
-          : Icon(
-              selection.selected
-                  ? Icons.check_circle
-                  : Icons.radio_button_unchecked,
-              color: selection.selected ? colors.primary : null,
-            ),
+      leading: switch (selection) {
+        final selection? => Icon(
+          selection.selected
+              ? Icons.check_circle
+              : Icons.radio_button_unchecked,
+          color: selection.selected ? colors.primary : null,
+        ),
+        null when showPodcast => Artwork(
+          url: podcast.artworkUrl,
+          size: 40,
+          fallbackTitle: podcast.title,
+        ),
+        null => null,
+      },
       title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       // Badges inline with the date and duration: on a narrow row the
       // line wraps, it never drops the duration.

@@ -607,3 +607,48 @@ final class SearchResultsFamily extends $Family
   @override
   String toString() => r'searchResultsProvider';
 }
+
+/// The latest episodes of the subscriptions, newest first, live.
+
+@ProviderFor(latestEpisodes)
+final latestEpisodesProvider = LatestEpisodesProvider._();
+
+/// The latest episodes of the subscriptions, newest first, live.
+
+final class LatestEpisodesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<({Episode episode, Podcast podcast})>>,
+          List<({Episode episode, Podcast podcast})>,
+          Stream<List<({Episode episode, Podcast podcast})>>
+        >
+    with
+        $FutureModifier<List<({Episode episode, Podcast podcast})>>,
+        $StreamProvider<List<({Episode episode, Podcast podcast})>> {
+  /// The latest episodes of the subscriptions, newest first, live.
+  LatestEpisodesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'latestEpisodesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$latestEpisodesHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<({Episode episode, Podcast podcast})>>
+  $createElement($ProviderPointer pointer) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<({Episode episode, Podcast podcast})>> create(Ref ref) {
+    return latestEpisodes(ref);
+  }
+}
+
+String _$latestEpisodesHash() => r'5c244ebd60b39a2620e63b442b1c633957453f3d';

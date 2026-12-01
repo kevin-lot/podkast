@@ -190,4 +190,26 @@ void main() {
     expect(find.byKey(const ValueKey('folder-banner')), findsNothing);
     expect(find.text('Archive Talk'), findsWidgets);
   });
+
+  testWidgets('Latest episodes lists the subscriptions\' episodes', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Latest episodes'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No episodes yet'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await openDartWeekly(tester); // Subscribes.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Latest episodes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Null safety deep dive'), findsOneWidget);
+    expect(find.text('Records and patterns'), findsOneWidget);
+    // Each with its podcast.
+    expect(find.textContaining('Dart Weekly ·'), findsNWidgets(2));
+  });
 }

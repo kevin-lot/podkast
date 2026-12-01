@@ -1,0 +1,58 @@
+/// "Latest episodes": what came out across the subscriptions, newest
+/// first.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../providers/feeds.dart';
+import 'common.dart';
+import 'player/player_frame.dart';
+import 'podcast/episode_tile.dart';
+import 'podcast_colors.dart';
+
+/// The 100 latest episodes of the subscriptions, each with its podcast's
+/// artwork, title and colours; play, queue or download them from here.
+class LatestEpisodesScreen extends ConsumerWidget {
+  const LatestEpisodesScreen({super.key});
+
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const LatestEpisodesScreen());
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final latest = ref.watch(latestEpisodesProvider);
+    return PlayerFrame(
+      builder: (context, bottomBar) => Scaffold(
+        appBar: AppBar(title: const Text('Latest episodes')),
+        bottomNavigationBar: bottomBar,
+        body: switch (latest.value) {
+          null => const Center(child: CircularProgressIndicator()),
+          [] => const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'No episodes yet. Subscribe to podcasts to see their '
+                'latest episodes here.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+          final items => ListView.separated(
+            itemCount: items.length,
+            itemBuilder: (_, i) => PodcastColors(
+              podcast: items[i].podcast,
+              child: EpisodeTile(
+                episode: items[i].episode,
+                podcast: items[i].podcast,
+                readOnly: false,
+                showPodcast: true,
+              ),
+            ),
+            separatorBuilder: (_, _) => const ListDivider(),
+          ),
+        },
+      ),
+    );
+  }
+}

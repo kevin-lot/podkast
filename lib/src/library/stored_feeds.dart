@@ -153,19 +153,24 @@ class StoredFeeds {
   }
 
   /// For every stored podcast (online or local), live: how many episodes
-  /// are started (past the resume threshold) and not finished, and how
-  /// many aren't finished at all.
+  /// are started (past the resume threshold) and not finished, how many
+  /// aren't finished at all, and how many are new: first seen after its
+  /// page was last open ([Podcasts.seenAt]), and not started.
   Stream<Map<Uri, ListeningCounts>> watchCounts() => _db
       .customSelect(
         'SELECT e.feed_url AS feed, '
         'COALESCE(SUM(p.finished = 0 AND p.position_ms >= ?1), 0) '
         '  AS started, '
-        'SUM(COALESCE(p.finished, 0) = 0) AS unplayed '
+        'SUM(COALESCE(p.finished, 0) = 0) AS unplayed, '
+        'COALESCE(SUM(s.seen_at IS NOT NULL AND e.first_seen_at > s.seen_at '
+        '  AND e.removed_at IS NULL AND COALESCE(p.finished, 0) = 0 '
+        '  AND COALESCE(p.position_ms, 0) < ?1), 0) AS fresh '
         'FROM episodes e '
+        'JOIN podcasts s ON s.feed_url = e.feed_url '
         'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
         'GROUP BY e.feed_url',
         variables: [Variable<int>(minResumePosition.inMilliseconds)],
-        readsFrom: {_db.episodes, _db.episodeProgressEntries},
+        readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.podcasts},
       )
       .watch()
       .map(
@@ -174,9 +179,103 @@ class StoredFeeds {
             Uri.parse(row.read<String>('feed')): (
               started: row.read<int>('started'),
               unplayed: row.read<int>('unplayed'),
+              fresh: row.read<int>('fresh'),
             ),
         },
       );
+
+  /// The latest episodes of the subscriptions, newest first, live: the
+  /// "Latest episodes" list. Episodes gone from their feed are left out.
+  Stream<List<({Podcast podcast, Episode episode})>> watchLatest({
+    int limit = 100,
+  }) {
+    final subscribed = _db.selectOnly(_db.subscriptions)
+      ..addColumns([_db.subscriptions.feedUrl]);
+    final query =
+        _db.select(_db.episodes).join([
+            innerJoin(
+              _db.podcasts,
+              _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
+            ),
+          ])
+          ..where(
+            _db.episodes.feedUrl.isInQuery(subscribed) &
+                _db.episodes.removedAt.isNull() &
+                _db.episodes.publishedAt.isNotNull(),
+          )
+          ..orderBy([
+            OrderingTerm(
+              expression: _db.episodes.publishedAt,
+              mode: OrderingMode.desc,
+            ),
+          ])
+          ..limit(limit);
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          (
+            podcast: podcastOf(row.readTable(_db.podcasts)),
+            episode: episodeOf(row.readTable(_db.episodes)),
+          ),
+      ],
+    );
+  }
+
+  /// Episode keys the queue, the player and downloads point at: their
+  /// [Episodes] rows (and their [Podcasts] rows) are kept, even once gone
+  /// from the feed or unsubscribed.
+  static const inUseKeysSql =
+      'SELECT episode_key FROM downloads '
+      'UNION SELECT episode_key FROM queue_items '
+      'UNION SELECT episode_key FROM current_episode';
+
+  /// The stored episodes of [keys], with their podcasts, by key; keys
+  /// without a row are left out.
+  Future<Map<String, ({Podcast podcast, Episode episode})>> itemsOf(
+    Iterable<String> keys,
+  ) async {
+    final wanted = keys.toSet().toList();
+    if (wanted.isEmpty) return {};
+    final rows = await (_db.select(_db.episodes).join([
+      innerJoin(
+        _db.podcasts,
+        _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
+      ),
+    ])..where(_db.episodes.episodeKey.isIn(wanted))).get();
+    return {
+      for (final row in rows)
+        row.readTable(_db.episodes).episodeKey: (
+          podcast: podcastOf(row.readTable(_db.podcasts)),
+          episode: episodeOf(row.readTable(_db.episodes)),
+        ),
+    };
+  }
+
+  /// Stores [episode] of [podcast] unless it's stored already, before the
+  /// queue, the player or a download points at it.
+  Future<void> keep(Podcast podcast, Episode episode) async {
+    await _db
+        .into(_db.podcasts)
+        .insert(
+          PodcastsCompanion.insert(
+            feedUrl: podcast.feedUrl.toString(),
+            title: podcast.title,
+            author: Value(podcast.author),
+            description: Value(podcast.description),
+            artworkUrl: Value(podcast.artworkUrl?.toString()),
+            link: Value(podcast.link?.toString()),
+            podcastIndexId: Value(podcast.id),
+            itunesId: Value(podcast.itunesId),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    await _db
+        .into(_db.episodes)
+        .insert(
+          rowOf(podcast.feedUrl, episode, 0, firstSeenAt: DateTime.now()),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
 
   /// The row of [episode], [order]th in its feed.
   static EpisodesCompanion rowOf(

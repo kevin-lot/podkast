@@ -102,15 +102,41 @@ class FeedRepository implements EpisodeSource {
     await Future.wait([for (var i = 0; i < concurrency; i++) worker()]);
   }
 
+  /// Its page is open: the episodes stored so far are no longer new.
+  Future<void> markSeen(Uri feedUrl) =>
+      (_db.update(_db.podcasts)
+            ..where((p) => p.feedUrl.equals(feedUrl.toString())))
+          .write(PodcastsCompanion(seenAt: Value(_clock())));
+
+  /// The latest episodes of the subscriptions (see
+  /// [StoredFeeds.watchLatest]).
+  Stream<List<({Podcast podcast, Episode episode})>> watchLatest() =>
+      _stored.watchLatest();
+
   /// Forgets a feed and its episodes (unsubscribed, or browsed only).
   Future<void> forget(Uri feedUrl) => forgetAll([feedUrl]);
 
   Future<void> forgetAll(Iterable<Uri> feedUrls) async {
     final urls = [for (final url in feedUrls) url.toString()];
     if (urls.isEmpty) return;
+    final marks = List.filled(urls.length, '?').join(', ');
+    final variables = [for (final url in urls) Variable<String>(url)];
+    // What the queue, the player or a download points at stays.
     await _db.transaction(() async {
-      await (_db.delete(_db.episodes)..where((e) => e.feedUrl.isIn(urls))).go();
-      await (_db.delete(_db.podcasts)..where((p) => p.feedUrl.isIn(urls))).go();
+      await _db.customUpdate(
+        'DELETE FROM episodes WHERE feed_url IN ($marks) '
+        'AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})',
+        variables: variables,
+        updates: {_db.episodes},
+        updateKind: UpdateKind.delete,
+      );
+      await _db.customUpdate(
+        'DELETE FROM podcasts WHERE feed_url IN ($marks) '
+        'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
+        variables: variables,
+        updates: {_db.podcasts},
+        updateKind: UpdateKind.delete,
+      );
     });
   }
 
@@ -243,6 +269,8 @@ class FeedRepository implements EpisodeSource {
               lastModified: Value(fetched.lastModified),
               fetchedAt: Value(now),
               changedAt: Value(changed ? now : stored?.changedAt),
+              // First read: what it has isn't new.
+              seenAt: stored == null ? Value(now) : const Value.absent(),
             ),
           );
     });
@@ -253,20 +281,12 @@ class FeedRepository implements EpisodeSource {
   Future<Set<String>> _inUse(Iterable<String> keys) async {
     final list = keys.toList();
     final marks = List.filled(list.length, '?').join(', ');
-    final variables = [for (final key in list) Variable<String>(key)];
-    // Queue and player rows hold JSON copies: their key is rebuilt.
-    const jsonKey =
-        "json_extract(podcast_json, '\$.feedUrl') || '#' || "
-        "json_extract(episode_json, '\$.guid')";
     final rows = await _db
         .customSelect(
-          'SELECT episode_key AS k FROM episode_progress '
-          'WHERE episode_key IN ($marks) '
-          'UNION SELECT episode_key FROM downloads '
-          'WHERE episode_key IN ($marks) '
-          'UNION SELECT $jsonKey FROM queue_items '
-          'UNION SELECT $jsonKey FROM current_episode',
-          variables: [...variables, ...variables],
+          'SELECT k FROM (SELECT episode_key AS k FROM episode_progress '
+          'UNION ${StoredFeeds.inUseKeysSql}) '
+          'WHERE k IN ($marks)',
+          variables: [for (final key in list) Variable<String>(key)],
           readsFrom: {
             _db.episodeProgressEntries,
             _db.downloads,
@@ -275,11 +295,7 @@ class FeedRepository implements EpisodeSource {
           },
         )
         .get();
-    final found = {for (final row in rows) row.read<String?>('k')};
-    return {
-      for (final key in list)
-        if (found.contains(key)) key,
-    };
+    return {for (final row in rows) row.read<String>('k')};
   }
 
   /// What the feed says about the episode, place in the feed aside.

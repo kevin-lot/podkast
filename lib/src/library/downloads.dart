@@ -13,6 +13,7 @@ import '../db/database.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../playback/listening_history.dart';
+import 'stored_feeds.dart';
 
 /// State of one episode's download.
 @immutable
@@ -95,9 +96,14 @@ class DownloadManager extends ChangeNotifier {
     http.Client? httpClient,
     DateTime Function()? clock,
   }) : _http = httpClient ?? http.Client(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _stored = StoredFeeds(_db);
 
   final AppDatabase _db;
+
+  /// The downloaded episodes and their podcasts: rows, kept while
+  /// downloaded.
+  final StoredFeeds _stored;
   final String _directory;
   final http.Client _http;
   final DateTime Function() _clock;
@@ -151,8 +157,15 @@ class DownloadManager extends ChangeNotifier {
   /// finished ones whose file disappeared are forgotten.
   Future<void> load() async {
     final rows = await _db.select(_db.downloads).get();
+    final items = await _stored.itemsOf(rows.map((r) => r.episodeKey));
     _byKey.clear();
     for (final row in rows) {
+      final item = items[row.episodeKey];
+      if (item == null) {
+        // Never removed while downloaded: left alone, not shown.
+        debugPrint('Downloads: no episode for ${row.episodeKey}');
+        continue;
+      }
       var status = row.status;
       if (status == DownloadStatus.downloading) {
         status = DownloadStatus.failed;
@@ -164,12 +177,8 @@ class DownloadManager extends ChangeNotifier {
         continue;
       }
       _byKey[row.episodeKey] = DownloadInfo(
-        podcast: Podcast.fromJson(
-          jsonDecode(row.podcastJson) as Map<String, Object?>,
-        ),
-        episode: Episode.fromJson(
-          jsonDecode(row.episodeJson) as Map<String, Object?>,
-        ),
+        podcast: item.podcast,
+        episode: item.episode,
         createdAt: row.createdAt,
         status: status,
         filePath: row.filePath,
@@ -197,13 +206,12 @@ class DownloadManager extends ChangeNotifier {
       filePath: path,
     );
     notifyListeners();
+    await _stored.keep(podcast, episode);
     await _db
         .into(_db.downloads)
         .insertOnConflictUpdate(
           DownloadsCompanion.insert(
             episodeKey: key,
-            podcastJson: jsonEncode(podcast.toJson()),
-            episodeJson: jsonEncode(episode.toJson()),
             filePath: path,
             status: DownloadStatus.downloading,
             createdAt: createdAt,

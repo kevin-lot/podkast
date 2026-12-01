@@ -414,6 +414,15 @@ class $PodcastsTable extends Podcasts
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _seenAtMeta = const VerificationMeta('seenAt');
+  @override
+  late final GeneratedColumn<DateTime> seenAt = GeneratedColumn<DateTime>(
+    'seen_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     feedUrl,
@@ -428,6 +437,7 @@ class $PodcastsTable extends Podcasts
     lastModified,
     fetchedAt,
     changedAt,
+    seenAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -526,6 +536,12 @@ class $PodcastsTable extends Podcasts
         changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
       );
     }
+    if (data.containsKey('seen_at')) {
+      context.handle(
+        _seenAtMeta,
+        seenAt.isAcceptableOrUnknown(data['seen_at']!, _seenAtMeta),
+      );
+    }
     return context;
   }
 
@@ -583,6 +599,10 @@ class $PodcastsTable extends Podcasts
         DriftSqlType.dateTime,
         data['${effectivePrefix}changed_at'],
       ),
+      seenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}seen_at'],
+      ),
     );
   }
 
@@ -613,6 +633,10 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
   /// content changed.
   final DateTime? fetchedAt;
   final DateTime? changedAt;
+
+  /// When its page was last open: episodes first seen after are "new".
+  /// Null: never stored as a feed of its own (nothing is new).
+  final DateTime? seenAt;
   const PodcastRow({
     required this.feedUrl,
     required this.title,
@@ -626,6 +650,7 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
     this.lastModified,
     this.fetchedAt,
     this.changedAt,
+    this.seenAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -662,6 +687,9 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
     if (!nullToAbsent || changedAt != null) {
       map['changed_at'] = Variable<DateTime>(changedAt);
     }
+    if (!nullToAbsent || seenAt != null) {
+      map['seen_at'] = Variable<DateTime>(seenAt);
+    }
     return map;
   }
 
@@ -695,6 +723,9 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
       changedAt: changedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(changedAt),
+      seenAt: seenAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seenAt),
     );
   }
 
@@ -716,6 +747,7 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
       lastModified: serializer.fromJson<String?>(json['lastModified']),
       fetchedAt: serializer.fromJson<DateTime?>(json['fetchedAt']),
       changedAt: serializer.fromJson<DateTime?>(json['changedAt']),
+      seenAt: serializer.fromJson<DateTime?>(json['seenAt']),
     );
   }
   @override
@@ -734,6 +766,7 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
       'lastModified': serializer.toJson<String?>(lastModified),
       'fetchedAt': serializer.toJson<DateTime?>(fetchedAt),
       'changedAt': serializer.toJson<DateTime?>(changedAt),
+      'seenAt': serializer.toJson<DateTime?>(seenAt),
     };
   }
 
@@ -750,6 +783,7 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
     Value<String?> lastModified = const Value.absent(),
     Value<DateTime?> fetchedAt = const Value.absent(),
     Value<DateTime?> changedAt = const Value.absent(),
+    Value<DateTime?> seenAt = const Value.absent(),
   }) => PodcastRow(
     feedUrl: feedUrl ?? this.feedUrl,
     title: title ?? this.title,
@@ -765,6 +799,7 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
     lastModified: lastModified.present ? lastModified.value : this.lastModified,
     fetchedAt: fetchedAt.present ? fetchedAt.value : this.fetchedAt,
     changedAt: changedAt.present ? changedAt.value : this.changedAt,
+    seenAt: seenAt.present ? seenAt.value : this.seenAt,
   );
   PodcastRow copyWithCompanion(PodcastsCompanion data) {
     return PodcastRow(
@@ -788,6 +823,7 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
           : this.lastModified,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
+      seenAt: data.seenAt.present ? data.seenAt.value : this.seenAt,
     );
   }
 
@@ -805,7 +841,8 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
           ..write('etag: $etag, ')
           ..write('lastModified: $lastModified, ')
           ..write('fetchedAt: $fetchedAt, ')
-          ..write('changedAt: $changedAt')
+          ..write('changedAt: $changedAt, ')
+          ..write('seenAt: $seenAt')
           ..write(')'))
         .toString();
   }
@@ -824,6 +861,7 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
     lastModified,
     fetchedAt,
     changedAt,
+    seenAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -840,7 +878,8 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
           other.etag == this.etag &&
           other.lastModified == this.lastModified &&
           other.fetchedAt == this.fetchedAt &&
-          other.changedAt == this.changedAt);
+          other.changedAt == this.changedAt &&
+          other.seenAt == this.seenAt);
 }
 
 class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
@@ -856,6 +895,7 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
   final Value<String?> lastModified;
   final Value<DateTime?> fetchedAt;
   final Value<DateTime?> changedAt;
+  final Value<DateTime?> seenAt;
   final Value<int> rowid;
   const PodcastsCompanion({
     this.feedUrl = const Value.absent(),
@@ -870,6 +910,7 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
     this.lastModified = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.changedAt = const Value.absent(),
+    this.seenAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PodcastsCompanion.insert({
@@ -885,6 +926,7 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
     this.lastModified = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.changedAt = const Value.absent(),
+    this.seenAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : feedUrl = Value(feedUrl),
        title = Value(title);
@@ -901,6 +943,7 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
     Expression<String>? lastModified,
     Expression<DateTime>? fetchedAt,
     Expression<DateTime>? changedAt,
+    Expression<DateTime>? seenAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -916,6 +959,7 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
       if (lastModified != null) 'last_modified': lastModified,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
       if (changedAt != null) 'changed_at': changedAt,
+      if (seenAt != null) 'seen_at': seenAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -933,6 +977,7 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
     Value<String?>? lastModified,
     Value<DateTime?>? fetchedAt,
     Value<DateTime?>? changedAt,
+    Value<DateTime?>? seenAt,
     Value<int>? rowid,
   }) {
     return PodcastsCompanion(
@@ -948,6 +993,7 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
       lastModified: lastModified ?? this.lastModified,
       fetchedAt: fetchedAt ?? this.fetchedAt,
       changedAt: changedAt ?? this.changedAt,
+      seenAt: seenAt ?? this.seenAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -991,6 +1037,9 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
     if (changedAt.present) {
       map['changed_at'] = Variable<DateTime>(changedAt.value);
     }
+    if (seenAt.present) {
+      map['seen_at'] = Variable<DateTime>(seenAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1012,6 +1061,7 @@ class PodcastsCompanion extends UpdateCompanion<PodcastRow> {
           ..write('lastModified: $lastModified, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('changedAt: $changedAt, ')
+          ..write('seenAt: $seenAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1925,28 +1975,6 @@ class $DownloadsTable extends Downloads
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _podcastJsonMeta = const VerificationMeta(
-    'podcastJson',
-  );
-  @override
-  late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
-    'podcast_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _episodeJsonMeta = const VerificationMeta(
-    'episodeJson',
-  );
-  @override
-  late final GeneratedColumn<String> episodeJson = GeneratedColumn<String>(
-    'episode_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _filePathMeta = const VerificationMeta(
     'filePath',
   );
@@ -2004,8 +2032,6 @@ class $DownloadsTable extends Downloads
   @override
   List<GeneratedColumn> get $columns => [
     episodeKey,
-    podcastJson,
-    episodeJson,
     filePath,
     status,
     receivedBytes,
@@ -2031,28 +2057,6 @@ class $DownloadsTable extends Downloads
       );
     } else if (isInserting) {
       context.missing(_episodeKeyMeta);
-    }
-    if (data.containsKey('podcast_json')) {
-      context.handle(
-        _podcastJsonMeta,
-        podcastJson.isAcceptableOrUnknown(
-          data['podcast_json']!,
-          _podcastJsonMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_podcastJsonMeta);
-    }
-    if (data.containsKey('episode_json')) {
-      context.handle(
-        _episodeJsonMeta,
-        episodeJson.isAcceptableOrUnknown(
-          data['episode_json']!,
-          _episodeJsonMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_episodeJsonMeta);
     }
     if (data.containsKey('file_path')) {
       context.handle(
@@ -2098,14 +2102,6 @@ class $DownloadsTable extends Downloads
         DriftSqlType.string,
         data['${effectivePrefix}episode_key'],
       )!,
-      podcastJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}podcast_json'],
-      )!,
-      episodeJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}episode_json'],
-      )!,
       filePath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}file_path'],
@@ -2141,10 +2137,8 @@ class $DownloadsTable extends Downloads
 }
 
 class DownloadRow extends DataClass implements Insertable<DownloadRow> {
-  /// `ListeningHistory.keyFor(podcast, episode)`.
+  /// `ListeningHistory.keyFor(podcast, episode)`: its [Episodes] row.
   final String episodeKey;
-  final String podcastJson;
-  final String episodeJson;
   final String filePath;
   final DownloadStatus status;
   final int receivedBytes;
@@ -2152,8 +2146,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
   final DateTime createdAt;
   const DownloadRow({
     required this.episodeKey,
-    required this.podcastJson,
-    required this.episodeJson,
     required this.filePath,
     required this.status,
     required this.receivedBytes,
@@ -2164,8 +2156,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['episode_key'] = Variable<String>(episodeKey);
-    map['podcast_json'] = Variable<String>(podcastJson);
-    map['episode_json'] = Variable<String>(episodeJson);
     map['file_path'] = Variable<String>(filePath);
     {
       map['status'] = Variable<int>(
@@ -2183,8 +2173,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
   DownloadsCompanion toCompanion(bool nullToAbsent) {
     return DownloadsCompanion(
       episodeKey: Value(episodeKey),
-      podcastJson: Value(podcastJson),
-      episodeJson: Value(episodeJson),
       filePath: Value(filePath),
       status: Value(status),
       receivedBytes: Value(receivedBytes),
@@ -2202,8 +2190,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return DownloadRow(
       episodeKey: serializer.fromJson<String>(json['episodeKey']),
-      podcastJson: serializer.fromJson<String>(json['podcastJson']),
-      episodeJson: serializer.fromJson<String>(json['episodeJson']),
       filePath: serializer.fromJson<String>(json['filePath']),
       status: $DownloadsTable.$converterstatus.fromJson(
         serializer.fromJson<int>(json['status']),
@@ -2218,8 +2204,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'episodeKey': serializer.toJson<String>(episodeKey),
-      'podcastJson': serializer.toJson<String>(podcastJson),
-      'episodeJson': serializer.toJson<String>(episodeJson),
       'filePath': serializer.toJson<String>(filePath),
       'status': serializer.toJson<int>(
         $DownloadsTable.$converterstatus.toJson(status),
@@ -2232,8 +2216,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
 
   DownloadRow copyWith({
     String? episodeKey,
-    String? podcastJson,
-    String? episodeJson,
     String? filePath,
     DownloadStatus? status,
     int? receivedBytes,
@@ -2241,8 +2223,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
     DateTime? createdAt,
   }) => DownloadRow(
     episodeKey: episodeKey ?? this.episodeKey,
-    podcastJson: podcastJson ?? this.podcastJson,
-    episodeJson: episodeJson ?? this.episodeJson,
     filePath: filePath ?? this.filePath,
     status: status ?? this.status,
     receivedBytes: receivedBytes ?? this.receivedBytes,
@@ -2254,12 +2234,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
       episodeKey: data.episodeKey.present
           ? data.episodeKey.value
           : this.episodeKey,
-      podcastJson: data.podcastJson.present
-          ? data.podcastJson.value
-          : this.podcastJson,
-      episodeJson: data.episodeJson.present
-          ? data.episodeJson.value
-          : this.episodeJson,
       filePath: data.filePath.present ? data.filePath.value : this.filePath,
       status: data.status.present ? data.status.value : this.status,
       receivedBytes: data.receivedBytes.present
@@ -2276,8 +2250,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
   String toString() {
     return (StringBuffer('DownloadRow(')
           ..write('episodeKey: $episodeKey, ')
-          ..write('podcastJson: $podcastJson, ')
-          ..write('episodeJson: $episodeJson, ')
           ..write('filePath: $filePath, ')
           ..write('status: $status, ')
           ..write('receivedBytes: $receivedBytes, ')
@@ -2290,8 +2262,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
   @override
   int get hashCode => Object.hash(
     episodeKey,
-    podcastJson,
-    episodeJson,
     filePath,
     status,
     receivedBytes,
@@ -2303,8 +2273,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
       identical(this, other) ||
       (other is DownloadRow &&
           other.episodeKey == this.episodeKey &&
-          other.podcastJson == this.podcastJson &&
-          other.episodeJson == this.episodeJson &&
           other.filePath == this.filePath &&
           other.status == this.status &&
           other.receivedBytes == this.receivedBytes &&
@@ -2314,8 +2282,6 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
 
 class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
   final Value<String> episodeKey;
-  final Value<String> podcastJson;
-  final Value<String> episodeJson;
   final Value<String> filePath;
   final Value<DownloadStatus> status;
   final Value<int> receivedBytes;
@@ -2324,8 +2290,6 @@ class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
   final Value<int> rowid;
   const DownloadsCompanion({
     this.episodeKey = const Value.absent(),
-    this.podcastJson = const Value.absent(),
-    this.episodeJson = const Value.absent(),
     this.filePath = const Value.absent(),
     this.status = const Value.absent(),
     this.receivedBytes = const Value.absent(),
@@ -2335,8 +2299,6 @@ class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
   });
   DownloadsCompanion.insert({
     required String episodeKey,
-    required String podcastJson,
-    required String episodeJson,
     required String filePath,
     required DownloadStatus status,
     this.receivedBytes = const Value.absent(),
@@ -2344,15 +2306,11 @@ class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : episodeKey = Value(episodeKey),
-       podcastJson = Value(podcastJson),
-       episodeJson = Value(episodeJson),
        filePath = Value(filePath),
        status = Value(status),
        createdAt = Value(createdAt);
   static Insertable<DownloadRow> custom({
     Expression<String>? episodeKey,
-    Expression<String>? podcastJson,
-    Expression<String>? episodeJson,
     Expression<String>? filePath,
     Expression<int>? status,
     Expression<int>? receivedBytes,
@@ -2362,8 +2320,6 @@ class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
   }) {
     return RawValuesInsertable({
       if (episodeKey != null) 'episode_key': episodeKey,
-      if (podcastJson != null) 'podcast_json': podcastJson,
-      if (episodeJson != null) 'episode_json': episodeJson,
       if (filePath != null) 'file_path': filePath,
       if (status != null) 'status': status,
       if (receivedBytes != null) 'received_bytes': receivedBytes,
@@ -2375,8 +2331,6 @@ class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
 
   DownloadsCompanion copyWith({
     Value<String>? episodeKey,
-    Value<String>? podcastJson,
-    Value<String>? episodeJson,
     Value<String>? filePath,
     Value<DownloadStatus>? status,
     Value<int>? receivedBytes,
@@ -2386,8 +2340,6 @@ class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
   }) {
     return DownloadsCompanion(
       episodeKey: episodeKey ?? this.episodeKey,
-      podcastJson: podcastJson ?? this.podcastJson,
-      episodeJson: episodeJson ?? this.episodeJson,
       filePath: filePath ?? this.filePath,
       status: status ?? this.status,
       receivedBytes: receivedBytes ?? this.receivedBytes,
@@ -2402,12 +2354,6 @@ class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
     final map = <String, Expression>{};
     if (episodeKey.present) {
       map['episode_key'] = Variable<String>(episodeKey.value);
-    }
-    if (podcastJson.present) {
-      map['podcast_json'] = Variable<String>(podcastJson.value);
-    }
-    if (episodeJson.present) {
-      map['episode_json'] = Variable<String>(episodeJson.value);
     }
     if (filePath.present) {
       map['file_path'] = Variable<String>(filePath.value);
@@ -2436,8 +2382,6 @@ class DownloadsCompanion extends UpdateCompanion<DownloadRow> {
   String toString() {
     return (StringBuffer('DownloadsCompanion(')
           ..write('episodeKey: $episodeKey, ')
-          ..write('podcastJson: $podcastJson, ')
-          ..write('episodeJson: $episodeJson, ')
           ..write('filePath: $filePath, ')
           ..write('status: $status, ')
           ..write('receivedBytes: $receivedBytes, ')
@@ -2479,35 +2423,19 @@ class $QueueItemsTable extends QueueItems
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _podcastJsonMeta = const VerificationMeta(
-    'podcastJson',
+  static const VerificationMeta _episodeKeyMeta = const VerificationMeta(
+    'episodeKey',
   );
   @override
-  late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
-    'podcast_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _episodeJsonMeta = const VerificationMeta(
-    'episodeJson',
-  );
-  @override
-  late final GeneratedColumn<String> episodeJson = GeneratedColumn<String>(
-    'episode_json',
+  late final GeneratedColumn<String> episodeKey = GeneratedColumn<String>(
+    'episode_key',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    position,
-    podcastJson,
-    episodeJson,
-  ];
+  List<GeneratedColumn> get $columns => [id, position, episodeKey];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2531,27 +2459,13 @@ class $QueueItemsTable extends QueueItems
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
-    if (data.containsKey('podcast_json')) {
+    if (data.containsKey('episode_key')) {
       context.handle(
-        _podcastJsonMeta,
-        podcastJson.isAcceptableOrUnknown(
-          data['podcast_json']!,
-          _podcastJsonMeta,
-        ),
+        _episodeKeyMeta,
+        episodeKey.isAcceptableOrUnknown(data['episode_key']!, _episodeKeyMeta),
       );
     } else if (isInserting) {
-      context.missing(_podcastJsonMeta);
-    }
-    if (data.containsKey('episode_json')) {
-      context.handle(
-        _episodeJsonMeta,
-        episodeJson.isAcceptableOrUnknown(
-          data['episode_json']!,
-          _episodeJsonMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_episodeJsonMeta);
+      context.missing(_episodeKeyMeta);
     }
     return context;
   }
@@ -2570,13 +2484,9 @@ class $QueueItemsTable extends QueueItems
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
-      podcastJson: attachedDatabase.typeMapping.read(
+      episodeKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}podcast_json'],
-      )!,
-      episodeJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}episode_json'],
+        data['${effectivePrefix}episode_key'],
       )!,
     );
   }
@@ -2590,21 +2500,18 @@ class $QueueItemsTable extends QueueItems
 class QueueRow extends DataClass implements Insertable<QueueRow> {
   final int id;
   final int position;
-  final String podcastJson;
-  final String episodeJson;
+  final String episodeKey;
   const QueueRow({
     required this.id,
     required this.position,
-    required this.podcastJson,
-    required this.episodeJson,
+    required this.episodeKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['position'] = Variable<int>(position);
-    map['podcast_json'] = Variable<String>(podcastJson);
-    map['episode_json'] = Variable<String>(episodeJson);
+    map['episode_key'] = Variable<String>(episodeKey);
     return map;
   }
 
@@ -2612,8 +2519,7 @@ class QueueRow extends DataClass implements Insertable<QueueRow> {
     return QueueItemsCompanion(
       id: Value(id),
       position: Value(position),
-      podcastJson: Value(podcastJson),
-      episodeJson: Value(episodeJson),
+      episodeKey: Value(episodeKey),
     );
   }
 
@@ -2625,8 +2531,7 @@ class QueueRow extends DataClass implements Insertable<QueueRow> {
     return QueueRow(
       id: serializer.fromJson<int>(json['id']),
       position: serializer.fromJson<int>(json['position']),
-      podcastJson: serializer.fromJson<String>(json['podcastJson']),
-      episodeJson: serializer.fromJson<String>(json['episodeJson']),
+      episodeKey: serializer.fromJson<String>(json['episodeKey']),
     );
   }
   @override
@@ -2635,32 +2540,22 @@ class QueueRow extends DataClass implements Insertable<QueueRow> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'position': serializer.toJson<int>(position),
-      'podcastJson': serializer.toJson<String>(podcastJson),
-      'episodeJson': serializer.toJson<String>(episodeJson),
+      'episodeKey': serializer.toJson<String>(episodeKey),
     };
   }
 
-  QueueRow copyWith({
-    int? id,
-    int? position,
-    String? podcastJson,
-    String? episodeJson,
-  }) => QueueRow(
+  QueueRow copyWith({int? id, int? position, String? episodeKey}) => QueueRow(
     id: id ?? this.id,
     position: position ?? this.position,
-    podcastJson: podcastJson ?? this.podcastJson,
-    episodeJson: episodeJson ?? this.episodeJson,
+    episodeKey: episodeKey ?? this.episodeKey,
   );
   QueueRow copyWithCompanion(QueueItemsCompanion data) {
     return QueueRow(
       id: data.id.present ? data.id.value : this.id,
       position: data.position.present ? data.position.value : this.position,
-      podcastJson: data.podcastJson.present
-          ? data.podcastJson.value
-          : this.podcastJson,
-      episodeJson: data.episodeJson.present
-          ? data.episodeJson.value
-          : this.episodeJson,
+      episodeKey: data.episodeKey.present
+          ? data.episodeKey.value
+          : this.episodeKey,
     );
   }
 
@@ -2669,68 +2564,58 @@ class QueueRow extends DataClass implements Insertable<QueueRow> {
     return (StringBuffer('QueueRow(')
           ..write('id: $id, ')
           ..write('position: $position, ')
-          ..write('podcastJson: $podcastJson, ')
-          ..write('episodeJson: $episodeJson')
+          ..write('episodeKey: $episodeKey')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, position, podcastJson, episodeJson);
+  int get hashCode => Object.hash(id, position, episodeKey);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is QueueRow &&
           other.id == this.id &&
           other.position == this.position &&
-          other.podcastJson == this.podcastJson &&
-          other.episodeJson == this.episodeJson);
+          other.episodeKey == this.episodeKey);
 }
 
 class QueueItemsCompanion extends UpdateCompanion<QueueRow> {
   final Value<int> id;
   final Value<int> position;
-  final Value<String> podcastJson;
-  final Value<String> episodeJson;
+  final Value<String> episodeKey;
   const QueueItemsCompanion({
     this.id = const Value.absent(),
     this.position = const Value.absent(),
-    this.podcastJson = const Value.absent(),
-    this.episodeJson = const Value.absent(),
+    this.episodeKey = const Value.absent(),
   });
   QueueItemsCompanion.insert({
     this.id = const Value.absent(),
     required int position,
-    required String podcastJson,
-    required String episodeJson,
+    required String episodeKey,
   }) : position = Value(position),
-       podcastJson = Value(podcastJson),
-       episodeJson = Value(episodeJson);
+       episodeKey = Value(episodeKey);
   static Insertable<QueueRow> custom({
     Expression<int>? id,
     Expression<int>? position,
-    Expression<String>? podcastJson,
-    Expression<String>? episodeJson,
+    Expression<String>? episodeKey,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (position != null) 'position': position,
-      if (podcastJson != null) 'podcast_json': podcastJson,
-      if (episodeJson != null) 'episode_json': episodeJson,
+      if (episodeKey != null) 'episode_key': episodeKey,
     });
   }
 
   QueueItemsCompanion copyWith({
     Value<int>? id,
     Value<int>? position,
-    Value<String>? podcastJson,
-    Value<String>? episodeJson,
+    Value<String>? episodeKey,
   }) {
     return QueueItemsCompanion(
       id: id ?? this.id,
       position: position ?? this.position,
-      podcastJson: podcastJson ?? this.podcastJson,
-      episodeJson: episodeJson ?? this.episodeJson,
+      episodeKey: episodeKey ?? this.episodeKey,
     );
   }
 
@@ -2743,11 +2628,8 @@ class QueueItemsCompanion extends UpdateCompanion<QueueRow> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
-    if (podcastJson.present) {
-      map['podcast_json'] = Variable<String>(podcastJson.value);
-    }
-    if (episodeJson.present) {
-      map['episode_json'] = Variable<String>(episodeJson.value);
+    if (episodeKey.present) {
+      map['episode_key'] = Variable<String>(episodeKey.value);
     }
     return map;
   }
@@ -2757,8 +2639,7 @@ class QueueItemsCompanion extends UpdateCompanion<QueueRow> {
     return (StringBuffer('QueueItemsCompanion(')
           ..write('id: $id, ')
           ..write('position: $position, ')
-          ..write('podcastJson: $podcastJson, ')
-          ..write('episodeJson: $episodeJson')
+          ..write('episodeKey: $episodeKey')
           ..write(')'))
         .toString();
   }
@@ -2780,30 +2661,19 @@ class $CurrentEpisodeTable extends CurrentEpisode
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _podcastJsonMeta = const VerificationMeta(
-    'podcastJson',
+  static const VerificationMeta _episodeKeyMeta = const VerificationMeta(
+    'episodeKey',
   );
   @override
-  late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
-    'podcast_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _episodeJsonMeta = const VerificationMeta(
-    'episodeJson',
-  );
-  @override
-  late final GeneratedColumn<String> episodeJson = GeneratedColumn<String>(
-    'episode_json',
+  late final GeneratedColumn<String> episodeKey = GeneratedColumn<String>(
+    'episode_key',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, podcastJson, episodeJson];
+  List<GeneratedColumn> get $columns => [id, episodeKey];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2819,27 +2689,13 @@ class $CurrentEpisodeTable extends CurrentEpisode
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('podcast_json')) {
+    if (data.containsKey('episode_key')) {
       context.handle(
-        _podcastJsonMeta,
-        podcastJson.isAcceptableOrUnknown(
-          data['podcast_json']!,
-          _podcastJsonMeta,
-        ),
+        _episodeKeyMeta,
+        episodeKey.isAcceptableOrUnknown(data['episode_key']!, _episodeKeyMeta),
       );
     } else if (isInserting) {
-      context.missing(_podcastJsonMeta);
-    }
-    if (data.containsKey('episode_json')) {
-      context.handle(
-        _episodeJsonMeta,
-        episodeJson.isAcceptableOrUnknown(
-          data['episode_json']!,
-          _episodeJsonMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_episodeJsonMeta);
+      context.missing(_episodeKeyMeta);
     }
     return context;
   }
@@ -2854,13 +2710,9 @@ class $CurrentEpisodeTable extends CurrentEpisode
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      podcastJson: attachedDatabase.typeMapping.read(
+      episodeKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}podcast_json'],
-      )!,
-      episodeJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}episode_json'],
+        data['${effectivePrefix}episode_key'],
       )!,
     );
   }
@@ -2874,27 +2726,22 @@ class $CurrentEpisodeTable extends CurrentEpisode
 class CurrentEpisodeRow extends DataClass
     implements Insertable<CurrentEpisodeRow> {
   final int id;
-  final String podcastJson;
-  final String episodeJson;
-  const CurrentEpisodeRow({
-    required this.id,
-    required this.podcastJson,
-    required this.episodeJson,
-  });
+
+  /// Its [Episodes] row, kept while in the player.
+  final String episodeKey;
+  const CurrentEpisodeRow({required this.id, required this.episodeKey});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['podcast_json'] = Variable<String>(podcastJson);
-    map['episode_json'] = Variable<String>(episodeJson);
+    map['episode_key'] = Variable<String>(episodeKey);
     return map;
   }
 
   CurrentEpisodeCompanion toCompanion(bool nullToAbsent) {
     return CurrentEpisodeCompanion(
       id: Value(id),
-      podcastJson: Value(podcastJson),
-      episodeJson: Value(episodeJson),
+      episodeKey: Value(episodeKey),
     );
   }
 
@@ -2905,8 +2752,7 @@ class CurrentEpisodeRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CurrentEpisodeRow(
       id: serializer.fromJson<int>(json['id']),
-      podcastJson: serializer.fromJson<String>(json['podcastJson']),
-      episodeJson: serializer.fromJson<String>(json['episodeJson']),
+      episodeKey: serializer.fromJson<String>(json['episodeKey']),
     );
   }
   @override
@@ -2914,29 +2760,21 @@ class CurrentEpisodeRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'podcastJson': serializer.toJson<String>(podcastJson),
-      'episodeJson': serializer.toJson<String>(episodeJson),
+      'episodeKey': serializer.toJson<String>(episodeKey),
     };
   }
 
-  CurrentEpisodeRow copyWith({
-    int? id,
-    String? podcastJson,
-    String? episodeJson,
-  }) => CurrentEpisodeRow(
-    id: id ?? this.id,
-    podcastJson: podcastJson ?? this.podcastJson,
-    episodeJson: episodeJson ?? this.episodeJson,
-  );
+  CurrentEpisodeRow copyWith({int? id, String? episodeKey}) =>
+      CurrentEpisodeRow(
+        id: id ?? this.id,
+        episodeKey: episodeKey ?? this.episodeKey,
+      );
   CurrentEpisodeRow copyWithCompanion(CurrentEpisodeCompanion data) {
     return CurrentEpisodeRow(
       id: data.id.present ? data.id.value : this.id,
-      podcastJson: data.podcastJson.present
-          ? data.podcastJson.value
-          : this.podcastJson,
-      episodeJson: data.episodeJson.present
-          ? data.episodeJson.value
-          : this.episodeJson,
+      episodeKey: data.episodeKey.present
+          ? data.episodeKey.value
+          : this.episodeKey,
     );
   }
 
@@ -2944,59 +2782,49 @@ class CurrentEpisodeRow extends DataClass
   String toString() {
     return (StringBuffer('CurrentEpisodeRow(')
           ..write('id: $id, ')
-          ..write('podcastJson: $podcastJson, ')
-          ..write('episodeJson: $episodeJson')
+          ..write('episodeKey: $episodeKey')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, podcastJson, episodeJson);
+  int get hashCode => Object.hash(id, episodeKey);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CurrentEpisodeRow &&
           other.id == this.id &&
-          other.podcastJson == this.podcastJson &&
-          other.episodeJson == this.episodeJson);
+          other.episodeKey == this.episodeKey);
 }
 
 class CurrentEpisodeCompanion extends UpdateCompanion<CurrentEpisodeRow> {
   final Value<int> id;
-  final Value<String> podcastJson;
-  final Value<String> episodeJson;
+  final Value<String> episodeKey;
   const CurrentEpisodeCompanion({
     this.id = const Value.absent(),
-    this.podcastJson = const Value.absent(),
-    this.episodeJson = const Value.absent(),
+    this.episodeKey = const Value.absent(),
   });
   CurrentEpisodeCompanion.insert({
     this.id = const Value.absent(),
-    required String podcastJson,
-    required String episodeJson,
-  }) : podcastJson = Value(podcastJson),
-       episodeJson = Value(episodeJson);
+    required String episodeKey,
+  }) : episodeKey = Value(episodeKey);
   static Insertable<CurrentEpisodeRow> custom({
     Expression<int>? id,
-    Expression<String>? podcastJson,
-    Expression<String>? episodeJson,
+    Expression<String>? episodeKey,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (podcastJson != null) 'podcast_json': podcastJson,
-      if (episodeJson != null) 'episode_json': episodeJson,
+      if (episodeKey != null) 'episode_key': episodeKey,
     });
   }
 
   CurrentEpisodeCompanion copyWith({
     Value<int>? id,
-    Value<String>? podcastJson,
-    Value<String>? episodeJson,
+    Value<String>? episodeKey,
   }) {
     return CurrentEpisodeCompanion(
       id: id ?? this.id,
-      podcastJson: podcastJson ?? this.podcastJson,
-      episodeJson: episodeJson ?? this.episodeJson,
+      episodeKey: episodeKey ?? this.episodeKey,
     );
   }
 
@@ -3006,11 +2834,8 @@ class CurrentEpisodeCompanion extends UpdateCompanion<CurrentEpisodeRow> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (podcastJson.present) {
-      map['podcast_json'] = Variable<String>(podcastJson.value);
-    }
-    if (episodeJson.present) {
-      map['episode_json'] = Variable<String>(episodeJson.value);
+    if (episodeKey.present) {
+      map['episode_key'] = Variable<String>(episodeKey.value);
     }
     return map;
   }
@@ -3019,8 +2844,7 @@ class CurrentEpisodeCompanion extends UpdateCompanion<CurrentEpisodeRow> {
   String toString() {
     return (StringBuffer('CurrentEpisodeCompanion(')
           ..write('id: $id, ')
-          ..write('podcastJson: $podcastJson, ')
-          ..write('episodeJson: $episodeJson')
+          ..write('episodeKey: $episodeKey')
           ..write(')'))
         .toString();
   }
@@ -4653,6 +4477,7 @@ typedef $$PodcastsTableCreateCompanionBuilder = PodcastsCompanion Function({
   Value<String?> lastModified,
   Value<DateTime?> fetchedAt,
   Value<DateTime?> changedAt,
+  Value<DateTime?> seenAt,
   Value<int> rowid,
 });
 typedef $$PodcastsTableUpdateCompanionBuilder = PodcastsCompanion Function({
@@ -4668,6 +4493,7 @@ typedef $$PodcastsTableUpdateCompanionBuilder = PodcastsCompanion Function({
   Value<String?> lastModified,
   Value<DateTime?> fetchedAt,
   Value<DateTime?> changedAt,
+  Value<DateTime?> seenAt,
   Value<int> rowid,
 });
 
@@ -4737,6 +4563,11 @@ class $$PodcastsTableFilterComposer
 
   ColumnFilters<DateTime> get changedAt => $composableBuilder(
     column: $table.changedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get seenAt => $composableBuilder(
+    column: $table.seenAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4809,6 +4640,11 @@ class $$PodcastsTableOrderingComposer
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get seenAt => $composableBuilder(
+    column: $table.seenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PodcastsTableAnnotationComposer
@@ -4863,6 +4699,9 @@ class $$PodcastsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get seenAt =>
+      $composableBuilder(column: $table.seenAt, builder: (column) => column);
 }
 
 class $$PodcastsTableTableManager
@@ -4908,6 +4747,7 @@ class $$PodcastsTableTableManager
                 Value<String?> lastModified = const Value.absent(),
                 Value<DateTime?> fetchedAt = const Value.absent(),
                 Value<DateTime?> changedAt = const Value.absent(),
+                Value<DateTime?> seenAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PodcastsCompanion(
                 feedUrl: feedUrl,
@@ -4922,6 +4762,7 @@ class $$PodcastsTableTableManager
                 lastModified: lastModified,
                 fetchedAt: fetchedAt,
                 changedAt: changedAt,
+                seenAt: seenAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4938,6 +4779,7 @@ class $$PodcastsTableTableManager
                 Value<String?> lastModified = const Value.absent(),
                 Value<DateTime?> fetchedAt = const Value.absent(),
                 Value<DateTime?> changedAt = const Value.absent(),
+                Value<DateTime?> seenAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PodcastsCompanion.insert(
                 feedUrl: feedUrl,
@@ -4952,6 +4794,7 @@ class $$PodcastsTableTableManager
                 lastModified: lastModified,
                 fetchedAt: fetchedAt,
                 changedAt: changedAt,
+                seenAt: seenAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5393,8 +5236,6 @@ typedef $$EpisodesTableProcessedTableManager =
     >;
 typedef $$DownloadsTableCreateCompanionBuilder = DownloadsCompanion Function({
   required String episodeKey,
-  required String podcastJson,
-  required String episodeJson,
   required String filePath,
   required DownloadStatus status,
   Value<int> receivedBytes,
@@ -5404,8 +5245,6 @@ typedef $$DownloadsTableCreateCompanionBuilder = DownloadsCompanion Function({
 });
 typedef $$DownloadsTableUpdateCompanionBuilder = DownloadsCompanion Function({
   Value<String> episodeKey,
-  Value<String> podcastJson,
-  Value<String> episodeJson,
   Value<String> filePath,
   Value<DownloadStatus> status,
   Value<int> receivedBytes,
@@ -5425,16 +5264,6 @@ class $$DownloadsTableFilterComposer
   });
   ColumnFilters<String> get episodeKey => $composableBuilder(
     column: $table.episodeKey,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5479,16 +5308,6 @@ class $$DownloadsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get filePath => $composableBuilder(
     column: $table.filePath,
     builder: (column) => ColumnOrderings(column),
@@ -5526,16 +5345,6 @@ class $$DownloadsTableAnnotationComposer
   });
   GeneratedColumn<String> get episodeKey => $composableBuilder(
     column: $table.episodeKey,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
     builder: (column) => column,
   );
 
@@ -5591,8 +5400,6 @@ class $$DownloadsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> episodeKey = const Value.absent(),
-                Value<String> podcastJson = const Value.absent(),
-                Value<String> episodeJson = const Value.absent(),
                 Value<String> filePath = const Value.absent(),
                 Value<DownloadStatus> status = const Value.absent(),
                 Value<int> receivedBytes = const Value.absent(),
@@ -5601,8 +5408,6 @@ class $$DownloadsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => DownloadsCompanion(
                 episodeKey: episodeKey,
-                podcastJson: podcastJson,
-                episodeJson: episodeJson,
                 filePath: filePath,
                 status: status,
                 receivedBytes: receivedBytes,
@@ -5613,8 +5418,6 @@ class $$DownloadsTableTableManager
           createCompanionCallback:
               ({
                 required String episodeKey,
-                required String podcastJson,
-                required String episodeJson,
                 required String filePath,
                 required DownloadStatus status,
                 Value<int> receivedBytes = const Value.absent(),
@@ -5623,8 +5426,6 @@ class $$DownloadsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => DownloadsCompanion.insert(
                 episodeKey: episodeKey,
-                podcastJson: podcastJson,
-                episodeJson: episodeJson,
                 filePath: filePath,
                 status: status,
                 receivedBytes: receivedBytes,
@@ -5669,14 +5470,12 @@ typedef $$DownloadsTableProcessedTableManager =
 typedef $$QueueItemsTableCreateCompanionBuilder = QueueItemsCompanion Function({
   Value<int> id,
   required int position,
-  required String podcastJson,
-  required String episodeJson,
+  required String episodeKey,
 });
 typedef $$QueueItemsTableUpdateCompanionBuilder = QueueItemsCompanion Function({
   Value<int> id,
   Value<int> position,
-  Value<String> podcastJson,
-  Value<String> episodeJson,
+  Value<String> episodeKey,
 });
 
 class $$QueueItemsTableFilterComposer
@@ -5698,13 +5497,8 @@ class $$QueueItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
+  ColumnFilters<String> get episodeKey => $composableBuilder(
+    column: $table.episodeKey,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5728,13 +5522,8 @@ class $$QueueItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
+  ColumnOrderings<String> get episodeKey => $composableBuilder(
+    column: $table.episodeKey,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -5754,13 +5543,8 @@ class $$QueueItemsTableAnnotationComposer
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
 
-  GeneratedColumn<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
+  GeneratedColumn<String> get episodeKey => $composableBuilder(
+    column: $table.episodeKey,
     builder: (column) => column,
   );
 }
@@ -5795,25 +5579,21 @@ class $$QueueItemsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> position = const Value.absent(),
-                Value<String> podcastJson = const Value.absent(),
-                Value<String> episodeJson = const Value.absent(),
+                Value<String> episodeKey = const Value.absent(),
               }) => QueueItemsCompanion(
                 id: id,
                 position: position,
-                podcastJson: podcastJson,
-                episodeJson: episodeJson,
+                episodeKey: episodeKey,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required int position,
-                required String podcastJson,
-                required String episodeJson,
+                required String episodeKey,
               }) => QueueItemsCompanion.insert(
                 id: id,
                 position: position,
-                podcastJson: podcastJson,
-                episodeJson: episodeJson,
+                episodeKey: episodeKey,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -5849,15 +5629,10 @@ typedef $$QueueItemsTableProcessedTableManager =
 typedef $$CurrentEpisodeTableCreateCompanionBuilder =
     CurrentEpisodeCompanion Function({
       Value<int> id,
-      required String podcastJson,
-      required String episodeJson,
+      required String episodeKey,
     });
 typedef $$CurrentEpisodeTableUpdateCompanionBuilder =
-    CurrentEpisodeCompanion Function({
-      Value<int> id,
-      Value<String> podcastJson,
-      Value<String> episodeJson,
-    });
+    CurrentEpisodeCompanion Function({Value<int> id, Value<String> episodeKey});
 
 class $$CurrentEpisodeTableFilterComposer
     extends Composer<_$AppDatabase, $CurrentEpisodeTable> {
@@ -5873,13 +5648,8 @@ class $$CurrentEpisodeTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
+  ColumnFilters<String> get episodeKey => $composableBuilder(
+    column: $table.episodeKey,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5898,13 +5668,8 @@ class $$CurrentEpisodeTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
+  ColumnOrderings<String> get episodeKey => $composableBuilder(
+    column: $table.episodeKey,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -5921,13 +5686,8 @@ class $$CurrentEpisodeTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get podcastJson => $composableBuilder(
-    column: $table.podcastJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get episodeJson => $composableBuilder(
-    column: $table.episodeJson,
+  GeneratedColumn<String> get episodeKey => $composableBuilder(
+    column: $table.episodeKey,
     builder: (column) => column,
   );
 }
@@ -5967,26 +5727,14 @@ class $$CurrentEpisodeTableTableManager
               $$CurrentEpisodeTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$CurrentEpisodeTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> podcastJson = const Value.absent(),
-                Value<String> episodeJson = const Value.absent(),
-              }) => CurrentEpisodeCompanion(
-                id: id,
-                podcastJson: podcastJson,
-                episodeJson: episodeJson,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String podcastJson,
-                required String episodeJson,
-              }) => CurrentEpisodeCompanion.insert(
-                id: id,
-                podcastJson: podcastJson,
-                episodeJson: episodeJson,
-              ),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> episodeKey = const Value.absent(),
+          }) => CurrentEpisodeCompanion(id: id, episodeKey: episodeKey),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String episodeKey,
+          }) => CurrentEpisodeCompanion.insert(id: id, episodeKey: episodeKey),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (

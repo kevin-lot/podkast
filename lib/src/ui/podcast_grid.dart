@@ -89,7 +89,8 @@ class _PodcastTile extends ConsumerWidget {
       message: [
         podcast.title,
         if (current) 'now playing',
-        if (counts case (:final started, :final unplayed)) ...[
+        if (counts case (:final started, :final unplayed, :final fresh)) ...[
+          if (fresh > 0) '$fresh new',
           if (started > 0) '$started started',
           '$unplayed unplayed',
         ],
@@ -109,6 +110,12 @@ class _PodcastTile extends ConsumerWidget {
                     size: size,
                     fallbackTitle: podcast.title,
                   ),
+                  if (counts?.fresh case final fresh? when fresh > 0)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: NewBadge(count: fresh, colors: colors),
+                    ),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: NowPlayingMark(

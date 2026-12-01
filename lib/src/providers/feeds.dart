@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/rss_feed.dart';
 import '../library/podcast_stats.dart';
+import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../ratings/apple_ratings.dart';
 import 'services.dart';
@@ -75,3 +76,8 @@ class TrendingRefresh extends _$TrendingRefresh {
 @riverpod
 Future<List<Podcast>> searchResults(Ref ref, String query) =>
     ref.watch(directoryProvider).search(query);
+
+/// The latest episodes of the subscriptions, newest first, live.
+@riverpod
+Stream<List<({Podcast podcast, Episode episode})>> latestEpisodes(Ref ref) =>
+    ref.watch(feedsProvider).watchLatest();

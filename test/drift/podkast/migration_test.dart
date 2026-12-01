@@ -10,6 +10,9 @@ import 'generated/schema.dart';
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
+import 'generated/schema_v6.dart' as v6;
+import 'generated/schema_v7.dart' as v7;
+import 'generated/schema_v8.dart' as v8;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -170,6 +173,151 @@ void main() {
         expect(first.firstSeenAt, savedAt);
         expect(first.removedAt, isNull);
         expect(episodes.last.guid, startsWith('h1:'));
+      },
+    );
+  });
+
+  test('6 to 7 points the queue, the player and downloads at episode '
+      'rows, kept or added', () async {
+    const feedUrl = 'https://example.com/dart.xml';
+    const podcastJson =
+        '{"title":"Dart Weekly","feedUrl":"$feedUrl","id":7,"itunesId":42}';
+    String episodeJson(String guid) =>
+        '{"guid":"$guid","title":"Copy of $guid",'
+        '"audioUrl":"https://example.com/$guid.mp3",'
+        '"publishedAt":"2026-11-20T12:00:00.000Z","durationMs":60000}';
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 6,
+      newVersion: 7,
+      createOld: v6.DatabaseAtV6.new,
+      createNew: v7.DatabaseAtV7.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch
+          ..insert(
+            oldDb.podcasts,
+            const v6.PodcastsData(feedUrl: feedUrl, title: 'Dart Weekly'),
+          )
+          // Stored: its row wins over the copy.
+          ..insert(
+            oldDb.episodes,
+            const v6.EpisodesData(
+              episodeKey: '$feedUrl#a',
+              feedUrl: feedUrl,
+              guid: 'a',
+              title: 'Stored a',
+              audioUrl: 'https://example.com/a.mp3',
+              feedOrder: 0,
+              firstSeenAt: 1,
+            ),
+          )
+          ..insert(
+            oldDb.queueItems,
+            v6.QueueItemsData(
+              id: 1,
+              position: 0,
+              podcastJson: podcastJson,
+              episodeJson: episodeJson('a'),
+            ),
+          )
+          // Gone from the database: added from the copy.
+          ..insert(
+            oldDb.queueItems,
+            v6.QueueItemsData(
+              id: 2,
+              position: 1,
+              podcastJson: podcastJson,
+              episodeJson: episodeJson('b'),
+            ),
+          )
+          ..insert(
+            oldDb.currentEpisode,
+            v6.CurrentEpisodeData(
+              id: 0,
+              podcastJson: podcastJson,
+              episodeJson: episodeJson('c'),
+            ),
+          )
+          // A podcast no longer stored at all (unsubscribed).
+          ..insert(
+            oldDb.downloads,
+            v6.DownloadsData(
+              episodeKey: 'https://other.org/feed#d',
+              podcastJson:
+                  '{"title":"Other","feedUrl":"https://other.org/feed"}',
+              episodeJson: episodeJson('d'),
+              filePath: '/downloads/d.mp3',
+              status: 1,
+              receivedBytes: 10,
+              createdAt: 5,
+            ),
+          );
+      },
+      validateItems: (newDb) async {
+        final queue = await (newDb.select(
+          newDb.queueItems,
+        )..orderBy([(q) => OrderingTerm(expression: q.position)])).get();
+        expect(queue.map((q) => q.episodeKey), ['$feedUrl#a', '$feedUrl#b']);
+        expect(
+          (await newDb.select(newDb.currentEpisode).getSingle()).episodeKey,
+          '$feedUrl#c',
+        );
+        final download = await newDb.select(newDb.downloads).getSingle();
+        expect(download.episodeKey, 'https://other.org/feed#d');
+        expect(download.filePath, '/downloads/d.mp3');
+
+        final episodes = {
+          for (final e in await newDb.select(newDb.episodes).get())
+            e.episodeKey: e,
+        };
+        expect(episodes['$feedUrl#a']!.title, 'Stored a');
+        expect(episodes['$feedUrl#b']!.title, 'Copy of b');
+        expect(episodes['$feedUrl#b']!.durationMs, 60000);
+        expect(episodes['$feedUrl#b']!.publishedAt, 1795176000);
+        expect(episodes['$feedUrl#c'], isNotNull);
+        expect(episodes['https://other.org/feed#d']!.title, 'Copy of d');
+        final podcasts = await newDb.select(newDb.podcasts).get();
+        expect(
+          podcasts.map((p) => p.title),
+          unorderedEquals(['Dart Weekly', 'Other']),
+        );
+      },
+    );
+  });
+
+  test('7 to 8: online podcasts seen now (nothing new yet), local ones '
+      'never', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 7,
+      newVersion: 8,
+      createOld: v7.DatabaseAtV7.new,
+      createNew: v8.DatabaseAtV8.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch
+          ..insert(
+            oldDb.podcasts,
+            const v7.PodcastsData(
+              feedUrl: 'https://example.com/dart.xml',
+              title: 'Dart Weekly',
+            ),
+          )
+          ..insert(
+            oldDb.podcasts,
+            const v7.PodcastsData(
+              feedUrl: 'file:///music/Podcasts/Show',
+              title: 'Show',
+            ),
+          );
+      },
+      validateItems: (newDb) async {
+        final seen = {
+          for (final p in await newDb.select(newDb.podcasts).get())
+            p.feedUrl: p.seenAt,
+        };
+        expect(seen['https://example.com/dart.xml'], isNotNull);
+        expect(seen['file:///music/Podcasts/Show'], isNull);
       },
     );
   });
