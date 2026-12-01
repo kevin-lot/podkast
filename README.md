@@ -76,14 +76,21 @@ when a server says it is busy (HTTP 429).
 
 ## Setup
 
-1. Get a free API key at <https://api.podcastindex.org/signup>.
-2. Copy the template and fill it in (`podcast_index.json` is git-ignored):
+1. Install the pinned Flutter version with [mise](https://mise.jdx.dev)
+   (`mise.toml`):
+
+   ```bash
+   mise install
+   ```
+
+2. Get a free API key at <https://api.podcastindex.org/signup>.
+3. Copy the template and fill it in (`podcast_index.json` is git-ignored):
 
    ```bash
    cp podcast_index.example.json podcast_index.json
    ```
 
-3. Run:
+4. Run:
 
    ```bash
    flutter run --dart-define-from-file=podcast_index.json

@@ -11,13 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: subosito/flutter-action@v2
+      # Flutter at the version pinned in mise.toml, cached between runs.
+      - uses: jdx/mise-action@v5
+
+      # Dart packages, kept until pubspec.lock changes.
+      - uses: actions/cache@v6
         with:
-          channel: stable
-          flutter-version: 3.50.1
-          cache: true
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
 
       - name: Install SQLite
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev

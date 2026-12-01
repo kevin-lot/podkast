@@ -1,5 +1,11 @@
 # Podkast: notes for Claude
 
+## Tools
+
+- Tool versions are pinned in `mise.toml` (Flutter, and Dart with it).
+  Run `mise install` to set them up. The CI installs the same versions with
+  `jdx/mise-action`. To upgrade Flutter, change `mise.toml` only.
+
 ## Commands
 
 - Release build (the API key comes from the git-ignored file):
