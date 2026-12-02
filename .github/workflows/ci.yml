@@ -14,7 +14,12 @@ jobs:
       - uses: actions/checkout@v7
 
       # Flutter at the version pinned in mise.toml, cached between runs.
+      # Saved after the job: the first `flutter` command builds the Flutter
+      # tool (about 40 s) inside the SDK, so the cache keeps it built.
       - uses: jdx/mise-action@v5
+        with:
+          cache_key_prefix: mise-built
+          cache_save_post: true
 
       # Dart packages, kept until pubspec.lock changes.
       - uses: actions/cache@v6
