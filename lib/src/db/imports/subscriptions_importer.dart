@@ -31,13 +31,21 @@ class SubscriptionsImporter {
         copy = Podcast.fromJson(
           jsonDecode(row.read<String>('podcast_json')) as Map<String, Object?>,
         );
-      } on Object catch (e) {
-        debugPrint('Migration 9: $url: unreadable copy, title only: $e');
-        await _keep(url, Podcast(title: url, feedUrl: Uri.parse(url)));
+      } on FormatException catch (e) {
+        await _keepTitleOnly(url, e);
+        continue;
+      } on TypeError catch (e) {
+        // Valid JSON, not a podcast's shape.
+        await _keepTitleOnly(url, e);
         continue;
       }
       await _keep(url, copy);
     }
+  }
+
+  Future<void> _keepTitleOnly(String url, Object error) {
+    debugPrint('Migration 9: $url: unreadable copy, title only: $error');
+    return _keep(url, Podcast(title: url, feedUrl: Uri.parse(url)));
   }
 
   Future<void> _keep(String url, Podcast podcast) async {

@@ -31,7 +31,7 @@ Future<ColorScheme> coverColors(
         brightness: brightness,
         dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
       );
-    } on Object catch (_) {
+    } on Exception catch (_) {
       // Unreadable (offline, never cached, broken file): the title's.
     }
   }

@@ -42,12 +42,18 @@ class JsonCopiesImporter {
           jsonDecode(row.read<String>('episode_json')) as Map<String, Object?>,
         );
         await _keep(podcast, episode);
-      } on Object catch (e) {
-        // Unreadable: its row stays without an episode, skipped on load.
-        debugPrint('Migration 7: skipping a copy: $e');
+      } on FormatException catch (e) {
+        _skip(e);
+      } on TypeError catch (e) {
+        // Valid JSON, not an episode's or a podcast's shape.
+        _skip(e);
       }
     }
   }
+
+  /// Unreadable: its row stays without an episode, skipped on load.
+  static void _skip(Object error) =>
+      debugPrint('Migration 7: skipping a copy: $error');
 
   Future<void> _keep(Podcast podcast, Episode episode) async {
     final url = podcast.feedUrl.toString();

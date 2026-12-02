@@ -4,10 +4,10 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../providers/services.dart';
-import '../../providers/state.dart';
 import '../../cast/caster.dart';
 import '../../playback/playback.dart';
+import '../../providers/services.dart';
+import '../../providers/state.dart';
 import 'player_actions.dart';
 
 /// Google Cast: pick a speaker, or stop casting. Hidden where casting isn't
@@ -91,7 +91,7 @@ class CastButton extends ConsumerWidget {
     await playback.pause();
     try {
       await caster.cast(target, nowPlaying, from);
-    } on Object catch (e) {
+    } on Exception catch (e) {
       debugPrint('Cast to ${target.name} failed: $e');
       if (wasPlaying) await playback.play();
       if (!context.mounted) return;

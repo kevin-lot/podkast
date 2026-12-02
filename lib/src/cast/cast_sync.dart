@@ -88,7 +88,7 @@ class CastSync {
         Duration.zero;
     try {
       await _caster.cast(target, next, from);
-    } on Object catch (e) {
+    } on Exception catch (e) {
       debugPrint('Cast of the next episode failed: $e');
       await _caster.stopCasting();
     }
