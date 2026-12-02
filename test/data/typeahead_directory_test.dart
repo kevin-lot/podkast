@@ -24,7 +24,7 @@ class _WholeWordDirectory implements PodcastDirectory {
 
   static Set<String> _words(String s) => s
       .toLowerCase()
-      .split(RegExp(r"[^\p{L}\p{N}]+", unicode: true))
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
       .where((w) => w.isNotEmpty)
       .toSet();
 

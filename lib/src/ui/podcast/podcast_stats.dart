@@ -5,10 +5,10 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../providers/feeds.dart';
-import '../../providers/state.dart';
 import '../../library/podcast_stats.dart';
 import '../../models/podcast.dart';
+import '../../providers/feeds.dart';
+import '../../providers/state.dart';
 import '../formatting.dart';
 
 /// "Daily", "Weekly", "Every 2 weeks", "Monthly" or "Every ~10 days".

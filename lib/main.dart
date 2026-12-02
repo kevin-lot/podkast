@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -15,13 +15,13 @@ import 'src/data/podcast_index_client.dart';
 import 'src/data/rss_feed.dart';
 import 'src/data/typeahead_directory.dart';
 import 'src/db/database.dart';
+import 'src/library/downloads.dart';
 import 'src/library/feed_refresher.dart';
 import 'src/library/feed_repository.dart';
-import 'src/library/trending_store.dart';
-import 'src/library/downloads.dart';
 import 'src/library/podcast_archive.dart';
 import 'src/library/settings.dart';
 import 'src/library/subscriptions.dart';
+import 'src/library/trending_store.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
 import 'src/playback/audio_handler.dart';

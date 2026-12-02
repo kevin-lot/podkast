@@ -5,8 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import '../models/episode.dart';
-import 'episode_identity.dart';
 import '../models/podcast.dart';
+import 'episode_identity.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
 
 const _itunesNs = 'http://www.itunes.com/dtds/podcast-1.0.dtd';

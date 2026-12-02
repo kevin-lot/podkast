@@ -5,10 +5,10 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../providers/state.dart';
 import '../../playback/playback.dart';
 import '../../playback/podcast_sound.dart';
 import '../../playback/sleep_timer.dart';
+import '../../providers/state.dart';
 import '../formatting.dart';
 import 'queue_screen.dart';
 

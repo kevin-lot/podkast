@@ -4,8 +4,8 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../providers/feeds.dart';
 import '../../models/podcast.dart';
+import '../../providers/feeds.dart';
 import '../artwork.dart';
 import '../formatting.dart';
 import '../subscribe_button.dart';

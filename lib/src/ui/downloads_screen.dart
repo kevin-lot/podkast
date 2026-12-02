@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../providers/services.dart';
-import '../providers/state.dart';
 import '../db/database.dart' show DownloadStatus;
 import '../library/downloads.dart';
+import '../providers/services.dart';
+import '../providers/state.dart';
 import 'artwork.dart';
 import 'formatting.dart';
 import 'player/player_frame.dart';

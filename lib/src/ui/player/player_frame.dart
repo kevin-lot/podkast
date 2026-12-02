@@ -4,9 +4,9 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../layout.dart';
+import '../podcast_colors.dart';
 import 'mini_player.dart';
 import 'side_player.dart';
-import '../podcast_colors.dart';
 
 /// A screen with the compact player docked where [PlayerDock] says: the
 /// screen's own bottom bar ([builder] gets the [MiniPlayer] to use as its

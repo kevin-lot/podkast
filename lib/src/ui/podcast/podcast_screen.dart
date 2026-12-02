@@ -6,21 +6,21 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../providers/feeds.dart';
-import '../../providers/services.dart';
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
+import '../../providers/feeds.dart';
+import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../common.dart';
 import '../formatting.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
-import 'selection_bar.dart';
 import 'episode_tile.dart';
 import 'feed_sources.dart';
 import 'podcast_header.dart';
 import 'podcast_stats.dart';
 import 'save_to_device.dart';
+import 'selection_bar.dart';
 
 /// A podcast's details and episode list, loaded from its RSS feed.
 ///

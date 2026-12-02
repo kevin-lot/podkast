@@ -4,9 +4,9 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
-import '../../playback/playback.dart';
 import '../formatting.dart';
 
 /// The position in the episode: drag to seek (the speaker's, while

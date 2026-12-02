@@ -11,9 +11,9 @@ import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../cast/caster.dart';
+import '../data/rss_feed.dart';
 import '../library/downloads.dart';
 import '../local/local_library.dart';
-import '../data/rss_feed.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../playback/listening_history.dart';

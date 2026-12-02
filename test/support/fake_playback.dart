@@ -4,10 +4,10 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/playback/listening_history.dart';
-import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';

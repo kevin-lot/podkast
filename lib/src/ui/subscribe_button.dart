@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../library/downloads.dart';
+import '../models/podcast.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
-import '../models/podcast.dart';
-import '../library/downloads.dart';
 import 'formatting.dart';
 
 /// Subscribes to a podcast, or unsubscribes after confirmation. Shown on a

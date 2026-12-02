@@ -2,11 +2,10 @@
 // ignore_for_file: unused_local_variable, unused_import
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift_dev/api/migrations_native.dart';
-import 'package:podkast/src/db/database.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/db/database.dart';
 
 import 'generated/schema.dart';
-
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;

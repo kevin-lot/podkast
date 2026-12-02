@@ -59,6 +59,6 @@ class TypeaheadDirectory implements PodcastDirectory {
   /// "n'est" gives "n" and "est".
   static Iterable<String> _words(String text) =>
       _normalize(text)
-          .split(RegExp(r"[^\p{L}\p{N}]+", unicode: true))
+          .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
           .where((w) => w.isNotEmpty);
 }

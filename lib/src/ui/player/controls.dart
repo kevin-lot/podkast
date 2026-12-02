@@ -4,11 +4,11 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../providers/services.dart';
-import '../../providers/state.dart';
 import '../../playback/audio_player.dart'
     show fastForwardInterval, rewindInterval;
 import '../../playback/playback.dart';
+import '../../providers/services.dart';
+import '../../providers/state.dart';
 import '../artwork.dart';
 import '../motion.dart';
 

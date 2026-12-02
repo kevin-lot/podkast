@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../providers/feeds.dart';
 import '../data/podcast_index_client.dart';
 import '../models/podcast.dart';
+import '../providers/feeds.dart';
 import 'artwork.dart';
 import 'player/player_frame.dart';
 import 'podcast/podcast_screen.dart';
