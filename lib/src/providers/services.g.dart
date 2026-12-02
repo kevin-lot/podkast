@@ -50,6 +50,52 @@ final class PlaybackProvider
 
 String _$playbackHash() => r'c192ee3429fb532d099b9256744efc51dfbca85d';
 
+/// What the player does, to find why playback stops (see Settings).
+
+@ProviderFor(playbackLog)
+final playbackLogProvider = PlaybackLogProvider._();
+
+/// What the player does, to find why playback stops (see Settings).
+
+final class PlaybackLogProvider
+    extends $FunctionalProvider<PlaybackLog, PlaybackLog, PlaybackLog>
+    with $Provider<PlaybackLog> {
+  /// What the player does, to find why playback stops (see Settings).
+  PlaybackLogProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'playbackLogProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$playbackLogHash();
+
+  @$internal
+  @override
+  $ProviderElement<PlaybackLog> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PlaybackLog create(Ref ref) {
+    return playbackLog(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PlaybackLog value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PlaybackLog>(value),
+    );
+  }
+}
+
+String _$playbackLogHash() => r'bb603c6297f9fcdce983e20d89f268a9d77a2eef';
+
 /// Saved listening progress (the player's).
 
 @ProviderFor(history)

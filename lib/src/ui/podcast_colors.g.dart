@@ -80,7 +80,7 @@ final class CoverColorsProvider
   }
 }
 
-String _$coverColorsHash() => r'4eb26630a95084e6536c677f25a21354b6d1cec0';
+String _$coverColorsHash() => r'57b91a2bfee4d7b50a85693cd791bdce8916bde3';
 
 /// A colour scheme from a podcast's look, for the app's [brightness]
 /// (readable on the app's surfaces), its dominant colour kept close

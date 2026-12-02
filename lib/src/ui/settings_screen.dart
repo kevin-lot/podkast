@@ -2,7 +2,7 @@
 /// OPML, and the podcasts folder.
 library;
 
-import 'dart:io' show FileSystemException;
+import 'dart:io' show File, FileSystemException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,6 +61,15 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Podcasts folder'),
             subtitle: Text(folder ?? 'None'),
             onTap: () => chooseFolder(context, ref),
+          ),
+          const _Section('Help'),
+          ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('Export playback log'),
+            subtitle: const Text(
+              'What the player did, in Download: to find why playback stopped',
+            ),
+            onTap: () => _exportLog(context, ref),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
@@ -130,6 +139,32 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
     messenger.showSnackBar(SnackBar(content: Text(text)));
   } on FormatException {
     messenger.showSnackBar(const SnackBar(content: Text('Not an OPML file.')));
+  }
+}
+
+Future<void> _exportLog(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final folder = await ref.read(exportFolderProvider)();
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final name =
+        'podkast-playback-log-${now.year}-${two(now.month)}-${two(now.day)}-'
+        '${two(now.hour)}${two(now.minute)}.txt';
+    final file = File('$folder/$name');
+    await file.parent.create(recursive: true);
+    await file.writeAsString(await ref.read(playbackLogProvider).read());
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Playback log exported to ${folderName(folder)}/$name.'),
+      ),
+    );
+  } on FileSystemException catch (e) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Export failed: ${e.osError?.message ?? e.message}'),
+      ),
+    );
   }
 }
 

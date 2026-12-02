@@ -159,6 +159,36 @@ void main() {
     expect(f.store.entries, isEmpty);
   });
 
+  group('an error while playing (a connection lost)', () {
+    // After an error, just_audio loads again on a new native player.
+    List<(String, Duration?)> loads() => [
+      for (final player in f.platform.players) ...player.loads,
+    ];
+
+    test('shows, pauses, and is written down; Play loads it again', () async {
+      await f.handler.playEpisode(anEpisode('a'), podcast);
+      await f.handler.seek(const Duration(minutes: 12));
+      final before = loads().length;
+
+      f.platform.players.last.fail();
+      await pumpEventQueue();
+
+      // No load of its own: the error stays to be seen.
+      expect(loads(), hasLength(before));
+      expect(f.handler.status.value.error, 'Playback stopped: Source error');
+      expect(f.handler.status.value.playing, isFalse);
+      expect(
+        f.log.lines.where((l) => l.contains('playback error 0: Source error')),
+        hasLength(1),
+      );
+
+      await f.handler.play();
+      expect(loads(), hasLength(before + 1));
+      expect(loads().last.$2, around(const Duration(minutes: 12)));
+      expect(f.handler.status.value.error, isNull);
+    });
+  });
+
   group('last episode', () {
     test('is restored paused at its saved position, loaded on play', () async {
       final queueStore = InMemoryQueueStore();

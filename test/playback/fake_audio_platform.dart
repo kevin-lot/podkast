@@ -50,10 +50,17 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
     _emit(ProcessingStateMessage.completed);
   }
 
-  void _emit(ProcessingStateMessage state) {
+  /// Simulates an error while playing (a connection lost): the native
+  /// player stops, and reports the error in its event.
+  void fail({int code = 0, String message = 'Source error'}) =>
+      _emit(ProcessingStateMessage.idle, code: code, message: message);
+
+  void _emit(ProcessingStateMessage state, {int? code, String? message}) {
     _state = state;
     _events.add(
       PlaybackEventMessage(
+        errorCode: code,
+        errorMessage: message,
         processingState: state,
         updateTime: DateTime.now(),
         updatePosition: _position,
