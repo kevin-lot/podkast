@@ -97,23 +97,60 @@ when a server says it is busy (HTTP 429).
    ```
 
 The key is compiled into the app. This is fine because the builds are not
-shared.
+shared: the repository and its releases are private.
 
 Build and install on an Android phone:
 
 ```bash
-flutter build apk --release --target-platform android-arm64 --dart-define-from-file=podcast_index.json
+mise run apk
 ```
-
-`--target-platform android-arm64` builds for 64-bit ARM phones only (almost
-all phones today): the APK is 24 MB instead of 66 MB.
 
 ```bash
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
+`mise run apk` builds for 64-bit ARM phones only (almost all phones today):
+the APK is 24 MB instead of 66 MB. It sets the version from git (see
+"Versions and releases").
+
 On Linux, audio needs libmpv (`mpv-libs` on Fedora, `libmpv2` on Debian or
 Ubuntu). Without it, the app runs but cannot play.
+
+## Versions and releases
+
+The version comes from git tags, written in no file:
+
+- A commit tagged `v1.2.3` is version `1.2.3`. A later commit is
+  `1.2.3-4-gabc1234` (4 commits after, then its hash), with `-dirty` when
+  tracked files have changes. Before the first tag: `0.0.0`.
+- The build number (Android's `versionCode`, at most 2 100 000 000) is
+  made from the version: `MAJOR·10⁷ + MINOR·10⁵ + PATCH·10³ + commits since
+  the tag`. `1.2.3` is `10203000`, 4 commits later `10203004`. It grows with
+  every version and every commit, so the phone accepts each build as an
+  update. Limits: minor and patch up to 99, up to 999 commits between two
+  tags.
+- The version shows at the bottom of the settings and in the User-Agent
+  (`Podkast/1.2.3`).
+
+To publish a release:
+
+```bash
+git tag v1.2.3
+```
+
+```bash
+git push origin v1.2.3
+```
+
+```bash
+mise run release
+```
+
+`mise run release` builds the APK on this computer, so it is signed with the
+same key as the app on the phone and installs as an update. It creates the
+GitHub release `v1.2.3` with `podkast-1.2.3.apk` and the list of commits
+since the previous tag. Use a minor version (`1.3.0`) for features, a patch
+version (`1.2.4`) for fixes.
 
 ## Local podcasts
 

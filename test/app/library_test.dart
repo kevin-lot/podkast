@@ -138,6 +138,8 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Nothing downloaded'), findsOneWidget);
+    // Not built by `mise run apk`: no version from a git tag.
+    expect(find.text('Podkast dev'), findsOneWidget);
     expect(find.text('/music/Podcasts'), findsOneWidget);
     await tester.tap(find.text('Podcasts folder'));
     await tester.pumpAndSettle();

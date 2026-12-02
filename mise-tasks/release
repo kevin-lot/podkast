@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#MISE description="Publish the tagged commit: build its APK and create its GitHub release"
+set -euo pipefail
+
+# Runs on a commit tagged v<version>, with nothing uncommitted, once the tag
+# is pushed. The APK is built here, signed with this computer's key: the
+# phone accepts it as an update. Release notes: the commits since the
+# previous tag.
+TAG=$(git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
+if [[ -z "${TAG}" ]]; then
+  echo "No tag v<version> on this commit: git tag v1.2.3" >&2
+  exit 1
+fi
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Uncommitted changes: commit them first" >&2
+  exit 1
+fi
+if ! git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null; then
+  echo "Tag not on GitHub: git push origin ${TAG}" >&2
+  exit 1
+fi
+VERSION=${TAG#v}
+OUTPUT_PATH="build/app/outputs/flutter-apk"
+APK_PATH="${OUTPUT_PATH}/podkast-${VERSION}.apk"
+NOTES_PATH="${OUTPUT_PATH}/release-notes.md"
+
+mise run apk
+cp "${OUTPUT_PATH}/app-release.apk" "${APK_PATH}"
+
+PREVIOUS=$(git describe --tags --abbrev=0 --match 'v*' "${TAG}^" 2>/dev/null || true)
+# The first release: its own commit.
+RANGE=(-1 "${TAG}")
+if [[ -n "${PREVIOUS}" ]]; then
+  RANGE=("${PREVIOUS}..${TAG}")
+fi
+git log --format='- %s' "${RANGE[@]}" >"${NOTES_PATH}"
+
+gh release create "${TAG}" "${APK_PATH}" --verify-tag \
+  --title "Podkast ${VERSION}" --notes-file "${NOTES_PATH}" --latest

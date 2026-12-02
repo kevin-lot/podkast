@@ -8,8 +8,12 @@ changes). Don't copy them here.
 
 - Tool versions come from `mise.toml` only (local and CI): to upgrade
   Flutter, change it there.
-- Every release build passes `--dart-define-from-file=podcast_index.json`:
-  without it, podcast search is broken. Never print that file.
+- Build the APK with `mise run apk` only: it passes the Podcast Index key
+  (`podcast_index.json`, never print it) and the version from git. Without
+  the key, podcast search is broken.
+- Releases: a tag `v<version>` (minor for features, patch for fixes), then
+  `mise run release` (README, "Versions and releases"). Tag, push and
+  release only when the user asks.
 
 ## Conventions
 

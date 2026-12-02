@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
+import '../app_version.dart';
 import '../models/podcast.dart';
 
 /// Credentials for https://api.podcastindex.org.
@@ -62,7 +63,9 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
        _clock = clock ?? DateTime.now;
 
   static final Uri _baseUrl = Uri.https('api.podcastindex.org', '/api/1.0/');
-  static const String userAgent = 'Podkast/0.1';
+
+  /// Podcast hosts count downloads by it, and see the version.
+  static const String userAgent = 'Podkast/$appVersion';
 
   final PodcastIndexCredentials _credentials;
   final http.Client _http;

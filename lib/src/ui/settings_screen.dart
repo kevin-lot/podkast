@@ -7,6 +7,7 @@ import 'dart:io' show FileSystemException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app_version.dart';
 import '../library/subscriptions_transfer.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
@@ -60,6 +61,13 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Podcasts folder'),
             subtitle: Text(folder ?? 'None'),
             onTap: () => chooseFolder(context, ref),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'Podkast $appVersion',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ],
       ),

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+#MISE description="Build the release APK (arm64), versioned from the last git tag"
+set -euo pipefail
+
+# The version is the last tag vMAJOR.MINOR.PATCH (git describe): a tagged
+# commit is that version, a later one MAJOR.MINOR.PATCH-<commits since>-g<hash>,
+# with -dirty when tracked files have changes; 0.0.0 before the first tag.
+DESCRIBED=$(git describe --tags --match 'v*' --long --dirty 2>/dev/null || true)
+PATTERN='^v([0-9]+)\.([0-9]+)\.([0-9]+)-([0-9]+)-g([0-9a-f]+)(-dirty)?$'
+MAJOR=0
+MINOR=0
+PATCH=0
+COMMITS=$(git rev-list --count HEAD)
+HASH=$(git rev-parse --short HEAD)
+# As git describe --dirty: changes to tracked files.
+DIRTY=$(git diff --quiet HEAD || echo "-dirty")
+if [[ -n "${DESCRIBED}" ]]; then
+  if [[ ! "${DESCRIBED}" =~ ${PATTERN} ]]; then
+    echo "Tag not vMAJOR.MINOR.PATCH: ${DESCRIBED}" >&2
+    exit 1
+  fi
+  MAJOR=${BASH_REMATCH[1]}
+  MINOR=${BASH_REMATCH[2]}
+  PATCH=${BASH_REMATCH[3]}
+  COMMITS=${BASH_REMATCH[4]}
+  HASH=${BASH_REMATCH[5]}
+  DIRTY=${BASH_REMATCH[6]}
+fi
+VERSION="${MAJOR}.${MINOR}.${PATCH}"
+if ((COMMITS > 0)) && [[ -n "${DESCRIBED}" ]]; then
+  VERSION="${VERSION}-${COMMITS}-g${HASH}"
+fi
+VERSION="${VERSION}${DIRTY}"
+
+# The build number (Android's versionCode, at most 2 100 000 000) is the
+# version: MAJOR·10^7 + MINOR·10^5 + PATCH·10^3 + commits since the tag.
+# 1.2.3 is 10203000, 4 commits later 10203004: it grows with every version
+# and every commit, so the phone accepts each build as an update.
+if ((MAJOR > 209 || MINOR > 99 || PATCH > 99 || COMMITS > 999)); then
+  echo "Out of the build number's range: ${VERSION} (${COMMITS} commits)" >&2
+  exit 1
+fi
+BUILD_NUMBER=$((MAJOR * 10000000 + MINOR * 100000 + PATCH * 1000 + COMMITS))
+APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+
+# The Podcast Index key comes from the git-ignored podcast_index.json.
+flutter build apk --release --target-platform android-arm64 \
+  --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
+  --dart-define-from-file=podcast_index.json \
+  --dart-define=APP_VERSION="${VERSION}"
+echo "Podkast ${VERSION} (${BUILD_NUMBER}): ${APK_PATH}"
