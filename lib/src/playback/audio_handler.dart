@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:just_audio/just_audio.dart';
 
+import '../library/settings.dart' show MemorySettings;
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import 'audio_player.dart';
@@ -13,7 +14,7 @@ import 'listening_history.dart';
 import 'media_item.dart';
 import 'playback.dart';
 import 'podcast_sound.dart';
-import '../library/settings.dart' show MemorySettings;
+import 'queue_control.dart';
 import 'queue_store.dart';
 import 'remote_volume.dart';
 import 'sleep_timer_control.dart';
@@ -75,7 +76,7 @@ typedef AudioUriResolver = Uri Function(Podcast podcast, Episode episode);
 /// Bridges just_audio to `audio_service` (system media controls) and
 /// exposes the state the UI listens to through [Playback].
 class PodkastAudioHandler extends BaseAudioHandler
-    with SeekHandler, RemoteVolumeRouting, SleepTimerControl
+    with SeekHandler, RemoteVolumeRouting, SleepTimerControl, QueueControl
     implements Playback {
   PodkastAudioHandler({
     required this.history,
@@ -88,7 +89,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
        _boost = boost ?? const NoLoudnessBoost(),
        _player = player ?? createAudioPlayer(),
-       _queueStore = queueStore ?? InMemoryQueueStore(),
+       queueStore = queueStore ?? InMemoryQueueStore(),
        _audioUriFor = audioUriFor ?? ((_, episode) => episode.audioUrl) {
     _subscriptions = [
       _player.playbackEventStream.listen(
@@ -121,7 +122,8 @@ class PodkastAudioHandler extends BaseAudioHandler
   bool get canBoost => _boost is! NoLoudnessBoost;
 
   final AudioPlayer _player;
-  final QueueStore _queueStore;
+  @override
+  final QueueStore queueStore;
   final AudioUriResolver _audioUriFor;
 
   /// Why audio can't play on this device, if it can't.
@@ -137,7 +139,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   final _nowPlaying = ValueNotifier<NowPlaying?>(null);
   final _status = ValueNotifier(const PlaybackStatus());
   final _position = ValueNotifier(Duration.zero);
-  final _queue = ValueNotifier<List<NowPlaying>>(const []);
   @override
   ValueListenable<NowPlaying?> get nowPlaying => _nowPlaying;
 
@@ -148,7 +149,10 @@ class PodkastAudioHandler extends BaseAudioHandler
   ValueListenable<Duration> get position => _position;
 
   @override
-  ValueListenable<List<NowPlaying>> get upNext => _queue;
+  NowPlaying? get inPlayer => _nowPlaying.value;
+
+  @override
+  void broadcastState() => _broadcast();
 
   @override
   AudioPlayer get timedPlayer => _player;
@@ -160,15 +164,13 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// previous run. That episode shows in the mini player, paused at its saved
   /// position; it loads only when played.
   Future<void> loadQueue() async {
-    final saved = await _queueStore.load();
-    final current = await _queueStore.loadCurrent();
+    final saved = await queueStore.load();
+    final current = await queueStore.loadCurrent();
     if (current != null && _nowPlaying.value == null) {
       _nowPlaying.value = current;
       _showPaused(current);
     }
-    _queue.value = List.unmodifiable(
-      _unique(saved, playing: _nowPlaying.value),
-    );
+    restoreQueue(saved);
     _broadcast();
   }
 
@@ -179,9 +181,9 @@ class PodkastAudioHandler extends BaseAudioHandler
     // Started by the user over another episode: that one goes first in the
     // queue, to resume after (and `next` leaves the queue).
     if (current != null && current != next && !_isFinished(current)) {
-      await _setQueue([current, ..._queue.value], playing: next);
+      await setQueue([current, ...upNext.value], playing: next);
     }
-    await _switchTo(episode, podcast);
+    await switchTo(episode, podcast);
   }
 
   /// Whether [item] needs no resuming: ended, listened to, or failed.
@@ -193,7 +195,8 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   /// Loads and plays [episode], without touching the queue's order (used as
   /// is by the queue's own chaining, "next", and resuming at startup).
-  Future<void> _switchTo(Episode episode, Podcast podcast) async {
+  @override
+  Future<void> switchTo(Episode episode, Podcast podcast) async {
     final next = NowPlaying(episode: episode, podcast: podcast);
     if (_nowPlaying.value == next &&
         _status.value.error == null &&
@@ -203,14 +206,14 @@ class PodkastAudioHandler extends BaseAudioHandler
     _needsLoad = false;
 
     await _saveProgress(); // The episode being replaced, if any.
-    if (_queue.value.contains(next)) {
-      await _setQueue([..._queue.value]..remove(next));
+    if (upNext.value.contains(next)) {
+      await setQueue([...upNext.value]..remove(next));
     }
 
     final resumeAt = history.progressOf(podcast, episode)?.resumePosition;
     final item = mediaItemFor(next);
     _nowPlaying.value = next;
-    unawaited(_queueStore.saveCurrent(next));
+    unawaited(queueStore.saveCurrent(next));
     _completionRecorded = false;
     _position.value = resumeAt ?? Duration.zero;
     _status.value = PlaybackStatus(
@@ -255,7 +258,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   Future<void> play() async {
     final current = _nowPlaying.value;
     if (_needsLoad && current != null) {
-      return _switchTo(current.episode, current.podcast);
+      return switchTo(current.episode, current.podcast);
     }
     if (unavailableReason == null) unawaited(_player.play());
   }
@@ -338,50 +341,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     unawaited(_applySound(podcast));
   }
 
-  // ---- Queue
-
-  @override
-  Future<void> addToQueue(Episode episode, Podcast podcast) async {
-    final item = NowPlaying(episode: episode, podcast: podcast);
-    // Nothing in the player: no point queueing, play it.
-    if (_nowPlaying.value == null) return playEpisode(episode, podcast);
-    if (item == _nowPlaying.value) return;
-    await _setQueue([..._queue.value.where((i) => i != item), item]);
-  }
-
-  @override
-  Future<void> playNext(Episode episode, Podcast podcast) async {
-    final item = NowPlaying(episode: episode, podcast: podcast);
-    if (_nowPlaying.value == null) return playEpisode(episode, podcast);
-    if (item == _nowPlaying.value) return;
-    await _setQueue([item, ..._queue.value.where((i) => i != item)]);
-  }
-
-  @override
-  Future<void> removeFromQueue(int index) async {
-    if (index < 0 || index >= _queue.value.length) return;
-    await _setQueue([..._queue.value]..removeAt(index));
-  }
-
-  @override
-  Future<void> moveInQueue(int from, int to) async {
-    final items = [..._queue.value];
-    if (from < 0 || from >= items.length) return;
-    final item = items.removeAt(from);
-    items.insert(to.clamp(0, items.length), item);
-    await _setQueue(items);
-  }
-
-  @override
-  Future<void> clearQueue() => _setQueue(const []);
-
-  @override
-  Future<void> skipToNext() async {
-    if (_queue.value.isEmpty) return;
-    final next = _queue.value.first;
-    // Moving on: the current episode doesn't go back in the queue.
-    await _switchTo(next.episode, next.podcast);
-  }
+  // ---- Queue (see QueueControl)
 
   @override
   Future<void> markPlayed(Episode episode, Podcast podcast) async {
@@ -391,21 +351,23 @@ class PodkastAudioHandler extends BaseAudioHandler
     }
     // Out of the player first: saving its position on the way out would
     // undo "played".
-    if (_queue.value.isEmpty) {
-      await _empty();
-    } else if (_player.playing) {
-      await skipToNext();
-    } else {
-      final next = _queue.value.first;
-      await _saveProgress();
-      await _player.stop();
-      _nowPlaying.value = next;
-      await _setQueue(_queue.value.skip(1).toList(), playing: next);
-      await _queueStore.saveCurrent(next);
-      _completionRecorded = false;
-      _showPaused(next);
-    }
+    await _leavePlayer();
     await history.markPlayed(podcast, episode);
+  }
+
+  /// The current episode leaves the player: the next queued one takes its
+  /// place, playing if it was playing, else paused; or the player empties.
+  Future<void> _leavePlayer() async {
+    if (upNext.value.isEmpty) return _empty();
+    if (_player.playing) return skipToNext();
+    final next = upNext.value.first;
+    await _saveProgress();
+    await _player.stop();
+    _nowPlaying.value = next;
+    await setQueue(upNext.value.skip(1).toList(), playing: next);
+    await queueStore.saveCurrent(next);
+    _completionRecorded = false;
+    _showPaused(next);
   }
 
   /// Nothing in the player any more: no mini player, no notification.
@@ -414,37 +376,11 @@ class PodkastAudioHandler extends BaseAudioHandler
     await _player.stop();
     _needsLoad = false;
     _nowPlaying.value = null;
-    await _queueStore.saveCurrent(null);
+    await queueStore.saveCurrent(null);
     _position.value = Duration.zero;
     _status.value = PlaybackStatus(speed: _player.speed);
     mediaItem.add(null);
     await super.stop();
-  }
-
-  @override
-  Future<void> playFromQueue(int index) async {
-    if (index < 0 || index >= _queue.value.length) return;
-    final picked = _queue.value[index];
-    // Same as starting it from a list: out of the queue, current goes first.
-    await playEpisode(picked.episode, picked.podcast);
-  }
-
-  /// [playing] is the episode that will be in the player (by default the
-  /// current one): it never stays in the queue.
-  Future<void> _setQueue(List<NowPlaying> items, {NowPlaying? playing}) async {
-    final queue = _unique(items, playing: playing ?? _nowPlaying.value);
-    _queue.value = List.unmodifiable(queue);
-    _broadcast(); // The "next" system control depends on it.
-    await _queueStore.save(queue);
-  }
-
-  /// Each episode at most once, and never the one in the player.
-  List<NowPlaying> _unique(Iterable<NowPlaying> items, {NowPlaying? playing}) {
-    final seen = <NowPlaying>{?playing};
-    return [
-      for (final item in items)
-        if (seen.add(item)) item,
-    ];
   }
 
   /// At the end of an episode: mark it played, then either stop (sleep timer
@@ -467,7 +403,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   Future<void> dispose() async {
     await _saveProgress();
     disposeSleepTimer();
-    _queue.dispose();
+    disposeQueue();
     _lifecycle.dispose();
     for (final subscription in _subscriptions) {
       await subscription.cancel();
@@ -567,12 +503,9 @@ class PodkastAudioHandler extends BaseAudioHandler
       speed: _player.speed,
       clearError: phase != PlayerPhase.idle,
     );
-    if (phase == PlayerPhase.completed) {
-      unawaited(_onCompleted());
-    } else if (phase == PlayerPhase.ready) {
-      // Seeking back after the end makes it a normal listen again.
-      _completionRecorded = false;
-    }
+    if (phase == PlayerPhase.completed) unawaited(_onCompleted());
+    // Seeking back after the end makes it a normal listen again.
+    if (phase == PlayerPhase.ready) _completionRecorded = false;
 
     playbackState.add(
       playbackState.value.copyWith(
@@ -580,7 +513,7 @@ class PodkastAudioHandler extends BaseAudioHandler
           MediaControl.rewind,
           _player.playing ? MediaControl.pause : MediaControl.play,
           MediaControl.fastForward,
-          if (_queue.value.isNotEmpty) MediaControl.skipToNext,
+          if (upNext.value.isNotEmpty) MediaControl.skipToNext,
         ],
         systemActions: const {
           MediaAction.seek,
