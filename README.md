@@ -102,8 +102,11 @@ shared.
 Build and install on an Android phone:
 
 ```bash
-flutter build apk --release --dart-define-from-file=podcast_index.json
+flutter build apk --release --target-platform android-arm64 --dart-define-from-file=podcast_index.json
 ```
+
+`--target-platform android-arm64` builds for 64-bit ARM phones only (almost
+all phones today): the APK is 24 MB instead of 66 MB.
 
 ```bash
 adb install -r build/app/outputs/flutter-apk/app-release.apk

@@ -1,18 +1,15 @@
 # Podkast: notes for Claude
 
-## Tools
+Commands live in the README, the one reference: "Setup" (tools, build,
+install on the phone) and "Development" (code generation, checks, schema
+changes). Don't copy them here.
 
-- Tool versions are pinned in `mise.toml` (Flutter, and Dart with it).
-  Run `mise install` to set them up. The CI installs the same versions with
-  `jdx/mise-action`. To upgrade Flutter, change `mise.toml` only.
+## Rules
 
-## Commands
-
-- Release build (the API key comes from the git-ignored file):
-  `flutter build apk --release --dart-define-from-file=podcast_index.json`
-- Install on the phone: `adb install -r build/app/outputs/flutter-apk/app-release.apk`
-- Code generation (drift, Riverpod): `dart run build_runner build -d`
-- Schema change: see "Changing the database schema" in the README.
+- Tool versions come from `mise.toml` only (local and CI): to upgrade
+  Flutter, change it there.
+- Every release build passes `--dart-define-from-file=podcast_index.json`:
+  without it, podcast search is broken. Never print that file.
 
 ## Conventions
 
