@@ -1,6 +1,8 @@
-/// Small animations shared by the players' and lists' buttons.
+/// The animations of the app; each one honours the system setting that
+/// removes animations (see [motionDuration]).
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -138,4 +140,124 @@ class ArtworkHero extends StatelessWidget {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
     return Hero(tag: tagOf(feedUrl), child: child);
   }
+}
+
+/// Lets the [Entrance] items under it come in one after the other, in the
+/// first [window] of the screen only: an item scrolled to later, or added
+/// later, shows at once.
+class EntranceStagger extends StatefulWidget {
+  const EntranceStagger({super.key, required this.child});
+
+  final Widget child;
+
+  static const window = Duration(milliseconds: 600);
+
+  @override
+  State<EntranceStagger> createState() => _EntranceStaggerState();
+}
+
+class _EntranceStaggerState extends State<EntranceStagger> {
+  final _stagger = _Stagger();
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(EntranceStagger.window, () => _stagger.open = false);
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _StaggerScope(stagger: _stagger, child: widget.child);
+}
+
+/// Whether the items still come in one after the other.
+class _Stagger {
+  var open = true;
+}
+
+class _StaggerScope extends InheritedWidget {
+  const _StaggerScope({required this.stagger, required super.child});
+
+  final _Stagger stagger;
+
+  @override
+  bool updateShouldNotify(_StaggerScope oldWidget) => false;
+}
+
+/// The item [index] of a list or grid: in the window of its
+/// [EntranceStagger], it fades in and rises a little, [step] after the
+/// item before. Without a stagger, or without animations, it shows at
+/// once.
+class Entrance extends StatefulWidget {
+  const Entrance({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  static const step = Duration(milliseconds: 40);
+  static const duration = Duration(milliseconds: 300);
+
+  /// The items after it come with it: a long list does not keep the last
+  /// ones waiting.
+  static const maxSteps = 10;
+
+  @override
+  State<Entrance> createState() => _EntranceState();
+}
+
+class _EntranceState extends State<Entrance>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: Entrance.duration,
+    value: 1,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+  Timer? _wait;
+  var _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final scope = context.getInheritedWidgetOfExactType<_StaggerScope>();
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (scope == null || !scope.stagger.open || reduced) return;
+    _controller.value = 0;
+    final steps = math.min(widget.index, Entrance.maxSteps);
+    _wait = Timer(Entrance.step * steps, () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _curve,
+    child: SlideTransition(
+      position: Tween(
+        begin: const Offset(0, 0.15),
+        end: Offset.zero,
+      ).animate(_curve),
+      child: widget.child,
+    ),
+  );
 }

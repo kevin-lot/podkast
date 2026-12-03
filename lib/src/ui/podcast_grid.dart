@@ -46,19 +46,23 @@ class PodcastGrid extends StatelessWidget {
           10,
         );
         final tileWidth = (available - (columns - 1) * _spacing) / columns;
-        return GridView.builder(
-          physics: physics,
-          padding: const EdgeInsets.all(_padding),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: _spacing,
-            mainAxisSpacing: _spacing,
-            // The artwork, then the counts' line.
-            mainAxisExtent: tileWidth + TileCounts.height,
+        return EntranceStagger(
+          child: GridView.builder(
+            physics: physics,
+            padding: const EdgeInsets.all(_padding),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: _spacing,
+              mainAxisSpacing: _spacing,
+              // The artwork, then the counts' line.
+              mainAxisExtent: tileWidth + TileCounts.height,
+            ),
+            itemCount: tiles.length,
+            itemBuilder: (context, index) => Entrance(
+              index: index,
+              child: _PodcastTile(data: tiles[index], size: tileWidth),
+            ),
           ),
-          itemCount: tiles.length,
-          itemBuilder: (context, index) =>
-              _PodcastTile(data: tiles[index], size: tileWidth),
         );
       },
     );

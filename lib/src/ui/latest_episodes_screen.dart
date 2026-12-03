@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../providers/feeds.dart';
 import 'common.dart';
+import 'motion.dart';
 import 'player/player_frame.dart';
 import 'podcast/episode_tile.dart';
 import 'podcast_colors.dart';
@@ -38,18 +39,23 @@ class LatestEpisodesScreen extends ConsumerWidget {
               ),
             ),
           ),
-          final items => ListView.separated(
-            itemCount: items.length,
-            itemBuilder: (_, i) => PodcastColors(
-              podcast: items[i].podcast,
-              child: EpisodeTile(
-                episode: items[i].episode,
-                podcast: items[i].podcast,
-                readOnly: false,
-                showPodcast: true,
+          final items => EntranceStagger(
+            child: ListView.separated(
+              itemCount: items.length,
+              itemBuilder: (_, i) => Entrance(
+                index: i,
+                child: PodcastColors(
+                  podcast: items[i].podcast,
+                  child: EpisodeTile(
+                    episode: items[i].episode,
+                    podcast: items[i].podcast,
+                    readOnly: false,
+                    showPodcast: true,
+                  ),
+                ),
               ),
+              separatorBuilder: (_, _) => const ListDivider(),
             ),
-            separatorBuilder: (_, _) => const ListDivider(),
           ),
         },
       ),

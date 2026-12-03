@@ -13,6 +13,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../common.dart';
 import '../formatting.dart';
+import '../motion.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
 import 'episode_tile.dart';
@@ -221,20 +222,23 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               } else {
                 episodes = SliverList.separated(
                   itemCount: items.length,
-                  itemBuilder: (_, i) => EpisodeTile(
-                    episode: items[i],
-                    podcast: podcast,
-                    readOnly: widget.readOnly,
-                    selection: selection == null
-                        ? null
-                        : (
-                            selected: selection.contains(items[i]),
-                            onToggle: () => _select(items[i]),
-                            onRange: () => _selectRange(items, items[i]),
-                          ),
-                    onLongPress: widget.readOnly
-                        ? null
-                        : () => _select(items[i]),
+                  itemBuilder: (_, i) => Entrance(
+                    index: i,
+                    child: EpisodeTile(
+                      episode: items[i],
+                      podcast: podcast,
+                      readOnly: widget.readOnly,
+                      selection: selection == null
+                          ? null
+                          : (
+                              selected: selection.contains(items[i]),
+                              onToggle: () => _select(items[i]),
+                              onRange: () => _selectRange(items, items[i]),
+                            ),
+                      onLongPress: widget.readOnly
+                          ? null
+                          : () => _select(items[i]),
+                    ),
                   ),
                   separatorBuilder: (_, _) => const ListDivider(),
                 );
@@ -244,34 +248,36 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                 onRefresh: _refresher.refresh,
                 child: PodcastColors(
                   podcast: look,
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: PodcastHeader(podcast: podcast),
-                      ),
-                      // Online podcasts only: a local folder is on the phone.
-                      if (feed != null && !podcast.feedUrl.isScheme('file'))
+                  child: EntranceStagger(
+                    child: CustomScrollView(
+                      slivers: [
                         SliverToBoxAdapter(
-                          child: FeedSources(
-                            feedUrl: podcast.feedUrl,
-                            episodes: all,
+                          child: PodcastHeader(podcast: podcast),
+                        ),
+                        // Online podcasts only: a local folder is on the phone.
+                        if (feed != null && !podcast.feedUrl.isScheme('file'))
+                          SliverToBoxAdapter(
+                            child: FeedSources(
+                              feedUrl: podcast.feedUrl,
+                              episodes: all,
+                            ),
                           ),
-                        ),
-                      if (feed != null && feed.episodes.isNotEmpty)
+                        if (feed != null && feed.episodes.isNotEmpty)
+                          SliverToBoxAdapter(
+                            child: PodcastStatsCard(podcast: podcast),
+                          ),
                         SliverToBoxAdapter(
-                          child: PodcastStatsCard(podcast: podcast),
+                          child: ArchiveBanner(podcast: podcast),
                         ),
-                      SliverToBoxAdapter(
-                        child: ArchiveBanner(podcast: podcast),
-                      ),
-                      if (refreshFailed && feed?.cachedAt != null)
-                        SliverToBoxAdapter(
-                          child: _OfflineBanner(savedAt: feed!.cachedAt!),
-                        ),
-                      if (widget.readOnly)
-                        const SliverToBoxAdapter(child: _ReadOnlyHint()),
-                      episodes,
-                    ],
+                        if (refreshFailed && feed?.cachedAt != null)
+                          SliverToBoxAdapter(
+                            child: _OfflineBanner(savedAt: feed!.cachedAt!),
+                          ),
+                        if (widget.readOnly)
+                          const SliverToBoxAdapter(child: _ReadOnlyHint()),
+                        episodes,
+                      ],
+                    ),
                   ),
                 ),
               );

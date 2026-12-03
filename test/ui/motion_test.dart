@@ -125,4 +125,68 @@ void main() {
       expect(find.byType(Hero), findsNothing);
     });
   });
+
+  group('Entrance', () {
+    /// The opacity of item [index].
+    double opacityOf(WidgetTester tester, int index) => tester
+        .widget<FadeTransition>(
+          find
+              .descendant(
+                of: find.byKey(ValueKey(index)),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    Widget list(int count, {bool reduceMotion = false}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: EntranceStagger(
+          child: ListView(
+            children: [
+              for (var i = 0; i < count; i++)
+                Entrance(
+                  key: ValueKey(i),
+                  index: i,
+                  child: SizedBox(height: 40, child: Text('Item $i')),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('the items come in one after the other', (tester) async {
+      await tester.pumpWidget(list(3));
+      await tester.pump();
+      await tester.pump(Entrance.step);
+      await tester.pump(Entrance.step);
+      // The first is on its way, the third has not started.
+      expect(opacityOf(tester, 0), greaterThan(0));
+      expect(opacityOf(tester, 2), 0);
+
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        expect(opacityOf(tester, i), 1);
+      }
+    });
+
+    testWidgets('an item added after the window shows at once', (tester) async {
+      await tester.pumpWidget(list(2));
+      await tester.pumpAndSettle();
+      await tester.pump(EntranceStagger.window);
+
+      await tester.pumpWidget(list(3));
+      expect(opacityOf(tester, 2), 1);
+    });
+
+    testWidgets('without animations, all show at once', (tester) async {
+      await tester.pumpWidget(list(3, reduceMotion: true));
+      for (var i = 0; i < 3; i++) {
+        expect(opacityOf(tester, i), 1);
+      }
+    });
+  });
 }

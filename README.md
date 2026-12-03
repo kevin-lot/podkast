@@ -73,6 +73,9 @@ a store.
   else it goes back down.
 - The colours of a podcast fade in when its page opens, and from one
   podcast to the next in the player.
+- When a screen opens, the tiles of the grid and the episodes come in one
+  after the other (the first ten). Later ones, and those scrolled to, show
+  at once.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 
