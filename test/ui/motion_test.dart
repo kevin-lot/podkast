@@ -189,4 +189,36 @@ void main() {
       }
     });
   });
+
+  group('SwitchingAppBar', () {
+    Widget page(String title, {bool reduceMotion = false}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: Scaffold(
+          appBar: SwitchingAppBar(
+            child: AppBar(key: ValueKey(title), title: Text(title)),
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('the new bar fades in over the old one', (tester) async {
+      await tester.pumpWidget(page('Podcast'));
+      await tester.pumpWidget(page('1 selected'));
+      await tester.pump(SwitchingAppBar.duration ~/ 2);
+      expect(find.text('Podcast'), findsOneWidget);
+      expect(find.text('1 selected'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Podcast'), findsNothing);
+    });
+
+    testWidgets('without animations, it swaps at once', (tester) async {
+      await tester.pumpWidget(page('Podcast', reduceMotion: true));
+      await tester.pumpWidget(page('1 selected', reduceMotion: true));
+      await tester.pump();
+      expect(find.text('Podcast'), findsNothing);
+      expect(find.text('1 selected'), findsOneWidget);
+    });
+  });
 }

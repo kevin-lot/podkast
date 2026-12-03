@@ -146,29 +146,33 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           if (!didPop) _endSelection();
         },
         child: Scaffold(
-          appBar: selection == null
-              ? AppBar(
-                  title: Text(widget.podcast.title),
-                  actions: [
-                    // A copy to keep, for online podcasts.
-                    if (canSaveToFolder &&
-                        feed != null &&
-                        all.isNotEmpty &&
-                        !podcast.feedUrl.isScheme('file'))
-                      IconButton(
-                        icon: const Icon(Icons.save_alt),
-                        tooltip: 'Save to computer',
-                        onPressed: () =>
-                            saveToDevice(context, ref, podcast, all),
-                      ),
-                  ],
-                )
-              : SelectionBar(
-                  selected: selection,
-                  podcast: podcast,
-                  inOrder: items,
-                  onDone: _endSelection,
-                ),
+          appBar: SwitchingAppBar(
+            child: selection == null
+                ? AppBar(
+                    key: const ValueKey('podcast-bar'),
+                    title: Text(widget.podcast.title),
+                    actions: [
+                      // A copy to keep, for online podcasts.
+                      if (canSaveToFolder &&
+                          feed != null &&
+                          all.isNotEmpty &&
+                          !podcast.feedUrl.isScheme('file'))
+                        IconButton(
+                          icon: const Icon(Icons.save_alt),
+                          tooltip: 'Save to computer',
+                          onPressed: () =>
+                              saveToDevice(context, ref, podcast, all),
+                        ),
+                    ],
+                  )
+                : SelectionBar(
+                    key: const ValueKey('selection-bar'),
+                    selected: selection,
+                    podcast: podcast,
+                    inOrder: items,
+                    onDone: _endSelection,
+                  ),
+          ),
           bottomNavigationBar: bottomBar,
           body: Builder(
             builder: (context) {

@@ -14,6 +14,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
 import '../formatting.dart';
+import '../motion.dart';
 import '../podcast_colors.dart';
 import '../progress_play_button.dart';
 import 'episode_menu.dart';
@@ -98,7 +99,8 @@ class EpisodeTile extends ConsumerWidget {
           ? null
           : colors.secondaryContainer.withValues(alpha: 0.6),
       leading: switch (selection) {
-        final selection? => Icon(
+        // The check pops in (see SwapIcon).
+        final selection? => SwapIcon(
           selection.selected
               ? Icons.check_circle
               : Icons.radio_button_unchecked,

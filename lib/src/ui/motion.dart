@@ -261,3 +261,35 @@ class _EntranceState extends State<Entrance>
     ),
   );
 }
+
+/// An app bar that gives way to another with a fade, the new one coming
+/// down a little: the bar of a podcast's page and its selection bar. The
+/// bars need distinct keys.
+class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const SwitchingAppBar({super.key, required this.child});
+
+  final PreferredSizeWidget child;
+
+  static const duration = Duration(milliseconds: 220);
+
+  @override
+  Size get preferredSize => child.preferredSize;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: motionDuration(context, duration),
+    switchInCurve: Curves.easeOutCubic,
+    switchOutCurve: Curves.easeInCubic,
+    transitionBuilder: (child, animation) => FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, -0.25),
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
+      ),
+    ),
+    child: child,
+  );
+}

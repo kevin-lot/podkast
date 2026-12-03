@@ -78,6 +78,8 @@ a store.
   at once.
 - In "Up next", an episode added unfolds into its place; one removed folds
   away.
+- A long press on an episode: the selection bar comes down over the bar of
+  the page, and each check pops in.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 
