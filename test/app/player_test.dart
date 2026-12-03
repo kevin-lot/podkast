@@ -417,6 +417,69 @@ void main() {
       expect(find.byType(PlayerScreen), findsNothing);
     });
 
+    testWidgets('the player follows a slow drag of the mini player', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      final height =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+
+      /// Drags the mini player up by [distance], slowly, and lets go.
+      Future<void> dragUp(double distance) async {
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(MiniPlayer)),
+        );
+        for (var moved = 0.0; moved < distance; moved += 20) {
+          await gesture.moveBy(const Offset(0, -20));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        // Held: the sheet is where the finger is, part of the way up.
+        final top = tester.getTopLeft(find.byType(PlayerScreen)).dy;
+        expect(top, greaterThan(height * 0.2));
+        expect(top, lessThan(height - distance * 0.5));
+        await tester.pump(const Duration(milliseconds: 300));
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }
+
+      // Let go low: it closes.
+      await dragUp(height * 0.25);
+      expect(find.byType(PlayerScreen), findsNothing);
+
+      // Let go past 40 %: it opens.
+      await dragUp(height * 0.6);
+      expect(find.byType(PlayerScreen), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(PlayerScreen)).dy,
+        lessThan(height * 0.2),
+      );
+    });
+
+    testWidgets('without animations, the player opens at once', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(MiniPlayer));
+      await tester.pump();
+      await tester.pump();
+      final height =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(
+        tester.getTopLeft(find.byType(PlayerScreen)).dy,
+        lessThan(height * 0.2),
+      );
+    });
+
     testWidgets('pulling the queue list down past its top closes it', (
       tester,
     ) async {

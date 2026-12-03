@@ -1,23 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'motion.dart';
+
 /// Opens a screen as a full-height sheet sliding up from the bottom: the
 /// full player and the queue.
 ///
 /// Close it by swiping it down (on its handle, header or any part that
 /// doesn't scroll), by pulling a list down once it's at the top, or with
 /// the system back gesture.
-Route<void> slideUpRoute(BuildContext context, WidgetBuilder builder) =>
-    ModalBottomSheetRoute(
-      builder: (context) => PullDownToClose(child: builder(context)),
-      // The screen's own colour, so the drag handle strip blends in.
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      isScrollControlled: true,
-      useSafeArea: true,
-      enableDrag: true,
-      showDragHandle: true,
-      // Full width on wide windows too (sheets cap it at 640 by default).
-      constraints: const BoxConstraints(),
-    );
+///
+/// A [controller] lets the caller move the sheet: the mini player makes it
+/// follow the finger. Without animations (see [motionDuration]), the sheet
+/// shows and hides at once.
+Route<void> slideUpRoute(
+  BuildContext context,
+  WidgetBuilder builder, {
+  AnimationController? controller,
+}) => ModalBottomSheetRoute(
+  builder: (context) => PullDownToClose(child: builder(context)),
+  transitionAnimationController: controller,
+  sheetAnimationStyle:
+      motionDuration(context, kThemeAnimationDuration) == Duration.zero
+      ? AnimationStyle.noAnimation
+      : null,
+  // The screen's own colour, so the drag handle strip blends in.
+  backgroundColor: Theme.of(context).colorScheme.surface,
+  isScrollControlled: true,
+  useSafeArea: true,
+  enableDrag: true,
+  showDragHandle: true,
+  // Full width on wide windows too (sheets cap it at 640 by default).
+  constraints: const BoxConstraints(),
+);
 
 /// Closes the enclosing route when a list inside is pulled down past its
 /// top, so a sheet whose content scrolls can still be swiped away.

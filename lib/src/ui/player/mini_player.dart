@@ -7,42 +7,122 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
+import '../motion.dart';
+import '../podcast_colors.dart';
 import 'controls.dart';
 import 'player_screen.dart';
 
 /// Compact player docked at the bottom of a screen, always shown.
 ///
-/// Tap it or swipe it up to open the full player. With nothing loaded, it
-/// says so, with its controls disabled.
-class MiniPlayer extends ConsumerWidget {
+/// Tap it to open the full player, or drag it up: the player follows the
+/// finger, and opens past [_MiniPlayerState._openAt] of the height or with
+/// a fling. With nothing loaded, it says so, with its controls disabled.
+class MiniPlayer extends ConsumerStatefulWidget {
   const MiniPlayer({super.key});
 
+  @override
+  ConsumerState<MiniPlayer> createState() => _MiniPlayerState();
+}
+
+class _MiniPlayerState extends ConsumerState<MiniPlayer>
+    with SingleTickerProviderStateMixin {
   /// Upward fling speed (logical px/s) that opens the full player.
   static const _openVelocity = 250.0;
 
+  /// The part of the height past which a slow drag opens the player.
+  static const _openAt = 0.4;
+
+  /// The position of the player's sheet: 0 closed, 1 open. The route of
+  /// the player takes it over once open.
+  late final _sheet = BottomSheet.createAnimationController(this);
+
+  /// The sheet drawn above the screen while the finger moves it. Not a
+  /// route: a push cancels the pointers, and so the drag.
+  OverlayEntry? _preview;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _removePreview();
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  void _setDurations() {
+    _sheet
+      ..duration = motionDuration(context, const Duration(milliseconds: 250))
+      ..reverseDuration = motionDuration(
+        context,
+        const Duration(milliseconds: 200),
+      );
+  }
+
+  /// Opens the player, from where the sheet is.
+  void _open() {
+    _setDurations();
+    Navigator.of(context).push(PlayerScreen.route(context, controller: _sheet));
+  }
+
+  void _dragStarted(DragStartDetails _) {
+    _setDurations();
+    _sheet.value = 0;
+    final preview = _preview = OverlayEntry(
+      builder: (_) => _SheetPreview(sheet: _sheet),
+    );
+    Overlay.of(context).insert(preview);
+  }
+
+  void _dragMoved(DragUpdateDetails details) {
+    if (_preview == null) return;
+    final height = MediaQuery.sizeOf(context).height;
+    _sheet.value -= (details.primaryDelta ?? 0) / height;
+  }
+
+  Future<void> _dragEnded(DragEndDetails details) async {
+    if (_preview == null) return;
+    final velocity = details.primaryVelocity ?? 0;
+    final open =
+        velocity < -_openVelocity ||
+        velocity <= _openVelocity && _sheet.value > _openAt;
+    if (open) {
+      // The route goes on from this position.
+      _removePreview();
+      _open();
+      return;
+    }
+    await _sheet.reverse();
+    _removePreview();
+  }
+
+  void _dragCancelled() {
+    _sheet.value = 0;
+    _removePreview();
+  }
+
+  void _removePreview() {
+    _preview?.remove();
+    _preview?.dispose();
+    _preview = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final playback = ref.watch(playbackProvider);
     final nowPlaying = ref.watch(nowPlayingProvider);
     final colors = Theme.of(context).colorScheme;
     final idle = nowPlaying == null;
-    void open() => Navigator.of(context).push(PlayerScreen.route(context));
 
     return Material(
       color: colors.surfaceContainer,
       child: SafeArea(
         top: false,
         child: GestureDetector(
-          // Swipe up to open, like a sheet.
-          onVerticalDragEnd: idle
-              ? null
-              : (details) {
-                  if ((details.primaryVelocity ?? 0) < -_openVelocity) {
-                    open();
-                  }
-                },
+          // Drag up to open: the player follows the finger.
+          onVerticalDragCancel: idle ? null : _dragCancelled,
+          onVerticalDragEnd: idle ? null : _dragEnded,
+          onVerticalDragStart: idle ? null : _dragStarted,
+          onVerticalDragUpdate: idle ? null : _dragMoved,
           child: InkWell(
-            onTap: idle ? null : open,
+            onTap: idle ? null : _open,
             child: Column(
               mainAxisSize: .min,
               children: [
@@ -72,6 +152,54 @@ class MiniPlayer extends ConsumerWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The player's sheet at [sheet] of its height, as its route draws it (see
+/// `slideUpRoute`): the dimmed screen, then the sheet under the status
+/// bar, with its handle.
+class _SheetPreview extends StatelessWidget {
+  const _SheetPreview({required this.sheet});
+
+  final Animation<double> sheet;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final barrier = theme.bottomSheetTheme.modalBarrierColor ?? Colors.black54;
+    final top = MediaQuery.paddingOf(context).top;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: sheet,
+        builder: (context, child) => Stack(
+          children: [
+            Positioned.fill(
+              child: ColoredBox(
+                color: barrier.withValues(alpha: barrier.a * sheet.value),
+              ),
+            ),
+            Positioned.fill(
+              top: top,
+              child: FractionalTranslation(
+                translation: Offset(0, 1 - sheet.value.clamp(0, 1)),
+                child: child,
+              ),
+            ),
+          ],
+        ),
+        child: BottomSheet(
+          backgroundColor: theme.colorScheme.surface,
+          builder: (_) => MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: NowPlayingColors(child: PlayerScreen(sheet: sheet)),
+          ),
+          enableDrag: false,
+          onClosing: () {},
+          showDragHandle: true,
         ),
       ),
     );

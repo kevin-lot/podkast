@@ -19,11 +19,20 @@ import 'seek_bar.dart';
 /// the artwork takes the room left by the controls, above them in portrait,
 /// beside them in landscape.
 class PlayerScreen extends ConsumerWidget {
-  const PlayerScreen({super.key});
+  const PlayerScreen({super.key, this.sheet});
 
-  static Route<void> route(BuildContext context) => slideUpRoute(
+  /// The position of its sheet, 0 closed to 1 open, when it is not in a
+  /// route: the mini player shows it so while it is dragged up.
+  final Animation<double>? sheet;
+
+  /// The sheet of the player; a [controller] moves it (see [slideUpRoute]).
+  static Route<void> route(
+    BuildContext context, {
+    AnimationController? controller,
+  }) => slideUpRoute(
     context,
     (_) => const NowPlayingColors(child: PlayerScreen()),
+    controller: controller,
   );
 
   @override
@@ -38,7 +47,10 @@ class PlayerScreen extends ConsumerWidget {
           }
           final artwork = Padding(
             padding: const EdgeInsets.all(8),
-            child: FittedArtwork(url: nowPlaying.artworkUrl),
+            child: _GrowsWithSheet(
+              sheet: sheet ?? ModalRoute.of(context)?.animation,
+              child: FittedArtwork(url: nowPlaying.artworkUrl),
+            ),
           );
           final side = PlayerDock.of(context) == PlayerDock.side;
           final controls = _PlayerControls(
@@ -174,6 +186,38 @@ class _PlayerControls extends ConsumerWidget {
           ),
         },
       ],
+    );
+  }
+}
+
+/// The artwork grows from the bottom left, where the mini player shows it,
+/// as the sheet rises: it follows the finger when the mini player is
+/// dragged up.
+class _GrowsWithSheet extends StatelessWidget {
+  const _GrowsWithSheet({required this.sheet, required this.child});
+
+  /// 0 closed to 1 open.
+  final Animation<double>? sheet;
+  final Widget child;
+
+  /// The size of the artwork when the sheet starts to rise.
+  static const _from = 0.4;
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = sheet;
+    if (animation == null) return child;
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        final t = Curves.easeOutCubic.transform(animation.value.clamp(0, 1));
+        return Transform.scale(
+          alignment: Alignment.bottomLeft,
+          scale: _from + (1 - _from) * t,
+          child: child,
+        );
+      },
+      child: child,
     );
   }
 }
