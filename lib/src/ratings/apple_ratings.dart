@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/http_client.dart';
 import '../data/podcast_index_client.dart';
 import '../db/database.dart';
 import '../models/podcast.dart';
@@ -39,7 +40,7 @@ abstract interface class AppleRatingSource {
 /// changes, no rating shows.
 class ApplePodcastsPage implements AppleRatingSource {
   ApplePodcastsPage({http.Client? httpClient, this.country = 'fr'})
-    : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? newHttpClient();
 
   final http.Client _http;
 

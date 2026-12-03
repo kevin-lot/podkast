@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 
 /// Fetches files one after the other, gently with servers that limit
@@ -29,7 +30,7 @@ class PoliteFetcher {
       Duration(minutes: 1),
       Duration(minutes: 2),
     ],
-  }) : _http = httpClient ?? http.Client();
+  }) : _http = httpClient ?? newHttpClient();
 
   final http.Client _http;
   final Duration maxWait;
@@ -75,7 +76,7 @@ class PoliteFetcher {
     if (status != 200) throw FetchRefused(status, url);
     final sink = to.openWrite();
     try {
-      await sink.addStream(response.stream);
+      await sink.addStream(response.limitedTo(maxAudioBytes));
     } finally {
       await sink.close();
     }
@@ -148,6 +149,9 @@ class FetchSession {
     } on IOException catch (e) {
       throw _Busy(null, '$e');
     } on http.ClientException catch (e) {
+      throw _Busy(null, '$e');
+    } on TimeoutException catch (e) {
+      // A silent server, like a dropped connection: tried again.
       throw _Busy(null, '$e');
     }
   }

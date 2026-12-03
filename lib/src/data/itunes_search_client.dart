@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/podcast.dart';
+import 'http_client.dart';
 
 /// Searches podcasts on Apple Podcasts, through the iTunes Search API.
 ///
@@ -18,7 +19,7 @@ abstract interface class PodcastSearch {
 
 class ItunesSearchClient implements PodcastSearch {
   ItunesSearchClient({http.Client? httpClient, this.country = 'fr'})
-    : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? newHttpClient();
 
   final http.Client _http;
 

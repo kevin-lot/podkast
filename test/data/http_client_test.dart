@@ -1,0 +1,87 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:podkast/src/data/http_client.dart';
+
+final _url = Uri.parse('https://example.com/a.mp3');
+
+/// Answers with [body], announcing [contentLength].
+http.Client _serving(Stream<List<int>> body, {int? contentLength}) =>
+    MockClient.streaming(
+      (request, _) async =>
+          http.StreamedResponse(body, 200, contentLength: contentLength),
+    );
+
+void main() {
+  group('TimeoutClient', () {
+    const timeout = Duration(milliseconds: 50);
+
+    test('stops a server that never answers', () async {
+      final silent = MockClient.streaming(
+        (request, _) => Completer<http.StreamedResponse>().future,
+      );
+      final client = TimeoutClient(silent, timeout: timeout);
+
+      await expectLater(client.get(_url), throwsA(isA<TimeoutException>()));
+    });
+
+    test('stops a body that stops sending, and closes it', () async {
+      final body = StreamController<List<int>>();
+      final client = TimeoutClient(_serving(body.stream), timeout: timeout);
+      final response = await client.send(http.Request('GET', _url));
+      body.add([1, 2]);
+
+      await expectLater(
+        response.stream.toList(),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(body.hasListener, isFalse);
+    });
+
+    test('a server that keeps sending is not stopped', () async {
+      Stream<List<int>> slow() async* {
+        for (var i = 0; i < 4; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          yield [i];
+        }
+      }
+
+      final client = TimeoutClient(_serving(slow()), timeout: timeout);
+      final response = await client.get(_url);
+      expect(response.bodyBytes, [0, 1, 2, 3]);
+    });
+  });
+
+  group('limitedTo', () {
+    Future<http.StreamedResponse> respond(
+      List<int> bytes, {
+      int? contentLength,
+    }) => _serving(
+      Stream.value(bytes),
+      contentLength: contentLength,
+    ).send(http.Request('GET', _url));
+
+    test('keeps a body under the limit', () async {
+      final response = await respond([1, 2, 3], contentLength: 3);
+      expect(await response.bytesUpTo(10), [1, 2, 3]);
+    });
+
+    test('stops a body past the limit', () async {
+      final response = await respond([1, 2, 3, 4, 5]);
+      await expectLater(
+        response.bytesUpTo(4),
+        throwsA(isA<BodyTooLarge>().having((e) => e.maxBytes, 'max', 4)),
+      );
+    });
+
+    test('stops a server that sends more than it said', () async {
+      final response = await respond([1, 2, 3, 4, 5], contentLength: 3);
+      await expectLater(
+        response.bytesUpTo(10),
+        throwsA(isA<BodyTooLarge>().having((e) => e.maxBytes, 'max', 3)),
+      );
+    });
+  });
+}

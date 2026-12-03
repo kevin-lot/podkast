@@ -92,6 +92,21 @@ void main() {
     });
   });
 
+  test('keeps only http and https URLs from a feed', () {
+    final feed = parseRssFeed('''
+<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+  <title>Show</title>
+  <itunes:image href="file:///home/user/secret.png"/>
+  <item><title>Local</title><enclosure url="file:///etc/passwd"/></item>
+  <item><title>Data</title><enclosure url="data:audio/mpeg;base64,AA"/></item>
+  <item><title>Player protocol</title><enclosure url="ytdl://x"/></item>
+  <item><title>Plain</title><enclosure url="http://example.com/a.mp3"/></item>
+</channel></rss>''', feedUrl: _feedUrl);
+
+    expect(feed.podcast.artworkUrl, isNull);
+    expect(feed.episodes.map((e) => e.title), ['Plain']);
+  });
+
   group('parseItunesDuration', () {
     test('accepts HH:MM:SS, MM:SS and seconds', () {
       expect(parseItunesDuration('1:00:00'), const Duration(hours: 1));
@@ -107,6 +122,20 @@ void main() {
       expect(parseItunesDuration(null), isNull);
       expect(parseItunesDuration('soon'), isNull);
       expect(parseItunesDuration('1:2:3:4'), isNull);
+    });
+
+    test('rejects NaN, Infinity and huge values, without throwing', () {
+      for (final value in [
+        'Infinity',
+        'NaN',
+        '1e300',
+        '99999999999999999999',
+        '3600001',
+        '1000:00:01',
+      ]) {
+        expect(parseItunesDuration(value), isNull, reason: value);
+      }
+      expect(parseItunesDuration('1000:00:00'), const Duration(hours: 1000));
     });
   });
 
@@ -154,6 +183,28 @@ void main() {
       expect(fetched.feed.episodes, hasLength(2));
       expect(fetched.etag, '"v1"');
       expect(fetched.lastModified, 'Thu, 26 Nov 2026');
+    });
+
+    test('refuses a body larger than the server said', () async {
+      final client = RssFeedClient(
+        httpClient: MockClient.streaming(
+          (request, _) async => http.StreamedResponse(
+            Stream.value(_feed.codeUnits),
+            200,
+            contentLength: 100,
+          ),
+        ),
+      );
+      await expectLater(
+        client.fetchFeed(_feedUrl),
+        throwsA(
+          isA<FeedException>().having(
+            (e) => e.message,
+            'message',
+            'Feed too large',
+          ),
+        ),
+      );
     });
 
     test('asks "changed since?" and understands 304', () async {

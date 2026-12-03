@@ -166,6 +166,18 @@ void main() {
     expect(dir.listSync(), isEmpty);
   });
 
+  test('a server that sends more than it said: failed, no file', () async {
+    final liar = MockClient.streaming(
+      (request, _) async =>
+          http.StreamedResponse(Stream.value(_bytes), 200, contentLength: 10),
+    );
+    final downloads = manager(liar);
+    await downloads.download(_show, _episode);
+
+    expect(downloads.infoFor(_show, _episode)!.status, DownloadStatus.failed);
+    expect(dir.listSync(), isEmpty);
+  });
+
   test('cancel stops the transfer and removes everything', () async {
     final gate = Completer<void>();
     final downloads = manager(server(gate: gate));

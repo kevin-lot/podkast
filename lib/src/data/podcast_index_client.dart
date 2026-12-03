@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../app_version.dart';
 import '../models/podcast.dart';
+import 'http_client.dart';
 
 /// Credentials for https://api.podcastindex.org.
 ///
@@ -59,7 +60,7 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
     required this._credentials,
     http.Client? httpClient,
     DateTime Function()? clock,
-  }) : _http = httpClient ?? http.Client(),
+  }) : _http = httpClient ?? newHttpClient(),
        _clock = clock ?? DateTime.now;
 
   static final Uri _baseUrl = Uri.https('api.podcastindex.org', '/api/1.0/');

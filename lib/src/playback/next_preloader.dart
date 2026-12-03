@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import 'listening_history.dart';
 import 'playback.dart';
@@ -22,7 +23,7 @@ import 'playback.dart';
 /// `<name>.part` and renamed once whole.
 class NextPreloader {
   NextPreloader({required this.directory, http.Client? httpClient})
-    : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? newHttpClient();
 
   final String directory;
   final http.Client _http;
@@ -84,12 +85,14 @@ class NextPreloader {
       }
       final sink = part.openWrite();
       final done = Completer<void>();
-      final body = response.stream.listen(
-        sink.add,
-        cancelOnError: true,
-        onDone: done.complete,
-        onError: done.completeError,
-      );
+      final body = response
+          .limitedTo(maxAudioBytes)
+          .listen(
+            sink.add,
+            cancelOnError: true,
+            onDone: done.complete,
+            onError: done.completeError,
+          );
       // Cancelled while connecting.
       if (_fetching != next) {
         await body.cancel();

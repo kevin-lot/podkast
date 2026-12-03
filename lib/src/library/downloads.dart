@@ -8,6 +8,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import '../db/database.dart';
 import '../models/episode.dart';
@@ -99,7 +100,7 @@ class DownloadManager extends ChangeNotifier {
     http.Client? httpClient,
     DownloadKeepAlive? keepAlive,
   }) : _clock = clock ?? DateTime.now,
-       _http = httpClient ?? http.Client(),
+       _http = httpClient ?? newHttpClient(),
        _keepAlive = keepAlive ?? const NoDownloadKeepAlive(),
        _stored = StoredFeeds(_db);
 
@@ -246,7 +247,7 @@ class DownloadManager extends ChangeNotifier {
       final sink = part.openWrite();
       transfer.sink = sink;
       try {
-        await for (final chunk in response.stream) {
+        await for (final chunk in response.limitedTo(maxAudioBytes)) {
           if (transfer.cancelled) break;
           sink.add(chunk);
           received += chunk.length;

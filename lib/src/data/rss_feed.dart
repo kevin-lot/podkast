@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
@@ -7,6 +8,7 @@ import 'package:xml/xml.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import 'episode_identity.dart';
+import 'http_client.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
 
 const _itunesNs = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
@@ -70,7 +72,7 @@ class FeedException implements Exception {
 /// Downloads and parses podcast RSS feeds.
 class RssFeedClient implements FeedFetcher {
   RssFeedClient({http.Client? httpClient})
-    : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? newHttpClient();
 
   final http.Client _http;
 
@@ -80,14 +82,17 @@ class RssFeedClient implements FeedFetcher {
     String? etag,
     String? lastModified,
   }) async {
-    final response = await _http.get(
-      feedUrl,
-      headers: {
+    final request = http.Request('GET', feedUrl)
+      ..headers.addAll({
         'User-Agent': PodcastIndexClient.userAgent,
         'If-None-Match': ?etag,
         'If-Modified-Since': ?lastModified,
-      },
-    );
+      });
+    final response = await _http.send(request);
+    if (response.statusCode != 200) {
+      // The body is not read: drop it, and the connection.
+      await response.stream.listen(null).cancel();
+    }
     if (response.statusCode == 304) return const FeedNotModified();
     if (response.statusCode != 200) {
       throw FeedException(
@@ -97,7 +102,12 @@ class RssFeedClient implements FeedFetcher {
     }
     // Off the UI's isolate: a long-running show's feed is megabytes of XML.
     // Feeds are almost always UTF-8, but servers often omit the charset.
-    final bytes = response.bodyBytes;
+    final Uint8List bytes;
+    try {
+      bytes = await response.bytesUpTo(maxFeedBytes);
+    } on BodyTooLarge {
+      throw const FeedException('Feed too large');
+    }
     final feed = await Isolate.run(
       () => parseRssFeed(
         utf8.decode(bytes, allowMalformed: true),
@@ -199,14 +209,24 @@ String? _text(XmlElement parent, String name, {String? namespace}) {
   return text == null || text.isEmpty ? null : text;
 }
 
+/// An `http` or `https` URL, else null: a feed from the network must not
+/// point the player or the artwork at a local file (`file:`) or at another
+/// protocol of the player (`data:`, `ytdl:`). See spec/security-audit.md.
 Uri? _uri(String? value) {
   final trimmed = value?.trim();
   if (trimmed == null || trimmed.isEmpty) return null;
   final uri = Uri.tryParse(trimmed);
-  return uri != null && uri.hasScheme ? uri : null;
+  if (uri == null || !uri.isScheme('http') && !uri.isScheme('https')) {
+    return null;
+  }
+  return uri;
 }
 
-/// Parses `<itunes:duration>`: `HH:MM:SS`, `MM:SS` or plain seconds.
+/// The longest duration kept: more is a broken feed.
+const _maxDuration = Duration(hours: 1000);
+
+/// Parses `<itunes:duration>`: `HH:MM:SS`, `MM:SS` or plain seconds. Null
+/// for garbage, `NaN`, `Infinity` or more than [_maxDuration].
 Duration? parseItunesDuration(String? value) {
   if (value == null) return null;
   final parts = value.trim().split(':');
@@ -214,9 +234,11 @@ Duration? parseItunesDuration(String? value) {
   var seconds = 0;
   for (final part in parts) {
     final n = num.tryParse(part);
-    if (n == null || n < 0) return null;
+    if (n == null || !n.isFinite || n < 0) return null;
+    if (n > _maxDuration.inSeconds) return null;
     seconds = seconds * 60 + n.floor();
   }
+  if (seconds > _maxDuration.inSeconds) return null;
   return Duration(seconds: seconds);
 }
 
