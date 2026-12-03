@@ -11,6 +11,8 @@ show. Read the file before changing its subject; update it with the code.
 
 - `spec/notifications.md`: the Android notification channels, their
   importance, and why.
+- `spec/security-audit.md`: the security audit, its findings and their
+  fixes.
 
 ## Rules
 
