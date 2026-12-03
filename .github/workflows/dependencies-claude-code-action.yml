@@ -47,7 +47,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: |
-            --allowedTools "Bash(dart format *),Bash(dart run build_runner *),Bash(flutter pub *),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr list *),Bash(gh pr view *),Bash(git add *),Bash(git checkout *),Bash(git commit *),Bash(git diff *),Bash(git diff),Bash(git log *),Bash(git merge origin/main),Bash(git push --force --set-upstream origin deps/claude-code-action),Bash(git push),Bash(git status),Bash(mise run check),Edit,Glob,Grep,Read"
+            --allowedTools "Bash(dart format *),Bash(dart run build_runner *),Bash(flutter pub *),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr list *),Bash(gh pr view *),Bash(git add *),Bash(git checkout *),Bash(git commit *),Bash(git diff *),Bash(git diff),Bash(git log *),Bash(git merge origin/main),Bash(git push --force --set-upstream origin deps/claude-code-action),Bash(git push),Bash(git status),Bash(mise run audit),Bash(mise run check),Edit,Glob,Grep,Read"
             --effort low
             --max-turns 80
             --model claude-sonnet-5-5
@@ -62,7 +62,8 @@ jobs:
             2. Run `flutter pub upgrade`. If pubspec.lock changes, run
                `dart run build_runner build -d`, then `mise run check`. When it passes, commit
                with the message "build(deps): update the packages to their compatible
-               versions".
+               versions". Then run `mise run audit`. Each package with an advisory and a fixed
+               version: update it to that version, as in step 3.
             3. Run `flutter pub outdated`. Each direct dependency or dev dependency whose
                "Latest" is above its "Resolvable" is a major update. Do them one at a time
                (packages of one family, like drift and drift_dev, or riverpod and
@@ -77,8 +78,8 @@ jobs:
                - If you cannot make the check pass, undo this package (git checkout) and go on
                  with the next one.
             4. If you made no commit, stop: no push and no pull request.
-            5. Write a text that lists each update, and each package that you had to leave out,
-               with the reason.
+            5. Write a text that lists each update, each package that you had to leave out, with
+               the reason, and each advisory that `mise run audit` still shows.
                - If the pull request of step 1 is open, run `git push`, then add the text to the
                  end of its body (`gh pr view --json body`, then `gh pr edit --body`).
                - Else, run `git push --force --set-upstream origin deps/claude-code-action` (the

@@ -1,0 +1,31 @@
+# The known advisories of the packages in pubspec.lock, on each change (mise run audit). A
+# workflow of its own: a new advisory does not stop the CI. No schedule: the weekly dependency
+# agent runs it, and updates the packages that have a fixed version.
+# Keys are in alphabetical order, except: `jobs` is the last top-level key. Steps keep their
+# execution order.
+
+name: Audit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Package advisories
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only osv-scanner, at the version of mise.toml.
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: osv-scanner
+      - name: Audit
+        run: mise run audit

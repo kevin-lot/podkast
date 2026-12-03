@@ -80,8 +80,8 @@ when a server says it is busy (HTTP 429).
 
 ## Setup
 
-1. Install the pinned Flutter, actionlint and shellcheck versions with
-   [mise](https://mise.jdx.dev) (`mise.toml`):
+1. Install the pinned Flutter, actionlint, osv-scanner and shellcheck
+   versions with [mise](https://mise.jdx.dev) (`mise.toml`):
 
    ```bash
    mise install
@@ -290,6 +290,23 @@ same with Claude Code Action, with its own pull request (branch
 `deps/claude-code-action`). It runs only when you start it by hand
 (*Actions → Dependencies (claude-code-action) → Run workflow*): its job runs
 the code of the new packages with a write token.
+
+The workflow `.github/workflows/audit.yml` looks for the known advisories of
+the packages in `pubspec.lock` on every push. The weekly agent runs it too,
+and updates the packages that have a fixed version. Locally:
+
+```bash
+mise run audit
+```
+
+When an advisory has no fix, or does not touch Podkast, accept it in
+`osv-scanner.toml`, with the reason:
+
+```toml
+[[IgnoredVulns]]
+id = "GHSA-xxxx-xxxx-xxxx"
+reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
+```
 
 Do these steps one time:
 

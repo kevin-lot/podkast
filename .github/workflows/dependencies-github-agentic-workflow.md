@@ -16,6 +16,7 @@ engine:
 max-turns: 80
 network:
   allowed:
+    - api.osv.dev
     - dart
     - defaults
 on:
@@ -68,6 +69,7 @@ tools:
     - "dart format:*"
     - "dart run build_runner:*"
     - "flutter pub:*"
+    - "mise run audit"
     - "mise run check"
   edit:
 ---
@@ -84,6 +86,8 @@ Read CLAUDE.md first and follow it. Your branch is `deps/github-agentic-workflow
 2. Run `flutter pub upgrade`. If pubspec.lock changes, run `dart run build_runner build -d`,
    then `mise run check`. When it passes, commit with the message "build(deps): update the
    packages to their compatible versions".
+   Then run `mise run audit`. Each package with an advisory and a fixed version: update it to
+   that version, as in step 3.
 3. Run `flutter pub outdated`. Each direct dependency or dev dependency whose "Latest" is
    above its "Resolvable" is a major update. Do them one at a time (packages of one family,
    like drift and drift_dev, or riverpod and riverpod_generator, together):
@@ -97,8 +101,8 @@ Read CLAUDE.md first and follow it. Your branch is `deps/github-agentic-workflow
    - If you cannot make the check pass, undo this package (git checkout) and go on with the
      next one.
 4. If you made no commit, stop: propose nothing.
-5. Write a text that lists each update, and each package that you had to leave out, with the
-   reason.
+5. Write a text that lists each update, each package that you had to leave out, with the
+   reason, and each advisory that `mise run audit` still shows.
    - If the pull request of step 1 is open, push your commits to it, and add the text to the
      end of its body.
    - Else, create a pull request from the branch `deps/github-agentic-workflow`, with the text
