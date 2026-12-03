@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# Read only, whatever the default of the repository (spec/security-audit.md,
+# 7.4).
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Analyze and test
