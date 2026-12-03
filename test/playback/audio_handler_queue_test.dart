@@ -1,9 +1,14 @@
 /// The player's queue, and what follows an episode marked as played.
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
+import 'package:podkast/src/playback/next_preloader.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 
@@ -209,6 +214,71 @@ void main() {
       expect(f.handler.nowPlaying.value?.episode.guid, 'a');
       expect(f.handler.status.value.playing, isTrue);
       expect(f.history.progressOf(podcast, anEpisode('z'))?.isFinished, isTrue);
+    });
+  });
+
+  group('the next episode, fetched before its turn', () {
+    late Directory temp;
+    late List<Uri> fetched;
+    setUp(() {
+      temp = Directory.systemTemp.createTempSync('preload_test');
+      fetched = [];
+    });
+    tearDown(() => temp.deleteSync(recursive: true));
+
+    /// A player that fetches the next episode in the last [before].
+    (PodkastAudioHandler, NextPreloader) preloading(Duration before) {
+      final preloader = NextPreloader(
+        directory: temp.path,
+        httpClient: MockClient((request) async {
+          fetched.add(request.url);
+          return http.Response('audio', 200);
+        }),
+      );
+      final handler = PodkastAudioHandler(
+        history: f.history,
+        player: f.newPlayer(),
+        preloadBefore: before,
+        preloader: preloader,
+      );
+      addTearDown(handler.dispose);
+      return (handler, preloader);
+    }
+
+    test('near the end, the next one is fetched, then plays from its '
+        'file', () async {
+      // 30-minute episodes: always in the last hour.
+      final (handler, preloader) = preloading(const Duration(hours: 1));
+      await handler.playEpisode(anEpisode('a'), podcast);
+      await handler.addToQueue(anEpisode('b'), podcast);
+
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await preloader.pending;
+      expect(fetched, [anEpisode('b').audioUrl]);
+
+      f.platform.players.last.complete();
+      await pumpEventQueue();
+
+      expect(handler.nowPlaying.value?.episode, anEpisode('b'));
+      final loaded = Uri.parse(f.platform.players.last.loads.last.$1);
+      expect(loaded.isScheme('file'), isTrue);
+      expect(File.fromUri(loaded).readAsStringSync(), 'audio');
+    });
+
+    test('far from the end, nothing is fetched: it streams', () async {
+      final (handler, _) = preloading(const Duration(minutes: 1));
+      await handler.playEpisode(anEpisode('a'), podcast);
+      await handler.addToQueue(anEpisode('b'), podcast);
+
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      f.platform.players.last.complete();
+      await pumpEventQueue();
+
+      expect(fetched, isEmpty);
+      expect(
+        f.platform.players.last.loads.last.$1,
+        'https://example.com/b.mp3',
+      );
     });
   });
 }

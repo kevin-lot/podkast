@@ -47,7 +47,10 @@ a store.
   first. They go on with the screen off: on Android, a "Downloading"
   notification shows while they run.
 - The queue ("Up next"): play next, reorder by drag, remove. When an episode
-  ends, the next one starts, also with the screen off.
+  ends, the next one starts, also with the screen off. In the last 10
+  minutes of an episode, the next one is fetched (unless downloaded): it
+  starts without the network. Only the playing and the next episode are
+  kept in the app's cache.
 
 ### Player
 

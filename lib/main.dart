@@ -27,6 +27,7 @@ import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
 import 'src/playback/audio_handler.dart';
 import 'src/playback/listening_history.dart';
+import 'src/playback/next_preloader.dart';
 import 'src/playback/playback.dart';
 import 'src/playback/playback_log.dart';
 import 'src/playback/podcast_sound.dart';
@@ -54,6 +55,7 @@ Future<void> main() async {
   await sounds.load();
   final playbackLog = PlaybackLog('${support.path}/logs/playback.log');
   playbackLog.add('app start');
+  final cache = await getApplicationCacheDirectory();
   final playback = await initPlayback(
     history: history,
     sounds: sounds,
@@ -62,10 +64,11 @@ Future<void> main() async {
     // Downloaded episodes play from their file, so they work offline.
     audioUriFor: (podcast, episode) =>
         downloads.localFileFor(podcast, episode) ?? episode.audioUrl,
+    // The next queued episode, fetched before its turn.
+    preloader: NextPreloader(directory: '${cache.path}/next'),
     unavailableReason: _initDesktopAudioBackend(),
   );
 
-  final cache = await getApplicationCacheDirectory();
   final library = LocalLibrary(
     db: db,
     scanner: LocalScanner(

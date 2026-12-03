@@ -12,6 +12,7 @@ import '../models/podcast.dart';
 import 'audio_player.dart';
 import 'listening_history.dart';
 import 'media_item.dart';
+import 'next_preloader.dart';
 import 'playback.dart';
 import 'playback_diagnostics.dart';
 import 'playback_log.dart';
@@ -33,8 +34,9 @@ Future<PodkastAudioHandler> initPlayback({
   required ListeningHistory history,
   required PodcastSoundStore sounds,
   required PlaybackLog log,
-  QueueStore? queueStore,
   AudioUriResolver? audioUriFor,
+  NextPreloader? preloader,
+  QueueStore? queueStore,
   String? unavailableReason,
 }) async {
   final session = await AudioSession.instance;
@@ -65,6 +67,7 @@ Future<PodkastAudioHandler> initPlayback({
             : createAudioPlayer(pipeline: boost.pipeline),
         queueStore: queueStore,
         audioUriFor: audioUriFor,
+        preloader: preloader,
         unavailableReason: unavailableReason,
       );
     },
@@ -108,7 +111,9 @@ class PodkastAudioHandler extends BaseAudioHandler
     AudioPlayer? player,
     QueueStore? queueStore,
     AudioUriResolver? audioUriFor,
+    this._preloader,
     this.unavailableReason,
+    this.preloadBefore = const Duration(minutes: 10),
     this.stopAfterPause = const Duration(minutes: 15),
   }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
        playbackLog = log ?? PlaybackLog.memory(),
@@ -166,6 +171,12 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   final QueueStore queueStore;
   final AudioUriResolver _audioUriFor;
+
+  /// Fetches the next queued episode before its turn, if set.
+  final NextPreloader? _preloader;
+
+  /// How long before the end of the episode the next one is fetched.
+  final Duration preloadBefore;
 
   /// Why audio can't play on this device, if it can't.
   final String? unavailableReason;
@@ -263,7 +274,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     mediaItem.add(item);
 
     if (unavailableReason case final reason?) return fail(reason);
-    final uri = _audioUriFor(podcast, episode);
+    final uri = _uriOf(next);
     playbackLog.add(
       'load "${episode.title}" (${podcast.title}) at '
       '${logPosition(resumeAt ?? Duration.zero)} from '
@@ -290,6 +301,33 @@ class PodkastAudioHandler extends BaseAudioHandler
     }
     await play();
     await recordStart(podcast, episode, position: resumeAt ?? Duration.zero);
+  }
+
+  /// Where [item] plays from: its download, else its fetched file (see
+  /// [NextPreloader]), else its URL.
+  Uri _uriOf(NowPlaying item) {
+    final uri = _audioUriFor(item.podcast, item.episode);
+    if (uri.isScheme('file')) return uri;
+    return _preloader?.fileFor(item) ?? uri;
+  }
+
+  /// In the last [preloadBefore] of an episode, fetches the next queued
+  /// one when it would stream.
+  void _preloadNextIfDue() {
+    final preloader = _preloader;
+    final next = upNext.value.firstOrNull;
+    final duration = _player.duration ?? _status.value.duration;
+    if (preloader == null || next == null || duration == null) return;
+    // Not once completed: the next one then loads at once, streamed.
+    if (!_player.playing ||
+        _player.processingState != ProcessingState.ready ||
+        duration - _player.position > preloadBefore) {
+      return;
+    }
+    if (_uriOf(next).isScheme('file')) return;
+    if (preloader.prepare(next, keep: _nowPlaying.value)) {
+      playbackLog.add('preload "${next.episode.title}"');
+    }
   }
 
   // `AudioPlayer.play` completes only when playback pauses, so don't wait.
@@ -477,6 +515,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     _position.value = position;
     logTick();
     saveProgressIfDue();
+    _preloadNextIfDue();
   }
 
   void _onDuration(Duration? duration) {
