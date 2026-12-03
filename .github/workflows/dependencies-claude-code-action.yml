@@ -39,13 +39,15 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           cache_key_prefix: mise-built
-      # The commands it may run are listed one by one: no other shell command, no web access.
+      # The commands it may run are listed one by one; for git, only those its prompt needs (no
+      # `git -c`, no alias: they run any program). They still run code from outside: build_runner
+      # and the tests run the new versions of the packages, with this job's token.
       - name: Update with Claude
         uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: |
-            --allowedTools "Bash(dart format *),Bash(dart run build_runner *),Bash(flutter pub *),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr list *),Bash(gh pr view *),Bash(git *),Bash(mise run check),Edit,Glob,Grep,Read"
+            --allowedTools "Bash(dart format *),Bash(dart run build_runner *),Bash(flutter pub *),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr list *),Bash(gh pr view *),Bash(git add *),Bash(git checkout *),Bash(git commit *),Bash(git diff *),Bash(git diff),Bash(git log *),Bash(git merge origin/main),Bash(git push --force --set-upstream origin deps/claude-code-action),Bash(git push),Bash(git status),Bash(mise run check),Edit,Glob,Grep,Read"
             --effort low
             --max-turns 80
             --model claude-sonnet-5-5
