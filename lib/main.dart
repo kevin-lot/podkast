@@ -15,6 +15,7 @@ import 'src/data/podcast_index_client.dart';
 import 'src/data/rss_feed.dart';
 import 'src/data/typeahead_directory.dart';
 import 'src/db/database.dart';
+import 'src/library/download_keep_alive.dart';
 import 'src/library/downloads.dart';
 import 'src/library/feed_refresher.dart';
 import 'src/library/feed_repository.dart';
@@ -45,6 +46,7 @@ Future<void> main() async {
   final downloads = DownloadManager(
     db: db,
     directory: '${support.path}/downloads',
+    keepAlive: Platform.isAndroid ? const AndroidDownloadKeepAlive() : null,
   );
   await Future.wait([history.load(), subscriptions.load(), downloads.load()]);
 

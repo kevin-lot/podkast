@@ -23,6 +23,24 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // The foreground service while episodes download (DownloadKeepAlive).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/downloads")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "hold" -> try {
+                        DownloadService.hold(applicationContext, call.argument<Int>("count") ?: 1)
+                        result.success(null)
+                    } catch (e: IllegalStateException) {
+                        // ForegroundServiceStartNotAllowedException: in the background.
+                        result.error("refused", e.message, null)
+                    }
+                    "release" -> {
+                        DownloadService.release(applicationContext)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     /// The folder may not exist yet: its parent is on the same disk.

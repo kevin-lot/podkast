@@ -13,6 +13,7 @@ import '../db/database.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../playback/listening_history.dart';
+import 'download_keep_alive.dart';
 import 'stored_feeds.dart';
 
 /// State of one episode's download.
@@ -87,16 +88,19 @@ class DownloadInfo {
 /// Saves episodes to the app's private storage for offline listening.
 ///
 /// Files are written to `<name>.part` and renamed once complete, so a file
-/// under its final name is always whole. Downloads run while the app runs;
-/// one interrupted by the app closing shows as failed and can be retried.
+/// under its final name is always whole. Downloads run while the app runs,
+/// also in the background ([DownloadKeepAlive]); one interrupted by the app
+/// closing shows as failed and can be retried.
 class DownloadManager extends ChangeNotifier {
   DownloadManager({
     required this._db,
     required this._directory,
-    http.Client? httpClient,
     DateTime Function()? clock,
-  }) : _http = httpClient ?? http.Client(),
-       _clock = clock ?? DateTime.now,
+    http.Client? httpClient,
+    DownloadKeepAlive? keepAlive,
+  }) : _clock = clock ?? DateTime.now,
+       _http = httpClient ?? http.Client(),
+       _keepAlive = keepAlive ?? const NoDownloadKeepAlive(),
        _stored = StoredFeeds(_db);
 
   final AppDatabase _db;
@@ -107,9 +111,13 @@ class DownloadManager extends ChangeNotifier {
   final String _directory;
   final http.Client _http;
   final DateTime Function() _clock;
+  final DownloadKeepAlive _keepAlive;
 
   final Map<String, DownloadInfo> _byKey = {};
   final Map<String, _Transfer> _transfers = {};
+
+  /// The count [_keepAlive] knows: the downloads running or waiting.
+  int _heldFor = 0;
 
   /// Notifies listeners at most this often while bytes arrive.
   static const _progressInterval = Duration(milliseconds: 250);
@@ -220,6 +228,7 @@ class DownloadManager extends ChangeNotifier {
 
     final transfer = _Transfer();
     _transfers[key] = transfer;
+    _updateKeepAlive();
     await _acquire();
     try {
       // Cancelled while waiting its turn.
@@ -287,8 +296,17 @@ class DownloadManager extends ChangeNotifier {
       await _setStatus(key, DownloadStatus.failed);
     } finally {
       _transfers.remove(key);
+      _updateKeepAlive();
       _release();
     }
+  }
+
+  /// Tells [_keepAlive] how many downloads run or wait, when it changed.
+  void _updateKeepAlive() {
+    final count = _transfers.length;
+    if (count == _heldFor) return;
+    _heldFor = count;
+    unawaited(count == 0 ? _keepAlive.release() : _keepAlive.hold(count));
   }
 
   Future<void> _acquire() async {
@@ -357,6 +375,7 @@ class DownloadManager extends ChangeNotifier {
     for (final transfer in _transfers.values) {
       transfer.cancelled = true;
     }
+    if (_heldFor > 0) unawaited(_keepAlive.release());
     _http.close();
     super.dispose();
   }

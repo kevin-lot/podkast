@@ -44,7 +44,8 @@ a store.
   every episode from the one touched last. Then download, mark as played or
   unplayed. Above 9 episodes, the app asks first.
 - Downloads go to the app's storage, 3 at a time. The app checks free space
-  first.
+  first. They go on with the screen off: on Android, a "Downloading"
+  notification shows while they run.
 - The queue ("Up next"): play next, reorder by drag, remove. When an episode
   ends, the next one starts, also with the screen off.
 

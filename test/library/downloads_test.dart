@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/download_keep_alive.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
@@ -91,6 +92,50 @@ void main() {
     await all;
     expect(requests, 4);
     expect(downloads.all.every((d) => d.isDone), isTrue);
+  });
+
+  test('holds the download service while downloads run or wait, '
+      'then releases it', () async {
+    final gate = Completer<void>();
+    final keepAlive = _RecordingKeepAlive();
+    final downloads = DownloadManager(
+      db: db,
+      directory: dir.path,
+      httpClient: server(gate: gate),
+      keepAlive: keepAlive,
+    );
+    final failing = DownloadManager(
+      db: db,
+      directory: dir.path,
+      httpClient: server(status: 404),
+      keepAlive: keepAlive,
+    );
+    final second = Episode(
+      guid: 'ep-2',
+      title: 'Episode 2',
+      audioUrl: Uri.parse('https://cdn.example.com/2.mp3'),
+    );
+
+    final first = downloads.download(_show, _episode);
+    final other = downloads.download(_show, second);
+    await pumpEventQueue();
+    expect(keepAlive.calls, ['hold 1', 'hold 2']);
+
+    gate.complete();
+    await Future.wait([first, other]);
+    expect(keepAlive.calls, ['hold 1', 'hold 2', 'hold 1', 'release']);
+
+    // A failed download releases it too.
+    keepAlive.calls.clear();
+    await failing.download(
+      _show,
+      Episode(
+        guid: 'ep-3',
+        title: 'Episode 3',
+        audioUrl: Uri.parse('https://cdn.example.com/3.mp3'),
+      ),
+    );
+    expect(keepAlive.calls, ['hold 1', 'release']);
   });
 
   test('downloads to a file and reports it as playable offline', () async {
@@ -209,4 +254,15 @@ void main() {
     expect(downloads.all.single.episode.guid, 'c');
     expect(dir.listSync().whereType<File>(), hasLength(1));
   });
+}
+
+/// Records what the download service is told.
+class _RecordingKeepAlive implements DownloadKeepAlive {
+  final calls = <String>[];
+
+  @override
+  Future<void> hold(int count) async => calls.add('hold $count');
+
+  @override
+  Future<void> release() async => calls.add('release');
 }
