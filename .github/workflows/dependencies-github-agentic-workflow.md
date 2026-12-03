@@ -1,0 +1,103 @@
+---
+# The workflow dependencies-claude-code-action.yml, written for GitHub Agentic Workflows, to
+# compare the two: started by hand only. Each workflow has its own branch and pull request.
+# Compile with `gh aw compile dependencies-github-agentic-workflow` (README.md, "Dependencies").
+checkout:
+  # The branch of the open pull request, to add commits to it.
+  fetch: ["*"]
+  fetch-depth: 0
+engine:
+  # Claude Code's own flag: the schema has no effort key.
+  args: ["--effort", "low"]
+  id: claude
+  model: claude-sonnet-5-5
+max-turns: 80
+network:
+  allowed:
+    - dart
+    - defaults
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+safe-outputs:
+  create-pull-request:
+    if-no-changes: ignore
+    preserve-branch-name: true
+    # The pub files are the subject of the pull request. The other protected files (.github/,
+    # CLAUDE.md) stay blocked.
+    protected-files:
+      exclude: [pubspec.lock, pubspec.yaml]
+      policy: blocked
+    # The branch of a closed pull request is made again from main.
+    recreate-ref: true
+    title-prefix: "build(deps): "
+  push-to-pull-request-branch:
+    if-no-changes: ignore
+    protected-files:
+      exclude: [pubspec.lock, pubspec.yaml]
+      policy: blocked
+    required-title-prefix: "build(deps): "
+    # The merge of main into the branch is a merge commit.
+    signed-commits: false
+    target: "*"
+  update-pull-request:
+    # A new run adds its updates to the end of the body.
+    operation: append
+    required-title-prefix: "build(deps): "
+    target: "*"
+    title: false
+steps:
+  - name: System packages
+    run: |
+      sudo apt-get --quiet=2 update
+      sudo apt-get --quiet=2 install --yes libsqlite3-dev
+  - uses: jdx/mise-action@v5
+    with:
+      cache_key_prefix: mise-built
+timeout-minutes: 60
+tools:
+  # Claude Code's syntax; gh-aw adds the git commands that a pull request needs.
+  bash:
+    - "dart format:*"
+    - "dart run build_runner:*"
+    - "flutter pub:*"
+    - "mise run check"
+  edit:
+---
+
+# Update the Dart and Flutter packages
+
+Read CLAUDE.md first and follow it. Your branch is `deps/github-agentic-workflow`.
+
+1. Look for an open pull request of this repository whose head branch is
+   `deps/github-agentic-workflow`.
+   - If there is one, run `git checkout deps/github-agentic-workflow`, then
+     `git merge origin/main`. You add your commits to this pull request.
+   - If there is none, run `git checkout -B deps/github-agentic-workflow origin/main`.
+2. Run `flutter pub upgrade`. If pubspec.lock changes, run `dart run build_runner build -d`,
+   then `mise run check`. When it passes, commit with the message "build(deps): update the
+   packages to their compatible versions".
+3. Run `flutter pub outdated`. Each direct dependency or dev dependency whose "Latest" is
+   above its "Resolvable" is a major update. Do them one at a time (packages of one family,
+   like drift and drift_dev, or riverpod and riverpod_generator, together):
+   - Change the version constraint in pubspec.yaml, then run `flutter pub get`.
+   - Read the changes of the package in its source under ~/.pub-cache/hosted (CHANGELOG.md,
+     renamed items) and fix the code.
+   - Run `dart run build_runner build -d` when the package generates code, then
+     `mise run check` until it passes. Add a test when the behaviour can change.
+   - Commit with the message "build(deps): <package> <version>" and a body that tells what
+     changed in the code.
+   - If you cannot make the check pass, undo this package (git checkout) and go on with the
+     next one.
+4. If you made no commit, stop: propose nothing.
+5. Write a text that lists each update, and each package that you had to leave out, with the
+   reason.
+   - If the pull request of step 1 is open, push your commits to it, and add the text to the
+     end of its body.
+   - Else, create a pull request from the branch `deps/github-agentic-workflow`, with the text
+     as its body.
+
+Never change the files under .github/, drift_schemas/ or mise-tasks/, mise.toml or
+podcast_index.json.

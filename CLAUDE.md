@@ -14,6 +14,10 @@ changes). Don't copy them here.
 - Releases: a tag `v<version>` (minor for features, patch for fixes), then
   `mise run release` (README, "Versions and releases"). Tag, push and
   release only when the user asks.
+- `dependencies-github-agentic-workflow.md` is the source of its
+  `.lock.yml`: change the `.md`, then run
+  `gh aw compile dependencies-github-agentic-workflow`. Never edit the
+  `.lock.yml`.
 
 ## Conventions
 
