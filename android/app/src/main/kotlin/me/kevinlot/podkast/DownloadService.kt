@@ -79,21 +79,32 @@ class DownloadService : Service() {
             createChannel()
             Notification.Builder(this, CHANNEL_ID)
         }
-        return builder
+        builder
             .setContentIntent(open)
             .setContentTitle(text)
             .setOngoing(true)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .build()
+            // The text shows on the lock screen: it says nothing private.
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Shown at once: else Android waits 10 s, and short downloads
+            // show no notification.
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        }
+        return builder.build()
     }
 
+    /// DEFAULT, not LOW: a LOW ("silent") notification is hidden on the
+    /// lock screen. No sound and no vibration. See spec/notifications.md.
     private fun createChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Downloads",
-            NotificationManager.IMPORTANCE_LOW,
+            NotificationManager.IMPORTANCE_DEFAULT,
         )
+        channel.enableVibration(false)
+        channel.setSound(null, null)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }

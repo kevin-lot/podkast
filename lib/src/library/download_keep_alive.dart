@@ -1,8 +1,11 @@
 /// Downloads that go on with the screen off: see [DownloadKeepAlive].
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 /// Keeps the app able to download while downloads run.
 ///
@@ -19,13 +22,26 @@ abstract interface class DownloadKeepAlive {
 
 /// Android: `DownloadService`, a `dataSync` foreground service with a
 /// notification ("Downloading 3 episodes"), through `MainActivity`.
+///
+/// From Android 13, the notification shows only with the notification
+/// permission: the first download asks for it, one time for each start of
+/// the app. Without it, the downloads go on, with no notification. See
+/// spec/notifications.md.
 class AndroidDownloadKeepAlive implements DownloadKeepAlive {
   const AndroidDownloadKeepAlive();
 
   static const _channel = MethodChannel('podkast/downloads');
+  static var _permissionAsked = false;
 
   @override
-  Future<void> hold(int count) => _call('hold', {'count': count});
+  Future<void> hold(int count) {
+    if (!_permissionAsked) {
+      _permissionAsked = true;
+      // Not awaited: the downloads do not wait for the answer.
+      unawaited(Permission.notification.request());
+    }
+    return _call('hold', {'count': count});
+  }
 
   @override
   Future<void> release() => _call('release');
