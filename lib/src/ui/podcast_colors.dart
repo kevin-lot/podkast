@@ -9,6 +9,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../models/podcast.dart';
 import '../providers/state.dart';
 import 'artwork.dart';
+import 'motion.dart';
 
 part 'podcast_colors.g.dart';
 
@@ -88,18 +89,22 @@ class NowPlayingColors extends ConsumerWidget {
       };
 }
 
-/// Gives [child] [podcast]'s colours: its page's episode list.
+/// Gives [child] [podcast]'s colours: its page's episode list. A change of
+/// colours (another podcast, or its cover read) fades over [fade].
 class PodcastColors extends ConsumerWidget {
   const PodcastColors({super.key, required this.podcast, required this.child});
 
   final Podcast podcast;
   final Widget child;
 
+  static const fade = Duration(milliseconds: 400);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return Theme(
+    return AnimatedTheme(
       data: theme.copyWith(colorScheme: podcastColors(context, ref, podcast)),
+      duration: motionDuration(context, fade),
       child: child,
     );
   }

@@ -71,6 +71,8 @@ a store.
 - Drag the mini player up: the full player follows the finger, its
   artwork grows. Let go past 40 % of the screen, or flick, and it opens;
   else it goes back down.
+- The colours of a podcast fade in when its page opens, and from one
+  podcast to the next in the player.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 
