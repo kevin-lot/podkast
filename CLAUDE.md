@@ -4,6 +4,14 @@ Commands live in the README, the one reference: "Setup" (tools, build,
 install on the phone) and "Development" (code generation, checks, schema
 changes). Don't copy them here.
 
+## Specs
+
+`spec/` keeps the explanations and the decisions that the code does not
+show. Read the file before changing its subject; update it with the code.
+
+- `spec/notifications.md`: the Android notification channels, their
+  importance, and why.
+
 ## Rules
 
 - Tool versions come from `mise.toml` only (local and CI): to upgrade
