@@ -53,7 +53,7 @@ steps:
     run: |
       sudo apt-get --quiet=2 update
       sudo apt-get --quiet=2 install --yes libsqlite3-dev
-  - uses: jdx/mise-action@v5
+  - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
     with:
       cache_key_prefix: mise-built
 timeout-minutes: 60
