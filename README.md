@@ -255,36 +255,22 @@ mise run check
 
 ### Dependencies
 
-Every Monday, the workflow `.github/workflows/dependencies-claude-code-action.yml`
-updates the Dart and Flutter packages with Claude (Sonnet 5.5, low effort).
-It runs `flutter pub upgrade`, then each major version one by one, with
-`mise run check` after each. It adds its commits to its open pull request
-(branch `deps/claude-code-action`), or opens one; nothing when all is up to
-date. Read the pull request like any other: the CI runs on it. Flutter itself
-is not updated: change it in `mise.toml`.
+Every Monday, the workflow
+`.github/workflows/dependencies-github-agentic-workflow.md` (GitHub Agentic
+Workflows) updates the Dart and Flutter packages with Claude (Sonnet 5.5,
+low effort). It runs `flutter pub upgrade`, then each major version one by
+one, with `mise run check` after each. It adds its commits to its open pull
+request (branch `deps/github-agentic-workflow`), or opens one; nothing when
+all is up to date. Read the pull request like any other: the CI runs on it.
+Flutter itself is not updated: change it in `mise.toml`.
 
-You can also start it by hand: *Actions → Dependencies (claude-code-action)
-→ Run workflow*.
+The agent job has no write token: the code of the new package versions
+(`build_runner`, the tests) cannot push to `main`. A separate job pushes the
+branch and opens the pull request. This matters because nothing protects
+`main` in a private repository on GitHub Free (`spec/security-audit.md`,
+7.1).
 
-Do these steps one time:
-
-1. Create an API key in the Anthropic Console
-   (<https://console.anthropic.com/settings/keys>).
-2. Give it to the repository. The command reads the key from the keyboard
-   and does not show it:
-
-   ```bash
-   gh secret set ANTHROPIC_API_KEY
-   ```
-
-3. Install the Claude GitHub App on the repository
-   (<https://github.com/apps/claude>). Its pull requests start the CI; pull
-   requests made with the default GitHub token do not.
-
-To compare, `.github/workflows/dependencies-github-agentic-workflow.md` does
-the same with GitHub Agentic Workflows (same model and effort, same secret),
-with its own pull request (branch `deps/github-agentic-workflow`). It runs
-only when you start it by hand: *Actions → Update the Dart and Flutter
+You can also start it by hand: *Actions → Update the Dart and Flutter
 packages → Run workflow*. After a change to the `.md` file, compile it with
 the `gh aw` extension, and commit the two files:
 
@@ -298,6 +284,28 @@ gh aw compile dependencies-github-agentic-workflow
 
 Do not edit `dependencies-github-agentic-workflow.lock.yml`: `gh aw compile`
 writes it.
+
+To compare, `.github/workflows/dependencies-claude-code-action.yml` does the
+same with Claude Code Action, with its own pull request (branch
+`deps/claude-code-action`). It runs only when you start it by hand
+(*Actions → Dependencies (claude-code-action) → Run workflow*): its job runs
+the code of the new packages with a write token.
+
+Do these steps one time:
+
+1. Create an API key in the Anthropic Console
+   (<https://console.anthropic.com/settings/keys>).
+2. Give it to the repository. The command reads the key from the keyboard
+   and does not show it:
+
+   ```bash
+   gh secret set ANTHROPIC_API_KEY
+   ```
+
+3. Install the Claude GitHub App on the repository
+   (<https://github.com/apps/claude>). The pull requests of Claude Code
+   Action then start the CI; pull requests made with the default GitHub
+   token do not.
 
 ### Changing the database schema
 

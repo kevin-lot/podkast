@@ -1,7 +1,9 @@
 ---
-# The workflow dependencies-claude-code-action.yml, written for GitHub Agentic Workflows, to
-# compare the two: started by hand only. Each workflow has its own branch and pull request.
-# Compile with `gh aw compile dependencies-github-agentic-workflow` (README.md, "Dependencies").
+# The weekly update of the Dart and Flutter packages. The agent job is read only: the code of
+# the new package versions (build_runner, tests) runs without a write token, and a separate job
+# pushes the branch and opens the pull request (spec/security-audit.md, 7.1). Its own branch and
+# pull request. Compile with `gh aw compile dependencies-github-agentic-workflow` (README.md,
+# "Dependencies").
 checkout:
   # The branch of the open pull request, to add commits to it.
   fetch: ["*"]
@@ -17,6 +19,9 @@ network:
     - dart
     - defaults
 on:
+  schedule:
+    # Every Monday at 06:00 UTC.
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 permissions:
   contents: read

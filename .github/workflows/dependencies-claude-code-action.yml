@@ -1,8 +1,12 @@
-# Updates the Dart and Flutter packages every week with Claude (Sonnet, low effort): the
-# compatible versions (flutter pub upgrade), then the major versions one by one, as CLAUDE.md
-# asks. Adds its commits to its open pull request (branch deps/claude-code-action), or opens one;
-# nothing when all is up to date. Needs the secret ANTHROPIC_API_KEY and the Claude GitHub App on
-# the repository: its pull requests start the CI (README.md, "Dependencies").
+# Updates the Dart and Flutter packages with Claude (Sonnet, low effort): the compatible
+# versions (flutter pub upgrade), then the major versions one by one, as CLAUDE.md asks. Adds its
+# commits to its open pull request (branch deps/claude-code-action), or opens one; nothing when
+# all is up to date. Needs the secret ANTHROPIC_API_KEY and the Claude GitHub App on the
+# repository: its pull requests start the CI (README.md, "Dependencies").
+# Started by hand only: the code of the new package versions (build_runner, tests) runs in the
+# job that has a write token, and nothing protects main or the v* tags in a private repository
+# on GitHub Free. The weekly update is the GitHub Agentic Workflows one (spec/security-audit.md,
+# 7.1).
 # Keys are in alphabetical order, except: `jobs` is the last top-level key, and a job comes after
 # the jobs in its needs. Steps keep their execution order.
 
@@ -13,9 +17,6 @@ concurrency:
 name: Dependencies (claude-code-action)
 
 on:
-  schedule:
-    # Every Monday at 06:00 UTC.
-    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 jobs:
