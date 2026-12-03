@@ -312,19 +312,26 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   /// In the last [preloadBefore] of an episode, fetches the next queued
-  /// one when it would stream.
+  /// one when it would stream. Stops a fetch that is no longer needed: the
+  /// queue changed, or the episode was downloaded.
   void _preloadNextIfDue() {
     final preloader = _preloader;
+    if (preloader == null) return;
     final next = upNext.value.firstOrNull;
+    final streamed = next != null && !_uriOf(next).isScheme('file');
+    if (preloader.fetching case final fetching?
+        when !streamed || fetching != next) {
+      playbackLog.add('preload cancelled "${fetching.episode.title}"');
+      preloader.cancel();
+    }
     final duration = _player.duration ?? _status.value.duration;
-    if (preloader == null || next == null || duration == null) return;
+    if (next == null || !streamed || duration == null) return;
     // Not once completed: the next one then loads at once, streamed.
     if (!_player.playing ||
         _player.processingState != ProcessingState.ready ||
         duration - _player.position > preloadBefore) {
       return;
     }
-    if (_uriOf(next).isScheme('file')) return;
     if (preloader.prepare(next, keep: _nowPlaying.value)) {
       playbackLog.add('preload "${next.episode.title}"');
     }

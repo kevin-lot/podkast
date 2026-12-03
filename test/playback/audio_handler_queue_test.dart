@@ -1,6 +1,7 @@
 /// The player's queue, and what follows an episode marked as played.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -263,6 +264,37 @@ void main() {
       final loaded = Uri.parse(f.platform.players.last.loads.last.$1);
       expect(loaded.isScheme('file'), isTrue);
       expect(File.fromUri(loaded).readAsStringSync(), 'audio');
+    });
+
+    test('the next one leaves the queue: its fetch stops', () async {
+      final body = StreamController<List<int>>();
+      addTearDown(body.close);
+      final preloader = NextPreloader(
+        directory: temp.path,
+        httpClient: MockClient.streaming(
+          (request, _) async => http.StreamedResponse(body.stream, 200),
+        ),
+      );
+      final handler = PodkastAudioHandler(
+        history: f.history,
+        player: f.newPlayer(),
+        preloadBefore: const Duration(hours: 1),
+        preloader: preloader,
+      );
+      addTearDown(handler.dispose);
+      await handler.playEpisode(anEpisode('a'), podcast);
+      await handler.addToQueue(anEpisode('b'), podcast);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(preloader.fetching?.episode, anEpisode('b'));
+
+      await handler.removeFromQueue(0);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      body.add([1]);
+      await preloader.pending;
+
+      expect(preloader.fetching, isNull);
+      expect(temp.listSync(), isEmpty);
+      expect(handler.playbackLog.lines.last, contains('preload cancelled "'));
     });
 
     test('far from the end, nothing is fetched: it streams', () async {

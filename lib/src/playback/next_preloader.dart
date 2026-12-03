@@ -31,12 +31,25 @@ class NextPreloader {
   NowPlaying? _fetching;
   Future<void>? _fetch;
 
+  /// Stops the fetch of [_fetching] at once: closes its connection.
+  void Function()? _stop;
+
   /// Episodes whose fetch failed: streamed, not fetched again.
   final _failed = <NowPlaying>{};
+
+  /// The episode being fetched, if any.
+  NowPlaying? get fetching => _fetching;
 
   /// The fetch in progress, if any: tests wait for it.
   @visibleForTesting
   Future<void>? get pending => _fetch;
+
+  /// Stops the fetch in progress (the queue changed): its file is not
+  /// kept, and it can be fetched again later.
+  void cancel() {
+    _fetching = null;
+    _stopFetch();
+  }
 
   /// The fetched file of [item], when whole.
   Uri? fileFor(NowPlaying item) {
@@ -51,6 +64,7 @@ class NextPreloader {
   bool prepare(NowPlaying next, {NowPlaying? keep}) {
     if (next == _fetching || _failed.contains(next)) return false;
     if (fileFor(next) != null) return false;
+    cancel();
     _fetching = next;
     _fetch = _fetchFile(next, keep: keep);
     return true;
@@ -69,22 +83,48 @@ class NextPreloader {
         throw HttpException('HTTP ${response.statusCode}');
       }
       final sink = part.openWrite();
+      final done = Completer<void>();
+      final body = response.stream.listen(
+        sink.add,
+        cancelOnError: true,
+        onDone: done.complete,
+        onError: done.completeError,
+      );
+      // Cancelled while connecting.
+      if (_fetching != next) {
+        await body.cancel();
+        return await sink.close();
+      }
+      _stop = () {
+        unawaited(body.cancel());
+        if (!done.isCompleted) done.complete();
+      };
       try {
-        await sink.addStream(response.stream);
+        await done.future;
       } finally {
         await sink.close();
       }
-      // Another episode asked for meanwhile: this one is not needed.
+      // Cancelled, or another episode asked for: this one is not needed.
       if (_fetching != next) return;
       await part.rename(path);
     } on Exception catch (e) {
       // Streamed then, as without the preloader.
       debugPrint('Next episode not fetched: $e');
-      _failed.add(next);
+      if (_fetching == next) _failed.add(next);
     } finally {
-      if (part.existsSync()) await part.delete();
-      if (_fetching == next) _fetching = null;
+      await _deleteIfThere(part);
+      if (_fetching == next) {
+        _fetching = null;
+        _stop = null;
+      }
     }
+  }
+
+  /// Stops the fetch in progress, if any.
+  void _stopFetch() {
+    final stop = _stop;
+    _stop = null;
+    stop?.call();
   }
 
   /// Deletes every file but [keepPaths], with the `.part` files left by a
@@ -95,7 +135,16 @@ class NextPreloader {
     if (!folder.existsSync()) return;
     await for (final entry in folder.list()) {
       if (entry is! File || keepPaths.contains(entry.path)) continue;
-      await entry.delete();
+      await _deleteIfThere(entry);
+    }
+  }
+
+  /// Deletes [file], which another fetch may have deleted first.
+  Future<void> _deleteIfThere(File file) async {
+    try {
+      await file.delete();
+    } on PathNotFoundException {
+      // Already gone.
     }
   }
 
