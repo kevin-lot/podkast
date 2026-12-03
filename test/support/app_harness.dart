@@ -15,6 +15,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/podcast_archive.dart';
+import 'package:podkast/src/library/polite_fetcher.dart';
 import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/library/storage_space.dart';
 import 'package:podkast/src/library/subscriptions.dart';
@@ -82,10 +83,12 @@ Future<TestApp> pumpApp(
     downloads: downloads,
     tempDirectory: '${downloadDir.path}/archive',
     coversDirectory: '${downloadDir.path}/covers',
-    httpClient:
-        downloadClient ?? MockClient((_) async => http.Response('', 404)),
-    pause: Duration.zero,
-    retryDelays: const [],
+    fetcher: PoliteFetcher(
+      httpClient:
+          downloadClient ?? MockClient((_) async => http.Response('', 404)),
+      pause: Duration.zero,
+      retryDelays: const [],
+    ),
   );
   final podcastDirectory = directory ?? FakeDirectory();
   await tester.pumpWidget(

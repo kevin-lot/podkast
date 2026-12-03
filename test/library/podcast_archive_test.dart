@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/library/podcast_archive.dart';
+import 'package:podkast/src/library/polite_fetcher.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
@@ -50,9 +51,11 @@ void main() {
     downloads: downloads,
     tempDirectory: '${temp.path}/tmp',
     coversDirectory: '${temp.path}/covers',
-    httpClient: client ?? server(),
-    pause: Duration.zero,
-    retryDelays: retryDelays,
+    fetcher: PoliteFetcher(
+      httpClient: client ?? server(),
+      pause: Duration.zero,
+      retryDelays: retryDelays,
+    ),
   );
 
   String folder() => '$root/Les pieds sur terre';
@@ -233,17 +236,6 @@ void main() {
       _episode('2', date: DateTime(2026, 2, 1)),
       _episode('3', date: DateTime(2026, 3, 1), url: 'https://other.net/3.mp3'),
     ];
-
-    test('Retry-After: seconds or an HTTP date', () {
-      final now = DateTime.utc(2026, 11, 29, 14);
-      expect(PodcastArchive.retryAfter('120', now), Duration(minutes: 2));
-      expect(
-        PodcastArchive.retryAfter('Sun, 29 Nov 2026 14:05:00 GMT', now),
-        Duration(minutes: 5),
-      );
-      expect(PodcastArchive.retryAfter('soon', now), isNull);
-      expect(PodcastArchive.retryAfter(null, now), isNull);
-    });
 
     test('a refused episode is tried again, from the feed\'s URL', () async {
       final job = await archive(
