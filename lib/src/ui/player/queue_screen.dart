@@ -9,6 +9,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
 import '../common.dart';
+import '../motion.dart';
 import '../podcast_colors.dart';
 
 /// The "up next" queue: drag to reorder, remove with each row's button.
@@ -16,7 +17,10 @@ import '../podcast_colors.dart';
 /// In the colours of the podcast playing (bar, "Now playing"), and each
 /// queued episode in its own podcast's (a strip on the left, its buttons):
 /// episodes of one podcast stand out together.
-class QueueScreen extends ConsumerWidget {
+///
+/// An episode added while it is open unfolds into its place; one removed
+/// with its button folds away first (see [_QueueRow]).
+class QueueScreen extends ConsumerStatefulWidget {
   const QueueScreen({super.key});
 
   static Route<void> route(BuildContext context) => slideUpRoute(
@@ -25,9 +29,23 @@ class QueueScreen extends ConsumerWidget {
   );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QueueScreen> createState() => _QueueScreenState();
+}
+
+class _QueueScreenState extends ConsumerState<QueueScreen> {
+  /// The rows of the last build; null before the first one, whose rows are
+  /// there from the start.
+  Set<Key>? _shown;
+
+  static Key _keyOf(NowPlaying item) =>
+      ValueKey('${item.podcast.feedUrl}#${item.episode.guid}');
+
+  @override
+  Widget build(BuildContext context) {
     final playback = ref.watch(playbackProvider);
     final queue = ref.watch(upNextProvider);
+    final before = _shown;
+    _shown = {for (final item in queue) _keyOf(item)};
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -59,52 +77,60 @@ class QueueScreen extends ConsumerWidget {
               onReorderItem: playback.moveInQueue,
               itemBuilder: (context, index) {
                 final item = queue[index];
-                return Column(
-                  key: ValueKey('${item.podcast.feedUrl}#${item.episode.guid}'),
-                  mainAxisSize: .min,
-                  children: [
-                    PodcastColors(
-                      podcast: item.podcast,
-                      child: _PodcastStrip(
-                        child: ListTile(
-                          leading: Artwork(url: item.artworkUrl, size: 48),
-                          title: Text(
-                            item.episode.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            item.podcast.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          // Plays it now; the current episode goes first in
-                          // line.
-                          onTap: () => playback.playFromQueue(index),
-                          trailing: Row(
-                            mainAxisSize: .min,
-                            children: [
-                              IconButton(
-                                tooltip: 'Remove from queue',
-                                icon: const Icon(Icons.remove_circle_outline),
-                                onPressed: () =>
-                                    playback.removeFromQueue(index),
-                              ),
-                              ReorderableDragStartListener(
-                                index: index,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(8),
-                                  child: Icon(Icons.drag_handle),
+                final key = _keyOf(item);
+                return _QueueRow(
+                  key: key,
+                  unfolds: before != null && !before.contains(key),
+                  // Its place when it has folded: the queue may have moved.
+                  onRemove: () async {
+                    final now = ref.read(upNextProvider).indexOf(item);
+                    if (now >= 0) await playback.removeFromQueue(now);
+                  },
+                  builder: (remove) => Column(
+                    mainAxisSize: .min,
+                    children: [
+                      PodcastColors(
+                        podcast: item.podcast,
+                        child: _PodcastStrip(
+                          child: ListTile(
+                            leading: Artwork(url: item.artworkUrl, size: 48),
+                            title: Text(
+                              item.episode.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              item.podcast.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            // Plays it now; the current episode goes first in
+                            // line.
+                            onTap: () => playback.playFromQueue(index),
+                            trailing: Row(
+                              mainAxisSize: .min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Remove from queue',
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                  onPressed: remove,
                                 ),
-                              ),
-                            ],
+                                ReorderableDragStartListener(
+                                  index: index,
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(8),
+                                    child: Icon(Icons.drag_handle),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    // Same separators as the episode lists.
-                    if (index < queue.length - 1) const ListDivider(),
-                  ],
+                      // Same separators as the episode lists.
+                      if (index < queue.length - 1) const ListDivider(),
+                    ],
+                  ),
                 );
               },
             ),
@@ -172,4 +198,67 @@ class _PodcastStrip extends StatelessWidget {
       child: ListTileTheme.merge(iconColor: primary, child: child),
     );
   }
+}
+
+/// A row of the queue that unfolds when [unfolds] (an episode just added),
+/// and folds away before [onRemove] when its remove button is pressed.
+class _QueueRow extends StatefulWidget {
+  const _QueueRow({
+    super.key,
+    required this.unfolds,
+    required this.onRemove,
+    required this.builder,
+  });
+
+  final bool unfolds;
+  final Future<void> Function() onRemove;
+
+  /// The row, given the action of its remove button.
+  final Widget Function(VoidCallback remove) builder;
+
+  static const duration = Duration(milliseconds: 250);
+
+  @override
+  State<_QueueRow> createState() => _QueueRowState();
+}
+
+class _QueueRowState extends State<_QueueRow>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    value: widget.unfolds ? 0 : 1,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+  var _removing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _controller.duration = motionDuration(context, _QueueRow.duration);
+    if (_controller.isDismissed && !_removing) _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _remove() async {
+    if (_removing) return;
+    _removing = true;
+    await _controller.reverse();
+    await widget.onRemove();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizeTransition(
+    sizeFactor: _curve,
+    child: FadeTransition(opacity: _curve, child: widget.builder(_remove)),
+  );
 }

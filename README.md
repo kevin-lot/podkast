@@ -76,6 +76,8 @@ a store.
 - When a screen opens, the tiles of the grid and the episodes come in one
   after the other (the first ten). Later ones, and those scrolled to, show
   at once.
+- In "Up next", an episode added unfolds into its place; one removed folds
+  away.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 
