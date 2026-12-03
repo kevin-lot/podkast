@@ -75,8 +75,13 @@ Future<PodkastAudioHandler> initPlayback({
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'me.kevinlot.podkast.playback',
       androidNotificationChannelName: 'Playback',
-      androidNotificationOngoing: true,
-      androidStopForegroundOnPause: true,
+      // The service stays in the foreground while paused: Android refuses
+      // to start it again from the background (screen off), and without it
+      // the app has no network. A pause from another app's sound (audio
+      // focus), then the resume, would leave it so: the next streamed
+      // episode can't load. After a long pause, stop() leaves the
+      // foreground (see PodkastAudioHandler.stopAfterPause).
+      androidStopForegroundOnPause: false,
       rewindInterval: rewindInterval,
       fastForwardInterval: fastForwardInterval,
     ),
@@ -102,6 +107,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     QueueStore? queueStore,
     AudioUriResolver? audioUriFor,
     this.unavailableReason,
+    this.stopAfterPause = const Duration(minutes: 15),
   }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
        _log = log ?? PlaybackLog.memory(),
        _boost = boost ?? const NoLoudnessBoost(),
@@ -116,7 +122,10 @@ class PodkastAudioHandler extends BaseAudioHandler
       // Errors while playing (a connection lost mid-episode): since
       // just_audio 0.10 they come here, not as playbackEventStream errors.
       _player.errorStream.listen(_onPlaybackError),
-      _player.playingStream.listen((_) => _broadcast()),
+      _player.playingStream.listen((playing) {
+        _broadcast();
+        _stopLater(playing: playing);
+      }),
       // Each podcast's speed, set as its episode loads: shown at once.
       _player.speedStream.listen((_) => _broadcast()),
       _player.durationStream.listen(_onDuration),
@@ -141,6 +150,12 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   /// What the player does, to find why playback stops.
   final PlaybackLog _log;
+
+  /// Paused this long, the player stops: the service leaves the foreground
+  /// (and its wake lock), as the system expects of a player not playing.
+  /// The episode stays in the mini player; Play loads it again.
+  final Duration stopAfterPause;
+  Timer? _pauseTimer;
 
   /// When [_log] last had a "tick" while playing.
   DateTime _lastTick = DateTime.fromMillisecondsSinceEpoch(0);
@@ -442,7 +457,20 @@ class PodkastAudioHandler extends BaseAudioHandler
     await skipToNext();
   }
 
+  /// Plans [stop] when playback pauses; playing again cancels it. Not while
+  /// a Cast speaker plays: the phone's player waits, paused, to take over.
+  void _stopLater({required bool playing}) {
+    _pauseTimer?.cancel();
+    if (playing || _nowPlaying.value == null || _needsLoad) return;
+    _pauseTimer = Timer(stopAfterPause, () {
+      if (_player.playing || playsRemotely) return;
+      _log.add('paused for ${stopAfterPause.inMinutes} min: stop');
+      unawaited(stop());
+    });
+  }
+
   Future<void> dispose() async {
+    _pauseTimer?.cancel();
     await _saveProgress();
     disposeSleepTimer();
     disposeQueue();

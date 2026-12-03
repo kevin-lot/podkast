@@ -18,6 +18,9 @@ mixin RemoteVolumeRouting on BaseAudioHandler {
   static const _remoteSteps = 20;
   int? _remoteStep;
 
+  /// Whether a remote speaker plays (its volume is the system's).
+  bool get playsRemotely => _remote != null;
+
   /// See `Playback.routeVolumeTo`.
   void routeVolumeTo(RemoteVolume? remote) {
     if (identical(remote, _remote)) return;

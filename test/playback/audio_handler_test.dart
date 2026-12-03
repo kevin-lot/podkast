@@ -159,6 +159,53 @@ void main() {
     expect(f.store.entries, isEmpty);
   });
 
+  group('paused for long', () {
+    PodkastAudioHandler handler() {
+      final quick = PodkastAudioHandler(
+        history: f.history,
+        stopAfterPause: const Duration(milliseconds: 50),
+        player: createAudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        ),
+      );
+      addTearDown(quick.dispose);
+      return quick;
+    }
+
+    test('the player stops: the episode stays, Play loads it again', () async {
+      final quick = handler();
+      await quick.playEpisode(anEpisode('a'), podcast);
+      await quick.seek(const Duration(minutes: 7));
+      await quick.pause();
+
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+
+      expect(quick.nowPlaying.value?.episode.guid, 'a');
+      expect(quick.status.value.phase, PlayerPhase.idle);
+      // A stopped player loads again on a new native player.
+      List<(String, Duration?)> loads() => [
+        for (final player in f.platform.players) ...player.loads,
+      ];
+      final before = loads().length;
+      await quick.play();
+      expect(loads(), hasLength(before + 1));
+      expect(loads().last.$2, around(const Duration(minutes: 7)));
+    });
+
+    test('playing again before: nothing stops', () async {
+      final quick = handler();
+      await quick.playEpisode(anEpisode('a'), podcast);
+      await quick.pause();
+      await quick.play();
+
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+
+      expect(quick.status.value.phase, PlayerPhase.ready);
+      expect(quick.status.value.playing, isTrue);
+    });
+  });
+
   group('an error while playing (a connection lost)', () {
     // After an error, just_audio loads again on a new native player.
     List<(String, Duration?)> loads() => [
