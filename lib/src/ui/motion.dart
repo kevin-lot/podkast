@@ -120,3 +120,22 @@ class SwapIcon extends StatelessWidget {
     child: Icon(icon, key: ValueKey(icon), size: size, color: color),
   );
 }
+
+/// The artwork of the podcast [feedUrl], which flies from its tile in the
+/// grid to the header of its page, and back. Without animations (see
+/// [motionDuration]), it stays in place.
+class ArtworkHero extends StatelessWidget {
+  const ArtworkHero({super.key, required this.feedUrl, required this.child});
+
+  final Uri feedUrl;
+  final Widget child;
+
+  /// One tag for each podcast: a route shows each podcast's artwork once.
+  static Object tagOf(Uri feedUrl) => ('artwork', feedUrl);
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return Hero(tag: tagOf(feedUrl), child: child);
+  }
+}

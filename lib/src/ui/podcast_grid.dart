@@ -5,6 +5,7 @@ import '../models/podcast.dart';
 import '../providers/feeds.dart';
 import '../providers/state.dart';
 import 'artwork.dart';
+import 'motion.dart';
 import 'podcast_colors.dart';
 import 'podcast_tile_marks.dart';
 
@@ -105,10 +106,13 @@ class _PodcastTile extends ConsumerWidget {
             children: [
               Stack(
                 children: [
-                  Artwork(
-                    url: podcast.artworkUrl,
-                    size: size,
-                    fallbackTitle: podcast.title,
+                  ArtworkHero(
+                    feedUrl: podcast.feedUrl,
+                    child: Artwork(
+                      url: podcast.artworkUrl,
+                      size: size,
+                      fallbackTitle: podcast.title,
+                    ),
                   ),
                   if (counts?.fresh case final fresh? when fresh > 0)
                     Positioned(

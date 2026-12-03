@@ -63,6 +63,13 @@ a store.
 - Progress is saved every 5 seconds and on pause. Episodes resume where you
   stopped. The last 50 000 episodes keep their progress.
 
+### Motion
+
+- The artwork of a podcast flies from its tile in the grid to the top of
+  its page, and back.
+- With the Android setting "Remove animations", nothing moves: each screen
+  shows its end state at once.
+
 ### Settings
 
 - Downloads: the list, the space used, delete.

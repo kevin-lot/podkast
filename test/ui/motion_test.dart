@@ -68,4 +68,61 @@ void main() {
     expect(find.byIcon(Icons.play_arrow), findsNothing);
     expect(find.byIcon(Icons.pause), findsOneWidget);
   });
+
+  group('ArtworkHero', () {
+    final feed = Uri.parse('https://example.com/feed.xml');
+
+    /// A small artwork that opens a page with a large one.
+    Widget app({bool reduceMotion = false}) => MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: child!,
+      ),
+      home: Builder(
+        builder: (context) => Center(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Align(
+                  alignment: Alignment.topLeft,
+                  child: ArtworkHero(
+                    feedUrl: feed,
+                    child: const SizedBox.square(
+                      key: Key('large'),
+                      dimension: 200,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            child: ArtworkHero(
+              feedUrl: feed,
+              child: const SizedBox.square(key: Key('small'), dimension: 50),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('the artwork grows from the tile to the page', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.tap(find.byKey(const Key('small')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+
+      // In flight: between the two sizes.
+      final size = tester.getSize(find.byKey(const Key('large')));
+      expect(size.width, greaterThan(50));
+      expect(size.width, lessThan(200));
+
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('large'))).width, 200);
+    });
+
+    testWidgets('no flight with animations turned off', (tester) async {
+      await tester.pumpWidget(app(reduceMotion: true));
+      expect(find.byType(Hero), findsNothing);
+    });
+  });
 }

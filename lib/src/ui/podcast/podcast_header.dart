@@ -8,6 +8,7 @@ import '../../models/podcast.dart';
 import '../../providers/feeds.dart';
 import '../artwork.dart';
 import '../formatting.dart';
+import '../motion.dart';
 import '../subscribe_button.dart';
 
 class PodcastHeader extends StatelessWidget {
@@ -26,7 +27,16 @@ class PodcastHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Artwork(url: podcast.artworkUrl, size: 112),
+              // Flies from the tile of the grid. The same square as there,
+              // the title in it, when there is no artwork.
+              ArtworkHero(
+                feedUrl: podcast.feedUrl,
+                child: Artwork(
+                  url: podcast.artworkUrl,
+                  size: 112,
+                  fallbackTitle: podcast.title,
+                ),
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
