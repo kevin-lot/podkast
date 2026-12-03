@@ -34,11 +34,7 @@ jobs:
       - name: Get packages
         run: flutter pub get
 
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test
-
-      - name: Analyze
-        run: flutter analyze
-
-      - name: Test
-        run: flutter test
+      # Format, analyze, test: the same checks as on this computer
+      # (mise-tasks/check).
+      - name: Check
+        run: mise run check
