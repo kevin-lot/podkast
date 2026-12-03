@@ -95,6 +95,7 @@ List<ScannedShow> scanAllSync(
 }) {
   final root = Directory(_normalize(rootPath));
   if (!root.existsSync()) throw LocalFolderMissing(root.path);
+  final started = DateTime.now();
 
   ScannedShow scan(Directory dir, {bool isRoot = false}) => scanShowSync(
     dir,
@@ -113,7 +114,39 @@ List<ScannedShow> scanAllSync(
     (a, b) =>
         a.podcast.title.toLowerCase().compareTo(b.podcast.title.toLowerCase()),
   );
+  _deleteUnusedCovers(artworkCachePath, shows, before: started);
   return shows;
+}
+
+/// Deletes the extracted covers that no file of [shows] uses: those of
+/// files deleted or changed, or of another folder. Without it, the cache
+/// only grows. Covers written since [before] stay: a show scan running at
+/// the same time may have just written them.
+void _deleteUnusedCovers(
+  String cachePath,
+  List<ScannedShow> shows, {
+  required DateTime before,
+}) {
+  final folder = Directory(cachePath);
+  if (!folder.existsSync()) return;
+  final used = {
+    for (final show in shows) ...[
+      ?show.podcast.artworkUrl,
+      for (final episode in show.episodes) ?episode.imageUrl,
+    ],
+  }.where((url) => url.isScheme('file')).map((url) => url.toFilePath());
+  final keep = used.toSet();
+  // A margin for file systems that keep the time in whole seconds.
+  final limit = before.subtract(const Duration(seconds: 2));
+  for (final entry in folder.listSync()) {
+    if (entry is! File || keep.contains(entry.path)) continue;
+    try {
+      if (entry.statSync().modified.isAfter(limit)) continue;
+      entry.deleteSync();
+    } on FileSystemException {
+      // Gone already, or not ours to delete: the next scan tries again.
+    }
+  }
 }
 
 ScannedShow scanShowSync(

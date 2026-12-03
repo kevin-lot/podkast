@@ -202,6 +202,28 @@ void main() {
     });
   });
 
+  test('a full scan deletes the covers no file uses', () {
+    put(_tagged, 'Show/tagged.mp3');
+    final first = scanAllSync(root, artworkCachePath: cache);
+    final oldCover = File.fromUri(first.single.episodes.single.imageUrl!);
+    final old = DateTime.now().subtract(const Duration(hours: 1));
+    oldCover.setLastModifiedSync(old);
+    // An unused cover, and one written by a scan running at the same time.
+    File('$cache/unused.jpg')
+      ..writeAsBytesSync([1])
+      ..setLastModifiedSync(old);
+    File('$cache/just-written.jpg').writeAsBytesSync([2]);
+
+    // The file changed: it gets a new cover.
+    File('$root/Show/tagged.mp3').setLastModifiedSync(DateTime(2030));
+    final again = scanAllSync(root, artworkCachePath: cache);
+
+    final newCover = File.fromUri(again.single.episodes.single.imageUrl!);
+    final left = Directory(cache).listSync().map((f) => f.path).toSet();
+    expect(left, {newCover.path, '$cache/just-written.jpg'});
+    expect(oldCover.existsSync(), isFalse);
+  });
+
   test('compareNatural orders numbers by value', () {
     final names = ['ep10', 'Ep2', 'ep1', 'ep2b', 'intro'];
     expect(names..sort(compareNatural), [
