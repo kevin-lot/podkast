@@ -80,8 +80,8 @@ when a server says it is busy (HTTP 429).
 
 ## Setup
 
-1. Install the pinned Flutter version with [mise](https://mise.jdx.dev)
-   (`mise.toml`):
+1. Install the pinned Flutter, actionlint and shellcheck versions with
+   [mise](https://mise.jdx.dev) (`mise.toml`):
 
    ```bash
    mise install
@@ -245,7 +245,8 @@ provider:
 dart run build_runner build -d
 ```
 
-GitHub Actions checks the format, runs `flutter analyze` and the tests on
+GitHub Actions checks the workflows (actionlint), the shell scripts
+(shellcheck) and the format, then runs `flutter analyze` and the tests on
 every push (`.github/workflows/ci.yml`). Locally, the same checks:
 
 ```bash

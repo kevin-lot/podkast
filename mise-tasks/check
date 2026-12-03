@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-#MISE description="Check the code as the CI does: format, analyze, test"
+#MISE description="Check the code as the CI does: workflows, shell, format, analyze, test"
 set -euo pipefail
 
+# The workflows and the shell of their steps (.github/actionlint.yaml leaves
+# out the files that gh aw generates).
+actionlint
+shellcheck mise-tasks/*
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
