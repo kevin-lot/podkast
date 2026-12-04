@@ -76,6 +76,20 @@ void main() {
       );
     });
 
+    test('a compressed body is longer than its Content-Length', () async {
+      // The client uncompresses gzip: the Content-Length is the size on the
+      // wire, smaller than the body read (the feeds of Ausha, Anchor).
+      final response = await MockClient.streaming(
+        (request, _) async => http.StreamedResponse(
+          Stream.value([1, 2, 3, 4, 5]),
+          200,
+          contentLength: 3,
+          headers: {'content-encoding': 'gzip'},
+        ),
+      ).send(http.Request('GET', _url));
+      expect(await response.bytesUpTo(10), [1, 2, 3, 4, 5]);
+    });
+
     test('stops a server that sends more than it said', () async {
       final response = await respond([1, 2, 3, 4, 5], contentLength: 3);
       await expectLater(

@@ -75,8 +75,12 @@ extension LimitedBody on http.StreamedResponse {
   /// The body, stopped with [BodyTooLarge] past [maxBytes], or past its
   /// `Content-Length` (a server that sends more than it said). Leaving the
   /// stream closes the connection.
+  ///
+  /// A compressed body (`Content-Encoding: gzip`) comes uncompressed: its
+  /// `Content-Length` is the compressed size, so only [maxBytes] counts.
   Stream<List<int>> limitedTo(int maxBytes) {
-    final length = contentLength;
+    final encoding = headers['content-encoding'] ?? 'identity';
+    final length = encoding == 'identity' ? contentLength : null;
     final limit = length != null && length < maxBytes ? length : maxBytes;
     var received = 0;
     return stream.transform(
