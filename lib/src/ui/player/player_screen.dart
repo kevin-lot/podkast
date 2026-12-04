@@ -193,9 +193,9 @@ class _PlayerControls extends ConsumerWidget {
   }
 }
 
-/// The artwork grows from the bottom left, where the mini player shows it,
-/// as the sheet rises: it follows the finger when the mini player is
-/// dragged up.
+/// The artwork grows from the top of the sheet, under its handle, as the
+/// sheet rises: the part of the sheet on screen shows it while the finger
+/// drags the mini player up.
 class _GrowsWithSheet extends StatelessWidget {
   const _GrowsWithSheet({required this.sheet, required this.child});
 
@@ -215,7 +215,7 @@ class _GrowsWithSheet extends StatelessWidget {
       builder: (context, child) {
         final t = Curves.easeOutCubic.transform(animation.value.clamp(0, 1));
         return Transform.scale(
-          alignment: Alignment.bottomLeft,
+          alignment: Alignment.topCenter,
           scale: _from + (1 - _from) * t,
           child: child,
         );

@@ -69,7 +69,7 @@ a store.
 - The artwork of a podcast flies from its tile in the grid to the top of
   its page, and back.
 - Drag the mini player up: the full player follows the finger, its
-  artwork grows. Let go past 40 % of the screen, or flick, and it opens;
+  artwork growing under the handle. Let go past 40 % of the screen, or flick, and it opens;
   else it goes back down.
 - The colours of a podcast fade in when its page opens, and from one
   podcast to the next in the player.
