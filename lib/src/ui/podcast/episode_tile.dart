@@ -99,12 +99,15 @@ class EpisodeTile extends ConsumerWidget {
           ? null
           : colors.secondaryContainer.withValues(alpha: 0.6),
       leading: switch (selection) {
-        // The check pops in (see SwapIcon).
-        final selection? => SwapIcon(
-          selection.selected
-              ? Icons.check_circle
-              : Icons.radio_button_unchecked,
-          color: selection.selected ? colors.primary : null,
+        // Pops in when selection starts, then the check swaps with a
+        // bounce at each tap.
+        final selection? => PopIn(
+          child: SwapIcon(
+            selection.selected
+                ? Icons.check_circle
+                : Icons.radio_button_unchecked,
+            color: selection.selected ? colors.primary : null,
+          ),
         ),
         null when showPodcast => Artwork(
           url: podcast.artworkUrl,

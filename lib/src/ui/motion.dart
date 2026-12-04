@@ -262,15 +262,15 @@ class _EntranceState extends State<Entrance>
   );
 }
 
-/// An app bar that gives way to another with a fade, the new one coming
-/// down a little: the bar of a podcast's page and its selection bar. The
-/// bars need distinct keys.
+/// An app bar that gives way to another: the new one comes down from above
+/// the screen as the old one fades: the bar of a podcast's page and its
+/// selection bar. The bars need distinct keys.
 class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
   const SwitchingAppBar({super.key, required this.child});
 
   final PreferredSizeWidget child;
 
-  static const duration = Duration(milliseconds: 220);
+  static const duration = Duration(milliseconds: 320);
 
   @override
   Size get preferredSize => child.preferredSize;
@@ -284,7 +284,7 @@ class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
       opacity: animation,
       child: SlideTransition(
         position: Tween(
-          begin: const Offset(0, -0.25),
+          begin: const Offset(0, -1),
           end: Offset.zero,
         ).animate(animation),
         child: child,
@@ -358,4 +358,25 @@ class ReducibleTransitions extends PageTransitionsBuilder {
       child,
     );
   }
+}
+
+/// [child] grows in with a small bounce when it first shows: the circles
+/// and checks of a selection that starts. (An [AnimatedSwitcher], as in
+/// [SwapIcon], does not animate its first child.)
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child});
+
+  final Widget child;
+
+  static const duration = Duration(milliseconds: 350);
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: motionDuration(context, duration),
+    curve: Curves.easeOutBack,
+    builder: (context, scale, child) =>
+        Transform.scale(scale: scale, child: child),
+    child: child,
+  );
 }

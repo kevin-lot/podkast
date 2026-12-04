@@ -263,4 +263,40 @@ void main() {
       expect(tester.getTopLeft(find.text('Next')).dx, 0);
     });
   });
+
+  group('PopIn', () {
+    double scaleOf(WidgetTester tester) => tester
+        .widget<Transform>(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.check_circle),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .entry(0, 0);
+
+    Widget popIn({bool reduceMotion = false}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: const Center(child: PopIn(child: Icon(Icons.check_circle))),
+      ),
+    );
+
+    testWidgets('grows in when it first shows', (tester) async {
+      await tester.pumpWidget(popIn());
+      expect(scaleOf(tester), 0);
+      await tester.pump(PopIn.duration ~/ 3);
+      expect(scaleOf(tester), greaterThan(0));
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), 1);
+    });
+
+    testWidgets('without animations, it is there at once', (tester) async {
+      await tester.pumpWidget(popIn(reduceMotion: true));
+      await tester.pump();
+      expect(scaleOf(tester), 1);
+    });
+  });
 }
