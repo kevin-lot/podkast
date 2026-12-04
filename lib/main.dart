@@ -29,7 +29,6 @@ import 'src/playback/audio_handler.dart';
 import 'src/playback/listening_history.dart';
 import 'src/playback/next_preloader.dart';
 import 'src/playback/playback.dart';
-import 'src/playback/playback_log.dart';
 import 'src/playback/podcast_sound.dart';
 import 'src/playback/queue_store.dart';
 import 'src/providers/provider_scope.dart';
@@ -54,13 +53,10 @@ Future<void> main() async {
 
   final sounds = PodcastSoundStore(SharedPreferencesSettings());
   await sounds.load();
-  final playbackLog = PlaybackLog('${support.path}/logs/playback.log');
-  playbackLog.add('app start');
   final cache = await getApplicationCacheDirectory();
   final playback = await initPlayback(
     history: history,
     sounds: sounds,
-    log: playbackLog,
     queueStore: DatabaseQueueStore(db),
     // Downloaded episodes play from their file, so they work offline.
     audioUriFor: (podcast, episode) =>
@@ -110,7 +106,6 @@ Future<void> main() async {
     ProviderScope(
       retry: noRetry,
       overrides: [
-        playbackLogProvider.overrideWithValue(playbackLog),
         playbackProvider.overrideWithValue(playback),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),

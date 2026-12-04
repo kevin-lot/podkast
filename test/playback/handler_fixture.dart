@@ -11,7 +11,6 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/listening_history.dart';
-import 'package:podkast/src/playback/playback_log.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
 
 import 'fake_audio_platform.dart';
@@ -54,7 +53,6 @@ class HandlerFixture {
   late PodkastAudioHandler handler;
   late PodcastSoundStore sounds;
   late FakeLoudnessBoost boost;
-  late PlaybackLog log;
 
   void _create() {
     platform = FakeJustAudioPlatform();
@@ -63,12 +61,10 @@ class HandlerFixture {
     history = ListeningHistory(store);
     sounds = PodcastSoundStore(MemorySettings());
     boost = FakeLoudnessBoost();
-    log = PlaybackLog.memory();
     handler = PodkastAudioHandler(
       history: history,
       sounds: sounds,
       boost: boost,
-      log: log,
       player: newPlayer(),
     );
   }

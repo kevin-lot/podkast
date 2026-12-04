@@ -25,7 +25,6 @@ import '../library/trending_store.dart';
 import '../local/local_library.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
-import '../playback/playback_log.dart';
 import '../ratings/apple_ratings.dart';
 
 part 'services.g.dart';
@@ -35,10 +34,6 @@ Never _notOverridden(String name) =>
 
 @Riverpod(keepAlive: true)
 Playback playback(Ref ref) => _notOverridden('playback');
-
-/// What the player does, to find why playback stops (see Settings).
-@Riverpod(keepAlive: true)
-PlaybackLog playbackLog(Ref ref) => PlaybackLog.memory();
 
 /// Saved listening progress (the player's).
 @Riverpod(keepAlive: true)

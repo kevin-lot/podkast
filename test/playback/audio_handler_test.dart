@@ -212,7 +212,7 @@ void main() {
       for (final player in f.platform.players) ...player.loads,
     ];
 
-    test('shows, pauses, and is written down; Play loads it again', () async {
+    test('shows, pauses; Play loads it again', () async {
       await f.handler.playEpisode(anEpisode('a'), podcast);
       await f.handler.seek(const Duration(minutes: 12));
       final before = loads().length;
@@ -224,10 +224,6 @@ void main() {
       expect(loads(), hasLength(before));
       expect(f.handler.status.value.error, 'Playback stopped: Source error');
       expect(f.handler.status.value.playing, isFalse);
-      expect(
-        f.log.lines.where((l) => l.contains('playback error 0: Source error')),
-        hasLength(1),
-      );
 
       await f.handler.play();
       expect(loads(), hasLength(before + 1));

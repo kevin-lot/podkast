@@ -14,8 +14,7 @@ import 'listening_history.dart';
 import 'media_item.dart';
 import 'next_preloader.dart';
 import 'playback.dart';
-import 'playback_diagnostics.dart';
-import 'playback_log.dart';
+import 'playback_errors.dart';
 import 'podcast_sound.dart';
 import 'progress_tracking.dart';
 import 'queue_control.dart';
@@ -33,7 +32,6 @@ import 'sleep_timer_control.dart';
 Future<PodkastAudioHandler> initPlayback({
   required ListeningHistory history,
   required PodcastSoundStore sounds,
-  required PlaybackLog log,
   AudioUriResolver? audioUriFor,
   NextPreloader? preloader,
   QueueStore? queueStore,
@@ -41,15 +39,6 @@ Future<PodkastAudioHandler> initPlayback({
 }) async {
   final session = await AudioSession.instance;
   await session.configure(const AudioSessionConfiguration.speech());
-  // Another app's sound, a call, headphones unplugged: they pause playback.
-  session.interruptionEventStream.listen(
-    (event) => log.add(
-      'interruption ${event.type.name} ${event.begin ? 'begins' : 'ends'}',
-    ),
-  );
-  session.becomingNoisyEventStream.listen(
-    (_) => log.add('becoming noisy (headphones unplugged)'),
-  );
 
   final handler = await AudioService.init(
     builder: () {
@@ -60,7 +49,6 @@ Future<PodkastAudioHandler> initPlayback({
       return PodkastAudioHandler(
         history: history,
         sounds: sounds,
-        log: log,
         boost: boost,
         player: boost == null
             ? null
@@ -100,13 +88,12 @@ class PodkastAudioHandler extends BaseAudioHandler
         RemoteVolumeRouting,
         SleepTimerControl,
         QueueControl,
-        PlaybackDiagnostics,
+        PlaybackErrors,
         ProgressTracking
     implements Playback {
   PodkastAudioHandler({
     required this.history,
     PodcastSoundStore? sounds,
-    PlaybackLog? log,
     LoudnessBoost? boost,
     AudioPlayer? player,
     QueueStore? queueStore,
@@ -116,7 +103,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     this.preloadBefore = const Duration(minutes: 10),
     this.stopAfterPause = const Duration(minutes: 15),
   }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
-       playbackLog = log ?? PlaybackLog.memory(),
        _boost = boost ?? const NoLoudnessBoost(),
        _player = player ?? createAudioPlayer(),
        queueStore = queueStore ?? InMemoryQueueStore(),
@@ -143,7 +129,6 @@ class PodkastAudioHandler extends BaseAudioHandler
       onInactive: saveProgress,
       onHide: saveProgress,
       onDetach: saveProgress,
-      onStateChange: (state) => playbackLog.add('app ${state.name}'),
     );
   }
 
@@ -154,9 +139,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   final PodcastSoundStore sounds;
 
   final LoudnessBoost _boost;
-
-  @override
-  final PlaybackLog playbackLog;
 
   /// Paused this long, the player stops: the service leaves the foreground
   /// (and its wake lock), as the system expects of a player not playing.
@@ -275,11 +257,6 @@ class PodkastAudioHandler extends BaseAudioHandler
 
     if (unavailableReason case final reason?) return fail(reason);
     final uri = _uriOf(next);
-    playbackLog.add(
-      'load "${episode.title}" (${podcast.title}) at '
-      '${logPosition(resumeAt ?? Duration.zero)} from '
-      '${uri.isScheme('file') ? 'a file' : uri.host}',
-    );
     try {
       await _player.setAudioSource(
         AudioSource.uri(uri, tag: item),
@@ -289,14 +266,11 @@ class PodkastAudioHandler extends BaseAudioHandler
       // change would be seen as its end again, and chain the queue twice.
       await _applySound(podcast);
     } on PlayerInterruptedException {
-      playbackLog.add('load interrupted by another load');
       return; // Another episode was requested while this one was loading.
     } on PlayerException catch (e) {
-      playbackLog.add('load error ${e.code}: ${e.message}');
       return onPlayerError(e);
-    } on Exception catch (e) {
+    } on Exception {
       // e.g. a PlatformException from a missing or broken audio backend.
-      playbackLog.add('load failed: $e');
       return fail('Playback failed');
     }
     await play();
@@ -321,7 +295,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     final streamed = next != null && !_uriOf(next).isScheme('file');
     if (preloader.fetching case final fetching?
         when !streamed || fetching != next) {
-      playbackLog.add('preload cancelled "${fetching.episode.title}"');
       preloader.cancel();
     }
     final duration = _player.duration ?? _status.value.duration;
@@ -332,15 +305,12 @@ class PodkastAudioHandler extends BaseAudioHandler
         duration - _player.position > preloadBefore) {
       return;
     }
-    if (preloader.prepare(next, keep: _nowPlaying.value)) {
-      playbackLog.add('preload "${next.episode.title}"');
-    }
+    preloader.prepare(next, keep: _nowPlaying.value);
   }
 
   // `AudioPlayer.play` completes only when playback pauses, so don't wait.
   @override
   Future<void> play() async {
-    playbackLog.add('play at ${logPosition(_player.position)}');
     final current = _nowPlaying.value;
     if (_needsLoad && current != null) {
       return switchTo(current.episode, current.podcast);
@@ -350,7 +320,6 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> pause() async {
-    playbackLog.add('pause at ${logPosition(_player.position)}');
     await _player.pause();
     await saveProgress();
   }
@@ -358,9 +327,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   Future<void> seek(Duration position) async {
     if (_needsLoad) return; // Nothing loaded yet: play first.
-    playbackLog.add(
-      'seek ${logPosition(_player.position)} -> ${logPosition(position)}',
-    );
     await _player.seek(position);
     await saveProgress();
   }
@@ -409,7 +375,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// restart. Playing loads it again.
   @override
   Future<void> stop() async {
-    playbackLog.add('stop at ${logPosition(_player.position)}');
     await saveProgress();
     await _player.stop();
     if (_nowPlaying.value case final current?) _showPaused(current);
@@ -482,7 +447,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// off or locked.
   Future<void> _onCompleted() async {
     if (completionRecorded) return;
-    playbackLog.add('completed');
     await recordCompletion();
     if (stopsAtEndOfEpisode()) {
       await _player.pause();
@@ -498,7 +462,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (playing || _nowPlaying.value == null || _needsLoad) return;
     _pauseTimer = Timer(stopAfterPause, () {
       if (_player.playing || playsRemotely) return;
-      playbackLog.add('paused for ${stopAfterPause.inMinutes} min: stop');
       unawaited(stop());
     });
   }
@@ -520,7 +483,6 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   void _onPosition(Duration position) {
     _position.value = position;
-    logTick();
     saveProgressIfDue();
     _preloadNextIfDue();
   }
@@ -536,7 +498,6 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   void fail(String message) {
-    playbackLog.add('failed: $message');
     // Play tries to load it again.
     _needsLoad = _nowPlaying.value != null;
     _status.value = _status.value.copyWith(
@@ -563,11 +524,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     };
     // Keep an error visible until a new episode loads.
     if (_status.value.error != null && phase == PlayerPhase.idle) return;
-    if (phase != _status.value.phase ||
-        _player.playing != _status.value.playing) {
-      playbackLog.add('state ${nativeState()}');
-    }
-
     _status.value = _status.value.copyWith(
       playing: _player.playing,
       phase: phase,

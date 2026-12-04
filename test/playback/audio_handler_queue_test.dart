@@ -294,7 +294,6 @@ void main() {
 
       expect(preloader.fetching, isNull);
       expect(temp.listSync(), isEmpty);
-      expect(handler.playbackLog.lines.last, contains('preload cancelled "'));
     });
 
     test('far from the end, nothing is fetched: it streams', () async {
