@@ -126,6 +126,43 @@ void main() {
     expect(find.byType(PlayerScreen), findsNothing);
   });
 
+  testWidgets('full player: play/pause and skips are on the artwork', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.text('Null safety deep dive'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final player = find.byType(PlayerScreen);
+    final artwork = tester.getRect(
+      find.descendant(of: player, matching: find.byType(Artwork)),
+    );
+    Finder button(String tooltip) =>
+        find.descendant(of: player, matching: find.byTooltip(tooltip));
+    for (final tooltip in ['Back 10 seconds', 'Pause', 'Forward 10 seconds']) {
+      expect(button(tooltip), findsOneWidget);
+      expect(artwork.contains(tester.getCenter(button(tooltip))), isTrue);
+    }
+    // See-through: the artwork shows under the buttons.
+    final opacity = tester.widget<Opacity>(
+      find.ancestor(of: button('Pause'), matching: find.byType(Opacity)).first,
+    );
+    expect(opacity.opacity, lessThan(1));
+    // Above the seek bar, not under it.
+    expect(
+      tester.getCenter(button('Pause')).dy,
+      lessThan(tester.getTopLeft(find.byType(Slider)).dy),
+    );
+  });
+
   group('landscape', () {
     void phoneOnItsSide(WidgetTester tester) {
       tester.view.physicalSize = const Size(900, 400);

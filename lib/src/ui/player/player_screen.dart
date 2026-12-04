@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
+import '../artwork.dart';
 import '../common.dart';
 import '../layout.dart';
 import '../motion.dart';
@@ -18,7 +19,8 @@ import 'seek_bar.dart';
 
 /// Full-screen player with seeking, skip and speed controls. Never scrolls:
 /// the artwork takes the room left by the controls, above them in portrait,
-/// beside them in landscape.
+/// beside them in landscape. Play/pause and the 10 s skips are on the
+/// artwork, to give it more room.
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key, this.sheet});
 
@@ -50,8 +52,9 @@ class PlayerScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(8),
             child: _GrowsWithSheet(
               sheet: sheet ?? ModalRoute.of(context)?.animation,
-              child: _RestsInPause(
-                child: FittedArtwork(url: nowPlaying.artworkUrl),
+              child: _ArtworkWithControls(
+                playback: playback,
+                url: nowPlaying.artworkUrl,
               ),
             ),
           );
@@ -163,8 +166,6 @@ class _PlayerControls extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
         SeekBar(playback: playback),
-        TransportButtons(playback: playback, large: true),
-        const SizedBox(height: 8),
         Row(
           mainAxisAlignment: .spaceEvenly,
           children: [
@@ -189,6 +190,67 @@ class _PlayerControls extends ConsumerWidget {
           ),
         },
       ],
+    );
+  }
+}
+
+/// The artwork, as large as the space it is given, with play/pause and the
+/// 10 s skips on its centre: see-through, so the artwork shows under them.
+/// The buttons keep their size when the artwork rests in pause.
+class _ArtworkWithControls extends StatelessWidget {
+  const _ArtworkWithControls({required this.playback, required this.url});
+
+  final Playback playback;
+  final Uri? url;
+
+  /// How much the buttons show: the artwork shows through the rest.
+  static const opacity = 0.8;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = box.maxWidth < box.maxHeight
+            ? box.maxWidth
+            : box.maxHeight;
+        return Center(
+          child: SizedBox.square(
+            dimension: size,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                _RestsInPause(
+                  child: Artwork(url: url, size: size),
+                ),
+                // Scaled down on a small artwork (landscape).
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Opacity(
+                      opacity: opacity,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.surface.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(48),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: TransportButtons(
+                            playback: playback,
+                            large: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
