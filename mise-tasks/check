@@ -5,7 +5,7 @@ set -euo pipefail
 # The workflows and the shell of their steps (.github/actionlint.yaml leaves
 # out the files that gh aw generates).
 actionlint
-shellcheck mise-tasks/*
+find mise-tasks -type f -exec shellcheck --external-sources {} +
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test

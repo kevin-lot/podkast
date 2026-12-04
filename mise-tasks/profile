@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#MISE description="Run the app in profile mode on the phone, versioned from git, without data loss"
+set -euo pipefail
+
+# A build with a lower versionCode than the installed app is a downgrade:
+# Android refuses it, and flutter run then uninstalls the app, with all its
+# data. This task gives the build the git version (as apk), and stops
+# before the build when the phone has a newer build.
+
+# shellcheck source=mise-tasks/lib/version.sh
+source "$(dirname "$0")/lib/version.sh"
+APK_PATH="build/app/outputs/flutter-apk/app-profile.apk"
+PACKAGE="me.kevinlot.podkast"
+SERIAL=$(adb get-serialno)
+INSTALLED=$(adb -s "${SERIAL}" shell dumpsys package "${PACKAGE}" |
+  sed --quiet --regexp-extended 's/.*versionCode=([0-9]+).*/\1/p' | head --lines=1)
+if [[ -n "${INSTALLED}" ]] && ((INSTALLED > BUILD_NUMBER)); then
+  echo "The phone has a newer build (${INSTALLED} > ${BUILD_NUMBER}): flutter run" >&2
+  echo "would uninstall it and lose its data. Build from a newer commit." >&2
+  exit 1
+fi
+
+# flutter run has no --build-number: build the APK first, then run it.
+flutter build apk --profile --target-platform android-arm64 \
+  --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
+  --dart-define=APP_VERSION="${VERSION}"
+flutter run --profile --device-id="${SERIAL}" \
+  --use-application-binary="${APK_PATH}" "$@"

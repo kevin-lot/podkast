@@ -146,6 +146,18 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 the APK is 24 MB instead of 66 MB. It sets the version from git (see
 "Versions and releases").
 
+To measure the app on the phone (profile mode, with DevTools):
+
+```bash
+mise run profile
+```
+
+Do not use `flutter run` directly on the phone: its build number is 1, lower
+than the installed app. Android refuses this downgrade, and `flutter run`
+then uninstalls the app, with all its data (subscriptions, progress,
+downloads). `mise run profile` sets the build number from git, and stops when
+the phone has a newer build.
+
 On Linux, audio needs libmpv (`mpv-libs` on Fedora, `libmpv2` on Debian or
 Ubuntu). Without it, the app runs but cannot play.
 
