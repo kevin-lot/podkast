@@ -8,6 +8,7 @@ import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
+import '../motion.dart';
 
 /// The position in the episode: drag to seek (the speaker's, while
 /// casting), elapsed and remaining time under it.
@@ -21,6 +22,9 @@ class SeekBar extends ConsumerStatefulWidget {
 }
 
 class _SeekBarState extends ConsumerState<SeekBar> {
+  /// How long the thumb takes to reach a new position.
+  static const glide = Duration(milliseconds: 250);
+
   /// Position under the thumb while dragging, so it doesn't jump back.
   double? _dragMs;
 
@@ -44,28 +48,37 @@ class _SeekBarState extends ConsumerState<SeekBar> {
 
     return Column(
       children: [
-        Slider(
-          value: positionMs,
-          max: totalMs == 0 ? 1 : totalMs,
-          secondaryTrackValue: casting
-              ? null
-              : status.bufferedPosition.inMilliseconds.toDouble().clamp(
-                  0.0,
-                  totalMs == 0 ? 1 : totalMs,
-                ),
-          onChanged: totalMs == 0
-              ? null
-              : (value) => setState(() => _dragMs = value),
-          onChangeEnd: totalMs == 0
-              ? null
-              : (value) async {
-                  final to = Duration(milliseconds: value.round());
-                  final caster = ref.read(casterProvider);
-                  await (caster.isCasting
-                      ? caster.seekTo(to)
-                      : playback.seek(to));
-                  if (mounted) setState(() => _dragMs = null);
-                },
+        // The thumb glides to a new position (±10 s, a tap on the bar); it
+        // follows the finger at once while dragging.
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: positionMs),
+          duration: _dragMs != null
+              ? Duration.zero
+              : motionDuration(context, glide),
+          curve: Curves.easeOutCubic,
+          builder: (context, shownMs, _) => Slider(
+            value: shownMs.clamp(0.0, totalMs == 0 ? 1 : totalMs),
+            max: totalMs == 0 ? 1 : totalMs,
+            secondaryTrackValue: casting
+                ? null
+                : status.bufferedPosition.inMilliseconds.toDouble().clamp(
+                    0.0,
+                    totalMs == 0 ? 1 : totalMs,
+                  ),
+            onChanged: totalMs == 0
+                ? null
+                : (value) => setState(() => _dragMs = value),
+            onChangeEnd: totalMs == 0
+                ? null
+                : (value) async {
+                    final to = Duration(milliseconds: value.round());
+                    final caster = ref.read(casterProvider);
+                    await (caster.isCasting
+                        ? caster.seekTo(to)
+                        : playback.seek(to));
+                    if (mounted) setState(() => _dragMs = null);
+                  },
+          ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),

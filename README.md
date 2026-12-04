@@ -82,6 +82,8 @@ a store.
   the page, and each check pops in.
 - The rings of progress (listening, downloading) glide to their new value.
   At the end of a download, the ring gives way to a check that pops in.
+- In the full player, the artwork is a little smaller in pause and springs
+  back when it plays. The thumb of the seek bar glides on ±10 s.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 

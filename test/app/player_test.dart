@@ -238,6 +238,39 @@ void main() {
     });
   });
 
+  testWidgets('the artwork rests in pause; the thumb glides on +10 s', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(MiniPlayer));
+    await tester.pumpAndSettle();
+
+    double artworkScale() => tester
+        .widget<AnimatedScale>(
+          find.descendant(
+            of: find.byType(PlayerScreen),
+            matching: find.byType(AnimatedScale),
+          ),
+        )
+        .scale;
+    expect(artworkScale(), 1);
+    await tester.tap(find.byTooltip('Pause').last);
+    await tester.pumpAndSettle();
+    expect(artworkScale(), lessThan(1));
+
+    double thumb() => tester.widget<Slider>(find.byType(Slider)).value;
+    expect(thumb(), 0);
+    await tester.tap(find.byTooltip('Forward 10 seconds').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(thumb(), inExclusiveRange(0, 10000));
+    await tester.pumpAndSettle();
+    expect(thumb(), 10000);
+  });
+
   testWidgets('shows playback errors in the mini player', (tester) async {
     final app = await pumpApp(tester);
     final playback = app.playback;

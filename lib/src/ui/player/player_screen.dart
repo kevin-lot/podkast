@@ -9,6 +9,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../common.dart';
 import '../layout.dart';
+import '../motion.dart';
 import '../podcast_colors.dart';
 import 'cast_button.dart';
 import 'controls.dart';
@@ -49,7 +50,9 @@ class PlayerScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(8),
             child: _GrowsWithSheet(
               sheet: sheet ?? ModalRoute.of(context)?.animation,
-              child: FittedArtwork(url: nowPlaying.artworkUrl),
+              child: _RestsInPause(
+                child: FittedArtwork(url: nowPlaying.artworkUrl),
+              ),
             ),
           );
           final side = PlayerDock.of(context) == PlayerDock.side;
@@ -217,6 +220,29 @@ class _GrowsWithSheet extends StatelessWidget {
           child: child,
         );
       },
+      child: child,
+    );
+  }
+}
+
+/// The artwork at full size while it plays, a little smaller in pause: it
+/// springs back when playback starts. One animation at each change, not a
+/// loop: the screen does not redraw all the time.
+class _RestsInPause extends ConsumerWidget {
+  const _RestsInPause({required this.child});
+
+  final Widget child;
+
+  /// The size of the artwork in pause.
+  static const paused = 0.88;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playing = ref.watch(playbackStatusProvider.select((s) => s.playing));
+    return AnimatedScale(
+      scale: playing ? 1 : paused,
+      duration: motionDuration(context, const Duration(milliseconds: 400)),
+      curve: playing ? Curves.easeOutBack : Curves.easeOutCubic,
       child: child,
     );
   }
