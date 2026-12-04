@@ -18,9 +18,11 @@ show. Read the file before changing its subject; update it with the code.
 
 - Tool versions come from `mise.toml` only (local and CI): to upgrade
   Flutter, change it there.
-- Build the APK with `mise run apk` only: it passes the Podcast Index key
-  (`podcast_index.json`, never print it) and the version from git. Without
-  the key, podcast search is broken.
+- Build the APK with `mise run apk` only: it sets the version from git.
+- No secret in the app or the repository: the user enters the Podcast
+  Index key in the settings (`PodcastIndexKeyStore`). The old
+  `podcast_index.json` may still be on the computer: never print it, never
+  commit it.
 - Releases: a tag `v<version>` (minor for features, patch for fixes), then
   `mise run release` (README, "Versions and releases"). Tag, push and
   release only when the user asks.

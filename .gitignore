@@ -47,5 +47,5 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Local API credentials (see podcast_index.example.json)
+# The Podcast Index key of the old builds: no longer used, never commit it.
 podcast_index.json

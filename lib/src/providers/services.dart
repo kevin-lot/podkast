@@ -18,6 +18,7 @@ import '../data/podcast_index_client.dart';
 import '../library/downloads.dart';
 import '../library/feed_repository.dart';
 import '../library/podcast_archive.dart';
+import '../library/podcast_index_key.dart';
 import '../library/settings.dart';
 import '../library/storage_space.dart';
 import '../library/subscriptions.dart';
@@ -56,6 +57,11 @@ FeedRepository feeds(Ref ref) => _notOverridden('feeds');
 /// The podcasts folder on the device.
 @Riverpod(keepAlive: true)
 LocalLibrary localLibrary(Ref ref) => _notOverridden('localLibrary');
+
+/// The user's Podcast Index key and secret (see the settings).
+@Riverpod(keepAlive: true)
+PodcastIndexKeyStore podcastIndexKey(Ref ref) =>
+    _notOverridden('podcastIndexKey');
 
 /// Podcast Index search and trending.
 @Riverpod(keepAlive: true)

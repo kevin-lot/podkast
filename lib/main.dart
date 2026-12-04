@@ -20,6 +20,7 @@ import 'src/library/downloads.dart';
 import 'src/library/feed_refresher.dart';
 import 'src/library/feed_repository.dart';
 import 'src/library/podcast_archive.dart';
+import 'src/library/podcast_index_key.dart';
 import 'src/library/settings.dart';
 import 'src/library/subscriptions.dart';
 import 'src/library/trending_store.dart';
@@ -93,20 +94,25 @@ Future<void> main() async {
   final feeds = FeedRepository(db: db, fetcher: RssFeedClient());
   // Subscriptions older than 6 hours: now, and on every return to the app.
   FeedRefresher(feeds: feeds, subscriptions: subscriptions).start();
+  // The user's own Podcast Index key, entered in the settings.
+  final podcastIndexKey = PodcastIndexKeyStore(const DeviceSecretStorage());
+  await podcastIndexKey.load();
   final podcastIndex = PodcastIndexClient(
-    credentials: const PodcastIndexCredentials.fromEnvironment(),
+    credentials: () => podcastIndexKey.credentials,
   );
   // Apple ranks by popularity, Podcast Index knows more shows: both.
-  final directory = TypeaheadDirectory(
-    CachedPodcastDirectory(
-      MergedDirectory(index: podcastIndex, apple: ItunesSearchClient()),
-    ),
+  final cachedDirectory = CachedPodcastDirectory(
+    MergedDirectory(index: podcastIndex, apple: ItunesSearchClient()),
   );
+  // A new key: the answers without it (Apple only) are not kept.
+  podcastIndexKey.addListener(cachedDirectory.clear);
+  final directory = TypeaheadDirectory(cachedDirectory);
   runApp(
     ProviderScope(
       retry: noRetry,
       overrides: [
         playbackProvider.overrideWithValue(playback),
+        podcastIndexKeyProvider.overrideWithValue(podcastIndexKey),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
         archiveProvider.overrideWithValue(

@@ -17,6 +17,10 @@ class CachedPodcastDirectory implements PodcastDirectory {
   final DateTime Function() _clock;
   final Map<String, (DateTime, Future<List<Podcast>>)> _entries = {};
 
+  /// Forgets every answer: the next requests go to the directory (a
+  /// Podcast Index key just added or changed).
+  void clear() => _entries.clear();
+
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) => _cached(
     'search:${term.trim().toLowerCase()}:$max',

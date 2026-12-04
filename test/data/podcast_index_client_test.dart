@@ -13,7 +13,7 @@ const _credentials = PodcastIndexCredentials(
 final _now = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
 
 PodcastIndexClient _client(MockClientHandler handler) => PodcastIndexClient(
-  credentials: _credentials,
+  credentials: () => _credentials,
   httpClient: MockClient(handler),
   clock: () => _now,
 );
@@ -26,7 +26,7 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
 
 void main() {
   test('auth headers follow the Podcast Index scheme', () {
-    final headers = _client((_) async => _json({})).authHeaders();
+    final headers = _client((_) async => _json({})).authHeaders(_credentials);
 
     expect(headers['X-Auth-Key'], 'key');
     expect(headers['X-Auth-Date'], '1700000000');
@@ -155,9 +155,10 @@ void main() {
     );
   });
 
-  test('missing credentials fail before any request', () async {
+  test('without a key, it fails before any request, saying where to add '
+      'it', () async {
     final client = PodcastIndexClient(
-      credentials: const PodcastIndexCredentials(apiKey: '', apiSecret: ''),
+      credentials: () => null,
       httpClient: MockClient((_) => fail('should not send a request')),
     );
     await expectLater(client.trending(), throwsA(isA<PodcastIndexException>()));

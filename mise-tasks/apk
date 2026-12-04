@@ -43,9 +43,9 @@ fi
 BUILD_NUMBER=$((MAJOR * 10000000 + MINOR * 100000 + PATCH * 1000 + COMMITS))
 APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
 
-# The Podcast Index key comes from the git-ignored podcast_index.json.
+# No API key in the APK: the user enters the Podcast Index key in the
+# settings.
 flutter build apk --release --target-platform android-arm64 \
   --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
-  --dart-define-from-file=podcast_index.json \
   --dart-define=APP_VERSION="${VERSION}"
 echo "Podkast ${VERSION} (${BUILD_NUMBER}): ${APK_PATH}"

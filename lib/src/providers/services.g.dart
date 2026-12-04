@@ -328,6 +328,58 @@ final class LocalLibraryProvider
 
 String _$localLibraryHash() => r'9411ed2b6629822d2aef8a39256db2a9aa10fc10';
 
+/// The user's Podcast Index key and secret (see the settings).
+
+@ProviderFor(podcastIndexKey)
+final podcastIndexKeyProvider = PodcastIndexKeyProvider._();
+
+/// The user's Podcast Index key and secret (see the settings).
+
+final class PodcastIndexKeyProvider
+    extends
+        $FunctionalProvider<
+          PodcastIndexKeyStore,
+          PodcastIndexKeyStore,
+          PodcastIndexKeyStore
+        >
+    with $Provider<PodcastIndexKeyStore> {
+  /// The user's Podcast Index key and secret (see the settings).
+  PodcastIndexKeyProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'podcastIndexKeyProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$podcastIndexKeyHash();
+
+  @$internal
+  @override
+  $ProviderElement<PodcastIndexKeyStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PodcastIndexKeyStore create(Ref ref) {
+    return podcastIndexKey(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PodcastIndexKeyStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PodcastIndexKeyStore>(value),
+    );
+  }
+}
+
+String _$podcastIndexKeyHash() => r'8c7c7b8ca81adbae53bfec0b4801150d020efd31';
+
 /// Podcast Index search and trending.
 
 @ProviderFor(directory)

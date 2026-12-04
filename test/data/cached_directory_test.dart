@@ -38,6 +38,15 @@ void main() {
     expect(inner.searches, 2);
   });
 
+  test('clear forgets the answers: a new key asks again', () async {
+    final inner = _CountingDirectory();
+    final directory = CachedPodcastDirectory(inner);
+    await directory.search('Dart');
+    directory.clear();
+    await directory.search('Dart');
+    expect(inner.searches, 2);
+  });
+
   test('shares identical requests in flight', () async {
     final inner = _CountingDirectory();
     final directory = CachedPodcastDirectory(inner);

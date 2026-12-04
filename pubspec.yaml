@@ -34,6 +34,7 @@ dependencies:
   flutter_cache_manager: ^3.5.0
   flutter_chrome_cast: ^2.0.0
   flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
   http: ^1.6.0
   just_audio: ^0.10.6
   just_audio_media_kit: ^2.1.0

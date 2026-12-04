@@ -1,5 +1,5 @@
-/// The settings, opened from the logo: downloads, the subscriptions as
-/// OPML, and the podcasts folder.
+/// The settings, opened from the logo: downloads, the Podcast Index key,
+/// the subscriptions as OPML, and the podcasts folder.
 library;
 
 import 'dart:io' show FileSystemException;
@@ -14,6 +14,7 @@ import '../providers/state.dart';
 import 'downloads_screen.dart';
 import 'formatting.dart';
 import 'library_screen.dart';
+import 'podcast_index_key_tile.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -42,6 +43,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
           ),
+          const PodcastIndexKeyTile(),
           const _Section('Subscriptions'),
           ListTile(
             leading: const Icon(Icons.upload_file),

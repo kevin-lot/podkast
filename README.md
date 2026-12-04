@@ -12,6 +12,8 @@ a store.
 - Search with [Podcast Index](https://podcastindex.org) and Apple's
   [iTunes Search API](https://performance-partners.apple.com/search-api)
   (French catalog). Trending shows come from Podcast Index.
+- Podcast Index needs your own free key: enter it in the settings. Without
+  it, search uses Apple only, and Trending asks for the key.
 - Results from both are merged: titles with the typed text first, Apple's
   results first in each group. A show found by both is listed once.
 - Each result shows its episode count, last episode date and feed host, and
@@ -93,6 +95,10 @@ a store.
 ### Settings
 
 - Downloads: the list, the space used, delete.
+- The Podcast Index key and secret (free at
+  <https://api.podcastindex.org/signup>). They stay on the device,
+  encrypted with a key of the Android Keystore (the keyring on Linux), and
+  are not in the app: anyone with the APK could read them there.
 - Export the subscriptions as an OPML file in `Download/`, or import an OPML
   file from any podcast app.
 - The podcasts folder.
@@ -114,21 +120,17 @@ when a server says it is busy (HTTP 429).
    mise install
    ```
 
-2. Get a free API key at <https://api.podcastindex.org/signup>.
-3. Copy the template and fill it in (`podcast_index.json` is git-ignored):
+2. Run:
 
    ```bash
-   cp podcast_index.example.json podcast_index.json
+   flutter run
    ```
 
-4. Run:
+3. In the settings, enter your Podcast Index key (free at
+   <https://api.podcastindex.org/signup>).
 
-   ```bash
-   flutter run --dart-define-from-file=podcast_index.json
-   ```
-
-The key is compiled into the app. This is fine because the builds are not
-shared: the repository and its releases are private.
+On Linux, the key is kept in the keyring: building needs libsecret
+(`libsecret-devel` on Fedora, `libsecret-1-dev` on Debian or Ubuntu).
 
 Build and install on an Android phone:
 

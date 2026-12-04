@@ -15,6 +15,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/podcast_archive.dart';
+import 'package:podkast/src/library/podcast_index_key.dart';
 import 'package:podkast/src/library/polite_fetcher.dart';
 import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/library/storage_space.dart';
@@ -59,6 +60,7 @@ Future<TestApp> pumpApp(
   AppleRatingSource? ratingSource,
   Future<void> Function(ListeningHistory history)? seedProgress,
   StorageSpace? storage,
+  PodcastIndexKeyStore? podcastIndexKey,
 }) async {
   final db = memoryDatabase();
   addTearDown(db.close);
@@ -96,6 +98,9 @@ Future<TestApp> pumpApp(
       retry: noRetry,
       overrides: [
         playbackProvider.overrideWithValue(playback),
+        podcastIndexKeyProvider.overrideWithValue(
+          podcastIndexKey ?? PodcastIndexKeyStore(MemorySecretStorage()),
+        ),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
         archiveProvider.overrideWithValue(archive),

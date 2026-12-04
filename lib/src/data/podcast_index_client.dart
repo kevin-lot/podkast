@@ -10,18 +10,13 @@ import 'http_client.dart';
 
 /// Credentials for https://api.podcastindex.org.
 ///
-/// Get a free key and secret at https://api.podcastindex.org/signup.
+/// Get a free key and secret at https://api.podcastindex.org/signup. The
+/// user enters them in the settings (see `PodcastIndexKeyStore`).
 class PodcastIndexCredentials {
   const PodcastIndexCredentials({
     required this.apiKey,
     required this.apiSecret,
   });
-
-  /// Reads credentials passed with `--dart-define` (or
-  /// `--dart-define-from-file`), so they never live in source control.
-  const PodcastIndexCredentials.fromEnvironment()
-    : apiKey = const String.fromEnvironment('PODCAST_INDEX_KEY'),
-      apiSecret = const String.fromEnvironment('PODCAST_INDEX_SECRET');
 
   final String apiKey;
   final String apiSecret;
@@ -56,6 +51,8 @@ abstract interface class ItunesIdLookup {
 ///
 /// Docs: https://podcastindex-org.github.io/docs-api/
 class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
+  /// [credentials] gives the key and secret of the moment: the user can
+  /// enter or change them while the app runs.
   PodcastIndexClient({
     required this._credentials,
     http.Client? httpClient,
@@ -68,7 +65,7 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   /// Podcast hosts count downloads by it, and see the version.
   static const String userAgent = 'Podkast/$appVersion';
 
-  final PodcastIndexCredentials _credentials;
+  final PodcastIndexCredentials? Function() _credentials;
   final http.Client _http;
   final DateTime Function() _clock;
 
@@ -146,17 +143,17 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
     String path,
     Map<String, String> queryParameters,
   ) async {
-    if (!_credentials.isConfigured) {
+    final credentials = _credentials();
+    if (credentials == null || !credentials.isConfigured) {
       throw const PodcastIndexException(
-        'Missing API credentials: set PODCAST_INDEX_KEY and '
-        'PODCAST_INDEX_SECRET with --dart-define.',
+        'Add your Podcast Index key in the settings.',
       );
     }
 
     final uri = _baseUrl
         .resolve(path)
         .replace(queryParameters: queryParameters);
-    final response = await _http.get(uri, headers: authHeaders());
+    final response = await _http.get(uri, headers: authHeaders(credentials));
 
     if (response.statusCode != 200) {
       throw PodcastIndexException(
@@ -179,14 +176,15 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
 
   /// Headers required by Podcast Index: the Authorization value is
   /// `sha1(apiKey + apiSecret + unixTimeSeconds)` as lowercase hex.
-  Map<String, String> authHeaders() {
+  /// The secret is not sent: only this hash of it.
+  Map<String, String> authHeaders(PodcastIndexCredentials credentials) {
     final epoch = (_clock().millisecondsSinceEpoch ~/ 1000).toString();
     final hash = sha1.convert(
-      utf8.encode(_credentials.apiKey + _credentials.apiSecret + epoch),
+      utf8.encode(credentials.apiKey + credentials.apiSecret + epoch),
     );
     return {
       'User-Agent': userAgent,
-      'X-Auth-Key': _credentials.apiKey,
+      'X-Auth-Key': credentials.apiKey,
       'X-Auth-Date': epoch,
       'Authorization': hash.toString(),
     };
