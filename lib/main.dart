@@ -35,6 +35,7 @@ import 'src/playback/queue_store.dart';
 import 'src/providers/provider_scope.dart';
 import 'src/providers/services.dart';
 import 'src/ratings/apple_ratings.dart';
+import 'src/ui/motion.dart';
 import 'src/ui/root_screen.dart';
 
 Future<void> main() async {
@@ -173,9 +174,13 @@ class PodkastApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Podkast',
-    theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
+    theme: ThemeData(
+      colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+      pageTransitionsTheme: pageTransitions,
+    ),
     darkTheme: ThemeData(
       colorScheme: .fromSeed(seedColor: Colors.deepPurple, brightness: .dark),
+      pageTransitionsTheme: pageTransitions,
     ),
     home: const RootScreen(),
   );

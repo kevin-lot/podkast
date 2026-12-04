@@ -84,6 +84,9 @@ a store.
   At the end of a download, the ring gives way to a check that pops in.
 - In the full player, the artwork is a little smaller in pause and springs
   back when it plays. The thumb of the seek bar glides on ±10 s.
+- Between screens, the new one fades in from the right (Android 14's
+  transition, on Linux too). The back gesture of Android shows the screen
+  below as you swipe.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 

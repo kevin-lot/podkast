@@ -293,3 +293,69 @@ class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
     child: child,
   );
 }
+
+/// The transitions between screens: the new screen fades in as it comes
+/// from the right, the old one goes left (Android 14's, "fade forwards").
+/// The predictive back gesture of Android stays. Linux gets the same
+/// transition (its default zooms). Without animations, screens swap at
+/// once.
+const pageTransitions = PageTransitionsTheme(
+  builders: {
+    TargetPlatform.android: ReducibleTransitions(
+      PredictiveBackPageTransitionsBuilder(),
+    ),
+    TargetPlatform.linux: ReducibleTransitions(
+      FadeForwardsPageTransitionsBuilder(),
+    ),
+  },
+);
+
+/// [inner]'s transitions, none when the system removes animations.
+class ReducibleTransitions extends PageTransitionsBuilder {
+  const ReducibleTransitions(this.inner);
+
+  final PageTransitionsBuilder inner;
+
+  static bool _reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition {
+    final delegated = inner.delegatedTransition;
+    if (delegated == null) return null;
+    return (context, animation, secondaryAnimation, allowSnapshotting, child) {
+      if (_reduced(context)) return child;
+      return delegated(
+        context,
+        animation,
+        secondaryAnimation,
+        allowSnapshotting,
+        child,
+      );
+    };
+  }
+
+  @override
+  Duration get transitionDuration => inner.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (_reduced(context)) return child;
+    return inner.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
+  }
+}

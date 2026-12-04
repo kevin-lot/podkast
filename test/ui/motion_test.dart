@@ -221,4 +221,46 @@ void main() {
       expect(find.text('1 selected'), findsOneWidget);
     });
   });
+
+  group('page transitions', () {
+    Widget app({bool reduceMotion = false}) => MaterialApp(
+      theme: ThemeData(
+        platform: TargetPlatform.linux,
+        pageTransitionsTheme: pageTransitions,
+      ),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: child!,
+      ),
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('Next')),
+            ),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    );
+
+    testWidgets('the new screen comes from the right', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getTopLeft(find.text('Next')).dx, greaterThan(0));
+
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Next')).dx, 0);
+    });
+
+    testWidgets('without animations, it is in place at once', (tester) async {
+      await tester.pumpWidget(app(reduceMotion: true));
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getTopLeft(find.text('Next')).dx, 0);
+    });
+  });
 }
