@@ -229,7 +229,19 @@ class _DownloadBadge extends StatelessWidget {
   final DownloadInfo download;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    // The ring gives way to the check, which pops in.
+    duration: motionDuration(context, const Duration(milliseconds: 300)),
+    switchInCurve: Curves.easeOutBack,
+    switchOutCurve: Curves.easeIn,
+    transitionBuilder: (child, animation) => ScaleTransition(
+      scale: Tween(begin: 0.4, end: 1.0).animate(animation),
+      child: FadeTransition(opacity: animation, child: child),
+    ),
+    child: KeyedSubtree(key: ValueKey(download.status), child: _icon(context)),
+  );
+
+  Widget _icon(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return switch (download.status) {
       DownloadStatus.done => Icon(

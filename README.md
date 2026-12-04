@@ -80,6 +80,8 @@ a store.
   away.
 - A long press on an episode: the selection bar comes down over the bar of
   the page, and each check pops in.
+- The rings of progress (listening, downloading) glide to their new value.
+  At the end of a download, the ring gives way to a check that pops in.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 

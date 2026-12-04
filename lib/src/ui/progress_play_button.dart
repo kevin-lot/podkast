@@ -52,17 +52,28 @@ class ProgressRing extends StatelessWidget {
   final double strokeWidth;
   final Widget? child;
 
+  /// How long the ring takes to reach a new [fraction]: it glides, the
+  /// steps of a download do not show.
+  static const glide = Duration(milliseconds: 400);
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return SizedBox.square(
       dimension: size,
-      child: CustomPaint(
-        painter: _RingPainter(
-          fraction: fraction.clamp(0.0, 1.0),
-          track: colors.outlineVariant,
-          progress: colors.primary,
-          stroke: strokeWidth,
+      child: TweenAnimationBuilder<double>(
+        // From the fraction shown to the new one; none at first.
+        tween: Tween(end: fraction.clamp(0.0, 1.0)),
+        duration: motionDuration(context, glide),
+        curve: Curves.easeOut,
+        builder: (context, shown, child) => CustomPaint(
+          painter: RingPainter(
+            fraction: shown,
+            track: colors.outlineVariant,
+            progress: colors.primary,
+            stroke: strokeWidth,
+          ),
+          child: child,
         ),
         child: Center(child: child),
       ),
@@ -70,8 +81,10 @@ class ProgressRing extends StatelessWidget {
   }
 }
 
-class _RingPainter extends CustomPainter {
-  _RingPainter({
+/// The track and the arc of a [ProgressRing].
+@visibleForTesting
+class RingPainter extends CustomPainter {
+  RingPainter({
     required this.fraction,
     required this.track,
     required this.progress,
@@ -108,7 +121,7 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) =>
+  bool shouldRepaint(RingPainter old) =>
       old.fraction != fraction ||
       old.stroke != stroke ||
       old.track != track ||
