@@ -1,0 +1,7 @@
+# zizmor (mise run check): the audit of the security of the workflows.
+rules:
+  # gh aw generates this file and its pinned `npm install` of Claude Code:
+  # its source is the .md file next to it.
+  adhoc-packages:
+    ignore:
+      - dependencies-github-agentic-workflow.lock.yml

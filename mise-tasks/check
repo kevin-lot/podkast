@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-#MISE description="Check the code as the CI does: workflows, shell, format, analyze, test"
+#MISE description="Check the code as the CI does: workflows and their security, shell, format, analyze, test"
 set -euo pipefail
 
 # The workflows and the shell of their steps (.github/actionlint.yaml leaves
 # out the files that gh aw generates).
 actionlint
+# Their security, without the GitHub API (.github/zizmor.yml).
+zizmor --offline .github/workflows
 find mise-tasks -type f -exec shellcheck --external-sources {} +
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
