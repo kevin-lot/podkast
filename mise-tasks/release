@@ -6,34 +6,62 @@ set -euo pipefail
 # is pushed. The APK is built here, signed with this computer's key: the
 # phone accepts it as an update. Release notes: the commits since the
 # previous tag.
-TAG=$(git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
-if [[ -z "${TAG}" ]]; then
-  echo "No tag v<version> on this commit: git tag v1.2.3" >&2
-  exit 1
-fi
-if [[ -n "$(git status --porcelain)" ]]; then
+OUTPUT_PATH="build/app/outputs/flutter-apk"
+
+# Prints the tag v<version> of this commit, or stops.
+release_tag() {
+  local tag
+  tag=$(git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
+  if [[ -z "${tag}" ]]; then
+    echo "No tag v<version> on this commit: git tag v1.2.3" >&2
+    exit 1
+  fi
+  echo "${tag}"
+}
+
+# Stops if there are uncommitted changes.
+require_clean_tree() {
+  if [[ -z "$(git status --porcelain)" ]]; then
+    return
+  fi
   echo "Uncommitted changes: commit them first" >&2
   exit 1
-fi
-if ! git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null; then
-  echo "Tag not on GitHub: git push origin ${TAG}" >&2
+}
+
+# Stops unless <tag> is on GitHub.
+require_pushed_tag() {
+  local tag=$1
+  if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null; then
+    return
+  fi
+  echo "Tag not on GitHub: git push origin ${tag}" >&2
   exit 1
-fi
-VERSION=${TAG#v}
-OUTPUT_PATH="build/app/outputs/flutter-apk"
-APK_PATH="${OUTPUT_PATH}/podkast-${VERSION}.apk"
-NOTES_PATH="${OUTPUT_PATH}/release-notes.md"
+}
 
-mise run apk
-cp "${OUTPUT_PATH}/app-release.apk" "${APK_PATH}"
+# Writes the commits since the tag before <tag> to <file>: the release notes.
+write_notes() {
+  local file=$2 previous tag=$1
+  previous=$(git describe --tags --abbrev=0 --match 'v*' "${tag}^" 2>/dev/null || true)
+  # The first release: its own commit.
+  local range=(-1 "${tag}")
+  if [[ -n "${previous}" ]]; then
+    range=("${previous}..${tag}")
+  fi
+  git log --format='- %s' "${range[@]}" >"${file}"
+}
 
-PREVIOUS=$(git describe --tags --abbrev=0 --match 'v*' "${TAG}^" 2>/dev/null || true)
-# The first release: its own commit.
-RANGE=(-1 "${TAG}")
-if [[ -n "${PREVIOUS}" ]]; then
-  RANGE=("${PREVIOUS}..${TAG}")
-fi
-git log --format='- %s' "${RANGE[@]}" >"${NOTES_PATH}"
+main() {
+  local apk_path notes_path="${OUTPUT_PATH}/release-notes.md" tag version
+  tag=$(release_tag)
+  version=${tag#v}
+  apk_path="${OUTPUT_PATH}/podkast-${version}.apk"
+  require_clean_tree
+  require_pushed_tag "${tag}"
+  mise run apk
+  cp "${OUTPUT_PATH}/app-release.apk" "${apk_path}"
+  write_notes "${tag}" "${notes_path}"
+  gh release create "${tag}" "${apk_path}" --verify-tag \
+    --title "Podkast ${version}" --notes-file "${notes_path}" --latest
+}
 
-gh release create "${TAG}" "${APK_PATH}" --verify-tag \
-  --title "Podkast ${VERSION}" --notes-file "${NOTES_PATH}" --latest
+main "$@"
