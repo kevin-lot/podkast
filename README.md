@@ -326,9 +326,10 @@ gh aw compile dependencies-github-agentic-workflow
 Do not edit `dependencies-github-agentic-workflow.lock.yml`: `gh aw compile`
 writes it.
 
-The workflow `.github/workflows/audit.yml` looks for the known advisories of
-the packages in `pubspec.lock` on every push. The weekly agent runs it too,
-and updates the packages that have a fixed version. Locally:
+The `audit` job of the CI looks for the known advisories of the packages
+in `pubspec.lock` on every push: a new advisory makes the CI red. The
+weekly agent runs it too, and updates the packages that have a fixed
+version. Locally:
 
 ```bash
 mise run audit

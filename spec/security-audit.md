@@ -242,6 +242,9 @@ Podkast has the pinned actions (f32f6e9) and actionlint (b845952).
   on lokal-drive. No job runs the code of the new packages with a write
   token now. Fix D is not needed.
 - zizmor (2026-12-05): see below.
+- 7.3, later (2026-12-05): the audit is a job of the CI, not a workflow
+  of its own, as on lokal-drive. The job `ci-passed` waits for all the
+  jobs: a new advisory makes the CI red.
 
 ### Left
 
