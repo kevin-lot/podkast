@@ -113,7 +113,7 @@ when a server says it is busy (HTTP 429).
 
 ## Setup
 
-1. Install the pinned Flutter, actionlint, osv-scanner and shellcheck
+1. Install the pinned Flutter, actionlint, osv-scanner, shellcheck and shfmt
    versions with [mise](https://mise.jdx.dev) (`mise.toml`):
 
    ```bash
@@ -287,7 +287,7 @@ dart run build_runner build -d
 ```
 
 GitHub Actions checks the workflows (actionlint), the shell scripts
-(shellcheck) and the format, then runs `flutter analyze` and the tests on
+(shellcheck, shfmt) and the format, then runs `flutter analyze` and the tests on
 every push (`.github/workflows/ci.yml`). Locally, the same checks:
 
 ```bash

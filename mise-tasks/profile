@@ -7,22 +7,53 @@ set -euo pipefail
 # data. This task gives the build the git version (as apk), and stops
 # before the build when the phone has a newer build.
 
+# Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/lib/version.sh
 source "$(dirname "$0")/lib/version.sh"
 APK_PATH="build/app/outputs/flutter-apk/app-profile.apk"
 PACKAGE="me.kevinlot.podkast"
-SERIAL=$(adb get-serialno)
-INSTALLED=$(adb -s "${SERIAL}" shell dumpsys package "${PACKAGE}" |
-  sed --quiet --regexp-extended 's/.*versionCode=([0-9]+).*/\1/p' | head --lines=1)
-if [[ -n "${INSTALLED}" ]] && ((INSTALLED > BUILD_NUMBER)); then
-  echo "The phone has a newer build (${INSTALLED} > ${BUILD_NUMBER}): flutter run" >&2
+
+# Builds the profile APK with the git version.
+# flutter run has no --build-number: build the APK first, then run it.
+build_profile_apk() {
+  flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
+    --dart-define=APP_VERSION="${VERSION}" --profile --target-platform android-arm64
+}
+
+# Prints the versionCode of the app on the phone <serial>, or nothing.
+installed_build() {
+  local serial=$1
+  # adb has no long form of -s.
+  adb -s "${serial}" shell dumpsys package "${PACKAGE}" \
+    | sed --quiet --regexp-extended 's/.*versionCode=([0-9]+).*/\1/p' | head --lines=1
+}
+
+# Stops if the phone <serial> has a newer build than this one.
+require_no_downgrade() {
+  local installed serial=$1
+  installed=$(installed_build "${serial}")
+  if [[ -z "${installed}" ]] || ((installed <= BUILD_NUMBER)); then
+    return
+  fi
+  echo "The phone has a newer build (${installed} > ${BUILD_NUMBER}): flutter run" >&2
   echo "would uninstall it and lose its data. Build from a newer commit." >&2
   exit 1
-fi
+}
 
-# flutter run has no --build-number: build the APK first, then run it.
-flutter build apk --profile --target-platform android-arm64 \
-  --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
-  --dart-define=APP_VERSION="${VERSION}"
-flutter run --profile --device-id="${SERIAL}" \
-  --use-application-binary="${APK_PATH}" "$@"
+# Runs the profile APK on the phone <serial>. The other arguments go to flutter run.
+run_on_phone() {
+  local serial=$1
+  shift
+  flutter run --device-id="${serial}" --profile \
+    --use-application-binary="${APK_PATH}" "$@"
+}
+
+main() {
+  local serial
+  serial=$(adb get-serialno)
+  require_no_downgrade "${serial}"
+  build_profile_apk
+  run_on_phone "${serial}" "$@"
+}
+
+main "$@"
