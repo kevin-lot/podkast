@@ -348,8 +348,8 @@ writes it.
 
 The `audit` job of the CI looks for the known advisories of the packages
 in `pubspec.lock` on every push: a new advisory makes the CI red. The
-weekly agent runs it too, and updates the packages that have a fixed
-version. Locally:
+dependency agent runs it too, when it runs, and updates the packages that
+have a fixed version. Locally:
 
 ```bash
 mise run audit
@@ -366,7 +366,7 @@ reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
 
 Its weekly schedule is paused: the repository has no `ANTHROPIC_API_KEY`
 secret yet, so it starts only by hand. To turn it on, do these steps one
-time, then add the schedule again in the `.md` file and compile it:
+time. Then add the schedule again in the `.md` file, and compile it.
 
 1. Create an API key in the Anthropic Console
    (<https://console.anthropic.com/settings/keys>).
@@ -377,7 +377,7 @@ time, then add the schedule again in the `.md` file and compile it:
    gh secret set ANTHROPIC_API_KEY
    ```
 
-The pull requests of the weekly agent are made with the default GitHub
+The pull requests of the dependency agent are made with the default GitHub
 token: they do not start the CI. Start it by hand on the pull request.
 
 ### Changing the database schema

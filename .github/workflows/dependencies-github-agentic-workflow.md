@@ -1,9 +1,9 @@
 ---
-# The weekly update of the Dart and Flutter packages. The agent job is read only: the code of
-# the new package versions (build_runner, tests) runs without a write token, and a separate job
-# pushes the branch and opens the pull request (spec/security-audit.md, 7.1). Its own branch and
-# pull request. Compile with `gh aw compile dependencies-github-agentic-workflow` (README.md,
-# "Dependencies").
+# The update of the Dart and Flutter packages, started by hand for now. The agent job is read
+# only: the code of the new package versions (build_runner, tests) runs without a write token,
+# and a separate job pushes the branch and opens the pull request (spec/security-audit.md,
+# 7.1). Its own branch and pull request. Compile with
+# `gh aw compile dependencies-github-agentic-workflow` (README.md, "Dependencies").
 checkout:
   # The branch of the open pull request, to add commits to it.
   fetch: ["*"]
