@@ -1,6 +1,5 @@
-/// Icons of the full player's actions that move while their setting is on:
-/// the speed, the boost, the sleep timer, "Up next" and Cast. Each takes its colour
-/// and size from the [IconTheme], as an [Icon] does.
+/// Icons of the full player's actions that move while their setting is on.
+/// Each takes its colour and size from the [IconTheme], as an [Icon] does.
 library;
 
 import 'dart:math' as math;
@@ -143,9 +142,8 @@ class _CastPainter extends CustomPainter {
   bool shouldRepaint(_CastPainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// "Up next": while episodes wait, the lines of the list go up one by one,
-/// as on a conveyor belt, and the note sways. Still when the queue is
-/// empty.
+/// "Up next": while episodes wait, the lines go up as on a conveyor belt
+/// and the note sways.
 class QueueIcon extends StatelessWidget {
   const QueueIcon({super.key, required this.running});
 
@@ -297,10 +295,10 @@ class SpeedIcon extends StatelessWidget {
           const Icon(Icons.speed),
           // Wider than the icon: the wind comes from beside it.
           Positioned(
+            bottom: 0,
             left: -16,
             right: -16,
             top: 0,
-            bottom: 0,
             child: IgnorePointer(
               child: CustomPaint(
                 key: const ValueKey('speed-wind'),

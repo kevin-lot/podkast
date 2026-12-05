@@ -34,10 +34,18 @@ Route<void> slideUpRoute(
   constraints: const BoxConstraints(),
 );
 
-/// Closes the sheets of [slideUpRoute] on top of [navigator]: the player
-/// and its "Up next".
-void closeSlideUps(NavigatorState navigator) =>
-    navigator.popUntil((route) => route is! _SlideUpRoute);
+/// Closes the sheet of [context] and all routes above it: "Up next", a
+/// menu, a dialog.
+void closeSlideUps(BuildContext context) {
+  final sheet = ModalRoute.of(context);
+  if (sheet is! _SlideUpRoute) return;
+  var closed = false;
+  Navigator.of(context).popUntil((route) {
+    if (closed) return true;
+    closed = route == sheet;
+    return false;
+  });
+}
 
 /// A sheet that disposes the controller it is given (see [slideUpRoute]).
 class _SlideUpRoute extends ModalBottomSheetRoute<void> {

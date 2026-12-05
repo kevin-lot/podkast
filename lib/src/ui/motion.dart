@@ -361,6 +361,8 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   void didUpdateWidget(Looping oldWidget) {
     super.didUpdateWidget(oldWidget);
     _time.duration = widget.period;
+    // repeat() keeps its first period: start again with the new one.
+    if (widget.period != oldWidget.period) _time.stop();
     _follow();
   }
 
@@ -383,9 +385,8 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => widget.builder(context, _time);
 }
 
-/// [child] sinks under the finger, then springs back with a bounce: the
-/// player's actions. It only listens: the tap goes to the button. Still
-/// without animations.
+/// [child] sinks under the finger, then springs back with a bounce. It only
+/// listens: the tap goes to the button.
 class Squish extends StatefulWidget {
   const Squish({super.key, required this.child});
 

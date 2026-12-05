@@ -340,6 +340,26 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('a new period applies while it runs', (tester) async {
+      late Animation<double> time;
+      Widget host(int milliseconds) => Looping(
+        period: Duration(milliseconds: milliseconds),
+        running: true,
+        builder: (context, t) {
+          time = t;
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(host(1000));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.pumpWidget(host(2000));
+      final before = time.value;
+      await tester.pump(const Duration(milliseconds: 200));
+      // A tenth of the new period, not a fifth of the old one.
+      expect(time.value - before, closeTo(0.1, 0.01));
+    });
+
     testWidgets('without animations, it does not run', (tester) async {
       await tester.pumpWidget(looping(running: true, reduceMotion: true));
       expect(tester.hasRunningAnimations, isFalse);

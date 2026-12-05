@@ -575,6 +575,27 @@ void main() {
     );
   });
 
+  testWidgets('the player empties under a menu: the player closes too', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await settle(tester);
+    await tester.tap(find.byType(MiniPlayer));
+    await settle(tester);
+    final timer = find.byTooltip('Sleep timer');
+    await tester.ensureVisible(timer);
+    await tester.tap(timer);
+    await settle(tester);
+    expect(find.text('5 minutes'), findsOneWidget);
+
+    app.playback.nowPlaying.value = null;
+    await settle(tester);
+    expect(find.text('5 minutes'), findsNothing);
+    expect(find.byType(PlayerScreen), findsNothing);
+  });
+
   group('sheets and mini player', () {
     testWidgets('the mini player is always there, idle without an episode', (
       tester,

@@ -141,9 +141,8 @@ Future<TestApp> pumpApp(
   );
 }
 
-/// Like `pumpAndSettle`, for screens with an animation that loops (the
-/// player's actions, the equalizer): it never settles, so pump long enough
-/// for the transitions to end.
+/// Like `pumpAndSettle`, for screens with a looping animation: it never
+/// settles, so pump long enough for the transitions to end.
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   for (var i = 0; i < 20; i++) {

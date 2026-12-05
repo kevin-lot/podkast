@@ -33,8 +33,8 @@ class SpeedButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(playbackStatusProvider);
     return PopupMenuButton<double>(
-      tooltip: 'Playback speed',
       borderRadius: LabelledIcon.inkRadius,
+      tooltip: 'Playback speed',
       initialValue: status.speed,
       onSelected: playback.setSpeed,
       itemBuilder: (_) => [
@@ -65,8 +65,8 @@ class BoostButton extends ConsumerWidget {
     if (!playback.canBoost) return const SizedBox.shrink();
     final boost = ref.watch(currentSoundProvider)?.boostDb ?? 0;
     return PopupMenuButton<int>(
-      tooltip: 'Volume boost',
       borderRadius: LabelledIcon.inkRadius,
+      tooltip: 'Volume boost',
       initialValue: boost,
       onSelected: playback.setBoost,
       itemBuilder: (_) => [
@@ -100,8 +100,8 @@ class SleepTimerButton extends ConsumerWidget {
       SleepTimerState(:final remaining) => formatPosition(remaining),
     };
     return PopupMenuButton<int>(
-      tooltip: 'Sleep timer',
       borderRadius: LabelledIcon.inkRadius,
+      tooltip: 'Sleep timer',
       // Minutes; 0 = end of episode, -1 = off.
       onSelected: (value) => switch (value) {
         -1 => playback.cancelSleepTimer(),

@@ -50,7 +50,7 @@ class PlayerScreen extends ConsumerWidget {
     if (sheet == null) {
       ref.listen(nowPlayingProvider, (before, now) {
         if (before == null || now != null) return;
-        closeSlideUps(Navigator.of(context));
+        closeSlideUps(context);
       });
     }
     return Scaffold(
