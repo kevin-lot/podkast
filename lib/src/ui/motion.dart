@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -410,32 +411,68 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
     damping: 12,
   );
 
+  /// The push of a quick tap: it sinks most of the way, then bounces back.
+  static const _tapVelocity = 20.0;
+
+  /// The finger down, until it lifts or turns into a drag.
+  int? _pointer;
+  Offset _start = Offset.zero;
+
+  /// Waits as a tap does: a drag that starts on [child] never sinks it.
+  Timer? _wait;
+
   @override
   void dispose() {
+    _wait?.cancel();
     _press.dispose();
     super.dispose();
   }
 
   bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-  void _down(PointerDownEvent _) {
-    if (_still) return;
-    _press.animateTo(
-      1,
-      duration: const Duration(milliseconds: 90),
-      curve: Curves.easeOut,
-    );
+  void _down(PointerDownEvent event) {
+    if (_still || _pointer != null) return;
+    _pointer = event.pointer;
+    _start = event.position;
+    _wait = Timer(kPressTimeout, () {
+      _press.animateTo(
+        1,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
-  void _up(PointerEvent _) {
-    if (_still) return;
-    _press.animateWith(SpringSimulation(_spring, _press.value, 0, 0));
+  void _move(PointerMoveEvent event) {
+    if (event.pointer != _pointer) return;
+    if ((event.position - _start).distance <= kTouchSlop) return;
+    // A drag, not a tap.
+    _release(velocity: 0);
+  }
+
+  void _cancel(PointerCancelEvent event) {
+    if (event.pointer != _pointer) return;
+    _release(velocity: 0);
+  }
+
+  void _up(PointerUpEvent event) {
+    if (event.pointer != _pointer) return;
+    // Lifted before it sank: a quick tap still gets its bounce.
+    final quick = _wait?.isActive ?? false;
+    _release(velocity: quick ? _tapVelocity : 0);
+  }
+
+  void _release({required double velocity}) {
+    _wait?.cancel();
+    _pointer = null;
+    _press.animateWith(SpringSimulation(_spring, _press.value, 0, velocity));
   }
 
   @override
   Widget build(BuildContext context) => Listener(
-    onPointerCancel: _up,
+    onPointerCancel: _cancel,
     onPointerDown: _down,
+    onPointerMove: _move,
     onPointerUp: _up,
     child: AnimatedBuilder(
       animation: _press,

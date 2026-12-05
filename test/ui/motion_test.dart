@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/motion.dart';
@@ -290,6 +291,10 @@ void main() {
       final finger = await tester.startGesture(
         tester.getCenter(find.byIcon(Icons.speed)),
       );
+      // It waits as a tap does before it sinks.
+      await tester.pump();
+      expect(scaleOf(tester), 1);
+      await tester.pump(kPressTimeout);
       await tester.pumpAndSettle();
       expect(scaleOf(tester), closeTo(Squish.pressed, 0.001));
 
@@ -300,6 +305,33 @@ void main() {
         if (scaleOf(tester) > largest) largest = scaleOf(tester);
       }
       expect(largest, greaterThan(1));
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('a quick tap sinks it, then it bounces back', (tester) async {
+      await tester.pumpWidget(squish());
+      await tester.tap(find.byIcon(Icons.speed));
+      var smallest = 1.0;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (scaleOf(tester) < smallest) smallest = scaleOf(tester);
+      }
+      expect(smallest, lessThan(0.95));
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('a drag that starts on it does not sink it', (tester) async {
+      await tester.pumpWidget(squish());
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.speed)),
+      );
+      await finger.moveBy(const Offset(0, 40));
+      await tester.pump(kPressTimeout);
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), closeTo(1, 0.001));
+      await finger.up();
       await tester.pumpAndSettle();
       expect(scaleOf(tester), closeTo(1, 0.001));
     });
