@@ -144,20 +144,22 @@ class ArtworkHero extends StatelessWidget {
 
 /// Lets the [Entrance] items under it come in one after the other, in the
 /// first [window] of the screen only: an item scrolled to later, or added
-/// later, shows at once.
+/// later, shows at once. With [shuffle], they come in a random order (the
+/// podcast grid), else in their order.
 class EntranceStagger extends StatefulWidget {
-  const EntranceStagger({super.key, required this.child});
+  const EntranceStagger({super.key, this.shuffle, required this.child});
 
+  final math.Random? shuffle;
   final Widget child;
 
-  static const window = Duration(milliseconds: 600);
+  static const window = Duration(milliseconds: 1000);
 
   @override
   State<EntranceStagger> createState() => _EntranceStaggerState();
 }
 
 class _EntranceStaggerState extends State<EntranceStagger> {
-  final _stagger = _Stagger();
+  late final _stagger = _Stagger(widget.shuffle);
   late final Timer _timer;
 
   @override
@@ -177,9 +179,24 @@ class _EntranceStaggerState extends State<EntranceStagger> {
       _StaggerScope(stagger: _stagger, child: widget.child);
 }
 
-/// Whether the items still come in one after the other.
+/// Whether the items still come in one after the other, and when.
 class _Stagger {
+  _Stagger(this._shuffle);
+
+  final math.Random? _shuffle;
+  final _steps = <int, int>{};
   var open = true;
+
+  /// How many [Entrance.step]s the item [index] waits: its place, or a
+  /// random one (the same at each rebuild).
+  int stepsOf(int index) {
+    final shuffle = _shuffle;
+    if (shuffle == null) return math.min(index, Entrance.maxSteps);
+    return _steps.putIfAbsent(
+      index,
+      () => shuffle.nextInt(Entrance.maxSteps + 1),
+    );
+  }
 }
 
 class _StaggerScope extends InheritedWidget {
@@ -201,8 +218,8 @@ class Entrance extends StatefulWidget {
   final int index;
   final Widget child;
 
-  static const step = Duration(milliseconds: 40);
-  static const duration = Duration(milliseconds: 300);
+  static const step = Duration(milliseconds: 70);
+  static const duration = Duration(milliseconds: 450);
 
   /// The items after it come with it: a long list does not keep the last
   /// ones waiting.
@@ -235,8 +252,7 @@ class _EntranceState extends State<Entrance>
     final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (scope == null || !scope.stagger.open || reduced) return;
     _controller.value = 0;
-    final steps = math.min(widget.index, Entrance.maxSteps);
-    _wait = Timer(Entrance.step * steps, () {
+    _wait = Timer(Entrance.step * scope.stagger.stepsOf(widget.index), () {
       if (mounted) _controller.forward();
     });
   }

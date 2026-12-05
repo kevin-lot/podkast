@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/motion.dart';
@@ -140,23 +142,25 @@ void main() {
         .opacity
         .value;
 
-    Widget list(int count, {bool reduceMotion = false}) => MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: reduceMotion),
-        child: EntranceStagger(
-          child: ListView(
-            children: [
-              for (var i = 0; i < count; i++)
-                Entrance(
-                  key: ValueKey(i),
-                  index: i,
-                  child: SizedBox(height: 40, child: Text('Item $i')),
-                ),
-            ],
+    Widget list(int count, {bool reduceMotion = false, Random? shuffle}) =>
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: reduceMotion),
+            child: EntranceStagger(
+              shuffle: shuffle,
+              child: ListView(
+                children: [
+                  for (var i = 0; i < count; i++)
+                    Entrance(
+                      key: ValueKey(i),
+                      index: i,
+                      child: SizedBox(height: 40, child: Text('Item $i')),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
-    );
+        );
 
     testWidgets('the items come in one after the other', (tester) async {
       await tester.pumpWidget(list(3));
@@ -169,6 +173,35 @@ void main() {
 
       await tester.pumpAndSettle();
       for (var i = 0; i < 3; i++) {
+        expect(opacityOf(tester, i), 1);
+      }
+    });
+
+    testWidgets('shuffled: the items come in a random order', (tester) async {
+      // The same draws as the stagger: one per item, in their order.
+      final draws = Random(7);
+      final steps = [
+        for (var i = 0; i < 11; i++) draws.nextInt(Entrance.maxSteps + 1),
+      ];
+      // Not their order: a later item comes before an earlier one.
+      expect([
+        for (var i = 1; i < 11; i++) steps[i] < steps[i - 1],
+      ], contains(true));
+
+      await tester.pumpWidget(list(11, shuffle: Random(7)));
+      const half = Entrance.maxSteps ~/ 2;
+      await tester.pump(Entrance.step * half + const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 16));
+      for (var i = 0; i < 11; i++) {
+        expect(
+          opacityOf(tester, i) > 0,
+          steps[i] <= half,
+          reason: 'item $i waits ${steps[i]} steps',
+        );
+      }
+
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 11; i++) {
         expect(opacityOf(tester, i), 1);
       }
     });

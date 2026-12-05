@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,6 +49,8 @@ class PodcastGrid extends StatelessWidget {
         );
         final tileWidth = (available - (columns - 1) * _spacing) / columns;
         return EntranceStagger(
+          // The tiles come in a random order.
+          shuffle: Random(),
           child: GridView.builder(
             physics: physics,
             padding: const EdgeInsets.all(_padding),
