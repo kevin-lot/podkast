@@ -332,8 +332,8 @@ branch and opens the pull request. This matters because nothing protects
 7.1).
 
 Start it by hand: *Actions → Update the Dart and Flutter packages → Run
-workflow*. Its schedule is paused (see below). After a change to the `.md` file, compile it with
-the `gh aw` extension, and commit the two files:
+workflow*. Its schedule is paused (see below). After a change to the `.md`
+file, compile it with the `gh aw` extension, and commit the two files:
 
 ```bash
 gh extension install github/gh-aw
