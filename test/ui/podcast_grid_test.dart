@@ -8,6 +8,7 @@ import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:podkast/src/ui/podcast_grid.dart';
+import 'package:podkast/src/ui/podcast_tile_marks.dart';
 
 import '../support/fakes.dart';
 
@@ -99,16 +100,21 @@ void main() {
       podcast: dartPodcast,
     );
     playback.status.value = playback.status.value.copyWith(playing: true);
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the bars move as long as it plays.
+    await tester.pump(const Duration(seconds: 1));
     expect([opacityOf(0), opacityOf(1)], [1, 0]);
-    Finder iconOfFirst(IconData icon) =>
-        find.descendant(of: mark.at(0), matching: find.byIcon(icon));
-    expect(iconOfFirst(Icons.graphic_eq), findsOneWidget);
+    EqualizerBars barsOfFirst() => tester.widget<EqualizerBars>(
+      find.descendant(of: mark.at(0), matching: find.byType(EqualizerBars)),
+    );
+    expect(barsOfFirst().playing, isTrue);
+    expect(tester.hasRunningAnimations, isTrue);
     expect(find.byTooltip('Dart Weekly · now playing'), findsOneWidget);
 
+    // In pause, the bars stay still.
     playback.status.value = playback.status.value.copyWith(playing: false);
     await tester.pumpAndSettle();
-    expect(iconOfFirst(Icons.pause), findsOneWidget);
+    expect(barsOfFirst().playing, isFalse);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('counts started and unplayed episodes under the tile', (
@@ -220,7 +226,10 @@ void main() {
     expect(iconColor(Icons.timelapse), scheme.primary);
     expect(iconColor(Icons.library_music), isNot(scheme.primary));
     // The now-playing badge (paused) and ring.
-    expect(iconColor(Icons.pause), scheme.onPrimary);
+    expect(
+      tester.widget<EqualizerBars>(find.byType(EqualizerBars)).color,
+      scheme.onPrimary,
+    );
     final ring = tester.widgetList<DecoratedBox>(
       find.descendant(
         of: find.byKey(const ValueKey('now-playing-mark')),

@@ -368,7 +368,9 @@ void main() {
     expect(playback.calls.last, 'seekBy 10');
 
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: on the grid, the bars of the podcast playing move.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(tester.getSize(find.byType(MiniPlayer)), onPodcastScreen);
     // Taller than the old 68 px bar (44 px artwork).
     expect(onPodcastScreen.height, greaterThanOrEqualTo(80));

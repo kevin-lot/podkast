@@ -2,6 +2,8 @@
 /// its new episodes, and the episodes left to listen to.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../library/podcast_stats.dart';
@@ -59,15 +61,11 @@ class NowPlayingMark extends StatelessWidget {
                   color: colors.primary,
                   shape: BoxShape.circle,
                 ),
-                child: AnimatedSwitcher(
-                  duration: duration,
-                  transitionBuilder: (child, animation) =>
-                      ScaleTransition(scale: animation, child: child),
-                  child: Icon(
-                    playing ? Icons.graphic_eq : Icons.pause,
-                    key: ValueKey(playing),
-                    size: badge * 0.65,
+                child: Center(
+                  child: EqualizerBars(
                     color: colors.onPrimary,
+                    playing: playing,
+                    size: badge * 0.5,
                   ),
                 ),
               ),
@@ -178,4 +176,113 @@ class _Count extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Three bars that go up and down while [playing], and stay still in
+/// pause: the podcast that plays. One small animation, drawn apart from
+/// the rest of the screen. Still without animations.
+class EqualizerBars extends StatefulWidget {
+  const EqualizerBars({
+    super.key,
+    required this.color,
+    required this.playing,
+    required this.size,
+  });
+
+  final Color color;
+  final bool playing;
+  final double size;
+
+  /// One loop of the bars.
+  static const period = Duration(milliseconds: 1400);
+
+  @override
+  State<EqualizerBars> createState() => _EqualizerBarsState();
+}
+
+class _EqualizerBarsState extends State<EqualizerBars>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: EqualizerBars.period,
+    // In pause, from the start: bars of different heights.
+    value: 0.2,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(EqualizerBars oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _follow();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Moves while playing, with animations on; else stays where it is.
+  void _follow() {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (widget.playing && !still) {
+      if (!_controller.isAnimating) _controller.repeat();
+      return;
+    }
+    _controller.stop();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      key: const ValueKey('equalizer'),
+      size: Size.square(widget.size),
+      painter: _BarsPainter(
+        color: widget.color,
+        playing: widget.playing,
+        time: _controller,
+      ),
+    ),
+  );
+}
+
+class _BarsPainter extends CustomPainter {
+  _BarsPainter({required this.color, required this.playing, required this.time})
+    : super(repaint: time);
+
+  final Color color;
+  final bool playing;
+  final Animation<double> time;
+
+  /// For each bar: how many ups and downs in a loop, and where it starts.
+  /// Whole numbers of ups and downs: the loop has no jump.
+  static const _waves = [(2, 0.0), (3, 0.35), (1, 0.7)];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width / 5;
+    final paint = Paint()
+      ..color = color
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = width;
+    for (final (i, (ups, from)) in _waves.indexed) {
+      final wave = math.sin(2 * math.pi * (ups * time.value + from));
+      final height = size.height * (0.35 + 0.65 * (0.5 + 0.5 * wave));
+      final x = width * (2 * i + 0.5) + width / 2;
+      canvas.drawLine(
+        Offset(x, size.height - width / 2),
+        Offset(x, size.height - height + width / 2),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.playing != playing;
 }
