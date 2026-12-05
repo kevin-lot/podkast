@@ -10,13 +10,14 @@ import 'motion.dart';
 /// the system back gesture.
 ///
 /// A [controller] lets the caller move the sheet: the mini player makes it
-/// follow the finger. Without animations (see [motionDuration]), the sheet
-/// shows and hides at once.
+/// follow the finger. The route disposes it at its end: the caller may go
+/// first. Without animations (see [motionDuration]), the sheet shows and
+/// hides at once.
 Route<void> slideUpRoute(
   BuildContext context,
   WidgetBuilder builder, {
   AnimationController? controller,
-}) => ModalBottomSheetRoute(
+}) => _SlideUpRoute(
   builder: (context) => PullDownToClose(child: builder(context)),
   transitionAnimationController: controller,
   sheetAnimationStyle:
@@ -32,6 +33,27 @@ Route<void> slideUpRoute(
   // Full width on wide windows too (sheets cap it at 640 by default).
   constraints: const BoxConstraints(),
 );
+
+/// A sheet that disposes the controller it is given (see [slideUpRoute]).
+class _SlideUpRoute extends ModalBottomSheetRoute<void> {
+  _SlideUpRoute({
+    required super.builder,
+    super.backgroundColor,
+    super.constraints,
+    super.enableDrag,
+    required super.isScrollControlled,
+    super.sheetAnimationStyle,
+    super.showDragHandle,
+    super.transitionAnimationController,
+    super.useSafeArea,
+  });
+
+  @override
+  void dispose() {
+    super.dispose();
+    transitionAnimationController?.dispose();
+  }
+}
 
 /// Closes the enclosing route when a list inside is pulled down past its
 /// top, so a sheet whose content scrolls can still be swiped away.

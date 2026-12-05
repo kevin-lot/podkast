@@ -24,17 +24,18 @@ class MiniPlayer extends ConsumerStatefulWidget {
   ConsumerState<MiniPlayer> createState() => _MiniPlayerState();
 }
 
-class _MiniPlayerState extends ConsumerState<MiniPlayer>
-    with SingleTickerProviderStateMixin {
+class _MiniPlayerState extends ConsumerState<MiniPlayer> {
   /// Upward fling speed (logical px/s) that opens the full player.
   static const _openVelocity = 250.0;
 
   /// The part of the height past which a slow drag opens the player.
   static const _openAt = 0.4;
 
-  /// The position of the player's sheet: 0 closed, 1 open. The route of
-  /// the player takes it over once open.
-  late final _sheet = BottomSheet.createAnimationController(this);
+  /// The position of the player's sheet while the finger moves it: 0
+  /// closed, 1 open. The route of the player takes it over once open, and
+  /// disposes it: the mini player can go first (the side player takes its
+  /// place when the phone turns).
+  AnimationController? _sheet;
 
   /// The sheet drawn above the screen while the finger moves it. Not a
   /// route: a push cancels the pointers, and so the drag.
@@ -43,58 +44,61 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer>
   @override
   void dispose() {
     _removePreview();
-    _sheet.dispose();
+    _sheet?.dispose();
     super.dispose();
   }
 
-  void _setDurations() {
-    _sheet
-      ..duration = motionDuration(context, const Duration(milliseconds: 250))
-      ..reverseDuration = motionDuration(
-        context,
-        const Duration(milliseconds: 200),
-      );
-  }
+  /// A sheet on the navigator's ticker: it lives as long as the route.
+  AnimationController _newSheet() =>
+      BottomSheet.createAnimationController(Navigator.of(context))
+        ..duration = motionDuration(context, const Duration(milliseconds: 250))
+        ..reverseDuration = motionDuration(
+          context,
+          const Duration(milliseconds: 200),
+        );
 
   /// Opens the player, from where the sheet is.
   void _open() {
-    _setDurations();
-    Navigator.of(context).push(PlayerScreen.route(context, controller: _sheet));
+    final sheet = _sheet ?? _newSheet();
+    _sheet = null;
+    Navigator.of(context).push(PlayerScreen.route(context, controller: sheet));
   }
 
   void _dragStarted(DragStartDetails _) {
-    _setDurations();
-    _sheet.value = 0;
+    final sheet = _sheet ??= _newSheet();
+    sheet.value = 0;
     final preview = _preview = OverlayEntry(
-      builder: (_) => _SheetPreview(sheet: _sheet),
+      builder: (_) => _SheetPreview(sheet: sheet),
     );
     Overlay.of(context).insert(preview);
   }
 
   void _dragMoved(DragUpdateDetails details) {
-    if (_preview == null) return;
+    final sheet = _sheet;
+    if (_preview == null || sheet == null) return;
     final height = MediaQuery.sizeOf(context).height;
-    _sheet.value -= (details.primaryDelta ?? 0) / height;
+    sheet.value -= (details.primaryDelta ?? 0) / height;
   }
 
   Future<void> _dragEnded(DragEndDetails details) async {
-    if (_preview == null) return;
+    final sheet = _sheet;
+    if (_preview == null || sheet == null) return;
     final velocity = details.primaryVelocity ?? 0;
     final open =
         velocity < -_openVelocity ||
-        velocity <= _openVelocity && _sheet.value > _openAt;
+        velocity <= _openVelocity && sheet.value > _openAt;
     if (open) {
       // The route goes on from this position.
       _removePreview();
       _open();
       return;
     }
-    await _sheet.reverse();
+    await sheet.reverse();
     _removePreview();
   }
 
   void _dragCancelled() {
-    _sheet.value = 0;
+    _sheet?.value = 0;
     _removePreview();
   }
 

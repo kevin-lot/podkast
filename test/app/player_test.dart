@@ -499,6 +499,38 @@ void main() {
       expect(find.byType(PlayerScreen), findsNothing);
     });
 
+    testWidgets('the phone turned with the player open: it still closes', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      await tester.fling(find.byType(MiniPlayer), const Offset(0, -300), 1000);
+      await tester.pumpAndSettle();
+
+      // On its side: the side player takes the place of the mini player,
+      // which goes.
+      tester.view.physicalSize = const Size(915, 412);
+      await tester.pumpAndSettle();
+      expect(find.byType(MiniPlayer), findsNothing);
+
+      await tester.fling(
+        find.descendant(
+          of: find.byType(PlayerScreen),
+          matching: find.byType(Artwork),
+        ),
+        const Offset(0, 300),
+        1500,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(PlayerScreen), findsNothing);
+    });
+
     testWidgets('the player follows a slow drag of the mini player', (
       tester,
     ) async {
