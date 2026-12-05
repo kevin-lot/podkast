@@ -21,14 +21,14 @@ plugins:
 
 analyzer:
   exclude:
-    - build/**
     - android/**
+    - build/**
     - ios/**
+    - linux/**
+    - macos/**
+    - tool/**
     - web/**
     - windows/**
-    - macos/**
-    - linux/**
-    - tool/**
 
 linter:
   # On top of flutter_lints. Sorted.

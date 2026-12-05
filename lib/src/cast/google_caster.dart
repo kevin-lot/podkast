@@ -197,8 +197,8 @@ class GoogleCaster extends Caster {
 
   static const _connectTimeout = Duration(seconds: 20);
 
-  /// Some receivers load paused or from the start: if it does not play soon
-  /// after, seek and play again.
+  /// Some receivers load paused or from the start: seek and play again.
+  /// `GoggleCast…` is the plugin's own spelling, not a typo.
   Future<void> _ensurePlaying(
     GoggleCastMediaStatus? status,
     Duration from,

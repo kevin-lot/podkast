@@ -14,25 +14,25 @@ class Subscriptions extends Table
     'feed_url',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
     'podcast_json',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> subscribedAt = GeneratedColumn<int>(
     'subscribed_at',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [feedUrl, podcastJson, subscribedAt];
@@ -205,8 +205,8 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionsData> {
     return SubscriptionsCompanion(
       feedUrl: feedUrl ?? this.feedUrl,
       podcastJson: podcastJson ?? this.podcastJson,
-      rowid: rowid ?? this.rowid,
       subscribedAt: subscribedAt ?? this.subscribedAt,
+      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -249,97 +249,97 @@ class Podcasts extends Table with TableInfo<Podcasts, PodcastsData> {
     'feed_url',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
     'title',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> author = GeneratedColumn<String>(
     'author',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
     'description',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> artworkUrl = GeneratedColumn<String>(
     'artwork_url',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> link = GeneratedColumn<String>(
     'link',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> podcastIndexId = GeneratedColumn<int>(
     'podcast_index_id',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> itunesId = GeneratedColumn<int>(
     'itunes_id',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> etag = GeneratedColumn<String>(
     'etag',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> lastModified = GeneratedColumn<String>(
     'last_modified',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> changedAt = GeneratedColumn<int>(
     'changed_at',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -367,41 +367,25 @@ class Podcasts extends Table with TableInfo<Podcasts, PodcastsData> {
   PodcastsData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PodcastsData(
-      artworkUrl: attachedDatabase.typeMapping.read(
+      feedUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}artwork_url'],
-      ),
+        data['${effectivePrefix}feed_url'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
       author: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}author'],
-      ),
-      changedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}changed_at'],
       ),
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       ),
-      etag: attachedDatabase.typeMapping.read(
+      artworkUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}etag'],
-      ),
-      feedUrl: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}feed_url'],
-      )!,
-      fetchedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fetched_at'],
-      ),
-      itunesId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}itunes_id'],
-      ),
-      lastModified: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}last_modified'],
+        data['${effectivePrefix}artwork_url'],
       ),
       link: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -411,10 +395,26 @@ class Podcasts extends Table with TableInfo<Podcasts, PodcastsData> {
         DriftSqlType.int,
         data['${effectivePrefix}podcast_index_id'],
       ),
-      title: attachedDatabase.typeMapping.read(
+      itunesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}itunes_id'],
+      ),
+      etag: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
+        data['${effectivePrefix}etag'],
+      ),
+      lastModified: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_modified'],
+      ),
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fetched_at'],
+      ),
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}changed_at'],
+      ),
     );
   }
 
@@ -496,34 +496,34 @@ class PodcastsData extends DataClass implements Insertable<PodcastsData> {
 
   PodcastsCompanion toCompanion(bool nullToAbsent) {
     return PodcastsCompanion(
-      artworkUrl: artworkUrl == null && nullToAbsent
-          ? const Value.absent()
-          : Value(artworkUrl),
+      feedUrl: Value(feedUrl),
+      title: Value(title),
       author: author == null && nullToAbsent
           ? const Value.absent()
           : Value(author),
-      changedAt: changedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(changedAt),
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
-      etag: etag == null && nullToAbsent ? const Value.absent() : Value(etag),
-      feedUrl: Value(feedUrl),
-      fetchedAt: fetchedAt == null && nullToAbsent
+      artworkUrl: artworkUrl == null && nullToAbsent
           ? const Value.absent()
-          : Value(fetchedAt),
-      itunesId: itunesId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(itunesId),
-      lastModified: lastModified == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastModified),
+          : Value(artworkUrl),
       link: link == null && nullToAbsent ? const Value.absent() : Value(link),
       podcastIndexId: podcastIndexId == null && nullToAbsent
           ? const Value.absent()
           : Value(podcastIndexId),
-      title: Value(title),
+      itunesId: itunesId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(itunesId),
+      etag: etag == null && nullToAbsent ? const Value.absent() : Value(etag),
+      lastModified: lastModified == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastModified),
+      fetchedAt: fetchedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fetchedAt),
+      changedAt: changedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(changedAt),
     );
   }
 
@@ -533,18 +533,18 @@ class PodcastsData extends DataClass implements Insertable<PodcastsData> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PodcastsData(
-      artworkUrl: serializer.fromJson<String?>(json['artworkUrl']),
-      author: serializer.fromJson<String?>(json['author']),
-      changedAt: serializer.fromJson<int?>(json['changedAt']),
-      description: serializer.fromJson<String?>(json['description']),
-      etag: serializer.fromJson<String?>(json['etag']),
       feedUrl: serializer.fromJson<String>(json['feedUrl']),
-      fetchedAt: serializer.fromJson<int?>(json['fetchedAt']),
-      itunesId: serializer.fromJson<int?>(json['itunesId']),
-      lastModified: serializer.fromJson<String?>(json['lastModified']),
+      title: serializer.fromJson<String>(json['title']),
+      author: serializer.fromJson<String?>(json['author']),
+      description: serializer.fromJson<String?>(json['description']),
+      artworkUrl: serializer.fromJson<String?>(json['artworkUrl']),
       link: serializer.fromJson<String?>(json['link']),
       podcastIndexId: serializer.fromJson<int?>(json['podcastIndexId']),
-      title: serializer.fromJson<String>(json['title']),
+      itunesId: serializer.fromJson<int?>(json['itunesId']),
+      etag: serializer.fromJson<String?>(json['etag']),
+      lastModified: serializer.fromJson<String?>(json['lastModified']),
+      fetchedAt: serializer.fromJson<int?>(json['fetchedAt']),
+      changedAt: serializer.fromJson<int?>(json['changedAt']),
     );
   }
   @override
@@ -580,43 +580,43 @@ class PodcastsData extends DataClass implements Insertable<PodcastsData> {
     Value<int?> fetchedAt = const Value.absent(),
     Value<int?> changedAt = const Value.absent(),
   }) => PodcastsData(
-    artworkUrl: artworkUrl.present ? artworkUrl.value : this.artworkUrl,
-    author: author.present ? author.value : this.author,
-    changedAt: changedAt.present ? changedAt.value : this.changedAt,
-    description: description.present ? description.value : this.description,
-    etag: etag.present ? etag.value : this.etag,
     feedUrl: feedUrl ?? this.feedUrl,
-    fetchedAt: fetchedAt.present ? fetchedAt.value : this.fetchedAt,
-    itunesId: itunesId.present ? itunesId.value : this.itunesId,
-    lastModified: lastModified.present ? lastModified.value : this.lastModified,
+    title: title ?? this.title,
+    author: author.present ? author.value : this.author,
+    description: description.present ? description.value : this.description,
+    artworkUrl: artworkUrl.present ? artworkUrl.value : this.artworkUrl,
     link: link.present ? link.value : this.link,
     podcastIndexId: podcastIndexId.present
         ? podcastIndexId.value
         : this.podcastIndexId,
-    title: title ?? this.title,
+    itunesId: itunesId.present ? itunesId.value : this.itunesId,
+    etag: etag.present ? etag.value : this.etag,
+    lastModified: lastModified.present ? lastModified.value : this.lastModified,
+    fetchedAt: fetchedAt.present ? fetchedAt.value : this.fetchedAt,
+    changedAt: changedAt.present ? changedAt.value : this.changedAt,
   );
   PodcastsData copyWithCompanion(PodcastsCompanion data) {
     return PodcastsData(
-      artworkUrl: data.artworkUrl.present
-          ? data.artworkUrl.value
-          : this.artworkUrl,
+      feedUrl: data.feedUrl.present ? data.feedUrl.value : this.feedUrl,
+      title: data.title.present ? data.title.value : this.title,
       author: data.author.present ? data.author.value : this.author,
-      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       description: data.description.present
           ? data.description.value
           : this.description,
-      etag: data.etag.present ? data.etag.value : this.etag,
-      feedUrl: data.feedUrl.present ? data.feedUrl.value : this.feedUrl,
-      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
-      itunesId: data.itunesId.present ? data.itunesId.value : this.itunesId,
-      lastModified: data.lastModified.present
-          ? data.lastModified.value
-          : this.lastModified,
+      artworkUrl: data.artworkUrl.present
+          ? data.artworkUrl.value
+          : this.artworkUrl,
       link: data.link.present ? data.link.value : this.link,
       podcastIndexId: data.podcastIndexId.present
           ? data.podcastIndexId.value
           : this.podcastIndexId,
-      title: data.title.present ? data.title.value : this.title,
+      itunesId: data.itunesId.present ? data.itunesId.value : this.itunesId,
+      etag: data.etag.present ? data.etag.value : this.etag,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
     );
   }
 
@@ -765,19 +765,19 @@ class PodcastsCompanion extends UpdateCompanion<PodcastsData> {
     Value<int>? rowid,
   }) {
     return PodcastsCompanion(
-      artworkUrl: artworkUrl ?? this.artworkUrl,
-      author: author ?? this.author,
-      changedAt: changedAt ?? this.changedAt,
-      description: description ?? this.description,
-      etag: etag ?? this.etag,
       feedUrl: feedUrl ?? this.feedUrl,
-      fetchedAt: fetchedAt ?? this.fetchedAt,
-      itunesId: itunesId ?? this.itunesId,
-      lastModified: lastModified ?? this.lastModified,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      description: description ?? this.description,
+      artworkUrl: artworkUrl ?? this.artworkUrl,
       link: link ?? this.link,
       podcastIndexId: podcastIndexId ?? this.podcastIndexId,
+      itunesId: itunesId ?? this.itunesId,
+      etag: etag ?? this.etag,
+      lastModified: lastModified ?? this.lastModified,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      changedAt: changedAt ?? this.changedAt,
       rowid: rowid ?? this.rowid,
-      title: title ?? this.title,
     );
   }
 
@@ -856,121 +856,121 @@ class Episodes extends Table with TableInfo<Episodes, EpisodesData> {
     'episode_key',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> feedUrl = GeneratedColumn<String>(
     'feed_url',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> guid = GeneratedColumn<String>(
     'guid',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
     'title',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> audioUrl = GeneratedColumn<String>(
     'audio_url',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
     'mime_type',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> sizeInBytes = GeneratedColumn<int>(
     'size_in_bytes',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
     'description',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> publishedAt = GeneratedColumn<int>(
     'published_at',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
     'duration_ms',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> imageUrl = GeneratedColumn<String>(
     'image_url',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> link = GeneratedColumn<String>(
     'link',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> feedOrder = GeneratedColumn<int>(
     'feed_order',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> firstSeenAt = GeneratedColumn<int>(
     'first_seen_at',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> removedAt = GeneratedColumn<int>(
     'removed_at',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1001,38 +1001,46 @@ class Episodes extends Table with TableInfo<Episodes, EpisodesData> {
   EpisodesData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return EpisodesData(
-      audioUrl: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}audio_url'],
-      )!,
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      ),
-      durationMs: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}duration_ms'],
-      ),
       episodeKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}episode_key'],
-      )!,
-      feedOrder: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}feed_order'],
       )!,
       feedUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}feed_url'],
       )!,
-      firstSeenAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}first_seen_at'],
-      )!,
       guid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}guid'],
       )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      audioUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_url'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      ),
+      sizeInBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_in_bytes'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      publishedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}published_at'],
+      ),
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
       imageUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}image_url'],
@@ -1041,26 +1049,18 @@ class Episodes extends Table with TableInfo<Episodes, EpisodesData> {
         DriftSqlType.string,
         data['${effectivePrefix}link'],
       ),
-      mimeType: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}mime_type'],
-      ),
-      publishedAt: attachedDatabase.typeMapping.read(
+      feedOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}published_at'],
-      ),
+        data['${effectivePrefix}feed_order'],
+      )!,
+      firstSeenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}first_seen_at'],
+      )!,
       removedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}removed_at'],
       ),
-      sizeInBytes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}size_in_bytes'],
-      ),
-      title: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
     );
   }
 
@@ -1147,35 +1147,35 @@ class EpisodesData extends DataClass implements Insertable<EpisodesData> {
 
   EpisodesCompanion toCompanion(bool nullToAbsent) {
     return EpisodesCompanion(
+      episodeKey: Value(episodeKey),
+      feedUrl: Value(feedUrl),
+      guid: Value(guid),
+      title: Value(title),
       audioUrl: Value(audioUrl),
+      mimeType: mimeType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mimeType),
+      sizeInBytes: sizeInBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sizeInBytes),
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
+      publishedAt: publishedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publishedAt),
       durationMs: durationMs == null && nullToAbsent
           ? const Value.absent()
           : Value(durationMs),
-      episodeKey: Value(episodeKey),
-      feedOrder: Value(feedOrder),
-      feedUrl: Value(feedUrl),
-      firstSeenAt: Value(firstSeenAt),
-      guid: Value(guid),
       imageUrl: imageUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(imageUrl),
       link: link == null && nullToAbsent ? const Value.absent() : Value(link),
-      mimeType: mimeType == null && nullToAbsent
-          ? const Value.absent()
-          : Value(mimeType),
-      publishedAt: publishedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(publishedAt),
+      feedOrder: Value(feedOrder),
+      firstSeenAt: Value(firstSeenAt),
       removedAt: removedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(removedAt),
-      sizeInBytes: sizeInBytes == null && nullToAbsent
-          ? const Value.absent()
-          : Value(sizeInBytes),
-      title: Value(title),
     );
   }
 
@@ -1185,21 +1185,21 @@ class EpisodesData extends DataClass implements Insertable<EpisodesData> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return EpisodesData(
-      audioUrl: serializer.fromJson<String>(json['audioUrl']),
-      description: serializer.fromJson<String?>(json['description']),
-      durationMs: serializer.fromJson<int?>(json['durationMs']),
       episodeKey: serializer.fromJson<String>(json['episodeKey']),
-      feedOrder: serializer.fromJson<int>(json['feedOrder']),
       feedUrl: serializer.fromJson<String>(json['feedUrl']),
-      firstSeenAt: serializer.fromJson<int>(json['firstSeenAt']),
       guid: serializer.fromJson<String>(json['guid']),
+      title: serializer.fromJson<String>(json['title']),
+      audioUrl: serializer.fromJson<String>(json['audioUrl']),
+      mimeType: serializer.fromJson<String?>(json['mimeType']),
+      sizeInBytes: serializer.fromJson<int?>(json['sizeInBytes']),
+      description: serializer.fromJson<String?>(json['description']),
+      publishedAt: serializer.fromJson<int?>(json['publishedAt']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
       link: serializer.fromJson<String?>(json['link']),
-      mimeType: serializer.fromJson<String?>(json['mimeType']),
-      publishedAt: serializer.fromJson<int?>(json['publishedAt']),
+      feedOrder: serializer.fromJson<int>(json['feedOrder']),
+      firstSeenAt: serializer.fromJson<int>(json['firstSeenAt']),
       removedAt: serializer.fromJson<int?>(json['removedAt']),
-      sizeInBytes: serializer.fromJson<int?>(json['sizeInBytes']),
-      title: serializer.fromJson<String>(json['title']),
     );
   }
   @override
@@ -1241,51 +1241,51 @@ class EpisodesData extends DataClass implements Insertable<EpisodesData> {
     int? firstSeenAt,
     Value<int?> removedAt = const Value.absent(),
   }) => EpisodesData(
-    audioUrl: audioUrl ?? this.audioUrl,
-    description: description.present ? description.value : this.description,
-    durationMs: durationMs.present ? durationMs.value : this.durationMs,
     episodeKey: episodeKey ?? this.episodeKey,
-    feedOrder: feedOrder ?? this.feedOrder,
     feedUrl: feedUrl ?? this.feedUrl,
-    firstSeenAt: firstSeenAt ?? this.firstSeenAt,
     guid: guid ?? this.guid,
+    title: title ?? this.title,
+    audioUrl: audioUrl ?? this.audioUrl,
+    mimeType: mimeType.present ? mimeType.value : this.mimeType,
+    sizeInBytes: sizeInBytes.present ? sizeInBytes.value : this.sizeInBytes,
+    description: description.present ? description.value : this.description,
+    publishedAt: publishedAt.present ? publishedAt.value : this.publishedAt,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
     imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
     link: link.present ? link.value : this.link,
-    mimeType: mimeType.present ? mimeType.value : this.mimeType,
-    publishedAt: publishedAt.present ? publishedAt.value : this.publishedAt,
+    feedOrder: feedOrder ?? this.feedOrder,
+    firstSeenAt: firstSeenAt ?? this.firstSeenAt,
     removedAt: removedAt.present ? removedAt.value : this.removedAt,
-    sizeInBytes: sizeInBytes.present ? sizeInBytes.value : this.sizeInBytes,
-    title: title ?? this.title,
   );
   EpisodesData copyWithCompanion(EpisodesCompanion data) {
     return EpisodesData(
-      audioUrl: data.audioUrl.present ? data.audioUrl.value : this.audioUrl,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
-      durationMs: data.durationMs.present
-          ? data.durationMs.value
-          : this.durationMs,
       episodeKey: data.episodeKey.present
           ? data.episodeKey.value
           : this.episodeKey,
-      feedOrder: data.feedOrder.present ? data.feedOrder.value : this.feedOrder,
       feedUrl: data.feedUrl.present ? data.feedUrl.value : this.feedUrl,
-      firstSeenAt: data.firstSeenAt.present
-          ? data.firstSeenAt.value
-          : this.firstSeenAt,
       guid: data.guid.present ? data.guid.value : this.guid,
-      imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
-      link: data.link.present ? data.link.value : this.link,
+      title: data.title.present ? data.title.value : this.title,
+      audioUrl: data.audioUrl.present ? data.audioUrl.value : this.audioUrl,
       mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
-      publishedAt: data.publishedAt.present
-          ? data.publishedAt.value
-          : this.publishedAt,
-      removedAt: data.removedAt.present ? data.removedAt.value : this.removedAt,
       sizeInBytes: data.sizeInBytes.present
           ? data.sizeInBytes.value
           : this.sizeInBytes,
-      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      publishedAt: data.publishedAt.present
+          ? data.publishedAt.value
+          : this.publishedAt,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
+      link: data.link.present ? data.link.value : this.link,
+      feedOrder: data.feedOrder.present ? data.feedOrder.value : this.feedOrder,
+      firstSeenAt: data.firstSeenAt.present
+          ? data.firstSeenAt.value
+          : this.firstSeenAt,
+      removedAt: data.removedAt.present ? data.removedAt.value : this.removedAt,
     );
   }
 
@@ -1466,22 +1466,22 @@ class EpisodesCompanion extends UpdateCompanion<EpisodesData> {
     Value<int>? rowid,
   }) {
     return EpisodesCompanion(
-      audioUrl: audioUrl ?? this.audioUrl,
-      description: description ?? this.description,
-      durationMs: durationMs ?? this.durationMs,
       episodeKey: episodeKey ?? this.episodeKey,
-      feedOrder: feedOrder ?? this.feedOrder,
       feedUrl: feedUrl ?? this.feedUrl,
-      firstSeenAt: firstSeenAt ?? this.firstSeenAt,
       guid: guid ?? this.guid,
+      title: title ?? this.title,
+      audioUrl: audioUrl ?? this.audioUrl,
+      mimeType: mimeType ?? this.mimeType,
+      sizeInBytes: sizeInBytes ?? this.sizeInBytes,
+      description: description ?? this.description,
+      publishedAt: publishedAt ?? this.publishedAt,
+      durationMs: durationMs ?? this.durationMs,
       imageUrl: imageUrl ?? this.imageUrl,
       link: link ?? this.link,
-      mimeType: mimeType ?? this.mimeType,
-      publishedAt: publishedAt ?? this.publishedAt,
+      feedOrder: feedOrder ?? this.feedOrder,
+      firstSeenAt: firstSeenAt ?? this.firstSeenAt,
       removedAt: removedAt ?? this.removedAt,
       rowid: rowid ?? this.rowid,
-      sizeInBytes: sizeInBytes ?? this.sizeInBytes,
-      title: title ?? this.title,
     );
   }
 
@@ -1572,66 +1572,66 @@ class Downloads extends Table with TableInfo<Downloads, DownloadsData> {
     'episode_key',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
     'podcast_json',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> episodeJson = GeneratedColumn<String>(
     'episode_json',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> filePath = GeneratedColumn<String>(
     'file_path',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> status = GeneratedColumn<int>(
     'status',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> receivedBytes = GeneratedColumn<int>(
     'received_bytes',
     aliasedName,
     false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
     $customConstraints: 'NOT NULL DEFAULT 0',
     defaultValue: const CustomExpression('0'),
-    requiredDuringInsert: false,
-    type: DriftSqlType.int,
   );
   late final GeneratedColumn<int> totalBytes = GeneratedColumn<int>(
     'total_bytes',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1655,38 +1655,38 @@ class Downloads extends Table with TableInfo<Downloads, DownloadsData> {
   DownloadsData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return DownloadsData(
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}created_at'],
-      )!,
-      episodeJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}episode_json'],
-      )!,
       episodeKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}episode_key'],
-      )!,
-      filePath: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}file_path'],
       )!,
       podcastJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}podcast_json'],
       )!,
-      receivedBytes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}received_bytes'],
+      episodeJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_json'],
+      )!,
+      filePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_path'],
       )!,
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}status'],
       )!,
+      receivedBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}received_bytes'],
+      )!,
       totalBytes: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}total_bytes'],
       ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
     );
   }
 
@@ -1738,16 +1738,16 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
 
   DownloadsCompanion toCompanion(bool nullToAbsent) {
     return DownloadsCompanion(
-      createdAt: Value(createdAt),
-      episodeJson: Value(episodeJson),
       episodeKey: Value(episodeKey),
-      filePath: Value(filePath),
       podcastJson: Value(podcastJson),
-      receivedBytes: Value(receivedBytes),
+      episodeJson: Value(episodeJson),
+      filePath: Value(filePath),
       status: Value(status),
+      receivedBytes: Value(receivedBytes),
       totalBytes: totalBytes == null && nullToAbsent
           ? const Value.absent()
           : Value(totalBytes),
+      createdAt: Value(createdAt),
     );
   }
 
@@ -1757,14 +1757,14 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return DownloadsData(
-      createdAt: serializer.fromJson<int>(json['createdAt']),
-      episodeJson: serializer.fromJson<String>(json['episodeJson']),
       episodeKey: serializer.fromJson<String>(json['episodeKey']),
-      filePath: serializer.fromJson<String>(json['filePath']),
       podcastJson: serializer.fromJson<String>(json['podcastJson']),
-      receivedBytes: serializer.fromJson<int>(json['receivedBytes']),
+      episodeJson: serializer.fromJson<String>(json['episodeJson']),
+      filePath: serializer.fromJson<String>(json['filePath']),
       status: serializer.fromJson<int>(json['status']),
+      receivedBytes: serializer.fromJson<int>(json['receivedBytes']),
       totalBytes: serializer.fromJson<int?>(json['totalBytes']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
   @override
@@ -1792,35 +1792,35 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
     Value<int?> totalBytes = const Value.absent(),
     int? createdAt,
   }) => DownloadsData(
-    createdAt: createdAt ?? this.createdAt,
-    episodeJson: episodeJson ?? this.episodeJson,
     episodeKey: episodeKey ?? this.episodeKey,
-    filePath: filePath ?? this.filePath,
     podcastJson: podcastJson ?? this.podcastJson,
-    receivedBytes: receivedBytes ?? this.receivedBytes,
+    episodeJson: episodeJson ?? this.episodeJson,
+    filePath: filePath ?? this.filePath,
     status: status ?? this.status,
+    receivedBytes: receivedBytes ?? this.receivedBytes,
     totalBytes: totalBytes.present ? totalBytes.value : this.totalBytes,
+    createdAt: createdAt ?? this.createdAt,
   );
   DownloadsData copyWithCompanion(DownloadsCompanion data) {
     return DownloadsData(
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      episodeJson: data.episodeJson.present
-          ? data.episodeJson.value
-          : this.episodeJson,
       episodeKey: data.episodeKey.present
           ? data.episodeKey.value
           : this.episodeKey,
-      filePath: data.filePath.present ? data.filePath.value : this.filePath,
       podcastJson: data.podcastJson.present
           ? data.podcastJson.value
           : this.podcastJson,
+      episodeJson: data.episodeJson.present
+          ? data.episodeJson.value
+          : this.episodeJson,
+      filePath: data.filePath.present ? data.filePath.value : this.filePath,
+      status: data.status.present ? data.status.value : this.status,
       receivedBytes: data.receivedBytes.present
           ? data.receivedBytes.value
           : this.receivedBytes,
-      status: data.status.present ? data.status.value : this.status,
       totalBytes: data.totalBytes.present
           ? data.totalBytes.value
           : this.totalBytes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
 
@@ -1937,15 +1937,15 @@ class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
     Value<int>? rowid,
   }) {
     return DownloadsCompanion(
-      createdAt: createdAt ?? this.createdAt,
-      episodeJson: episodeJson ?? this.episodeJson,
       episodeKey: episodeKey ?? this.episodeKey,
-      filePath: filePath ?? this.filePath,
       podcastJson: podcastJson ?? this.podcastJson,
-      receivedBytes: receivedBytes ?? this.receivedBytes,
-      rowid: rowid ?? this.rowid,
+      episodeJson: episodeJson ?? this.episodeJson,
+      filePath: filePath ?? this.filePath,
       status: status ?? this.status,
+      receivedBytes: receivedBytes ?? this.receivedBytes,
       totalBytes: totalBytes ?? this.totalBytes,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -2008,34 +2008,34 @@ class QueueItems extends Table with TableInfo<QueueItems, QueueItemsData> {
     'id',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
     hasAutoIncrement: true,
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
   );
   late final GeneratedColumn<int> position = GeneratedColumn<int>(
     'position',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
     'podcast_json',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> episodeJson = GeneratedColumn<String>(
     'episode_json',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -2055,21 +2055,21 @@ class QueueItems extends Table with TableInfo<QueueItems, QueueItemsData> {
   QueueItemsData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return QueueItemsData(
-      episodeJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}episode_json'],
-      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
       )!,
       podcastJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}podcast_json'],
       )!,
-      position: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}position'],
+      episodeJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_json'],
       )!,
     );
   }
@@ -2106,10 +2106,10 @@ class QueueItemsData extends DataClass implements Insertable<QueueItemsData> {
 
   QueueItemsCompanion toCompanion(bool nullToAbsent) {
     return QueueItemsCompanion(
-      episodeJson: Value(episodeJson),
       id: Value(id),
-      podcastJson: Value(podcastJson),
       position: Value(position),
+      podcastJson: Value(podcastJson),
+      episodeJson: Value(episodeJson),
     );
   }
 
@@ -2119,10 +2119,10 @@ class QueueItemsData extends DataClass implements Insertable<QueueItemsData> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return QueueItemsData(
-      episodeJson: serializer.fromJson<String>(json['episodeJson']),
       id: serializer.fromJson<int>(json['id']),
-      podcastJson: serializer.fromJson<String>(json['podcastJson']),
       position: serializer.fromJson<int>(json['position']),
+      podcastJson: serializer.fromJson<String>(json['podcastJson']),
+      episodeJson: serializer.fromJson<String>(json['episodeJson']),
     );
   }
   @override
@@ -2142,21 +2142,21 @@ class QueueItemsData extends DataClass implements Insertable<QueueItemsData> {
     String? podcastJson,
     String? episodeJson,
   }) => QueueItemsData(
-    episodeJson: episodeJson ?? this.episodeJson,
     id: id ?? this.id,
-    podcastJson: podcastJson ?? this.podcastJson,
     position: position ?? this.position,
+    podcastJson: podcastJson ?? this.podcastJson,
+    episodeJson: episodeJson ?? this.episodeJson,
   );
   QueueItemsData copyWithCompanion(QueueItemsCompanion data) {
     return QueueItemsData(
-      episodeJson: data.episodeJson.present
-          ? data.episodeJson.value
-          : this.episodeJson,
       id: data.id.present ? data.id.value : this.id,
+      position: data.position.present ? data.position.value : this.position,
       podcastJson: data.podcastJson.present
           ? data.podcastJson.value
           : this.podcastJson,
-      position: data.position.present ? data.position.value : this.position,
+      episodeJson: data.episodeJson.present
+          ? data.episodeJson.value
+          : this.episodeJson,
     );
   }
 
@@ -2223,10 +2223,10 @@ class QueueItemsCompanion extends UpdateCompanion<QueueItemsData> {
     Value<String>? episodeJson,
   }) {
     return QueueItemsCompanion(
-      episodeJson: episodeJson ?? this.episodeJson,
       id: id ?? this.id,
-      podcastJson: podcastJson ?? this.podcastJson,
       position: position ?? this.position,
+      podcastJson: podcastJson ?? this.podcastJson,
+      episodeJson: episodeJson ?? this.episodeJson,
     );
   }
 
@@ -2270,26 +2270,26 @@ class CurrentEpisode extends Table
     'id',
     aliasedName,
     false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
     $customConstraints: 'NOT NULL DEFAULT 0',
     defaultValue: const CustomExpression('0'),
-    requiredDuringInsert: false,
-    type: DriftSqlType.int,
   );
   late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
     'podcast_json',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> episodeJson = GeneratedColumn<String>(
     'episode_json',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [id, podcastJson, episodeJson];
@@ -2304,10 +2304,6 @@ class CurrentEpisode extends Table
   CurrentEpisodeData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return CurrentEpisodeData(
-      episodeJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}episode_json'],
-      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -2315,6 +2311,10 @@ class CurrentEpisode extends Table
       podcastJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}podcast_json'],
+      )!,
+      episodeJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_json'],
       )!,
     );
   }
@@ -2351,9 +2351,9 @@ class CurrentEpisodeData extends DataClass
 
   CurrentEpisodeCompanion toCompanion(bool nullToAbsent) {
     return CurrentEpisodeCompanion(
-      episodeJson: Value(episodeJson),
       id: Value(id),
       podcastJson: Value(podcastJson),
+      episodeJson: Value(episodeJson),
     );
   }
 
@@ -2363,9 +2363,9 @@ class CurrentEpisodeData extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CurrentEpisodeData(
-      episodeJson: serializer.fromJson<String>(json['episodeJson']),
       id: serializer.fromJson<int>(json['id']),
       podcastJson: serializer.fromJson<String>(json['podcastJson']),
+      episodeJson: serializer.fromJson<String>(json['episodeJson']),
     );
   }
   @override
@@ -2383,19 +2383,19 @@ class CurrentEpisodeData extends DataClass
     String? podcastJson,
     String? episodeJson,
   }) => CurrentEpisodeData(
-    episodeJson: episodeJson ?? this.episodeJson,
     id: id ?? this.id,
     podcastJson: podcastJson ?? this.podcastJson,
+    episodeJson: episodeJson ?? this.episodeJson,
   );
   CurrentEpisodeData copyWithCompanion(CurrentEpisodeCompanion data) {
     return CurrentEpisodeData(
-      episodeJson: data.episodeJson.present
-          ? data.episodeJson.value
-          : this.episodeJson,
       id: data.id.present ? data.id.value : this.id,
       podcastJson: data.podcastJson.present
           ? data.podcastJson.value
           : this.podcastJson,
+      episodeJson: data.episodeJson.present
+          ? data.episodeJson.value
+          : this.episodeJson,
     );
   }
 
@@ -2453,9 +2453,9 @@ class CurrentEpisodeCompanion extends UpdateCompanion<CurrentEpisodeData> {
     Value<String>? episodeJson,
   }) {
     return CurrentEpisodeCompanion(
-      episodeJson: episodeJson ?? this.episodeJson,
       id: id ?? this.id,
       podcastJson: podcastJson ?? this.podcastJson,
+      episodeJson: episodeJson ?? this.episodeJson,
     );
   }
 
@@ -2495,42 +2495,42 @@ class EpisodeProgress extends Table
     'episode_key',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> positionMs = GeneratedColumn<int>(
     'position_ms',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
     'duration_ms',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> finished = GeneratedColumn<int>(
     'finished',
     aliasedName,
     false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
     $customConstraints: 'NOT NULL DEFAULT 0 CHECK (finished IN (0, 1))',
     defaultValue: const CustomExpression('0'),
-    requiredDuringInsert: false,
-    type: DriftSqlType.int,
   );
   late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
     'updated_at_ms',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -2551,21 +2551,21 @@ class EpisodeProgress extends Table
   EpisodeProgressData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return EpisodeProgressData(
-      durationMs: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}duration_ms'],
-      ),
       episodeKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}episode_key'],
       )!,
-      finished: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}finished'],
-      )!,
       positionMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}position_ms'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      finished: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}finished'],
       )!,
       updatedAtMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -2614,12 +2614,12 @@ class EpisodeProgressData extends DataClass
 
   EpisodeProgressCompanion toCompanion(bool nullToAbsent) {
     return EpisodeProgressCompanion(
+      episodeKey: Value(episodeKey),
+      positionMs: Value(positionMs),
       durationMs: durationMs == null && nullToAbsent
           ? const Value.absent()
           : Value(durationMs),
-      episodeKey: Value(episodeKey),
       finished: Value(finished),
-      positionMs: Value(positionMs),
       updatedAtMs: Value(updatedAtMs),
     );
   }
@@ -2630,10 +2630,10 @@ class EpisodeProgressData extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return EpisodeProgressData(
-      durationMs: serializer.fromJson<int?>(json['durationMs']),
       episodeKey: serializer.fromJson<String>(json['episodeKey']),
-      finished: serializer.fromJson<int>(json['finished']),
       positionMs: serializer.fromJson<int>(json['positionMs']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
+      finished: serializer.fromJson<int>(json['finished']),
       updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
     );
   }
@@ -2656,24 +2656,24 @@ class EpisodeProgressData extends DataClass
     int? finished,
     int? updatedAtMs,
   }) => EpisodeProgressData(
-    durationMs: durationMs.present ? durationMs.value : this.durationMs,
     episodeKey: episodeKey ?? this.episodeKey,
-    finished: finished ?? this.finished,
     positionMs: positionMs ?? this.positionMs,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    finished: finished ?? this.finished,
     updatedAtMs: updatedAtMs ?? this.updatedAtMs,
   );
   EpisodeProgressData copyWithCompanion(EpisodeProgressCompanion data) {
     return EpisodeProgressData(
-      durationMs: data.durationMs.present
-          ? data.durationMs.value
-          : this.durationMs,
       episodeKey: data.episodeKey.present
           ? data.episodeKey.value
           : this.episodeKey,
-      finished: data.finished.present ? data.finished.value : this.finished,
       positionMs: data.positionMs.present
           ? data.positionMs.value
           : this.positionMs,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      finished: data.finished.present ? data.finished.value : this.finished,
       updatedAtMs: data.updatedAtMs.present
           ? data.updatedAtMs.value
           : this.updatedAtMs,
@@ -2758,12 +2758,12 @@ class EpisodeProgressCompanion extends UpdateCompanion<EpisodeProgressData> {
     Value<int>? rowid,
   }) {
     return EpisodeProgressCompanion(
-      durationMs: durationMs ?? this.durationMs,
       episodeKey: episodeKey ?? this.episodeKey,
-      finished: finished ?? this.finished,
       positionMs: positionMs ?? this.positionMs,
-      rowid: rowid ?? this.rowid,
+      durationMs: durationMs ?? this.durationMs,
+      finished: finished ?? this.finished,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -2815,41 +2815,41 @@ class AppleRatings extends Table
     'feed_url',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> itunesId = GeneratedColumn<int>(
     'itunes_id',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<double> average = GeneratedColumn<double>(
     'average',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> count = GeneratedColumn<int>(
     'count',
     aliasedName,
     true,
-    $customConstraints: 'NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -2870,6 +2870,14 @@ class AppleRatings extends Table
   AppleRatingsData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AppleRatingsData(
+      feedUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}feed_url'],
+      )!,
+      itunesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}itunes_id'],
+      ),
       average: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}average'],
@@ -2878,18 +2886,10 @@ class AppleRatings extends Table
         DriftSqlType.int,
         data['${effectivePrefix}count'],
       ),
-      feedUrl: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}feed_url'],
-      )!,
       fetchedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}fetched_at'],
       )!,
-      itunesId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}itunes_id'],
-      ),
     );
   }
 
@@ -2937,17 +2937,17 @@ class AppleRatingsData extends DataClass
 
   AppleRatingsCompanion toCompanion(bool nullToAbsent) {
     return AppleRatingsCompanion(
+      feedUrl: Value(feedUrl),
+      itunesId: itunesId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(itunesId),
       average: average == null && nullToAbsent
           ? const Value.absent()
           : Value(average),
       count: count == null && nullToAbsent
           ? const Value.absent()
           : Value(count),
-      feedUrl: Value(feedUrl),
       fetchedAt: Value(fetchedAt),
-      itunesId: itunesId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(itunesId),
     );
   }
 
@@ -2957,11 +2957,11 @@ class AppleRatingsData extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AppleRatingsData(
+      feedUrl: serializer.fromJson<String>(json['feedUrl']),
+      itunesId: serializer.fromJson<int?>(json['itunesId']),
       average: serializer.fromJson<double?>(json['average']),
       count: serializer.fromJson<int?>(json['count']),
-      feedUrl: serializer.fromJson<String>(json['feedUrl']),
       fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
-      itunesId: serializer.fromJson<int?>(json['itunesId']),
     );
   }
   @override
@@ -2983,19 +2983,19 @@ class AppleRatingsData extends DataClass
     Value<int?> count = const Value.absent(),
     int? fetchedAt,
   }) => AppleRatingsData(
+    feedUrl: feedUrl ?? this.feedUrl,
+    itunesId: itunesId.present ? itunesId.value : this.itunesId,
     average: average.present ? average.value : this.average,
     count: count.present ? count.value : this.count,
-    feedUrl: feedUrl ?? this.feedUrl,
     fetchedAt: fetchedAt ?? this.fetchedAt,
-    itunesId: itunesId.present ? itunesId.value : this.itunesId,
   );
   AppleRatingsData copyWithCompanion(AppleRatingsCompanion data) {
     return AppleRatingsData(
+      feedUrl: data.feedUrl.present ? data.feedUrl.value : this.feedUrl,
+      itunesId: data.itunesId.present ? data.itunesId.value : this.itunesId,
       average: data.average.present ? data.average.value : this.average,
       count: data.count.present ? data.count.value : this.count,
-      feedUrl: data.feedUrl.present ? data.feedUrl.value : this.feedUrl,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
-      itunesId: data.itunesId.present ? data.itunesId.value : this.itunesId,
     );
   }
 
@@ -3075,11 +3075,11 @@ class AppleRatingsCompanion extends UpdateCompanion<AppleRatingsData> {
     Value<int>? rowid,
   }) {
     return AppleRatingsCompanion(
+      feedUrl: feedUrl ?? this.feedUrl,
+      itunesId: itunesId ?? this.itunesId,
       average: average ?? this.average,
       count: count ?? this.count,
-      feedUrl: feedUrl ?? this.feedUrl,
       fetchedAt: fetchedAt ?? this.fetchedAt,
-      itunesId: itunesId ?? this.itunesId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3131,25 +3131,25 @@ class Trending extends Table with TableInfo<Trending, TrendingData> {
     'position',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: false,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<String> podcastJson = GeneratedColumn<String>(
     'podcast_json',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
     aliasedName,
     false,
-    $customConstraints: 'NOT NULL',
-    requiredDuringInsert: true,
     type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [position, podcastJson, fetchedAt];
@@ -3164,17 +3164,17 @@ class Trending extends Table with TableInfo<Trending, TrendingData> {
   TrendingData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return TrendingData(
-      fetchedAt: attachedDatabase.typeMapping.read(
+      position: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}fetched_at'],
+        data['${effectivePrefix}position'],
       )!,
       podcastJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}podcast_json'],
       )!,
-      position: attachedDatabase.typeMapping.read(
+      fetchedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}position'],
+        data['${effectivePrefix}fetched_at'],
       )!,
     );
   }
@@ -3210,9 +3210,9 @@ class TrendingData extends DataClass implements Insertable<TrendingData> {
 
   TrendingCompanion toCompanion(bool nullToAbsent) {
     return TrendingCompanion(
-      fetchedAt: Value(fetchedAt),
-      podcastJson: Value(podcastJson),
       position: Value(position),
+      podcastJson: Value(podcastJson),
+      fetchedAt: Value(fetchedAt),
     );
   }
 
@@ -3222,9 +3222,9 @@ class TrendingData extends DataClass implements Insertable<TrendingData> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return TrendingData(
-      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
-      podcastJson: serializer.fromJson<String>(json['podcastJson']),
       position: serializer.fromJson<int>(json['position']),
+      podcastJson: serializer.fromJson<String>(json['podcastJson']),
+      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
     );
   }
   @override
@@ -3239,17 +3239,17 @@ class TrendingData extends DataClass implements Insertable<TrendingData> {
 
   TrendingData copyWith({int? position, String? podcastJson, int? fetchedAt}) =>
       TrendingData(
-        fetchedAt: fetchedAt ?? this.fetchedAt,
-        podcastJson: podcastJson ?? this.podcastJson,
         position: position ?? this.position,
+        podcastJson: podcastJson ?? this.podcastJson,
+        fetchedAt: fetchedAt ?? this.fetchedAt,
       );
   TrendingData copyWithCompanion(TrendingCompanion data) {
     return TrendingData(
-      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      position: data.position.present ? data.position.value : this.position,
       podcastJson: data.podcastJson.present
           ? data.podcastJson.value
           : this.podcastJson,
-      position: data.position.present ? data.position.value : this.position,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
     );
   }
 
@@ -3307,9 +3307,9 @@ class TrendingCompanion extends UpdateCompanion<TrendingData> {
     Value<int>? fetchedAt,
   }) {
     return TrendingCompanion(
-      fetchedAt: fetchedAt ?? this.fetchedAt,
-      podcastJson: podcastJson ?? this.podcastJson,
       position: position ?? this.position,
+      podcastJson: podcastJson ?? this.podcastJson,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
     );
   }
 

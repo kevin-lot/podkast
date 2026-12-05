@@ -113,20 +113,27 @@ when a server says it is busy (HTTP 429).
 
 ## Setup
 
-1. Install the pinned Flutter, actionlint, osv-scanner, shellcheck and shfmt
+1. Get the plugin that checks the coding rules (`tool/hardening`, a git
+   submodule). Its repository is private: git needs SSH access to it.
+
+   ```bash
+   git submodule update --init
+   ```
+
+2. Install the pinned Flutter, actionlint, osv-scanner, shellcheck and shfmt
    versions with [mise](https://mise.jdx.dev) (`mise.toml`):
 
    ```bash
    mise install
    ```
 
-2. Run:
+3. Run:
 
    ```bash
    flutter run
    ```
 
-3. In the settings, enter your Podcast Index key (free at
+4. In the settings, enter your Podcast Index key (free at
    <https://api.podcastindex.org/signup>).
 
 On Linux, the key is kept in the keyring: building needs libsecret
@@ -292,6 +299,19 @@ every push (`.github/workflows/ci.yml`). Locally, the same checks:
 
 ```bash
 mise run check
+```
+
+`flutter analyze` also checks the coding rules with the hardening plugin
+(`tool/hardening/README.md`): named arguments in alphabetical order, and
+comments of 1 or 2 lines. Its CI checkout uses the read-only deploy key
+`HARDENING_DEPLOY_KEY`. To sort the named arguments of all the files:
+
+```bash
+dart pub get --directory=tool/hardening/dart
+```
+
+```bash
+dart tool/hardening/dart/bin/sort_arguments.dart lib test
 ```
 
 ### Dependencies

@@ -18,31 +18,33 @@ final class Schema4 extends i0.VersionedSchema {
     appleRatings,
   ];
   late final Shape0 subscriptions = Shape0(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_1, _column_2],
       entityName: 'subscriptions',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_1, _column_2],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape1 feedCache = Shape1(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_3, _column_4],
       entityName: 'feed_cache',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_3, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape2 downloads = Shape2(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_1,
@@ -53,55 +55,53 @@ final class Schema4 extends i0.VersionedSchema {
         _column_10,
         _column_11,
       ],
-      entityName: 'downloads',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape3 queueItems = Shape3(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_12, _column_13, _column_1, _column_6],
       entityName: 'queue_items',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: [],
-      withoutRowId: false,
+      columns: [_column_12, _column_13, _column_1, _column_6],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape4 currentEpisode = Shape4(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_14, _column_1, _column_6],
       entityName: 'current_episode',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(id)'],
-      withoutRowId: false,
+      columns: [_column_14, _column_1, _column_6],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape5 episodeProgress = Shape5(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
       entityName: 'episode_progress',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape6 appleRatings = Shape6(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
       entityName: 'apple_ratings',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
 }
 
@@ -120,24 +120,24 @@ i1.GeneratedColumn<String> _column_0(String aliasedName) =>
       'feed_url',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<String> _column_1(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'podcast_json',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_2(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'subscribed_at',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 
 class Shape1 extends i0.VersionedTable {
@@ -155,16 +155,16 @@ i1.GeneratedColumn<String> _column_3(String aliasedName) =>
       'xml',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_4(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'fetched_at',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 
 class Shape2 extends i0.VersionedTable {
@@ -192,57 +192,57 @@ i1.GeneratedColumn<String> _column_5(String aliasedName) =>
       'episode_key',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<String> _column_6(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'episode_json',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<String> _column_7(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'file_path',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_8(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'status',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_9(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'received_bytes',
       aliasedName,
       false,
+      type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL DEFAULT 0',
       defaultValue: const i1.CustomExpression('0'),
-      type: i1.DriftSqlType.int,
     );
 i1.GeneratedColumn<int> _column_10(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'total_bytes',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_11(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'created_at',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 
 class Shape3 extends i0.VersionedTable {
@@ -262,17 +262,17 @@ i1.GeneratedColumn<int> _column_12(String aliasedName) =>
       'id',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
       hasAutoIncrement: true,
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
     );
 i1.GeneratedColumn<int> _column_13(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'position',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 
 class Shape4 extends i0.VersionedTable {
@@ -290,9 +290,9 @@ i1.GeneratedColumn<int> _column_14(String aliasedName) =>
       'id',
       aliasedName,
       false,
+      type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL DEFAULT 0',
       defaultValue: const i1.CustomExpression('0'),
-      type: i1.DriftSqlType.int,
     );
 
 class Shape5 extends i0.VersionedTable {
@@ -314,33 +314,33 @@ i1.GeneratedColumn<int> _column_15(String aliasedName) =>
       'position_ms',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_16(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'duration_ms',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_17(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'finished',
       aliasedName,
       false,
+      type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL DEFAULT 0 CHECK (finished IN (0, 1))',
       defaultValue: const i1.CustomExpression('0'),
-      type: i1.DriftSqlType.int,
     );
 i1.GeneratedColumn<int> _column_18(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'updated_at_ms',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 
 class Shape6 extends i0.VersionedTable {
@@ -362,24 +362,24 @@ i1.GeneratedColumn<int> _column_19(String aliasedName) =>
       'itunes_id',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<double> _column_20(String aliasedName) =>
     i1.GeneratedColumn<double>(
       'average',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.double,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_21(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'count',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 
 final class Schema5 extends i0.VersionedSchema {
@@ -398,20 +398,22 @@ final class Schema5 extends i0.VersionedSchema {
     episodesByFeed,
   ];
   late final Shape0 subscriptions = Shape0(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_1, _column_2],
       entityName: 'subscriptions',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_1, _column_2],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape7 podcasts = Shape7(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'podcasts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
       columns: [
         _column_0,
         _column_22,
@@ -426,16 +428,16 @@ final class Schema5 extends i0.VersionedSchema {
         _column_30,
         _column_31,
       ],
-      entityName: 'podcasts',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape8 episodes = Shape8(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'episodes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_0,
@@ -453,16 +455,16 @@ final class Schema5 extends i0.VersionedSchema {
         _column_39,
         _column_40,
       ],
-      entityName: 'episodes',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape2 downloads = Shape2(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_1,
@@ -473,66 +475,64 @@ final class Schema5 extends i0.VersionedSchema {
         _column_10,
         _column_11,
       ],
-      entityName: 'downloads',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape3 queueItems = Shape3(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_12, _column_13, _column_1, _column_6],
       entityName: 'queue_items',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: [],
-      withoutRowId: false,
+      columns: [_column_12, _column_13, _column_1, _column_6],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape4 currentEpisode = Shape4(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_14, _column_1, _column_6],
       entityName: 'current_episode',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(id)'],
-      withoutRowId: false,
+      columns: [_column_14, _column_1, _column_6],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape5 episodeProgress = Shape5(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
       entityName: 'episode_progress',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape6 appleRatings = Shape6(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
       entityName: 'apple_ratings',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape9 trending = Shape9(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_13, _column_1, _column_4],
       entityName: 'trending',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(position)'],
-      withoutRowId: false,
+      columns: [_column_13, _column_1, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   final i1.Index episodesByFeed = i1.Index(
     'episodes_by_feed',
@@ -573,80 +573,80 @@ i1.GeneratedColumn<String> _column_22(String aliasedName) =>
       'title',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<String> _column_23(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'author',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<String> _column_24(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'description',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<String> _column_25(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'artwork_url',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<String> _column_26(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'link',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_27(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'podcast_index_id',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<String> _column_28(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'etag',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<String> _column_29(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'last_modified',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_30(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'fetched_at',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_31(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'changed_at',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 
 class Shape8 extends i0.VersionedTable {
@@ -688,72 +688,72 @@ i1.GeneratedColumn<String> _column_32(String aliasedName) =>
       'guid',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<String> _column_33(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'audio_url',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<String> _column_34(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'mime_type',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_35(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'size_in_bytes',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_36(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'published_at',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<String> _column_37(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'image_url',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<int> _column_38(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'feed_order',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_39(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'first_seen_at',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_40(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'removed_at',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 
 class Shape9 extends i0.VersionedTable {
@@ -783,20 +783,22 @@ final class Schema6 extends i0.VersionedSchema {
     episodesByFeed,
   ];
   late final Shape0 subscriptions = Shape0(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_1, _column_2],
       entityName: 'subscriptions',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_1, _column_2],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape7 podcasts = Shape7(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'podcasts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
       columns: [
         _column_0,
         _column_22,
@@ -811,16 +813,16 @@ final class Schema6 extends i0.VersionedSchema {
         _column_30,
         _column_31,
       ],
-      entityName: 'podcasts',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape8 episodes = Shape8(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'episodes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_0,
@@ -838,16 +840,16 @@ final class Schema6 extends i0.VersionedSchema {
         _column_39,
         _column_40,
       ],
-      entityName: 'episodes',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape2 downloads = Shape2(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_1,
@@ -858,77 +860,75 @@ final class Schema6 extends i0.VersionedSchema {
         _column_10,
         _column_11,
       ],
-      entityName: 'downloads',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape3 queueItems = Shape3(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_12, _column_13, _column_1, _column_6],
       entityName: 'queue_items',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: [],
-      withoutRowId: false,
+      columns: [_column_12, _column_13, _column_1, _column_6],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape4 currentEpisode = Shape4(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_14, _column_1, _column_6],
       entityName: 'current_episode',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(id)'],
-      withoutRowId: false,
+      columns: [_column_14, _column_1, _column_6],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape5 episodeProgress = Shape5(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
       entityName: 'episode_progress',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape6 appleRatings = Shape6(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
       entityName: 'apple_ratings',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape9 trending = Shape9(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_13, _column_1, _column_4],
       entityName: 'trending',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(position)'],
-      withoutRowId: false,
+      columns: [_column_13, _column_1, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape10 localFiles = Shape10(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
       entityName: 'local_files',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   final i1.Index episodesByFeed = i1.Index(
     'episodes_by_feed',
@@ -955,24 +955,24 @@ i1.GeneratedColumn<int> _column_41(String aliasedName) =>
       'size_in_bytes',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_42(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'modified_ms',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<String> _column_43(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'artist',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
     );
 
 final class Schema7 extends i0.VersionedSchema {
@@ -992,20 +992,22 @@ final class Schema7 extends i0.VersionedSchema {
     episodesByFeed,
   ];
   late final Shape0 subscriptions = Shape0(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_1, _column_2],
       entityName: 'subscriptions',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_1, _column_2],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape7 podcasts = Shape7(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'podcasts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
       columns: [
         _column_0,
         _column_22,
@@ -1020,16 +1022,16 @@ final class Schema7 extends i0.VersionedSchema {
         _column_30,
         _column_31,
       ],
-      entityName: 'podcasts',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape8 episodes = Shape8(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'episodes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_0,
@@ -1047,16 +1049,16 @@ final class Schema7 extends i0.VersionedSchema {
         _column_39,
         _column_40,
       ],
-      entityName: 'episodes',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape11 downloads = Shape11(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_7,
@@ -1065,77 +1067,75 @@ final class Schema7 extends i0.VersionedSchema {
         _column_10,
         _column_11,
       ],
-      entityName: 'downloads',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape12 queueItems = Shape12(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_12, _column_13, _column_5],
       entityName: 'queue_items',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: [],
-      withoutRowId: false,
+      columns: [_column_12, _column_13, _column_5],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape13 currentEpisode = Shape13(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_14, _column_5],
       entityName: 'current_episode',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(id)'],
-      withoutRowId: false,
+      columns: [_column_14, _column_5],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape5 episodeProgress = Shape5(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
       entityName: 'episode_progress',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape6 appleRatings = Shape6(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
       entityName: 'apple_ratings',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape9 trending = Shape9(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_13, _column_1, _column_4],
       entityName: 'trending',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(position)'],
-      withoutRowId: false,
+      columns: [_column_13, _column_1, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape10 localFiles = Shape10(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
       entityName: 'local_files',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   final i1.Index episodesByFeed = i1.Index(
     'episodes_by_feed',
@@ -1194,20 +1194,22 @@ final class Schema8 extends i0.VersionedSchema {
     episodesByFeed,
   ];
   late final Shape0 subscriptions = Shape0(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_1, _column_2],
       entityName: 'subscriptions',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_1, _column_2],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape14 podcasts = Shape14(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'podcasts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
       columns: [
         _column_0,
         _column_22,
@@ -1223,16 +1225,16 @@ final class Schema8 extends i0.VersionedSchema {
         _column_31,
         _column_44,
       ],
-      entityName: 'podcasts',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape8 episodes = Shape8(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'episodes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_0,
@@ -1250,16 +1252,16 @@ final class Schema8 extends i0.VersionedSchema {
         _column_39,
         _column_40,
       ],
-      entityName: 'episodes',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape11 downloads = Shape11(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_7,
@@ -1268,77 +1270,75 @@ final class Schema8 extends i0.VersionedSchema {
         _column_10,
         _column_11,
       ],
-      entityName: 'downloads',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape12 queueItems = Shape12(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_12, _column_13, _column_5],
       entityName: 'queue_items',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: [],
-      withoutRowId: false,
+      columns: [_column_12, _column_13, _column_5],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape13 currentEpisode = Shape13(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_14, _column_5],
       entityName: 'current_episode',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(id)'],
-      withoutRowId: false,
+      columns: [_column_14, _column_5],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape5 episodeProgress = Shape5(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
       entityName: 'episode_progress',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape6 appleRatings = Shape6(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
       entityName: 'apple_ratings',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape9 trending = Shape9(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_13, _column_1, _column_4],
       entityName: 'trending',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(position)'],
-      withoutRowId: false,
+      columns: [_column_13, _column_1, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape10 localFiles = Shape10(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
       entityName: 'local_files',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   final i1.Index episodesByFeed = i1.Index(
     'episodes_by_feed',
@@ -1381,8 +1381,8 @@ i1.GeneratedColumn<int> _column_44(String aliasedName) =>
       'seen_at',
       aliasedName,
       true,
-      $customConstraints: 'NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
     );
 
 final class Schema9 extends i0.VersionedSchema {
@@ -1402,20 +1402,22 @@ final class Schema9 extends i0.VersionedSchema {
     episodesByFeed,
   ];
   late final Shape15 subscriptions = Shape15(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_2],
       entityName: 'subscriptions',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_2],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape14 podcasts = Shape14(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'podcasts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
       columns: [
         _column_0,
         _column_22,
@@ -1431,16 +1433,16 @@ final class Schema9 extends i0.VersionedSchema {
         _column_31,
         _column_44,
       ],
-      entityName: 'podcasts',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape8 episodes = Shape8(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'episodes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_0,
@@ -1458,16 +1460,16 @@ final class Schema9 extends i0.VersionedSchema {
         _column_39,
         _column_40,
       ],
-      entityName: 'episodes',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape11 downloads = Shape11(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_7,
@@ -1476,77 +1478,75 @@ final class Schema9 extends i0.VersionedSchema {
         _column_10,
         _column_11,
       ],
-      entityName: 'downloads',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape12 queueItems = Shape12(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_12, _column_13, _column_5],
       entityName: 'queue_items',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: [],
-      withoutRowId: false,
+      columns: [_column_12, _column_13, _column_5],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape13 currentEpisode = Shape13(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_14, _column_5],
       entityName: 'current_episode',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(id)'],
-      withoutRowId: false,
+      columns: [_column_14, _column_5],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape5 episodeProgress = Shape5(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
       entityName: 'episode_progress',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape6 appleRatings = Shape6(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
       entityName: 'apple_ratings',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape9 trending = Shape9(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_13, _column_1, _column_4],
       entityName: 'trending',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(position)'],
-      withoutRowId: false,
+      columns: [_column_13, _column_1, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape10 localFiles = Shape10(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
       entityName: 'local_files',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   final i1.Index episodesByFeed = i1.Index(
     'episodes_by_feed',
@@ -1580,20 +1580,22 @@ final class Schema10 extends i0.VersionedSchema {
     episodesByFeed,
   ];
   late final Shape15 subscriptions = Shape15(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_2],
       entityName: 'subscriptions',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_2],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape14 podcasts = Shape14(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'podcasts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
       columns: [
         _column_0,
         _column_22,
@@ -1609,16 +1611,16 @@ final class Schema10 extends i0.VersionedSchema {
         _column_31,
         _column_44,
       ],
-      entityName: 'podcasts',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape8 episodes = Shape8(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'episodes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_0,
@@ -1636,16 +1638,16 @@ final class Schema10 extends i0.VersionedSchema {
         _column_39,
         _column_40,
       ],
-      entityName: 'episodes',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape11 downloads = Shape11(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
       columns: [
         _column_5,
         _column_7,
@@ -1654,88 +1656,86 @@ final class Schema10 extends i0.VersionedSchema {
         _column_10,
         _column_11,
       ],
-      entityName: 'downloads',
-      isStrict: false,
-      tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape12 queueItems = Shape12(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_12, _column_13, _column_5],
       entityName: 'queue_items',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: [],
-      withoutRowId: false,
+      columns: [_column_12, _column_13, _column_5],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape13 currentEpisode = Shape13(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_14, _column_5],
       entityName: 'current_episode',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(id)'],
-      withoutRowId: false,
+      columns: [_column_14, _column_5],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape5 episodeProgress = Shape5(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
       entityName: 'episode_progress',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape6 appleRatings = Shape6(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
       entityName: 'apple_ratings',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(feed_url)'],
-      withoutRowId: false,
+      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape16 coverColors = Shape16(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_45, _column_46],
       entityName: 'cover_colors',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(artwork_url)'],
-      withoutRowId: false,
+      columns: [_column_45, _column_46],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape9 trending = Shape9(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_13, _column_1, _column_4],
       entityName: 'trending',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(position)'],
-      withoutRowId: false,
+      columns: [_column_13, _column_1, _column_4],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   late final Shape10 localFiles = Shape10(
-    alias: null,
     source: i0.VersionedTable(
-      attachedDatabase: database,
-      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
       entityName: 'local_files',
+      withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(episode_key)'],
-      withoutRowId: false,
+      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
+      attachedDatabase: database,
     ),
+    alias: null,
   );
   final i1.Index episodesByFeed = i1.Index(
     'episodes_by_feed',
@@ -1756,16 +1756,16 @@ i1.GeneratedColumn<String> _column_45(String aliasedName) =>
       'artwork_url',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i1.GeneratedColumn<int> _column_46(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'seed',
       aliasedName,
       false,
-      $customConstraints: 'NOT NULL',
       type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
     );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
