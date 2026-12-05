@@ -46,18 +46,9 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     final queue = ref.watch(upNextProvider);
     final before = _shown;
     _shown = {for (final item in queue) _keyOf(item)};
+    // No title bar: the sheet's handle is on top, and the headings of the
+    // list say what is under them.
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('Up next'),
-        actions: [
-          if (queue.isNotEmpty)
-            TextButton(
-              onPressed: playback.clearQueue,
-              child: const Text('Clear'),
-            ),
-        ],
-      ),
       body: queue.isEmpty
           ? const Center(
               child: Padding(
@@ -139,6 +130,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
 }
 
 /// The episode playing, above the queue: tapping a queued one swaps them.
+/// Then the "Up next" heading, with the button that clears the queue.
 class _NowPlayingHeader extends ConsumerWidget {
   const _NowPlayingHeader({required this.playback});
 
@@ -147,33 +139,42 @@ class _NowPlayingHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(nowPlayingProvider);
-    if (current == null) return const SizedBox.shrink();
-    final text = Theme.of(context).textTheme;
+    final heading = Theme.of(context).textTheme.titleMedium;
     return Column(
       crossAxisAlignment: .start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Text('Now playing', style: text.labelLarge),
-        ),
-        _PodcastStrip(
-          child: ListTile(
-            leading: Artwork(url: current.artworkUrl, size: 48),
-            title: Text(
-              current.episode.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              current.podcast.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+        if (current != null) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Text('Now playing', style: heading),
+          ),
+          _PodcastStrip(
+            child: ListTile(
+              leading: Artwork(url: current.artworkUrl, size: 48),
+              title: Text(
+                current.episode.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                current.podcast.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
-        ),
+        ],
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text('Up next', style: text.labelLarge),
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+          child: Row(
+            children: [
+              Expanded(child: Text('Up next', style: heading)),
+              TextButton(
+                onPressed: playback.clearQueue,
+                child: const Text('Clear'),
+              ),
+            ],
+          ),
         ),
       ],
     );

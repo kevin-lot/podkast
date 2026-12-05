@@ -66,6 +66,51 @@ void main() {
     expect(stripOf('Playing'), stripOf('A1'));
   });
 
+  testWidgets('no title bar: "Clear" on the line of "Up next"', (tester) async {
+    NowPlaying item(String title) => NowPlaying(
+      podcast: Podcast(
+        title: 'Alpha',
+        feedUrl: Uri.parse('https://example.com/alpha.xml'),
+      ),
+      episode: Episode(
+        guid: title,
+        title: title,
+        audioUrl: Uri.parse('https://example.com/$title.mp3'),
+      ),
+    );
+    final playback = FakePlayback()
+      ..nowPlaying.value = item('Playing')
+      ..upNext.value = [item('A1')];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [playbackProvider.overrideWithValue(playback)],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  Navigator.of(context).push(QueueScreen.route(context)),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(QueueScreen),
+        matching: find.byType(AppBar),
+      ),
+      findsNothing,
+    );
+    final heading = tester.getRect(find.text('Up next'));
+    final clear = tester.getRect(find.text('Clear'));
+    expect(clear.center.dy, moreOrLessEquals(heading.center.dy, epsilon: 1));
+    expect(clear.left, greaterThan(heading.right));
+  });
+
   group('rows that fold and unfold', () {
     NowPlaying item(String title) => NowPlaying(
       podcast: Podcast(
