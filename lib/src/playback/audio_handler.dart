@@ -309,13 +309,19 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   // `AudioPlayer.play` completes only when playback pauses, so don't wait.
+  // An episode played to its end starts over: from the app, the
+  // notification or a headset alike.
   @override
   Future<void> play() async {
     final current = _nowPlaying.value;
     if (_needsLoad && current != null) {
       return switchTo(current.episode, current.podcast);
     }
-    if (unavailableReason == null) unawaited(_player.play());
+    if (unavailableReason != null) return;
+    if (_status.value.phase == PlayerPhase.completed) {
+      await _player.seek(Duration.zero);
+    }
+    unawaited(_player.play());
   }
 
   @override

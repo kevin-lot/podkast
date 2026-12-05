@@ -41,6 +41,9 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   Duration _position = Duration.zero;
   ProcessingStateMessage _state = ProcessingStateMessage.idle;
 
+  /// Where the player is: moves on load and seek only.
+  Duration get position => _position;
+
   @override
   Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
 

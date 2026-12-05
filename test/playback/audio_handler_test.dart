@@ -109,6 +109,24 @@ void main() {
     expect(f.platform.players.last.loads.last.$2, isNull); // From the start.
   });
 
+  test(
+    'play on an ended episode starts it over (notification, headset)',
+    () async {
+      final episode = anEpisode('a');
+      await f.handler.playEpisode(episode, podcast);
+      f.platform.player.complete();
+      await pumpEventQueue();
+      expect(f.handler.status.value.phase, PlayerPhase.completed);
+
+      // What the notification's and the headset's Play button call.
+      await f.handler.play();
+      await pumpEventQueue();
+
+      expect(f.platform.player.position, Duration.zero);
+      expect(f.handler.status.value.phase, isNot(PlayerPhase.completed));
+    },
+  );
+
   test('records progress as soon as playback starts', () async {
     final episode = anEpisode('a');
     await f.handler.playEpisode(episode, podcast);
