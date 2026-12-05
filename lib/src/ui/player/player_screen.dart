@@ -98,14 +98,20 @@ class PlayerScreen extends ConsumerWidget {
                         ),
                       ],
                     )
-                  // The free space above the artwork: the same space
-                  // under it (to the titles) as under the controls.
-                  : Column(
-                      mainAxisAlignment: .end,
-                      children: [
-                        Flexible(child: artwork),
-                        controls,
-                      ],
+                  // The same space above the artwork, under it (to the
+                  // titles) and under the controls: [_PlayerControls.gap],
+                  // and a third of the free space each.
+                  : Padding(
+                      padding: const EdgeInsets.only(
+                        top: _PlayerControls.gap - _artworkPadding,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: .spaceEvenly,
+                        children: [
+                          Flexible(child: artwork),
+                          controls,
+                        ],
+                      ),
                     ),
             ),
           );
@@ -162,7 +168,8 @@ class _PlayerControls extends ConsumerWidget {
   final NowPlaying nowPlaying;
   final bool withTitles;
 
-  /// The space from the artwork to the titles, and under the last row.
+  /// The least space above the artwork, from the artwork to the titles,
+  /// and under the last row.
   static const gap = 24.0;
 
   @override

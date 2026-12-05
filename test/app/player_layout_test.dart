@@ -44,8 +44,8 @@ void main() {
     ];
   }
 
-  testWidgets('the full player: the same space under the artwork and at '
-      'the bottom', (tester) async {
+  testWidgets('the full player: the same space above the artwork, under '
+      'it and at the bottom', (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -68,9 +68,11 @@ void main() {
     final title = rectOf(find.text('Null safety deep dive'));
     final lastRow = rectOf(find.byTooltip('Playback speed'));
 
+    final aboveArtwork = artwork.top - tester.getRect(player).top;
     final underArtwork = title.top - artwork.bottom;
     final underControls = 915 - lastRow.bottom;
-    expect(underArtwork, greaterThan(0));
+    expect(underArtwork, greaterThanOrEqualTo(24));
+    expect(aboveArtwork, moreOrLessEquals(underArtwork));
     expect(underArtwork, moreOrLessEquals(underControls));
   });
 
