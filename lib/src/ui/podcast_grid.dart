@@ -49,7 +49,9 @@ class PodcastGrid extends StatelessWidget {
         );
         final tileWidth = (available - (columns - 1) * _spacing) / columns;
         return EntranceStagger(
-          // The tiles come in a random order.
+          // The tiles come in a random order, and again when the app comes
+          // back.
+          replaysOnResume: true,
           shuffle: Random(),
           child: GridView.builder(
             physics: physics,

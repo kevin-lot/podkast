@@ -142,25 +142,30 @@ void main() {
         .opacity
         .value;
 
-    Widget list(int count, {bool reduceMotion = false, Random? shuffle}) =>
-        MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: reduceMotion),
-            child: EntranceStagger(
-              shuffle: shuffle,
-              child: ListView(
-                children: [
-                  for (var i = 0; i < count; i++)
-                    Entrance(
-                      key: ValueKey(i),
-                      index: i,
-                      child: SizedBox(height: 40, child: Text('Item $i')),
-                    ),
-                ],
-              ),
-            ),
+    Widget list(
+      int count, {
+      bool reduceMotion = false,
+      bool replaysOnResume = false,
+      Random? shuffle,
+    }) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: EntranceStagger(
+          replaysOnResume: replaysOnResume,
+          shuffle: shuffle,
+          child: ListView(
+            children: [
+              for (var i = 0; i < count; i++)
+                Entrance(
+                  key: ValueKey(i),
+                  index: i,
+                  child: SizedBox(height: 40, child: Text('Item $i')),
+                ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
 
     testWidgets('the items come in one after the other', (tester) async {
       await tester.pumpWidget(list(3));
@@ -212,6 +217,42 @@ void main() {
       await tester.pump(EntranceStagger.window);
 
       await tester.pumpWidget(list(3));
+      expect(opacityOf(tester, 2), 1);
+    });
+
+    /// The app goes to the background, then comes back.
+    Future<void> backAndForth(WidgetTester tester) async {
+      // One state after the other, as the platform sends them.
+      for (final state in const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+    }
+
+    testWidgets('they come in again when the app comes back', (tester) async {
+      await tester.pumpWidget(list(3, replaysOnResume: true));
+      await tester.pumpAndSettle();
+      await tester.pump(EntranceStagger.window);
+
+      await backAndForth(tester);
+      expect(opacityOf(tester, 2), 0);
+      await tester.pumpAndSettle();
+      expect(opacityOf(tester, 2), 1);
+    });
+
+    testWidgets('not again unless asked', (tester) async {
+      await tester.pumpWidget(list(3));
+      await tester.pumpAndSettle();
+      await tester.pump(EntranceStagger.window);
+
+      await backAndForth(tester);
       expect(opacityOf(tester, 2), 1);
     });
 

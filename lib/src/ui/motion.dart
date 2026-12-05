@@ -145,10 +145,17 @@ class ArtworkHero extends StatelessWidget {
 /// Lets the [Entrance] items under it come in one after the other, in the
 /// first [window] of the screen only: an item scrolled to later, or added
 /// later, shows at once. With [shuffle], they come in a random order (the
-/// podcast grid), else in their order.
+/// podcast grid), else in their order. With [replaysOnResume], they come
+/// in again each time the app comes back to the foreground.
 class EntranceStagger extends StatefulWidget {
-  const EntranceStagger({super.key, this.shuffle, required this.child});
+  const EntranceStagger({
+    super.key,
+    this.replaysOnResume = false,
+    this.shuffle,
+    required this.child,
+  });
 
+  final bool replaysOnResume;
   final math.Random? shuffle;
   final Widget child;
 
@@ -160,18 +167,34 @@ class EntranceStagger extends StatefulWidget {
 
 class _EntranceStaggerState extends State<EntranceStagger> {
   late final _stagger = _Stagger(widget.shuffle);
-  late final Timer _timer;
+  AppLifecycleListener? _lifecycle;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(EntranceStagger.window, () => _stagger.open = false);
+    _closeLater();
+    if (widget.replaysOnResume) {
+      _lifecycle = AppLifecycleListener(onResume: _replay);
+    }
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _lifecycle?.dispose();
+    _timer?.cancel();
+    _stagger.dispose();
     super.dispose();
+  }
+
+  void _closeLater() {
+    _timer?.cancel();
+    _timer = Timer(EntranceStagger.window, () => _stagger.open = false);
+  }
+
+  void _replay() {
+    _stagger.replay();
+    _closeLater();
   }
 
   @override
@@ -179,13 +202,21 @@ class _EntranceStaggerState extends State<EntranceStagger> {
       _StaggerScope(stagger: _stagger, child: widget.child);
 }
 
-/// Whether the items still come in one after the other, and when.
-class _Stagger {
+/// Whether the items still come in one after the other, and when. It
+/// tells the items on screen when they must come in again.
+class _Stagger extends ChangeNotifier {
   _Stagger(this._shuffle);
 
   final math.Random? _shuffle;
   final _steps = <int, int>{};
   var open = true;
+
+  /// The items come in again, in a new random order.
+  void replay() {
+    _steps.clear();
+    open = true;
+    notifyListeners();
+  }
 
   /// How many [Entrance.step]s the item [index] waits: its place, or a
   /// random one (the same at each rebuild).
@@ -240,25 +271,36 @@ class _EntranceState extends State<Entrance>
     parent: _controller,
     curve: Curves.easeOutCubic,
   );
+  _Stagger? _stagger;
   Timer? _wait;
-  var _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    final scope = context.getInheritedWidgetOfExactType<_StaggerScope>();
-    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (scope == null || !scope.stagger.open || reduced) return;
+    if (_stagger != null) return;
+    final stagger = context
+        .getInheritedWidgetOfExactType<_StaggerScope>()
+        ?.stagger;
+    if (stagger == null) return;
+    _stagger = stagger..addListener(_enter);
+    _enter();
+  }
+
+  /// Fades in and rises, after its steps, while the stagger is open.
+  void _enter() {
+    final stagger = _stagger;
+    if (stagger == null || !stagger.open) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _wait?.cancel();
     _controller.value = 0;
-    _wait = Timer(Entrance.step * scope.stagger.stepsOf(widget.index), () {
+    _wait = Timer(Entrance.step * stagger.stepsOf(widget.index), () {
       if (mounted) _controller.forward();
     });
   }
 
   @override
   void dispose() {
+    _stagger?.removeListener(_enter);
     _wait?.cancel();
     _curve.dispose();
     _controller.dispose();
