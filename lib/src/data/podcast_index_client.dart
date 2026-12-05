@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -40,6 +41,13 @@ class PodcastIndexException implements Exception {
 abstract interface class PodcastDirectory {
   Future<List<Podcast>> search(String term, {int max});
   Future<List<Podcast>> trending({int max});
+}
+
+/// Results with a source missing: one of the directories searched
+/// together failed (see `MergedDirectory`). Shown, but not kept: the next
+/// search asks both again.
+class PartialResults extends UnmodifiableListView<Podcast> {
+  PartialResults(super.source);
 }
 
 /// Finds a podcast's Apple Podcasts id.

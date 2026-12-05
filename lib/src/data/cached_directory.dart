@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import '../models/podcast.dart';
 import 'podcast_index_client.dart';
 
 /// Remembers directory answers for a while, so going back and forth between
 /// screens or retyping a query doesn't hit Podcast Index again.
 ///
-/// Identical requests in flight are shared; failures are not cached.
+/// Identical requests in flight are shared; failures and [PartialResults]
+/// are not cached.
 class CachedPodcastDirectory implements PodcastDirectory {
   CachedPodcastDirectory(
     this._inner, {
@@ -16,10 +19,6 @@ class CachedPodcastDirectory implements PodcastDirectory {
   final Duration ttl;
   final DateTime Function() _clock;
   final Map<String, (DateTime, Future<List<Podcast>>)> _entries = {};
-
-  /// Forgets every answer: the next requests go to the directory (a
-  /// Podcast Index key just added or changed).
-  void clear() => _entries.clear();
 
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) => _cached(
@@ -41,11 +40,16 @@ class CachedPodcastDirectory implements PodcastDirectory {
 
     final future = load();
     _entries[key] = (now, future);
-    // Don't keep failures: the next call retries.
-    future.catchError((Object _) {
+    // Don't keep failures or partial results: the next call asks again.
+    void forget() {
       if (identical(_entries[key]?.$2, future)) _entries.remove(key);
-      return const <Podcast>[];
-    });
+    }
+
+    unawaited(
+      future.then((podcasts) {
+        if (podcasts is PartialResults) forget();
+      }, onError: (Object _) => forget()),
+    );
     return future;
   }
 }

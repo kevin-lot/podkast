@@ -7,11 +7,17 @@ class _CountingDirectory implements PodcastDirectory {
   int searches = 0, trendings = 0;
   bool fail = false;
 
+  /// One of the directories searched together failed.
+  bool partial = false;
+
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     searches++;
     if (fail) throw const PodcastIndexException('down');
-    return [Podcast(title: term, feedUrl: Uri.parse('https://x.test/$term'))];
+    final results = [
+      Podcast(title: term, feedUrl: Uri.parse('https://x.test/$term')),
+    ];
+    return partial ? PartialResults(results) : results;
   }
 
   @override
@@ -38,12 +44,14 @@ void main() {
     expect(inner.searches, 2);
   });
 
-  test('clear forgets the answers: a new key asks again', () async {
-    final inner = _CountingDirectory();
+  test('does not cache partial results: one source missing', () async {
+    final inner = _CountingDirectory()..partial = true;
     final directory = CachedPodcastDirectory(inner);
+    expect(await directory.search('Dart'), hasLength(1));
+    inner.partial = false;
     await directory.search('Dart');
-    directory.clear();
     await directory.search('Dart');
+    // Asked again after the partial answer, then kept.
     expect(inner.searches, 2);
   });
 

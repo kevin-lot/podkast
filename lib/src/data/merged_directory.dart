@@ -18,8 +18,9 @@ import 'podcast_index_client.dart';
 /// - a podcast found by both (same Apple id, or same feed URL) is listed
 ///   once, with Podcast Index's details and Apple's id;
 /// - when one of them fails (Apple's rate limit, missing Podcast Index
-///   credentials, …), the other's results are shown alone; only when both
-///   fail does the search fail, with Podcast Index's error.
+///   credentials, a network error, …), the other's results are shown
+///   alone, as [PartialResults]; only when both fail does the search fail,
+///   with Podcast Index's error.
 ///
 /// Trending comes from Podcast Index only.
 class MergedDirectory implements PodcastDirectory {
@@ -46,7 +47,12 @@ class MergedDirectory implements PodcastDirectory {
     final merged = merge(apple: fromApple.podcasts, index: fromIndex.podcasts);
     final typed = term.trim().toLowerCase();
     bool matches(Podcast p) => p.title.toLowerCase().contains(typed);
-    return [...merged.where(matches), ...merged.where((p) => !matches(p))];
+    final results = [
+      ...merged.where(matches),
+      ...merged.where((p) => !matches(p)),
+    ];
+    final partial = fromIndex.error != null || fromApple.error != null;
+    return partial ? PartialResults(results) : results;
   }
 
   /// [apple]'s order, then the rest of [index]; duplicates once, with

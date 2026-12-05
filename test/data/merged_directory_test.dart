@@ -81,13 +81,19 @@ void main() {
       index: _Search([onlyIndexed]),
       apple: _Search(const [], error: Exception('403')),
     );
-    expect(await appleDown.search('x'), [onlyIndexed]);
+    expect(
+      await appleDown.search('x'),
+      isA<PartialResults>().having((r) => r.toList(), 'list', [onlyIndexed]),
+    );
 
     final indexDown = MergedDirectory(
       index: _Search(const [], error: const PodcastIndexException('keys')),
       apple: _Search([popular]),
     );
-    expect(await indexDown.search('x'), [popular]);
+    expect(
+      await indexDown.search('x'),
+      isA<PartialResults>().having((r) => r.toList(), 'list', [popular]),
+    );
   });
 
   test("both failing gives Podcast Index's error", () async {

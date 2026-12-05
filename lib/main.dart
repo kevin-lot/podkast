@@ -104,8 +104,6 @@ Future<void> main() async {
   final cachedDirectory = CachedPodcastDirectory(
     MergedDirectory(index: podcastIndex, apple: ItunesSearchClient()),
   );
-  // A new key: the answers without it (Apple only) are not kept.
-  podcastIndexKey.addListener(cachedDirectory.clear);
   final directory = TypeaheadDirectory(cachedDirectory);
   runApp(
     ProviderScope(
