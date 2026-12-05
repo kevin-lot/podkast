@@ -316,7 +316,7 @@ dart tool/hardening/dart/bin/sort_arguments.dart lib test
 
 ### Dependencies
 
-Every Monday, the workflow
+The workflow
 `.github/workflows/dependencies-github-agentic-workflow.md` (GitHub Agentic
 Workflows) updates the Dart and Flutter packages with Claude (Sonnet 5.5,
 low effort). It runs `flutter pub upgrade`, then each major version one by
@@ -364,7 +364,9 @@ id = "GHSA-xxxx-xxxx-xxxx"
 reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
 ```
 
-Do these steps one time:
+Its weekly schedule is paused: the repository has no `ANTHROPIC_API_KEY`
+secret yet, so it starts only by hand. To turn it on, do these steps one
+time, then add the schedule again in the `.md` file and compile it:
 
 1. Create an API key in the Anthropic Console
    (<https://console.anthropic.com/settings/keys>).

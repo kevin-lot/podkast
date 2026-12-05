@@ -20,9 +20,8 @@ network:
     - dart
     - defaults
 on:
-  schedule:
-    # Every Monday at 06:00 UTC.
-    - cron: "0 6 * * 1"
+  # By hand only, until the repository has the ANTHROPIC_API_KEY secret. Then add the schedule
+  # again: `schedule: [{cron: "0 6 * * 1"}]`, every Monday at 06:00 UTC.
   workflow_dispatch:
 permissions:
   contents: read
