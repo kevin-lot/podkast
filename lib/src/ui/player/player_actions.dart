@@ -166,6 +166,7 @@ class LabelledIcon extends StatelessWidget {
   const LabelledIcon({
     super.key,
     this.active = false,
+    this.enabled = true,
     required this.icon,
     required this.label,
   });
@@ -174,6 +175,9 @@ class LabelledIcon extends StatelessWidget {
   static const inkRadius = BorderRadius.all(Radius.circular(12));
 
   final bool active;
+
+  /// Off: dimmed, and still under the finger, as a Material button off.
+  final bool enabled;
 
   /// An [Icon], or an icon of action_icons.dart: it takes its colour from
   /// [active].
@@ -185,22 +189,22 @@ class LabelledIcon extends StatelessWidget {
     final color = active ? Theme.of(context).colorScheme.primary : null;
     final style = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: color);
-    return Squish(
-      child: Padding(
-        // Five side by side fit the landscape player's column.
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: IconTheme.merge(
-          data: IconThemeData(color: color),
-          child: Column(
-            mainAxisSize: .min,
-            children: [
-              icon,
-              const SizedBox(height: 4),
-              Text(label, style: style),
-            ],
-          ),
+    final content = Padding(
+      // Five side by side fit the landscape player's column.
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: IconTheme.merge(
+        data: IconThemeData(color: color),
+        child: Column(
+          mainAxisSize: .min,
+          children: [
+            icon,
+            const SizedBox(height: 4),
+            Text(label, style: style),
+          ],
         ),
       ),
     );
+    if (!enabled) return Opacity(opacity: 0.38, child: content);
+    return Squish(child: content);
   }
 }

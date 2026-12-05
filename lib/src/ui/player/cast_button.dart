@@ -32,11 +32,12 @@ class CastButton extends ConsumerWidget {
     final speaker = cast.castingTo;
     final enabled = speaker != null || canCast(nowPlaying);
     final button = LabelledIcon(
+      active: speaker != null,
+      enabled: enabled,
       icon: cast.isConnecting
           ? const CastConnectingIcon()
           : Icon(speaker != null ? Icons.cast_connected : Icons.cast),
       label: speaker?.name ?? 'Cast',
-      active: speaker != null,
     );
     return Tooltip(
       message: enabled ? 'Cast' : 'Can\u2019t cast episodes on the device',
@@ -47,7 +48,7 @@ class CastButton extends ConsumerWidget {
             : speaker != null
             ? () => _confirmStop(context, caster, speaker)
             : () => _pickSpeaker(context, caster),
-        child: enabled ? button : Opacity(opacity: 0.38, child: button),
+        child: button,
       ),
     );
   }

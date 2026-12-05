@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/action_icons.dart';
+import 'package:podkast/src/ui/player/player_actions.dart';
 
 void main() {
   Widget host(Widget icon, {bool reduceMotion = false}) => MaterialApp(
@@ -9,6 +11,26 @@ void main() {
       child: Center(child: icon),
     ),
   );
+
+  testWidgets('a disabled action is dimmed and does not sink', (tester) async {
+    await tester.pumpWidget(
+      host(
+        const LabelledIcon(
+          enabled: false,
+          icon: Icon(Icons.cast),
+          label: 'Cast',
+        ),
+      ),
+    );
+    expect(find.byType(Squish), findsNothing);
+    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 0.38);
+
+    await tester.pumpWidget(
+      host(const LabelledIcon(icon: Icon(Icons.cast), label: 'Cast')),
+    );
+    expect(find.byType(Squish), findsOneWidget);
+    expect(find.byType(Opacity), findsNothing);
+  });
 
   testWidgets('the boost: still when off, waves while on', (tester) async {
     await tester.pumpWidget(host(const BoostIcon(level: 0)));
