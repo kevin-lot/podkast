@@ -1,5 +1,5 @@
-/// How an episode is identified within its feed. See the README, "Episodes
-/// in the database".
+/// How an episode is identified within its feed. See docs/architecture.md,
+/// "How data is kept".
 library;
 
 import 'dart:convert';

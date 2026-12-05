@@ -1,5 +1,5 @@
 /// The app's HTTP client, with timeouts, and the size limits of a body.
-/// See spec/security-audit.md (part 2, findings 1 and 2).
+/// See docs/security-audit.md (part 2, findings 1 and 2).
 library;
 
 import 'dart:async';
