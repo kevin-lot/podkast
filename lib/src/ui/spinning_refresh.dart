@@ -1,0 +1,163 @@
+/// Pull to refresh with an image that turns, in place of the spinner.
+library;
+
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import 'motion.dart';
+
+/// Pull to refresh: [mark] (a podcast's artwork, the app's logo) comes
+/// down and turns with the finger, then spins until [onRefresh] ends.
+/// Without animations, it comes down but does not turn.
+class SpinningRefresh extends StatefulWidget {
+  const SpinningRefresh({
+    super.key,
+    required this.mark,
+    required this.onRefresh,
+    required this.child,
+  });
+
+  /// Shown in a circle of [size].
+  final Widget mark;
+  final RefreshCallback onRefresh;
+
+  /// The scroll view to pull.
+  final Widget child;
+
+  static const size = 40.0;
+
+  /// How far to pull for a full turn and the full size: about where the
+  /// refresh starts.
+  static const pullFor = 100.0;
+
+  /// Where it stops while the refresh runs, from the top.
+  static const restsAt = 24.0;
+
+  @override
+  State<SpinningRefresh> createState() => _SpinningRefreshState();
+}
+
+class _SpinningRefreshState extends State<SpinningRefresh>
+    with SingleTickerProviderStateMixin {
+  late final _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
+  );
+  RefreshIndicatorStatus? _status;
+
+  /// How far the list is pulled past its top, in logical pixels.
+  var _pull = 0.0;
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  bool get _pulling =>
+      _status == RefreshIndicatorStatus.drag ||
+      _status == RefreshIndicatorStatus.armed;
+
+  void _onStatus(RefreshIndicatorStatus? status) {
+    setState(() => _status = status);
+    switch (status) {
+      case RefreshIndicatorStatus.drag:
+        _pull = 0;
+        _spin.value = 0;
+      // Snap comes just before the refresh, and the indicator does not
+      // always tell the refresh: it spins from the snap.
+      case RefreshIndicatorStatus.snap || RefreshIndicatorStatus.refresh:
+        if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+          _spin.repeat();
+        }
+      case RefreshIndicatorStatus.armed ||
+          RefreshIndicatorStatus.done ||
+          RefreshIndicatorStatus.canceled ||
+          null:
+        _spin.stop();
+    }
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0 || !_pulling) return false;
+    final more = switch (notification) {
+      // Clamping (Android): the list stays, the finger goes on.
+      OverscrollNotification(:final overscroll) => -overscroll,
+      // Bouncing: the list itself goes past its top.
+      ScrollUpdateNotification(:final scrollDelta?)
+          when notification.metrics.extentBefore == 0 =>
+        -scrollDelta,
+      _ => 0.0,
+    };
+    if (more != 0) setState(() => _pull = math.max(0, _pull + more));
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown =
+        _pulling ||
+        _status == RefreshIndicatorStatus.snap ||
+        _status == RefreshIndicatorStatus.refresh;
+    final reach = _pulling
+        ? (_pull / SpinningRefresh.pullFor).clamp(0.0, 1.0)
+        : 1.0;
+    final turnByPull = _pull / SpinningRefresh.pullFor;
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return Stack(
+      children: [
+        RefreshIndicator.noSpinner(
+          onRefresh: widget.onRefresh,
+          onStatusChange: _onStatus,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: widget.child,
+          ),
+        ),
+        // Only while pulled, and while it fades out after.
+        if (_status != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top:
+                -SpinningRefresh.size +
+                (SpinningRefresh.restsAt + SpinningRefresh.size) * reach,
+            child: IgnorePointer(
+              child: Center(
+                child: AnimatedOpacity(
+                  opacity: shown ? 1 : 0,
+                  // Faded out: out of the tree.
+                  onEnd: () {
+                    if (!shown) setState(() => _status = null);
+                  },
+                  duration: motionDuration(
+                    context,
+                    const Duration(milliseconds: 200),
+                  ),
+                  child: AnimatedBuilder(
+                    animation: _spin,
+                    builder: (context, child) => Transform.rotate(
+                      angle: reduced
+                          ? 0
+                          : 2 * math.pi * (turnByPull + _spin.value),
+                      child: child,
+                    ),
+                    child: Material(
+                      clipBehavior: Clip.antiAlias,
+                      elevation: 3,
+                      shape: const CircleBorder(),
+                      child: SizedBox.square(
+                        dimension: SpinningRefresh.size,
+                        child: widget.mark,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

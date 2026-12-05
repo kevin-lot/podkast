@@ -11,8 +11,10 @@ import '../local/local_library.dart';
 import '../models/podcast.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
+import 'app_logo.dart';
 import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
+import 'spinning_refresh.dart';
 
 /// Lets the user pick the podcasts folder, then rescans it. Shared by the
 /// settings and the "Folder not found" banner.
@@ -114,7 +116,8 @@ class LibraryScreen extends ConsumerWidget {
       children: [
         ?_banner(context, ref, folder),
         Expanded(
-          child: RefreshIndicator(
+          child: SpinningRefresh(
+            mark: const Padding(padding: EdgeInsets.all(4), child: AppLogo()),
             onRefresh: () => _refresh(ref),
             child: content,
           ),

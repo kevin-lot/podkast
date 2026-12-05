@@ -11,11 +11,13 @@ import '../../models/podcast.dart';
 import '../../providers/feeds.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
+import '../artwork.dart';
 import '../common.dart';
 import '../formatting.dart';
 import '../motion.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
+import '../spinning_refresh.dart';
 import 'episode_tile.dart';
 import 'feed_sources.dart';
 import 'podcast_header.dart';
@@ -248,7 +250,12 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                 );
               }
 
-              return RefreshIndicator(
+              return SpinningRefresh(
+                mark: Artwork(
+                  url: podcast.artworkUrl,
+                  size: SpinningRefresh.size,
+                  fallbackTitle: podcast.title,
+                ),
                 onRefresh: _refresher.refresh,
                 child: PodcastColors(
                   podcast: look,
