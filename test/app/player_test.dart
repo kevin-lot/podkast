@@ -563,6 +563,16 @@ void main() {
     expect(find.byType(QueueScreen), findsOneWidget);
 
     app.playback.nowPlaying.value = null;
+    // While it goes down, the player still shows its episode.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      find.descendant(
+        of: find.byType(PlayerScreen),
+        matching: find.text('Null safety deep dive'),
+      ),
+      findsWidgets,
+    );
     await settle(tester);
     expect(find.byType(QueueScreen), findsNothing);
     expect(find.byType(PlayerScreen), findsNothing);

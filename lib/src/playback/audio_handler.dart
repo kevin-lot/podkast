@@ -332,7 +332,7 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> seek(Duration position) async {
-    if (_needsLoad) return; // Nothing loaded yet: play first.
+    if (_needsLoad) return _seekBeforeLoad(position);
     await _player.seek(position);
     await saveProgress();
   }
@@ -388,6 +388,20 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   /// [current] shown, paused at its saved position, not loaded yet.
+  /// Not loaded yet (restored at startup): the new position is saved, and
+  /// play starts there.
+  Future<void> _seekBeforeLoad(Duration position) async {
+    final current = _nowPlaying.value;
+    if (current == null) return;
+    _position.value = position;
+    await history.record(
+      current.podcast,
+      current.episode,
+      duration: _status.value.duration,
+      position: position,
+    );
+  }
+
   void _showPaused(NowPlaying current) {
     final NowPlaying(:podcast, :episode) = current;
     final progress = history.progressOf(podcast, episode);
@@ -493,6 +507,8 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   void _onPosition(Duration position) {
+    // Not loaded: the empty player is at 0, not the saved position.
+    if (_needsLoad) return;
     _position.value = position;
     saveProgressIfDue();
     _preloadNextIfDue();
