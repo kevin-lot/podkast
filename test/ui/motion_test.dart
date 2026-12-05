@@ -264,6 +264,33 @@ void main() {
     });
   });
 
+  group('RollingText', () {
+    Widget rolling(String text, num value) => MaterialApp(
+      home: Center(child: RollingText(text, value: value)),
+    );
+
+    testWidgets('a larger value comes from below, a smaller one from above', (
+      tester,
+    ) async {
+      await tester.pumpWidget(rolling('1×', 1));
+      await tester.pumpWidget(rolling('1.2×', 1.2));
+      await tester.pump(RollingText.duration ~/ 2);
+      expect(
+        tester.getCenter(find.text('1.2×')).dy,
+        greaterThan(tester.getCenter(find.text('1×')).dy),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1×'), findsNothing);
+
+      await tester.pumpWidget(rolling('0.8×', 0.8));
+      await tester.pump(RollingText.duration ~/ 2);
+      expect(
+        tester.getCenter(find.text('0.8×')).dy,
+        lessThan(tester.getCenter(find.text('1.2×')).dy),
+      );
+    });
+  });
+
   group('SwitchingAppBar', () {
     Widget page(String title, {bool reduceMotion = false}) => MaterialApp(
       home: MediaQuery(

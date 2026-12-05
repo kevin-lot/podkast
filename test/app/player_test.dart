@@ -9,6 +9,7 @@ import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
+import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -397,6 +398,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(playback.calls.last, 'setSleepTimer 15');
     expect(find.text('15:00'), findsOneWidget);
+    // An arc around its icon: all the time is left.
+    final ring = find.descendant(
+      of: timer,
+      matching: find.byType(ProgressRing),
+    );
+    expect(tester.widget<ProgressRing>(ring).fraction, 1);
 
     await tester.tap(timer);
     await tester.pumpAndSettle();

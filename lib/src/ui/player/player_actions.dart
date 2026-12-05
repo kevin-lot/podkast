@@ -10,6 +10,8 @@ import '../../playback/podcast_sound.dart';
 import '../../playback/sleep_timer.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
+import '../motion.dart';
+import '../progress_play_button.dart';
 import 'queue_screen.dart';
 
 /// Besides 1×, which "Turn off" goes back to.
@@ -44,6 +46,7 @@ class SpeedButton extends ConsumerWidget {
         icon: Icons.speed,
         label: status.speed == 1.0 ? 'Speed' : _label(status.speed),
         active: status.speed != 1.0,
+        rollsBy: status.speed,
       ),
     );
   }
@@ -113,6 +116,7 @@ class SleepTimerButton extends ConsumerWidget {
         icon: timer == null ? Icons.bedtime_outlined : Icons.bedtime,
         label: label,
         active: timer != null,
+        ring: timer?.left,
       ),
     );
   }
@@ -142,34 +146,56 @@ class QueueButton extends ConsumerWidget {
   }
 }
 
+/// An action of the full player: its icon over its label.
 class LabelledIcon extends StatelessWidget {
   const LabelledIcon({
     super.key,
     required this.icon,
     required this.label,
     this.active = false,
+    this.ring,
+    this.rollsBy,
   });
 
   final IconData icon;
   final String label;
   final bool active;
 
+  /// From 0 to 1: an arc around the icon, as much as is left (the sleep
+  /// timer).
+  final double? ring;
+
+  /// What [label] shows, as a number: the label rolls to its new value, up
+  /// when it grows (the speed).
+  final num? rollsBy;
+
   @override
   Widget build(BuildContext context) {
     final color = active ? Theme.of(context).colorScheme.primary : null;
+    final style = Theme.of(context).textTheme.labelMedium
+        ?.copyWith(color: color);
+    final iconWidget = Icon(icon, color: color);
     return Padding(
       // Five side by side fit the landscape player's column.
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Column(
         mainAxisSize: .min,
         children: [
-          Icon(icon, color: color),
+          switch (ring) {
+            null => iconWidget,
+            // As large as the icon: the row keeps its height.
+            final left => ProgressRing(
+              fraction: left,
+              size: 24,
+              strokeWidth: 2,
+              child: Icon(icon, color: color, size: 14),
+            ),
+          },
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: color),
-          ),
+          switch (rollsBy) {
+            null => Text(label, style: style),
+            final value => RollingText(label, value: value, style: style),
+          },
         ],
       ),
     );

@@ -320,6 +320,57 @@ class _EntranceState extends State<Entrance>
   );
 }
 
+/// [text] that rolls to its new value, as on a counter: the new one comes
+/// from below and pushes the old one up when [value] grows, the other way
+/// when it falls.
+class RollingText extends StatefulWidget {
+  const RollingText(this.text, {super.key, required this.value, this.style});
+
+  final String text;
+
+  /// What [text] shows, as a number: it gives the direction.
+  final num value;
+  final TextStyle? style;
+
+  static const duration = Duration(milliseconds: 300);
+
+  @override
+  State<RollingText> createState() => _RollingTextState();
+}
+
+class _RollingTextState extends State<RollingText> {
+  var _rises = true;
+
+  @override
+  void didUpdateWidget(RollingText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.text == oldWidget.text) return;
+    _rises = widget.value >= oldWidget.value;
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedSwitcher(
+      duration: motionDuration(context, RollingText.duration),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      // Rebuilt at each change: the old text leaves the right way.
+      transitionBuilder: (child, animation) {
+        final incoming = child.key == ValueKey(widget.text);
+        final below = incoming == _rises;
+        return SlideTransition(
+          position: Tween(
+            begin: Offset(0, below ? 1 : -1),
+            end: Offset.zero,
+          ).animate(animation),
+          child: FadeTransition(opacity: animation, child: child),
+        );
+      },
+      child: Text(widget.text, key: ValueKey(widget.text), style: widget.style),
+    ),
+  );
+}
+
 /// An app bar that gives way to another: the new one comes down from above
 /// the screen as the old one fades: the bar of a podcast's page and its
 /// selection bar. The bars need distinct keys.

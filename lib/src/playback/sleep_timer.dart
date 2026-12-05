@@ -3,7 +3,11 @@ import 'package:flutter/foundation.dart';
 /// A running sleep timer.
 @immutable
 class SleepTimerState {
-  const SleepTimerState({required this.remaining, this.endOfEpisode = false});
+  const SleepTimerState({
+    required this.remaining,
+    this.endOfEpisode = false,
+    Duration? total,
+  }) : total = total ?? remaining;
 
   /// Listening time left before pausing.
   final Duration remaining;
@@ -11,14 +15,24 @@ class SleepTimerState {
   /// Pauses when the current episode ends, instead of after a set time.
   final bool endOfEpisode;
 
+  /// The listening time when it was set.
+  final Duration total;
+
+  /// From 1 when set to 0 when it pauses; 1 while the length is unknown
+  /// (end of an episode of unknown length).
+  double get left => total <= Duration.zero
+      ? 1
+      : (remaining.inMilliseconds / total.inMilliseconds).clamp(0, 1);
+
   @override
   bool operator ==(Object other) =>
       other is SleepTimerState &&
       other.remaining == remaining &&
-      other.endOfEpisode == endOfEpisode;
+      other.endOfEpisode == endOfEpisode &&
+      other.total == total;
 
   @override
-  int get hashCode => Object.hash(remaining, endOfEpisode);
+  int get hashCode => Object.hash(remaining, endOfEpisode, total);
 }
 
 /// Pauses playback after some listening time.
@@ -60,6 +74,7 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
     value = SleepTimerState(
       remaining: remaining,
       endOfEpisode: state.endOfEpisode,
+      total: state.total,
     );
     return false;
   }
