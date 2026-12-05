@@ -449,6 +449,63 @@ void main() {
     expect(playback.upNext.value.map((i) => i.episode), [nullSafetyEpisode]);
   });
 
+  testWidgets('Play next: the artwork flies to the mini player', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Records and patterns'),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.byTooltip('More'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Play next'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final flight = find.byKey(const ValueKey('queue-flight'));
+    expect(flight, findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(flight, findsNothing);
+  });
+
+  testWidgets('the player empties: its episode goes down out of the bar', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    final mini = find.byType(MiniPlayer);
+    final state = tester.state(mini);
+    Finder inMini(String text) =>
+        find.descendant(of: mini, matching: find.text(text));
+    final top = tester.getTopLeft(inMini('Null safety deep dive')).dy;
+
+    app.playback.nowPlaying.value = null;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    // On its way down, the bar empty coming up.
+    expect(
+      tester.getTopLeft(inMini('Null safety deep dive')).dy,
+      greaterThan(top),
+    );
+    expect(inMini('Nothing playing'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(inMini('Null safety deep dive'), findsNothing);
+    // The same bar: it kept its state.
+    expect(tester.state(mini), same(state));
+  });
+
   group('sheets and mini player', () {
     testWidgets('the mini player is always there, idle without an episode', (
       tester,

@@ -4,11 +4,13 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
 import '../motion.dart';
 import '../podcast_colors.dart';
+import '../queue_flight.dart';
 import 'controls.dart';
 import 'player_screen.dart';
 
@@ -139,15 +141,29 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                   padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
                   child: Row(
                     children: [
-                      Artwork(url: nowPlaying?.artworkUrl, size: 56),
-                      const SizedBox(width: 12),
                       Expanded(
-                        child: idle
-                            ? const IdleTitles()
-                            : NowPlayingTitles(
-                                nowPlaying: nowPlaying,
-                                playback: playback,
+                        child: _Swap(
+                          id: nowPlaying,
+                          child: Row(
+                            children: [
+                              FlightTarget(
+                                child: Artwork(
+                                  url: nowPlaying?.artworkUrl,
+                                  size: 56,
+                                ),
                               ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: idle
+                                    ? const IdleTitles()
+                                    : NowPlayingTitles(
+                                        nowPlaying: nowPlaying,
+                                        playback: playback,
+                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       TransportButtons(playback: playback),
                     ],
@@ -160,6 +176,40 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
       ),
     );
   }
+}
+
+/// The episode of the bar and its titles: at a change of episode, or when
+/// the player empties, the old one goes down out of the bar and the new
+/// one comes up into it.
+class _Swap extends StatelessWidget {
+  const _Swap({required this.id, required this.child});
+
+  /// The episode shown; null: nothing.
+  final NowPlaying? id;
+  final Widget child;
+
+  static const duration = Duration(milliseconds: 350);
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedSwitcher(
+      duration: motionDuration(context, duration),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.centerLeft,
+        children: [...previous, ?current],
+      ),
+      transitionBuilder: (child, animation) => SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).animate(animation),
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: KeyedSubtree(key: ValueKey(id), child: child),
+    ),
+  );
 }
 
 /// The player's sheet at [sheet] of its height, as its route draws it (see

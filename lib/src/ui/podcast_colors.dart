@@ -128,26 +128,27 @@ extension ListeningColors on ColorScheme {
 }
 
 /// Gives [child] the colours of the podcast in the player (the app's with
-/// nothing playing): the mini, side and full players.
+/// nothing playing): the mini, side and full players. The same widgets in
+/// both cases: [child] keeps its state when the player empties.
 class NowPlayingColors extends ConsumerWidget {
   const NowPlayingColors({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (ref.watch(nowPlayingProvider.select((now) => now?.podcast))) {
-        final podcast? => PodcastColors(podcast: podcast, child: child),
-        null => child,
-      };
+  Widget build(BuildContext context, WidgetRef ref) => PodcastColors(
+    podcast: ref.watch(nowPlayingProvider.select((now) => now?.podcast)),
+    child: child,
+  );
 }
 
 /// Gives [child] [podcast]'s colours: its page's episode list. A change of
-/// colours (another podcast, or its cover read) fades over [fade].
+/// colours (another podcast, or its cover read) fades over [fade]. Without
+/// a podcast: the colours above it.
 class PodcastColors extends ConsumerWidget {
   const PodcastColors({super.key, required this.podcast, required this.child});
 
-  final Podcast podcast;
+  final Podcast? podcast;
   final Widget child;
 
   static const fade = Duration(milliseconds: 400);
@@ -155,8 +156,11 @@ class PodcastColors extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final podcast = this.podcast;
     return AnimatedTheme(
-      data: theme.copyWith(colorScheme: podcastColors(context, ref, podcast)),
+      data: podcast == null
+          ? theme
+          : theme.copyWith(colorScheme: podcastColors(context, ref, podcast)),
       duration: motionDuration(context, fade),
       child: child,
     );

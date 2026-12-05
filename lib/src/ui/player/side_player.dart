@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../layout.dart';
+import '../queue_flight.dart';
 import 'controls.dart';
 import 'player_screen.dart';
 
@@ -39,7 +40,11 @@ class SidePlayer extends ConsumerWidget {
                 mainAxisAlignment: .center,
                 crossAxisAlignment: .stretch,
                 children: [
-                  Flexible(child: FittedArtwork(url: nowPlaying?.artworkUrl)),
+                  Flexible(
+                    child: FlightTarget(
+                      child: FittedArtwork(url: nowPlaying?.artworkUrl),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   if (idle)
                     const IdleTitles()

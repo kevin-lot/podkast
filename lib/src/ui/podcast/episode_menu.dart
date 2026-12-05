@@ -10,6 +10,7 @@ import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
+import '../queue_flight.dart';
 import 'download_episodes.dart';
 
 enum _EpisodeAction {
@@ -50,7 +51,11 @@ class EpisodeMenu extends ConsumerWidget {
     return PopupMenuButton<_EpisodeAction>(
       tooltip: 'More',
       onSelected: (action) => switch (action) {
-        _EpisodeAction.playNext => playback.playNext(episode, podcast),
+        // It flies to the compact player: where it went.
+        _EpisodeAction.playNext => () {
+          flyToPlayer(context, episode.imageUrl ?? podcast.artworkUrl);
+          return playback.playNext(episode, podcast);
+        }(),
         // The episode in the player leaves it.
         _EpisodeAction.markPlayed => playback.markPlayed(episode, podcast),
         _EpisodeAction.markUnplayed => playback.history.markUnplayed(

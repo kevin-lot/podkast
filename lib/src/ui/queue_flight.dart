@@ -1,0 +1,184 @@
+/// "Play next": the episode's artwork flies to the compact player, which
+/// bumps when it lands. It shows where the episode went.
+library;
+
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import 'artwork.dart';
+
+/// Where a queued episode lands: the artwork of a compact player (mini or
+/// side). The one of the screen on top receives it.
+class FlightTarget extends StatefulWidget {
+  const FlightTarget({super.key, required this.child});
+
+  final Widget child;
+
+  /// How long the bump of the landing takes.
+  static const bump = Duration(milliseconds: 300);
+
+  @override
+  State<FlightTarget> createState() => _FlightTargetState();
+}
+
+class _FlightTargetState extends State<FlightTarget>
+    with SingleTickerProviderStateMixin {
+  /// The targets on screen, in any route.
+  static final _all = <_FlightTargetState>{};
+
+  late final _bump = AnimationController(
+    vsync: this,
+    duration: FlightTarget.bump,
+  );
+
+  /// The target of the screen on top, if any.
+  static _FlightTargetState? get current => _all
+      .where((target) => ModalRoute.of(target.context)?.isCurrent ?? true)
+      .firstOrNull;
+
+  @override
+  void initState() {
+    super.initState();
+    _all.add(this);
+  }
+
+  @override
+  void dispose() {
+    _all.remove(this);
+    _bump.dispose();
+    super.dispose();
+  }
+
+  /// Its place on the screen.
+  Rect? get rect => _rectOf(context);
+
+  void bump() => _bump.forward(from: 0);
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _bump,
+    builder: (context, child) => Transform.scale(
+      scale: 1 + 0.12 * math.sin(math.pi * _bump.value),
+      child: child,
+    ),
+    child: widget.child,
+  );
+}
+
+/// Flies [artworkUrl] from [from] (the episode's row or menu) to the
+/// compact player of the screen. Nothing without animations, or without a
+/// compact player on screen.
+void flyToPlayer(BuildContext from, Uri? artworkUrl) {
+  if (MediaQuery.maybeDisableAnimationsOf(from) ?? false) return;
+  final target = _FlightTargetState.current;
+  final start = _rectOf(from);
+  final end = target?.rect;
+  if (target == null || start == null || end == null) return;
+  final overlay = Overlay.maybeOf(from, rootOverlay: true);
+  if (overlay == null) return;
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _Flight(
+      artworkUrl: artworkUrl,
+      from: start,
+      to: end,
+      onLanded: () {
+        entry
+          ..remove()
+          ..dispose();
+        if (target.mounted) target.bump();
+      },
+    ),
+  );
+  overlay.insert(entry);
+}
+
+/// The place of [context]'s box on the screen; null when it has none.
+Rect? _rectOf(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize || !box.attached) return null;
+  return box.localToGlobal(Offset.zero) & box.size;
+}
+
+/// The artwork on its way: an arc up then down to [to], getting smaller.
+class _Flight extends StatefulWidget {
+  const _Flight({
+    required this.artworkUrl,
+    required this.from,
+    required this.to,
+    required this.onLanded,
+  });
+
+  final Uri? artworkUrl;
+  final Rect from;
+  final Rect to;
+  final VoidCallback onLanded;
+
+  static const duration = Duration(milliseconds: 600);
+
+  /// The size of the artwork when it starts.
+  static const size = 48.0;
+
+  /// How high the arc rises above the straight line.
+  static const lift = 80.0;
+
+  @override
+  State<_Flight> createState() => _FlightState();
+}
+
+class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
+  // No flight without animations: see [flyToPlayer].
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: _Flight.duration,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeInOutCubic,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.forward().whenComplete(widget.onLanded);
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    key: const ValueKey('queue-flight'),
+    child: AnimatedBuilder(
+      animation: _curve,
+      builder: (context, child) {
+        final t = _curve.value;
+        final size = _Flight.size + (widget.to.shortestSide - _Flight.size) * t;
+        final center =
+            Offset.lerp(widget.from.center, widget.to.center, t)! -
+            Offset(0, _Flight.lift * math.sin(math.pi * t));
+        return Stack(
+          children: [
+            Positioned.fromRect(
+              rect: Rect.fromCenter(center: center, width: size, height: size),
+              child: Opacity(opacity: 1 - 0.4 * t, child: child),
+            ),
+          ],
+        );
+      },
+      child: Material(
+        clipBehavior: Clip.antiAlias,
+        elevation: 6,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        child: FittedBox(
+          child: Artwork(url: widget.artworkUrl, size: _Flight.size),
+        ),
+      ),
+    ),
+  );
+}
