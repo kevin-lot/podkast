@@ -238,13 +238,17 @@ Podkast has the pinned actions (f32f6e9) and actionlint (b845952).
   The GAW agent may reach `api.osv.dev`. No advisory today (176
   packages).
 
+- 7.1, end (2026-12-05): the Claude Code Action workflow is removed, as
+  on lokal-drive. No job runs the code of the new packages with a write
+  token now. Fix D is not needed.
+- zizmor (2026-12-05): see below.
+
 ### Left
 
 - The pull requests of the GAW workflow are made with the default GitHub
   token: they do not start the CI. Start it by hand, or give gh-aw a
   token in the secret `GH_AW_CI_TRIGGER_TOKEN` (the user's choice: a new
-  token with write access).
-- Fix D (`persist-credentials: false` for Claude Code Action): not done.
+  token with write access; not before 2026-12-08).
 
 ### Checked and safe
 
@@ -259,8 +263,16 @@ Podkast has the pinned actions (f32f6e9) and actionlint (b845952).
 - The GAW agent: `contents: read`, a network allowlist, safe outputs with
   `protected-files`.
 
-### Not done
+### zizmor
 
-- zizmor (a linter for the security of workflows): its download was
-  refused in this session. To add to `mise.toml`, after the yes of the
-  user.
+zizmor 1.33.1 (a linter for the security of workflows) is in `mise.toml`
+and in `mise run check`, so the CI runs it too (`--offline`: without the
+GitHub API). Its first run found:
+
+- the checkout of `ci.yml` kept its token in `.git` (`artipacked`,
+  medium): fixed with `persist-credentials: false`, as nothing there
+  pushes;
+- the same on the Claude Code Action workflow: gone with the workflow;
+- the `npm install` of Claude Code in the file that gh aw generates
+  (`adhoc-packages`, low): ignored in `.github/zizmor.yml`. gh aw writes
+  this file, and the version is pinned.

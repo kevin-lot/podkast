@@ -326,12 +326,6 @@ gh aw compile dependencies-github-agentic-workflow
 Do not edit `dependencies-github-agentic-workflow.lock.yml`: `gh aw compile`
 writes it.
 
-To compare, `.github/workflows/dependencies-claude-code-action.yml` does the
-same with Claude Code Action, with its own pull request (branch
-`deps/claude-code-action`). It runs only when you start it by hand
-(*Actions → Dependencies (claude-code-action) → Run workflow*): its job runs
-the code of the new packages with a write token.
-
 The workflow `.github/workflows/audit.yml` looks for the known advisories of
 the packages in `pubspec.lock` on every push. The weekly agent runs it too,
 and updates the packages that have a fixed version. Locally:
@@ -360,10 +354,8 @@ Do these steps one time:
    gh secret set ANTHROPIC_API_KEY
    ```
 
-3. Install the Claude GitHub App on the repository
-   (<https://github.com/apps/claude>). The pull requests of Claude Code
-   Action then start the CI; pull requests made with the default GitHub
-   token do not.
+The pull requests of the weekly agent are made with the default GitHub
+token: they do not start the CI. Start it by hand on the pull request.
 
 ### Changing the database schema
 
