@@ -13,6 +13,13 @@ source "$(dirname "$0")/lib/version.sh"
 APK_PATH="build/app/outputs/flutter-apk/app-profile.apk"
 PACKAGE="me.kevinlot.podkast"
 
+# Builds the profile APK with the git version.
+# flutter run has no --build-number: build the APK first, then run it.
+build_profile_apk() {
+  flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
+    --dart-define=APP_VERSION="${VERSION}" --profile --target-platform android-arm64
+}
+
 # Prints the versionCode of the app on the phone <serial>, or nothing.
 installed_build() {
   local serial=$1
@@ -33,16 +40,20 @@ require_no_downgrade() {
   exit 1
 }
 
+# Runs the profile APK on the phone <serial>. The other arguments go to flutter run.
+run_on_phone() {
+  local serial=$1
+  shift
+  flutter run --device-id="${serial}" --profile \
+    --use-application-binary="${APK_PATH}" "$@"
+}
+
 main() {
   local serial
   serial=$(adb get-serialno)
   require_no_downgrade "${serial}"
-  # flutter run has no --build-number: build the APK first, then run it.
-  flutter build apk --profile --target-platform android-arm64 \
-    --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
-    --dart-define=APP_VERSION="${VERSION}"
-  flutter run --profile --device-id="${serial}" \
-    --use-application-binary="${APK_PATH}" "$@"
+  build_profile_apk
+  run_on_phone "${serial}" "$@"
 }
 
 main "$@"

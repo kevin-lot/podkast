@@ -8,13 +8,27 @@ set -euo pipefail
 # previous tag.
 OUTPUT_PATH="build/app/outputs/flutter-apk"
 
-# Prints the tag v<version> of this commit, or stops.
+# Builds the release APK and copies it to <apk_path>.
+build_apk() {
+  local apk_path=$1
+  mise run apk
+  cp "${OUTPUT_PATH}/app-release.apk" "${apk_path}"
+}
+
+# Creates the GitHub release of <tag>, with the APK and the notes.
+publish_release() {
+  local apk_path=$1 notes_path=$2 tag=$3
+  gh release create "${tag}" "${apk_path}" --latest --notes-file "${notes_path}" \
+    --title "Podkast ${tag#v}" --verify-tag
+}
+
+# Prints the tag v<version> of this commit. Returns 1 when there is none.
 release_tag() {
   local tag
-  tag=$(git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
+  tag=$(git describe --exact-match --match 'v*' --tags HEAD 2>/dev/null || true)
   if [[ -z "${tag}" ]]; then
     echo "No tag v<version> on this commit: git tag v1.2.3" >&2
-    exit 1
+    return 1
   fi
   echo "${tag}"
 }
@@ -41,9 +55,9 @@ require_pushed_tag() {
 # Writes the commits since the tag before <tag> to <file>: the release notes.
 write_notes() {
   local file=$2 previous tag=$1
-  previous=$(git describe --tags --abbrev=0 --match 'v*' "${tag}^" 2>/dev/null || true)
+  previous=$(git describe --abbrev=0 --match 'v*' --tags "${tag}^" 2>/dev/null || true)
   # The first release: its own commit.
-  local range=(-1 "${tag}")
+  local range=(--max-count=1 "${tag}")
   if [[ -n "${previous}" ]]; then
     range=("${previous}..${tag}")
   fi
@@ -51,17 +65,15 @@ write_notes() {
 }
 
 main() {
-  local apk_path notes_path="${OUTPUT_PATH}/release-notes.md" tag version
-  tag=$(release_tag)
-  version=${tag#v}
-  apk_path="${OUTPUT_PATH}/podkast-${version}.apk"
+  local apk_path notes_path="${OUTPUT_PATH}/release-notes.md" tag
+  # A function in $(…) cannot stop the script: stop here.
+  tag=$(release_tag) || exit 1
+  apk_path="${OUTPUT_PATH}/podkast-${tag#v}.apk"
   require_clean_tree
   require_pushed_tag "${tag}"
-  mise run apk
-  cp "${OUTPUT_PATH}/app-release.apk" "${apk_path}"
+  build_apk "${apk_path}"
   write_notes "${tag}" "${notes_path}"
-  gh release create "${tag}" "${apk_path}" --verify-tag \
-    --title "Podkast ${version}" --notes-file "${notes_path}" --latest
+  publish_release "${apk_path}" "${notes_path}" "${tag}"
 }
 
 main "$@"
