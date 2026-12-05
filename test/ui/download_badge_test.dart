@@ -26,7 +26,7 @@ void main() {
         ),
       );
 
-  testWidgets('at the end, the ring closes, then the check pops in', (
+  testWidgets('at the end, the ring closes, bursts, and the check pops in', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -37,6 +37,15 @@ void main() {
     // The ring first, going to full.
     expect(tester.widget<ProgressRing>(find.byType(ProgressRing)).fraction, 1);
     expect(find.byIcon(Icons.download_done), findsNothing);
+
+    // Then the ring grows and fades out while the check comes in.
+    await tester.pump(ProgressRing.glide + const Duration(milliseconds: 250));
+    expect(find.byIcon(Icons.download_done), findsOneWidget);
+    final ring = find.ancestor(
+      of: find.byType(ProgressRing),
+      matching: find.byType(Opacity),
+    );
+    expect(tester.widget<Opacity>(ring.first).opacity, inExclusiveRange(0, 1));
 
     await tester.pumpAndSettle();
     expect(find.byType(ProgressRing), findsNothing);

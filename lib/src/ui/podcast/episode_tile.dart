@@ -1,8 +1,6 @@
 /// One episode row: badges, progress, play button and menu.
 library;
 
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -239,9 +237,21 @@ class DownloadBadge extends StatefulWidget {
   State<DownloadBadge> createState() => _DownloadBadgeState();
 }
 
-class _DownloadBadgeState extends State<DownloadBadge> {
-  /// The download is done, and its ring closes: the check comes after.
-  Timer? _closing;
+class _DownloadBadgeState extends State<DownloadBadge>
+    with SingleTickerProviderStateMixin {
+  /// The end of a download: the ring closes, then bursts out while the
+  /// check pops in. Not a fade: on a badge this small, a fade does not show.
+  late final _end = AnimationController(
+    vsync: this,
+    duration: ProgressRing.glide + _burst,
+  );
+
+  static const _burst = Duration(milliseconds: 500);
+
+  /// The part of [_end] where the ring closes, before the burst.
+  static final _closes =
+      ProgressRing.glide.inMilliseconds /
+      (ProgressRing.glide + _burst).inMilliseconds;
 
   @override
   void didUpdateWidget(DownloadBadge oldWidget) {
@@ -252,71 +262,93 @@ class _DownloadBadgeState extends State<DownloadBadge> {
     if (!ended || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       return;
     }
-    _closing?.cancel();
-    _closing = Timer(ProgressRing.glide, () {
-      if (mounted) setState(() => _closing = null);
-    });
+    _end.forward(from: 0);
   }
 
   @override
   void dispose() {
-    _closing?.cancel();
+    _end.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    // While the ring closes, still the ring.
-    final status = _closing == null
-        ? widget.download.status
-        : DownloadStatus.downloading;
-    return AnimatedSwitcher(
-      duration: motionDuration(context, const Duration(milliseconds: 500)),
-      switchInCurve: Curves.elasticOut,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, animation) => ScaleTransition(
-        scale: Tween(begin: 0.4, end: 1.0).animate(animation),
-        child: FadeTransition(opacity: animation, child: child),
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _end,
+    builder: (context, _) {
+      final status = widget.download.status;
+      final ending = _end.isAnimating;
+      final burst = ending
+          ? ((_end.value - _closes) / (1 - _closes)).clamp(0.0, 1.0)
+          : 0.0;
+      final ring = status == DownloadStatus.downloading || ending;
+      final icon = ending
+          ? (burst > 0 ? _done(context) : null)
+          : _icon(context);
+      // Keys: the ring keeps its state (where it glides from) as the check
+      // comes in.
+      return Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          if (ring)
+            Opacity(
+              key: const ValueKey('ring'),
+              opacity: 1 - burst,
+              child: Transform.scale(
+                scale: 1 + 0.8 * Curves.easeOut.transform(burst),
+                child: _ring(context, closed: ending),
+              ),
+            ),
+          if (icon != null)
+            Transform.scale(
+              key: const ValueKey('icon'),
+              scale: ending ? Curves.elasticOut.transform(burst) : 1,
+              child: icon,
+            ),
+        ],
+      );
+    },
+  );
+
+  Widget _done(BuildContext context) => Icon(
+    Icons.download_done,
+    size: 16,
+    color: Theme.of(context).colorScheme.primary,
+    semanticLabel: 'Downloaded',
+  );
+
+  /// The play button's ring, small: fills as the file arrives (the stock
+  /// "downloading" icon has a dashed circle of its own).
+  Widget _ring(BuildContext context, {required bool closed}) {
+    final download = widget.download;
+    return Tooltip(
+      message: switch (download.progress) {
+        final p? => 'Downloading · ${(p * 100).round()} %',
+        null => 'Downloading',
+      },
+      child: ProgressRing(
+        fraction: closed ? 1 : download.progress ?? 0,
+        size: 18,
+        strokeWidth: 2,
+        child: Icon(
+          Icons.arrow_downward,
+          size: 11,
+          color: Theme.of(context).colorScheme.primary,
+          semanticLabel: 'Downloading',
+        ),
       ),
-      child: KeyedSubtree(key: ValueKey(status), child: _icon(context, status)),
     );
   }
 
-  Widget _icon(BuildContext context, DownloadStatus status) {
-    final download = widget.download;
-    final colors = Theme.of(context).colorScheme;
-    return switch (status) {
-      DownloadStatus.done => Icon(
-        Icons.download_done,
-        size: 16,
-        color: colors.primary,
-        semanticLabel: 'Downloaded',
-      ),
-      // The play button's ring, small: fills as the file arrives (the
-      // stock "downloading" icon has a dashed circle of its own).
-      DownloadStatus.downloading => Tooltip(
-        message: switch (download.progress) {
-          final p? => 'Downloading · ${(p * 100).round()} %',
-          null => 'Downloading',
-        },
-        child: ProgressRing(
-          fraction: _closing == null ? download.progress ?? 0 : 1,
-          size: 18,
-          strokeWidth: 2,
-          child: Icon(
-            Icons.arrow_downward,
-            size: 11,
-            color: colors.primary,
-            semanticLabel: 'Downloading',
-          ),
-        ),
-      ),
-      DownloadStatus.failed => Icon(
-        Icons.error_outline,
-        size: 16,
-        color: colors.error,
-        semanticLabel: 'Download failed',
-      ),
-    };
-  }
+  /// The icon beside the ring, or in its place: none while downloading.
+  Widget? _icon(BuildContext context) => switch (widget.download.status) {
+    DownloadStatus.done => _done(context),
+    DownloadStatus.downloading => null,
+    DownloadStatus.failed => Icon(
+      Icons.error_outline,
+      size: 16,
+      color: Theme.of(context).colorScheme.error,
+      semanticLabel: 'Download failed',
+    ),
+  };
 }

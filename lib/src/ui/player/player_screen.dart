@@ -45,6 +45,14 @@ class PlayerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final playback = ref.watch(playbackProvider);
     final nowPlaying = ref.watch(nowPlayingProvider);
+    // In its route, not while dragged up. Nothing left to play: the player
+    // and its "Up next" close, back to the screen under them.
+    if (sheet == null) {
+      ref.listen(nowPlayingProvider, (before, now) {
+        if (before == null || now != null) return;
+        closeSlideUps(Navigator.of(context));
+      });
+    }
     return Scaffold(
       body: Builder(
         builder: (context) {

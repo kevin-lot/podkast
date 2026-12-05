@@ -34,6 +34,11 @@ Route<void> slideUpRoute(
   constraints: const BoxConstraints(),
 );
 
+/// Closes the sheets of [slideUpRoute] on top of [navigator]: the player
+/// and its "Up next".
+void closeSlideUps(NavigatorState navigator) =>
+    navigator.popUntil((route) => route is! _SlideUpRoute);
+
 /// A sheet that disposes the controller it is given (see [slideUpRoute]).
 class _SlideUpRoute extends ModalBottomSheetRoute<void> {
   _SlideUpRoute({

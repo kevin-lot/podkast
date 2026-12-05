@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
+import 'package:podkast/src/ui/player/player_actions.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
@@ -25,7 +26,7 @@ void main() {
     await openDartWeekly(tester);
 
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(playback.calls, ['playEpisode 1']);
 
     final miniPlayer = find.byType(MiniPlayer);
@@ -46,7 +47,7 @@ void main() {
 
     // The mini player follows navigation back to the home screen.
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(MiniPlayer), findsOneWidget);
     expect(find.text('Null safety deep dive'), findsOneWidget);
   });
@@ -56,7 +57,7 @@ void main() {
     final playback = app.playback;
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     await tester.tap(
       find.descendant(
@@ -64,7 +65,7 @@ void main() {
         matching: find.text('Null safety deep dive'),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(PlayerScreen), findsOneWidget);
     expect(find.text('0:00'), findsOneWidget);
     expect(find.text('-42:00'), findsOneWidget);
@@ -89,41 +90,41 @@ void main() {
 
     // Drag the seek bar to the middle.
     await tester.tap(find.byType(Slider));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(playback.calls.last, startsWith('seek '));
     final seconds = int.parse(playback.calls.last.split(' ').last);
     expect(seconds, closeTo(21 * 60, 60));
 
     // Second row of controls: below the fold of the 800x600 test screen.
     await tester.ensureVisible(find.byTooltip('Playback speed'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.byTooltip('Playback speed'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('1.2×').last);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(playback.calls.last, 'setSpeed 1.2');
     expect(find.text('1.2×'), findsOneWidget);
 
     // A boost, for this podcast.
     await tester.tap(find.byTooltip('Volume boost'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('+10 dB').last);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(playback.calls.last, 'setBoost 10');
     expect(find.text('+10 dB'), findsOneWidget);
 
     // "Turn off", as for the sleep timer: back to "Speed".
     await tester.tap(find.byTooltip('Playback speed'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Turn off').last);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(playback.calls.last, 'setSpeed 1.0');
     expect(find.text('Speed'), findsOneWidget);
 
     // No close button: the sheet is swiped down (or closed with back).
     expect(find.byIcon(Icons.keyboard_arrow_down), findsNothing);
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(PlayerScreen), findsNothing);
   });
 
@@ -133,14 +134,14 @@ void main() {
     final app = await pumpApp(tester);
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(
       find.descendant(
         of: find.byType(MiniPlayer),
         matching: find.text('Null safety deep dive'),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     final player = find.byType(PlayerScreen);
     final artwork = tester.getRect(
@@ -198,7 +199,7 @@ void main() {
 
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(tester.takeException(), isNull);
       expect(find.byType(SidePlayer), findsOneWidget);
       expect(
@@ -223,7 +224,7 @@ void main() {
           matching: find.text('Dart Weekly'),
         ),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(PlayerScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -241,7 +242,7 @@ void main() {
 
       for (final size in [const Size(900, 400), const Size(400, 900)]) {
         tester.view.physicalSize = size;
-        await tester.pumpAndSettle();
+        await settle(tester);
         expect(tester.takeException(), isNull);
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(find.text('Null safety deep dive'), findsOneWidget);
@@ -256,9 +257,9 @@ void main() {
       await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.byType(SidePlayer));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       final player = find.byType(PlayerScreen);
       final art = find.descendant(of: player, matching: find.byType(Artwork));
@@ -294,9 +295,9 @@ void main() {
     await pumpApp(tester);
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.byType(MiniPlayer));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     double artworkScale() => tester
         .widget<AnimatedScale>(
@@ -308,7 +309,7 @@ void main() {
         .scale;
     expect(artworkScale(), 1);
     await tester.tap(find.byTooltip('Pause').last);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(artworkScale(), lessThan(1));
 
     double thumb() => tester.widget<Slider>(find.byType(Slider)).value;
@@ -317,7 +318,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(thumb(), inExclusiveRange(0, 10000));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(thumb(), 10000);
   });
 
@@ -326,7 +327,7 @@ void main() {
     final playback = app.playback;
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     playback.status.value = playback.status.value.copyWith(
       playing: false,
@@ -349,7 +350,7 @@ void main() {
     final playback = app.playback;
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     final mini = find.byType(MiniPlayer);
     final onPodcastScreen = tester.getSize(mini);
@@ -381,23 +382,23 @@ void main() {
     final playback = app.playback;
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(
       find.descendant(
         of: find.byType(MiniPlayer),
         matching: find.text('Dart Weekly'),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     final timer = find.byTooltip('Sleep timer');
     await tester.ensureVisible(timer);
     await tester.tap(timer);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('5 minutes'), findsOneWidget);
     expect(find.text('10 minutes'), findsOneWidget);
     await tester.tap(find.text('15 minutes'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(playback.calls.last, 'setSleepTimer 15');
     expect(find.text('15:00'), findsOneWidget);
     // An arc around its icon: all the time is left.
@@ -408,17 +409,50 @@ void main() {
     expect(tester.widget<ProgressRing>(ring).fraction, 1);
 
     await tester.tap(timer);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('End of episode').last);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(playback.calls.last, 'setSleepTimerToEndOfEpisode');
 
     await tester.tap(timer);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Turn off'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(playback.calls.last, 'cancelSleepTimer');
     expect(find.text('Sleep'), findsOneWidget);
+  });
+
+  testWidgets('the actions of the full player have one ink shape', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await settle(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.text('Dart Weekly'),
+      ),
+    );
+    await settle(tester);
+
+    // Menus (speed, boost, sleep) and plain taps (Up next, Cast) alike.
+    final actions = find.byType(LabelledIcon);
+    expect(actions, findsAtLeast(4));
+    for (final action in actions.evaluate()) {
+      final ink = find
+          .ancestor(
+            of: find.byWidget(action.widget),
+            matching: find.byType(InkWell),
+          )
+          .first;
+      expect(
+        tester.widget<InkWell>(ink).borderRadius,
+        LabelledIcon.inkRadius,
+        reason: (action.widget as LabelledIcon).label,
+      );
+    }
   });
 
   testWidgets('tapping a queued episode plays it, current goes first', (
@@ -428,7 +462,7 @@ void main() {
     final playback = app.playback;
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await playback.addToQueue(olderEpisode, dartPodcast);
 
     await tester.tap(
@@ -437,10 +471,10 @@ void main() {
         matching: find.text('Dart Weekly'),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.ensureVisible(find.text('Up next (1)'));
     await tester.tap(find.text('Up next (1)'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     // The row plays it now (there's no separate play button).
     await tester.tap(
@@ -451,7 +485,7 @@ void main() {
           )
           .last,
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(playback.calls.last, 'playFromQueue 0');
     expect(playback.nowPlaying.value?.episode, olderEpisode);
@@ -464,7 +498,7 @@ void main() {
     await pumpApp(tester);
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     await tester.tap(
       find.descendant(
@@ -475,14 +509,14 @@ void main() {
         matching: find.byTooltip('More'),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Play next'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final flight = find.byKey(const ValueKey('queue-flight'));
     expect(flight, findsOneWidget);
 
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(flight, findsNothing);
   });
 
@@ -492,7 +526,7 @@ void main() {
     final app = await pumpApp(tester);
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     final mini = find.byType(MiniPlayer);
     final state = tester.state(mini);
     Finder inMini(String text) =>
@@ -509,10 +543,36 @@ void main() {
     );
     expect(inMini('Nothing playing'), findsOneWidget);
 
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(inMini('Null safety deep dive'), findsNothing);
     // The same bar: it kept its state.
     expect(tester.state(mini), same(state));
+  });
+
+  testWidgets('the player empties: the player and Up next close', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await settle(tester);
+    await tester.tap(find.byType(MiniPlayer));
+    await settle(tester);
+    await tester.tap(find.byType(QueueButton));
+    await settle(tester);
+    expect(find.byType(QueueScreen), findsOneWidget);
+
+    app.playback.nowPlaying.value = null;
+    await settle(tester);
+    expect(find.byType(QueueScreen), findsNothing);
+    expect(find.byType(PlayerScreen), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.text('Nothing playing'),
+      ),
+      findsOneWidget,
+    );
   });
 
   group('sheets and mini player', () {
@@ -536,7 +596,7 @@ void main() {
 
       // Nothing to open.
       await tester.fling(mini, const Offset(0, -300), 1000);
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(PlayerScreen), findsNothing);
     });
 
@@ -546,10 +606,10 @@ void main() {
       await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       await tester.fling(find.byType(MiniPlayer), const Offset(0, -300), 1000);
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(PlayerScreen), findsOneWidget);
 
       // Swipe the sheet down by its artwork.
@@ -561,7 +621,7 @@ void main() {
         const Offset(0, 500),
         1500,
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(PlayerScreen), findsNothing);
     });
 
@@ -574,14 +634,14 @@ void main() {
       await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.fling(find.byType(MiniPlayer), const Offset(0, -300), 1000);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // On its side: the side player takes the place of the mini player,
       // which goes.
       tester.view.physicalSize = const Size(915, 412);
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(MiniPlayer), findsNothing);
 
       await tester.fling(
@@ -592,7 +652,7 @@ void main() {
         const Offset(0, 300),
         1500,
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(tester.takeException(), isNull);
       expect(find.byType(PlayerScreen), findsNothing);
     });
@@ -603,7 +663,7 @@ void main() {
       await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final height =
           tester.view.physicalSize.height / tester.view.devicePixelRatio;
 
@@ -622,7 +682,7 @@ void main() {
         expect(top, lessThan(height - distance * 0.5));
         await tester.pump(const Duration(milliseconds: 300));
         await gesture.up();
-        await tester.pumpAndSettle();
+        await settle(tester);
       }
 
       // Let go low: it closes.
@@ -647,7 +707,7 @@ void main() {
       await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       await tester.tap(find.byType(MiniPlayer));
       await tester.pump();
@@ -667,14 +727,14 @@ void main() {
       final playback = app.playback;
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await playback.addToQueue(olderEpisode, dartPodcast);
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.byType(MiniPlayer));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.ensureVisible(find.text('Up next (1)'));
       await tester.tap(find.text('Up next (1)'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(QueueScreen), findsOneWidget);
 
       await tester.drag(
@@ -684,7 +744,7 @@ void main() {
         ),
         const Offset(0, 300),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(QueueScreen), findsNothing);
       expect(find.byType(PlayerScreen), findsOneWidget);
     });
