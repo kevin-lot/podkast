@@ -49,14 +49,16 @@ void main() {
     final next = preloader();
     expect(next.fileFor(_item('a')), isNull);
 
-    expect(next.prepare(_item('a')), isTrue);
-    expect(next.prepare(_item('a')), isFalse); // Being fetched.
+    next.prepare(_item('a'));
+    expect(next.fetching, _item('a'));
+    next.prepare(_item('a')); // Being fetched: not again.
     await next.pending;
 
     final file = File.fromUri(next.fileFor(_item('a'))!);
     expect(file.readAsStringSync(), '/a.MP3');
     expect(file.path, endsWith('.mp3'));
-    expect(next.prepare(_item('a')), isFalse); // Fetched.
+    next.prepare(_item('a')); // Fetched: not again.
+    expect(next.fetching, isNull);
     expect(fetched, hasLength(1));
   });
 
@@ -85,7 +87,8 @@ void main() {
 
     expect(next.fileFor(_item('a')), isNull);
     expect(files(), isEmpty);
-    expect(next.prepare(_item('a')), isFalse);
+    next.prepare(_item('a'));
+    expect(next.fetching, isNull);
     expect(fetched, hasLength(1));
   });
 
@@ -126,7 +129,8 @@ void main() {
       expect(next.fileFor(_item('a')), isNull);
       expect(files(), isEmpty);
       expect(body.hasListener, isFalse); // The connection is closed.
-      expect(next.prepare(_item('a')), isTrue); // Not seen as failed.
+      next.prepare(_item('a'));
+      expect(next.fetching, _item('a')); // Not seen as failed.
     });
 
     test('stops when another episode is asked for', () async {

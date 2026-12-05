@@ -59,16 +59,15 @@ class NextPreloader {
   }
 
   /// Fetches [next], unless it is fetched, being fetched, or failed
-  /// before: then false.
+  /// before ([fetching] tells which one is on its way).
   /// Deletes the files of other episodes than [next] and [keep] (the one
   /// in the player, which may play from its file).
-  bool prepare(NowPlaying next, {NowPlaying? keep}) {
-    if (next == _fetching || _failed.contains(next)) return false;
-    if (fileFor(next) != null) return false;
+  void prepare(NowPlaying next, {NowPlaying? keep}) {
+    if (next == _fetching || _failed.contains(next)) return;
+    if (fileFor(next) != null) return;
     cancel();
     _fetching = next;
     _fetch = _fetchFile(next, keep: keep);
-    return true;
   }
 
   Future<void> _fetchFile(NowPlaying next, {NowPlaying? keep}) async {
