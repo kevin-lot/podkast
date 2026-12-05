@@ -1,6 +1,8 @@
 /// One episode row: badges, progress, play button and menu.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -123,7 +125,7 @@ class EpisodeTile extends ConsumerWidget {
         TextSpan(
           children: [
             if (queuedAt > 0) _badge(_QueuedBadge(position: queuedAt)),
-            if (download != null) _badge(_DownloadBadge(download: download)),
+            if (download != null) _badge(DownloadBadge(download: download)),
             TextSpan(text: meta),
           ],
         ),
@@ -226,27 +228,64 @@ class _QueuedBadge extends StatelessWidget {
   }
 }
 
-class _DownloadBadge extends StatelessWidget {
-  const _DownloadBadge({required this.download});
+/// The state of an episode's download. When it ends, the ring closes, then
+/// gives way to the check, which pops in with a bounce.
+class DownloadBadge extends StatefulWidget {
+  const DownloadBadge({super.key, required this.download});
 
   final DownloadInfo download;
 
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    // The ring gives way to the check, which pops in.
-    duration: motionDuration(context, const Duration(milliseconds: 300)),
-    switchInCurve: Curves.easeOutBack,
-    switchOutCurve: Curves.easeIn,
-    transitionBuilder: (child, animation) => ScaleTransition(
-      scale: Tween(begin: 0.4, end: 1.0).animate(animation),
-      child: FadeTransition(opacity: animation, child: child),
-    ),
-    child: KeyedSubtree(key: ValueKey(download.status), child: _icon(context)),
-  );
+  State<DownloadBadge> createState() => _DownloadBadgeState();
+}
 
-  Widget _icon(BuildContext context) {
+class _DownloadBadgeState extends State<DownloadBadge> {
+  /// The download is done, and its ring closes: the check comes after.
+  Timer? _closing;
+
+  @override
+  void didUpdateWidget(DownloadBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final ended =
+        oldWidget.download.status == DownloadStatus.downloading &&
+        widget.download.status == DownloadStatus.done;
+    if (!ended || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      return;
+    }
+    _closing?.cancel();
+    _closing = Timer(ProgressRing.glide, () {
+      if (mounted) setState(() => _closing = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _closing?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // While the ring closes, still the ring.
+    final status = _closing == null
+        ? widget.download.status
+        : DownloadStatus.downloading;
+    return AnimatedSwitcher(
+      duration: motionDuration(context, const Duration(milliseconds: 500)),
+      switchInCurve: Curves.elasticOut,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) => ScaleTransition(
+        scale: Tween(begin: 0.4, end: 1.0).animate(animation),
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: KeyedSubtree(key: ValueKey(status), child: _icon(context, status)),
+    );
+  }
+
+  Widget _icon(BuildContext context, DownloadStatus status) {
+    final download = widget.download;
     final colors = Theme.of(context).colorScheme;
-    return switch (download.status) {
+    return switch (status) {
       DownloadStatus.done => Icon(
         Icons.download_done,
         size: 16,
@@ -261,7 +300,7 @@ class _DownloadBadge extends StatelessWidget {
           null => 'Downloading',
         },
         child: ProgressRing(
-          fraction: download.progress ?? 0,
+          fraction: _closing == null ? download.progress ?? 0 : 1,
           size: 18,
           strokeWidth: 2,
           child: Icon(
