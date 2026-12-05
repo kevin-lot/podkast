@@ -17,9 +17,8 @@ mixin PlaybackErrors on BaseAudioHandler {
   @protected
   void fail(String message);
 
-  /// An error while playing (since just_audio 0.10, not a
-  /// playbackEventStream error) stops the native player, while it still
-  /// says "playing": it shows, and Play loads the episode again.
+  /// Since just_audio 0.10, an error stops the native player, which still says
+  /// "playing". It shows, and Play loads the episode again.
   @protected
   void onPlaybackError(PlayerException error) {
     if (inPlayer == null) return;

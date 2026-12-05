@@ -22,13 +22,8 @@ import 'queue_store.dart';
 import 'remote_volume.dart';
 import 'sleep_timer_control.dart';
 
-/// Starts the background audio service and returns the app's [Playback].
-///
-/// On Android this wires the media notification, lock-screen and headset
-/// controls. On Linux `audio_service` is a no-op and playback stays in-app.
-///
-/// Pass [unavailableReason] when the audio backend failed to load: the app
-/// still runs, and trying to play shows that reason instead of crashing.
+/// Starts the background audio service and returns the [Playback]. With
+/// [unavailableReason], play shows that reason instead of a crash.
 Future<PodkastAudioHandler> initPlayback({
   required ListeningHistory history,
   required PodcastSoundStore sounds,
@@ -47,30 +42,26 @@ Future<PodkastAudioHandler> initPlayback({
           ? AndroidLoudnessBoost()
           : null;
       return PodkastAudioHandler(
-        history: history,
-        sounds: sounds,
+        audioUriFor: audioUriFor,
         boost: boost,
+        history: history,
         player: boost == null
             ? null
             : createAudioPlayer(pipeline: boost.pipeline),
-        queueStore: queueStore,
-        audioUriFor: audioUriFor,
         preloader: preloader,
+        queueStore: queueStore,
+        sounds: sounds,
         unavailableReason: unavailableReason,
       );
     },
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'me.kevinlot.podkast.playback',
       androidNotificationChannelName: 'Playback',
-      // The service stays in the foreground while paused: Android refuses
-      // to start it again from the background (screen off), and without it
-      // the app has no network. A pause from another app's sound (audio
-      // focus), then the resume, would leave it so: the next streamed
-      // episode can't load. After a long pause, stop() leaves the
-      // foreground (see PodkastAudioHandler.stopAfterPause).
+      // Stays in the foreground while paused: Android refuses to start it again
+      // from the background, and then no network (spec/behaviour.md).
       androidStopForegroundOnPause: false,
-      rewindInterval: rewindInterval,
       fastForwardInterval: fastForwardInterval,
+      rewindInterval: rewindInterval,
     ),
   );
   await handler.loadQueue();
@@ -126,9 +117,9 @@ class PodkastAudioHandler extends BaseAudioHandler
     ];
     // Save before the OS may suspend or kill the app.
     _lifecycle = AppLifecycleListener(
-      onInactive: saveProgress,
-      onHide: saveProgress,
       onDetach: saveProgress,
+      onHide: saveProgress,
+      onInactive: saveProgress,
     );
   }
 
@@ -140,9 +131,8 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   final LoudnessBoost _boost;
 
-  /// Paused this long, the player stops: the service leaves the foreground
-  /// (and its wake lock), as the system expects of a player not playing.
-  /// The episode stays in the mini player; Play loads it again.
+  /// After this pause, the player stops and leaves the foreground, as Android
+  /// expects. The episode stays in the mini player.
   final Duration stopAfterPause;
   Timer? _pauseTimer;
 
@@ -196,9 +186,8 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   Duration? get knownDuration => _status.value.duration;
 
-  /// Restores the queue, and the episode that was in the player, saved by a
-  /// previous run. That episode shows in the mini player, paused at its saved
-  /// position; it loads only when played.
+  /// Restores the queue and the episode of the player. The episode shows
+  /// paused at its position; it loads only when played.
   Future<void> loadQueue() async {
     final saved = await queueStore.load();
     final current = await queueStore.loadCurrent();
@@ -256,8 +245,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     clearCompletion();
     _position.value = resumeAt ?? Duration.zero;
     _status.value = PlaybackStatus(
-      phase: PlayerPhase.loading,
       duration: episode.duration,
+      phase: PlayerPhase.loading,
       speed: sounds.of(podcast.feedUrl).speed,
     );
     mediaItem.add(item);
@@ -292,9 +281,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     return _preloader?.fileFor(item) ?? uri;
   }
 
-  /// In the last [preloadBefore] of an episode, fetches the next queued
-  /// one when it would stream. Stops a fetch that is no longer needed: the
-  /// queue changed, or the episode was downloaded.
+  /// Near the end, fetches the next queued episode when it would stream. Stops
+  /// a fetch no longer needed.
   void _preloadNextIfDue() {
     final preloader = _preloader;
     if (preloader == null) return;
@@ -315,9 +303,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     preloader.prepare(next, keep: _nowPlaying.value);
   }
 
-  // `AudioPlayer.play` completes only when playback pauses, so don't wait.
-  // An episode played to its end starts over: from the app, the
-  // notification or a headset alike.
+  // `AudioPlayer.play` completes only at a pause, so do not wait. An episode
+  // played to its end starts again, from any control.
   @override
   Future<void> play() async {
     final current = _nowPlaying.value;
@@ -382,10 +369,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     await _boost.setGain(sound.boostDb);
   }
 
-  /// The system's "stop" (e.g. the media notification swiped away while
-  /// paused): releases the player and ends the service, but the episode
-  /// stays in the mini player, paused at its saved position, as after a
-  /// restart. Playing loads it again.
+  /// The system's "stop", such as a swiped notification: releases the player
+  /// and the service. The episode stays in the mini player, as after a restart.
   @override
   Future<void> stop() async {
     await saveProgress();
@@ -471,15 +456,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     await super.stop();
   }
 
-  /// At the end of an episode: mark it played. Then, with nothing queued,
-  /// the player empties: the episode, played again from a list, starts
-  /// from the beginning. Else either stop (sleep timer set to the end of
-  /// the episode) or chain the next queued episode.
-  ///
-  /// The player is still "playing" when an episode completes, and loading
-  /// the next one keeps it so: on Android the service stays in the
-  /// foreground with its wake lock, so the queue carries on with the screen
-  /// off or locked.
+  /// At the end of an episode, marks it played, then stops or chains the next
+  /// one. Why it stays "playing": spec/behaviour.md.
   Future<void> _onCompleted() async {
     if (completionRecorded) return;
     await recordCompletion();
@@ -541,15 +519,15 @@ class PodkastAudioHandler extends BaseAudioHandler
     // Play tries to load it again.
     _needsLoad = _nowPlaying.value != null;
     _status.value = _status.value.copyWith(
-      playing: false,
-      phase: PlayerPhase.idle,
       error: message,
+      phase: PlayerPhase.idle,
+      playing: false,
     );
     playbackState.add(
       playbackState.value.copyWith(
-        processingState: AudioProcessingState.error,
-        playing: false,
         errorMessage: message,
+        playing: false,
+        processingState: AudioProcessingState.error,
       ),
     );
   }
@@ -565,11 +543,11 @@ class PodkastAudioHandler extends BaseAudioHandler
     // Keep an error visible until a new episode loads.
     if (_status.value.error != null && phase == PlayerPhase.idle) return;
     _status.value = _status.value.copyWith(
-      playing: _player.playing,
-      phase: phase,
       bufferedPosition: _player.bufferedPosition,
-      speed: _player.speed,
       clearError: phase != PlayerPhase.idle,
+      phase: phase,
+      playing: _player.playing,
+      speed: _player.speed,
     );
     if (phase == PlayerPhase.completed) unawaited(_onCompleted());
     // Seeking back after the end makes it a normal listen again.
@@ -577,29 +555,29 @@ class PodkastAudioHandler extends BaseAudioHandler
 
     playbackState.add(
       playbackState.value.copyWith(
+        androidCompactActionIndices: const [0, 1, 2],
+        bufferedPosition: _player.bufferedPosition,
         controls: [
           MediaControl.rewind,
           _player.playing ? MediaControl.pause : MediaControl.play,
           MediaControl.fastForward,
           if (upNext.value.isNotEmpty) MediaControl.skipToNext,
         ],
-        systemActions: const {
-          MediaAction.seek,
-          MediaAction.seekForward,
-          MediaAction.seekBackward,
-        },
-        androidCompactActionIndices: const [0, 1, 2],
+        playing: _player.playing,
         processingState: switch (phase) {
           PlayerPhase.idle => AudioProcessingState.idle,
           PlayerPhase.loading => AudioProcessingState.buffering,
           PlayerPhase.ready => AudioProcessingState.ready,
           PlayerPhase.completed => AudioProcessingState.completed,
         },
-        playing: _player.playing,
+        speed: _player.speed,
+        systemActions: const {
+          MediaAction.seek,
+          MediaAction.seekForward,
+          MediaAction.seekBackward,
+        },
         // Not loaded: the empty player is at 0, not where it will start.
         updatePosition: _needsLoad ? _position.value : _player.position,
-        bufferedPosition: _player.bufferedPosition,
-        speed: _player.speed,
       ),
     );
   }

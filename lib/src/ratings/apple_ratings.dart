@@ -35,9 +35,8 @@ abstract interface class AppleRatingSource {
   Future<AppleRating?> ratingFor(int itunesId);
 }
 
-/// Apple has no ratings API: the podcast's public page on
-/// podcasts.apple.com embeds them, per country. Format unofficial: when it
-/// changes, no rating shows.
+/// Apple has no ratings API: its public podcast page holds them. The format is
+/// not official: when it changes, no rating shows.
 class ApplePodcastsPage implements AppleRatingSource {
   ApplePodcastsPage({http.Client? httpClient, this.country = 'fr'})
     : _http = httpClient ?? newHttpClient();
@@ -117,11 +116,11 @@ class AppleRatings {
           .into(_db.appleRatingCache)
           .insertOnConflictUpdate(
             AppleRatingCacheCompanion.insert(
-              feedUrl: key,
-              itunesId: Value(itunesId),
               average: Value(rating?.average),
               count: Value(rating?.count),
+              feedUrl: key,
               fetchedAt: _clock(),
+              itunesId: Value(itunesId),
             ),
           );
       return rating;

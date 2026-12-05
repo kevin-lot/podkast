@@ -82,20 +82,19 @@ Future<TestApp> pumpApp(
         downloadClient ?? MockClient((_) async => http.Response('', 404)),
   );
   final archive = PodcastArchive(
-    downloads: downloads,
-    tempDirectory: '${downloadDir.path}/archive',
     coversDirectory: '${downloadDir.path}/covers',
+    downloads: downloads,
     fetcher: PoliteFetcher(
       httpClient:
           downloadClient ?? MockClient((_) async => http.Response('', 404)),
       pause: Duration.zero,
       retryDelays: const [],
     ),
+    tempDirectory: '${downloadDir.path}/archive',
   );
   final podcastDirectory = directory ?? FakeDirectory();
   await tester.pumpWidget(
     ProviderScope(
-      retry: noRetry,
       overrides: [
         playbackProvider.overrideWithValue(playback),
         podcastIndexKeyProvider.overrideWithValue(
@@ -113,8 +112,8 @@ Future<TestApp> pumpApp(
         ratingsProvider.overrideWithValue(
           AppleRatings(
             db: db,
-            source: ratingSource ?? FakeRatingSource(),
             lookup: FakeItunesIdLookup(77),
+            source: ratingSource ?? FakeRatingSource(),
           ),
         ),
         trendingProvider.overrideWithValue(
@@ -129,15 +128,16 @@ Future<TestApp> pumpApp(
         if (pickTextFile != null)
           textFilePickerProvider.overrideWithValue(pickTextFile),
       ],
+      retry: noRetry,
       child: const PodkastApp(),
     ),
   );
   await tester.pumpAndSettle();
   return TestApp(
+    archive: archive,
+    downloads: downloads,
     playback: playback,
     subscriptions: subscriptions,
-    downloads: downloads,
-    archive: archive,
   );
 }
 
@@ -162,9 +162,8 @@ Future<void> openFindPodcasts(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Searches "dart" and opens Dart Weekly from the results (read-only page).
-/// With [subscribe] (default), subscribes there, goes back to the podcast
-/// list and opens it from there: the page where episodes can be played.
+/// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
+/// opens it from the podcast list, where episodes play.
 Future<void> openDartWeekly(
   WidgetTester tester, {
   bool subscribe = true,
@@ -196,11 +195,11 @@ Future<void> pickFromEpisodeMenu(
 ) async {
   await tester.tap(
     find.descendant(
-      of: find.ancestor(
-        of: find.text(episode),
-        matching: find.byType(ListTile),
-      ),
       matching: find.byTooltip('More'),
+      of: find.ancestor(
+        matching: find.byType(ListTile),
+        of: find.text(episode),
+      ),
     ),
   );
   await tester.pumpAndSettle();

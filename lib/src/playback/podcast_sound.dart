@@ -25,15 +25,15 @@ class PodcastSound {
   bool get isDefault => speed == 1.0 && boostDb == 0;
 
   PodcastSound copyWith({double? speed, int? boostDb}) => PodcastSound(
-    speed: speed ?? this.speed,
     boostDb: boostDb ?? this.boostDb,
+    speed: speed ?? this.speed,
   );
 
   Map<String, Object> toJson() => {'boostDb': boostDb, 'speed': speed};
 
   factory PodcastSound.fromJson(Map<String, Object?> json) => PodcastSound(
-    speed: (json['speed'] as num?)?.toDouble() ?? 1.0,
     boostDb: (json['boostDb'] as num?)?.toInt() ?? 0,
+    speed: (json['speed'] as num?)?.toDouble() ?? 1.0,
   );
 
   @override
@@ -44,10 +44,8 @@ class PodcastSound {
   int get hashCode => Object.hash(speed, boostDb);
 }
 
-/// The speed and boost of each podcast, by feed URL, kept across runs: the
-/// player applies them to each episode it loads, and changing either while
-/// a podcast plays keeps it for that podcast. Podcasts never changed play
-/// at 1×, without boost.
+/// The speed and boost of each podcast, kept across runs. A change while a
+/// podcast plays is kept for it; others play at 1×, without boost.
 class PodcastSoundStore extends ChangeNotifier {
   PodcastSoundStore(this._settings);
 

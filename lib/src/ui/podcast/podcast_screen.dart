@@ -25,17 +25,8 @@ import 'podcast_stats.dart';
 import 'save_to_device.dart';
 import 'selection_bar.dart';
 
-/// A podcast's details and episode list, loaded from its RSS feed.
-///
-/// Opened from "Find podcasts", it's [readOnly]: the episodes are listed for
-/// information only (no play, queue or download), subscribed or not. Opened
-/// from the podcast list, every action is available, even after
-/// unsubscribing from this page.
-///
-/// A long press on an episode starts selecting (not when [readOnly]): taps
-/// then select or unselect, and the bar acts on the selection (download,
-/// mark as played or unplayed), then selecting ends. Back, or the cross,
-/// ends it too.
+/// A podcast's details and episodes. Opened from Find podcasts it is
+/// [readOnly]: no play, queue, download or selection.
 class PodcastScreen extends ConsumerStatefulWidget {
   const PodcastScreen({
     super.key,
@@ -151,8 +142,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           appBar: SwitchingAppBar(
             child: selection == null
                 ? AppBar(
-                    key: const ValueKey('podcast-bar'),
-                    title: Text(widget.podcast.title),
                     actions: [
                       // A copy to keep, for online podcasts.
                       if (canSaveToFolder &&
@@ -161,21 +150,22 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                           !podcast.feedUrl.isScheme('file'))
                         IconButton(
                           icon: const Icon(Icons.save_alt),
-                          tooltip: 'Save to computer',
                           onPressed: () =>
                               saveToDevice(context, ref, podcast, all),
+                          tooltip: 'Save to computer',
                         ),
                     ],
+                    key: const ValueKey('podcast-bar'),
+                    title: Text(widget.podcast.title),
                   )
                 : SelectionBar(
-                    key: const ValueKey('selection-bar'),
-                    selected: selection,
-                    podcast: podcast,
                     inOrder: items,
+                    key: const ValueKey('selection-bar'),
                     onDone: _endSelection,
+                    podcast: podcast,
+                    selected: selection,
                   ),
           ),
-          bottomNavigationBar: bottomBar,
           body: Builder(
             builder: (context) {
               final Widget episodes;
@@ -227,11 +217,13 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                 );
               } else {
                 episodes = SliverList.separated(
-                  itemCount: items.length,
                   itemBuilder: (_, i) => Entrance(
                     index: i,
                     child: EpisodeTile(
                       episode: items[i],
+                      onLongPress: widget.readOnly
+                          ? null
+                          : () => _select(items[i]),
                       podcast: podcast,
                       readOnly: widget.readOnly,
                       selection: selection == null
@@ -241,20 +233,18 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                               onToggle: () => _select(items[i]),
                               onRange: () => _selectRange(items, items[i]),
                             ),
-                      onLongPress: widget.readOnly
-                          ? null
-                          : () => _select(items[i]),
                     ),
                   ),
+                  itemCount: items.length,
                   separatorBuilder: (_, _) => const ListDivider(),
                 );
               }
 
               return SpinningRefresh(
                 mark: Artwork(
-                  url: podcast.artworkUrl,
-                  size: SpinningRefresh.size,
                   fallbackTitle: podcast.title,
+                  size: SpinningRefresh.size,
+                  url: podcast.artworkUrl,
                 ),
                 onRefresh: _refresher.refresh,
                 child: PodcastColors(
@@ -269,8 +259,8 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                         if (feed != null && !podcast.feedUrl.isScheme('file'))
                           SliverToBoxAdapter(
                             child: FeedSources(
-                              feedUrl: podcast.feedUrl,
                               episodes: all,
+                              feedUrl: podcast.feedUrl,
                             ),
                           ),
                         if (feed != null && feed.episodes.isNotEmpty)
@@ -294,6 +284,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               );
             },
           ),
+          bottomNavigationBar: bottomBar,
         ),
       ),
     );
@@ -305,14 +296,14 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
 Podcast _merge(Podcast? fromFeed, Podcast known) {
   if (fromFeed == null) return known;
   return Podcast(
-    title: fromFeed.title,
+    artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,
+    author: fromFeed.author ?? known.author,
+    description: fromFeed.description ?? known.description,
     feedUrl: known.feedUrl,
     id: known.id,
     itunesId: known.itunesId,
-    author: fromFeed.author ?? known.author,
-    description: fromFeed.description ?? known.description,
-    artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,
     link: fromFeed.link ?? known.link,
+    title: fromFeed.title,
   );
 }
 
@@ -339,12 +330,12 @@ class _OfflineBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: colors.secondaryContainer,
+      ),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
       child: Row(
         children: [
           Icon(Icons.cloud_off, color: colors.onSecondaryContainer),

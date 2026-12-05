@@ -12,14 +12,8 @@ import '../common.dart';
 import '../motion.dart';
 import '../podcast_colors.dart';
 
-/// The "up next" queue: drag to reorder, remove with each row's button.
-///
-/// In the colours of the podcast playing (bar, "Now playing"), and each
-/// queued episode in its own podcast's (a strip on the left, its buttons):
+/// The "up next" queue, in the colours of each episode's podcast, so the
 /// episodes of one podcast stand out together.
-///
-/// An episode added while it is open unfolds into its place; one removed
-/// with its button folds away first (see [_QueueRow]).
 class QueueScreen extends ConsumerStatefulWidget {
   const QueueScreen({super.key});
 
@@ -63,20 +57,10 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
             )
           : ReorderableListView.builder(
               header: _NowPlayingHeader(playback: playback),
-              itemCount: queue.length,
-              // Indexes already adjusted for the removed item.
-              onReorderItem: playback.moveInQueue,
               itemBuilder: (context, index) {
                 final item = queue[index];
                 final key = _keyOf(item);
                 return _QueueRow(
-                  key: key,
-                  unfolds: before != null && !before.contains(key),
-                  // Its place when it has folded: the queue may have moved.
-                  onRemove: () async {
-                    final now = ref.read(upNextProvider).indexOf(item);
-                    if (now >= 0) await playback.removeFromQueue(now);
-                  },
                   builder: (remove) => Column(
                     mainAxisSize: .min,
                     children: [
@@ -84,27 +68,27 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                         podcast: item.podcast,
                         child: _PodcastStrip(
                           child: ListTile(
-                            leading: Artwork(url: item.artworkUrl, size: 48),
-                            title: Text(
-                              item.episode.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            leading: Artwork(size: 48, url: item.artworkUrl),
+                            // Plays it now; the current episode goes first in
+                            // line.
+                            onTap: () => playback.playFromQueue(index),
                             subtitle: Text(
                               item.podcast.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            // Plays it now; the current episode goes first in
-                            // line.
-                            onTap: () => playback.playFromQueue(index),
+                            title: Text(
+                              item.episode.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             trailing: Row(
                               mainAxisSize: .min,
                               children: [
                                 IconButton(
-                                  tooltip: 'Remove from queue',
                                   icon: const Icon(Icons.remove_circle_outline),
                                   onPressed: remove,
+                                  tooltip: 'Remove from queue',
                                 ),
                                 ReorderableDragStartListener(
                                   index: index,
@@ -122,8 +106,18 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                       if (index < queue.length - 1) const ListDivider(),
                     ],
                   ),
+                  key: key,
+                  // Its place when it has folded: the queue may have moved.
+                  onRemove: () async {
+                    final now = ref.read(upNextProvider).indexOf(item);
+                    if (now >= 0) await playback.removeFromQueue(now);
+                  },
+                  unfolds: before != null && !before.contains(key),
                 );
               },
+              itemCount: queue.length,
+              // Indexes already adjusted for the removed item.
+              onReorderItem: playback.moveInQueue,
             ),
     );
   }
@@ -150,15 +144,15 @@ class _NowPlayingHeader extends ConsumerWidget {
           ),
           _PodcastStrip(
             child: ListTile(
-              leading: Artwork(url: current.artworkUrl, size: 48),
-              title: Text(
-                current.episode.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              leading: Artwork(size: 48, url: current.artworkUrl),
               subtitle: Text(
                 current.podcast.title,
                 maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              title: Text(
+                current.episode.title,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -192,10 +186,10 @@ class _PodcastStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     return DecoratedBox(
-      key: const ValueKey('podcast-strip'),
       decoration: BoxDecoration(
         border: Border(left: BorderSide(color: primary, width: 4)),
       ),
+      key: const ValueKey('podcast-strip'),
       child: ListTileTheme.merge(iconColor: primary, child: child),
     );
   }
@@ -226,12 +220,12 @@ class _QueueRow extends StatefulWidget {
 class _QueueRowState extends State<_QueueRow>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
-    vsync: this,
     value: widget.unfolds ? 0 : 1,
+    vsync: this,
   );
   late final _curve = CurvedAnimation(
-    parent: _controller,
     curve: Curves.easeOutCubic,
+    parent: _controller,
     reverseCurve: Curves.easeInCubic,
   );
   var _removing = false;

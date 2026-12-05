@@ -23,9 +23,8 @@ void main() {
   });
 
   group('simple database migrations', () {
-    // These simple tests verify all possible schema updates with a simple (no
-    // data) migration. This is a quick way to ensure that written database
-    // migrations properly alter the schema.
+    // Checks each schema upgrade with an empty migration: a quick check that
+    // the migrations change the schema right.
     const versions = GeneratedHelper.versions;
     for (final (i, fromVersion) in versions.indexed) {
       group('from $fromVersion', () {
@@ -49,22 +48,22 @@ void main() {
       subscribedAt: 1793491200,
     );
     const progress = v3.EpisodeProgressData(
-      episodeKey: 'https://example.com/dart.xml#1',
-      positionMs: 60000,
       durationMs: 120000,
+      episodeKey: 'https://example.com/dart.xml#1',
       finished: 0,
+      positionMs: 60000,
       updatedAtMs: 1,
     );
     await verifier.testWithDataIntegrity(
-      oldVersion: 3,
-      newVersion: 4,
-      createOld: v3.DatabaseAtV3.new,
-      createNew: v4.DatabaseAtV4.new,
-      openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insert(oldDb.subscriptions, subscription);
         batch.insert(oldDb.episodeProgress, progress);
       },
+      createNew: v4.DatabaseAtV4.new,
+      createOld: v3.DatabaseAtV3.new,
+      newVersion: 4,
+      oldVersion: 3,
+      openTestedDatabase: AppDatabase.new,
       validateItems: (newDb) async {
         expect(await newDb.select(newDb.subscriptions).get(), [
           v4.SubscriptionsData(
@@ -75,10 +74,10 @@ void main() {
         ]);
         expect(await newDb.select(newDb.episodeProgress).get(), [
           const v4.EpisodeProgressData(
-            episodeKey: 'https://example.com/dart.xml#1',
-            positionMs: 60000,
             durationMs: 120000,
+            episodeKey: 'https://example.com/dart.xml#1',
             finished: 0,
+            positionMs: 60000,
             updatedAtMs: 1,
           ),
         ]);
@@ -111,11 +110,6 @@ void main() {
     const savedAt = 1795000000; // Seconds.
 
     await verifier.testWithDataIntegrity(
-      oldVersion: 4,
-      newVersion: 5,
-      createOld: v4.DatabaseAtV4.new,
-      createNew: v5.DatabaseAtV5.new,
-      openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch
           ..insert(
@@ -132,8 +126,8 @@ void main() {
             oldDb.feedCache,
             const v4.FeedCacheData(
               feedUrl: feedUrl,
-              xml: xml,
               fetchedAt: savedAt,
+              xml: xml,
             ),
           )
           // A copy that no longer parses is skipped, not fatal.
@@ -141,11 +135,16 @@ void main() {
             oldDb.feedCache,
             const v4.FeedCacheData(
               feedUrl: 'https://example.com/broken.xml',
-              xml: '<html>',
               fetchedAt: savedAt,
+              xml: '<html>',
             ),
           );
       },
+      createNew: v5.DatabaseAtV5.new,
+      createOld: v4.DatabaseAtV4.new,
+      newVersion: 5,
+      oldVersion: 4,
+      openTestedDatabase: AppDatabase.new,
       validateItems: (newDb) async {
         final podcasts = await newDb.select(newDb.podcasts).get();
         expect(podcasts, hasLength(1));
@@ -188,11 +187,6 @@ void main() {
         '"publishedAt":"2026-11-20T12:00:00.000Z","durationMs":60000}';
 
     await verifier.testWithDataIntegrity(
-      oldVersion: 6,
-      newVersion: 7,
-      createOld: v6.DatabaseAtV6.new,
-      createNew: v7.DatabaseAtV7.new,
-      openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch
           ..insert(
@@ -203,57 +197,62 @@ void main() {
           ..insert(
             oldDb.episodes,
             const v6.EpisodesData(
+              audioUrl: 'https://example.com/a.mp3',
               episodeKey: '$feedUrl#a',
+              feedOrder: 0,
               feedUrl: feedUrl,
+              firstSeenAt: 1,
               guid: 'a',
               title: 'Stored a',
-              audioUrl: 'https://example.com/a.mp3',
-              feedOrder: 0,
-              firstSeenAt: 1,
             ),
           )
           ..insert(
             oldDb.queueItems,
             v6.QueueItemsData(
-              id: 1,
-              position: 0,
-              podcastJson: podcastJson,
               episodeJson: episodeJson('a'),
+              id: 1,
+              podcastJson: podcastJson,
+              position: 0,
             ),
           )
           // Gone from the database: added from the copy.
           ..insert(
             oldDb.queueItems,
             v6.QueueItemsData(
-              id: 2,
-              position: 1,
-              podcastJson: podcastJson,
               episodeJson: episodeJson('b'),
+              id: 2,
+              podcastJson: podcastJson,
+              position: 1,
             ),
           )
           ..insert(
             oldDb.currentEpisode,
             v6.CurrentEpisodeData(
+              episodeJson: episodeJson('c'),
               id: 0,
               podcastJson: podcastJson,
-              episodeJson: episodeJson('c'),
             ),
           )
           // A podcast no longer stored at all (unsubscribed).
           ..insert(
             oldDb.downloads,
             v6.DownloadsData(
+              createdAt: 5,
+              episodeJson: episodeJson('d'),
               episodeKey: 'https://other.org/feed#d',
+              filePath: '/downloads/d.mp3',
               podcastJson:
                   '{"title":"Other","feedUrl":"https://other.org/feed"}',
-              episodeJson: episodeJson('d'),
-              filePath: '/downloads/d.mp3',
-              status: 1,
               receivedBytes: 10,
-              createdAt: 5,
+              status: 1,
             ),
           );
       },
+      createNew: v7.DatabaseAtV7.new,
+      createOld: v6.DatabaseAtV6.new,
+      newVersion: 7,
+      oldVersion: 6,
+      openTestedDatabase: AppDatabase.new,
       validateItems: (newDb) async {
         final queue = await (newDb.select(
           newDb.queueItems,
@@ -289,11 +288,6 @@ void main() {
   test('7 to 8: online podcasts seen now (nothing new yet), local ones '
       'never', () async {
     await verifier.testWithDataIntegrity(
-      oldVersion: 7,
-      newVersion: 8,
-      createOld: v7.DatabaseAtV7.new,
-      createNew: v8.DatabaseAtV8.new,
-      openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch
           ..insert(
@@ -311,6 +305,11 @@ void main() {
             ),
           );
       },
+      createNew: v8.DatabaseAtV8.new,
+      createOld: v7.DatabaseAtV7.new,
+      newVersion: 8,
+      oldVersion: 7,
+      openTestedDatabase: AppDatabase.new,
       validateItems: (newDb) async {
         final seen = {
           for (final p in await newDb.select(newDb.podcasts).get())
@@ -327,11 +326,6 @@ void main() {
     const stored = 'https://example.com/dart.xml';
     const missing = 'https://example.com/imported.xml';
     await verifier.testWithDataIntegrity(
-      oldVersion: 8,
-      newVersion: 9,
-      createOld: v8.DatabaseAtV8.new,
-      createNew: v9.DatabaseAtV9.new,
-      openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch
           ..insert(
@@ -357,6 +351,11 @@ void main() {
             ),
           );
       },
+      createNew: v9.DatabaseAtV9.new,
+      createOld: v8.DatabaseAtV8.new,
+      newVersion: 9,
+      oldVersion: 8,
+      openTestedDatabase: AppDatabase.new,
       validateItems: (newDb) async {
         final podcasts = {
           for (final p in await newDb.select(newDb.podcasts).get())

@@ -31,15 +31,8 @@ const _imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
 /// Title of the show grouping files placed directly in the root folder.
 const looseFilesTitle = 'Local files';
 
-/// Turns a folder of audio files into podcasts and episodes.
-///
-/// Layout: each subfolder of the root is one show (files in nested folders
-/// belong to it too), and files directly in the root form [looseFilesTitle].
-/// Titles, artist, duration and cover come from the files' tags, falling
-/// back to file and folder names.
-///
-/// Incremental: given the files a previous scan read ([KnownFiles]), it
-/// only reads those that are new or changed (size or modification time).
+/// Turns a folder of audio files into podcasts and episodes. Layout and
+/// rules: spec/behaviour.md.
 class LocalScanner {
   const LocalScanner({required this.artworkCachePath, this.savedCoversPath});
 
@@ -50,9 +43,8 @@ class LocalScanner {
   /// images (see [savedCoverFile]).
   final String? savedCoversPath;
 
-  /// Scans every show under [rootPath], sorted by title.
-  ///
-  /// Runs in a background isolate: tag parsing reads files.
+  /// Scans every show under [rootPath], sorted by title. Runs in a background
+  /// isolate, because tag parsing reads files.
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
     KnownFiles known = const {},
@@ -62,8 +54,8 @@ class LocalScanner {
       () => scanAllSync(
         rootPath,
         artworkCachePath: cache,
-        savedCoversPath: covers,
         known: known,
+        savedCoversPath: covers,
       ),
     );
   }
@@ -78,10 +70,10 @@ class LocalScanner {
     return Isolate.run(
       () => scanShowSync(
         Directory(showPath),
-        isRoot: _normalize(showPath) == _normalize(rootPath),
         artworkCachePath: cache,
-        savedCoversPath: covers,
+        isRoot: _normalize(showPath) == _normalize(rootPath),
         known: known,
+        savedCoversPath: covers,
       ),
     );
   }
@@ -100,9 +92,9 @@ List<ScannedShow> scanAllSync(
   ScannedShow scan(Directory dir, {bool isRoot = false}) => scanShowSync(
     dir,
     artworkCachePath: artworkCachePath,
-    savedCoversPath: savedCoversPath,
     isRoot: isRoot,
     known: known,
+    savedCoversPath: savedCoversPath,
   );
   final shows = [
     for (final entity in root.listSync(followLinks: false))
@@ -118,10 +110,8 @@ List<ScannedShow> scanAllSync(
   return shows;
 }
 
-/// Deletes the extracted covers that no file of [shows] uses: those of
-/// files deleted or changed, or of another folder. Without it, the cache
-/// only grows. Covers written since [before] stay: a show scan running at
-/// the same time may have just written them.
+/// Deletes the extracted covers no file uses, else the cache only grows.
+/// Covers written since [before] stay: a show scan may have just written them.
 void _deleteUnusedCovers(
   String cachePath,
   List<ScannedShow> shows, {
@@ -160,7 +150,7 @@ ScannedShow scanShowSync(
   if (!dir.existsSync()) throw LocalFolderMissing(dir.path);
 
   // The root only holds loose files; its subfolders are shows of their own.
-  final entries = dir.listSync(recursive: !isRoot, followLinks: false);
+  final entries = dir.listSync(followLinks: false, recursive: !isRoot);
   final files = [
     for (final entity in entries)
       if (entity is File &&
@@ -184,15 +174,15 @@ ScannedShow scanShowSync(
   scanned.sort(_newestFirst);
 
   final podcast = Podcast(
-    title: isRoot ? looseFilesTitle : _basename(dir.path),
-    feedUrl: Uri.directory(dir.path),
-    author: _mostCommon(scanned.map((f) => f.artist)),
     artworkUrl:
         _folderCover(dir) ??
         _savedCover(savedCoversPath, dir.path) ??
         scanned.map((f) => f.episode.imageUrl).nonNulls.firstOrNull,
+    author: _mostCommon(scanned.map((f) => f.artist)),
+    feedUrl: Uri.directory(dir.path),
+    title: isRoot ? looseFilesTitle : _basename(dir.path),
   );
-  return ScannedShow(podcast: podcast, files: scanned, filesRead: read);
+  return ScannedShow(files: scanned, filesRead: read, podcast: podcast);
 }
 
 ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
@@ -207,19 +197,19 @@ ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
   final name = _withoutExtension(_basename(file.path));
   final dated = _datedName.firstMatch(name);
   return ScannedFile(
-    episode: Episode(
-      guid: file.path,
-      title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
-      audioUrl: Uri.file(file.path),
-      mimeType: audioMimeTypes[_extension(file.path)],
-      sizeInBytes: stat.size,
-      duration: _duration(file, tags),
-      publishedAt: _fullDate(tags?.year) ?? _dateOf(dated),
-      imageUrl: _embeddedCover(tags, file, stat, artworkCachePath),
-    ),
-    sizeInBytes: stat.size,
-    modified: stat.modified,
     artist: _nonEmpty(tags?.albumArtist) ?? _nonEmpty(tags?.artist),
+    episode: Episode(
+      audioUrl: Uri.file(file.path),
+      duration: _duration(file, tags),
+      guid: file.path,
+      imageUrl: _embeddedCover(tags, file, stat, artworkCachePath),
+      mimeType: audioMimeTypes[_extension(file.path)],
+      publishedAt: _fullDate(tags?.year) ?? _dateOf(dated),
+      sizeInBytes: stat.size,
+      title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
+    ),
+    modified: stat.modified,
+    sizeInBytes: stat.size,
   );
 }
 
@@ -295,9 +285,8 @@ Uri? _embeddedCover(
   }
 }
 
-/// Where the cover of the podcast saved in [folderPath] is kept when the
-/// folder refuses images (Android's `Podcasts/` only takes audio): one file
-/// per folder under [coversPath], named from the folder's path.
+/// Where the cover of a saved podcast is kept, because Android's `Podcasts/`
+/// takes only audio: one file for each folder, under [coversPath].
 File savedCoverFile(String coversPath, String folderPath) => File(
   '$coversPath/${sha1.convert(utf8.encode(_normalize(folderPath)))}.img',
 );

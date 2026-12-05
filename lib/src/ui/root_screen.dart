@@ -22,34 +22,34 @@ class RootScreen extends ConsumerWidget {
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
         appBar: AppBar(
-          toolbarHeight: low ? 48 : kToolbarHeight,
-          titleSpacing: 4,
-          leading: IconButton(
-            // The logo opens the settings.
-            tooltip: 'Settings',
-            icon: AppLogo(size: low ? 24 : 32),
-            onPressed: () => Navigator.of(context).push(SettingsScreen.route()),
-          ),
-          title: CountedTitle(
-            title: 'Podcasts',
-            count: libraryCount(ref),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
           actions: [
             IconButton(
-              tooltip: 'Latest episodes',
               icon: const Icon(Icons.new_releases_outlined),
               onPressed: () =>
                   Navigator.of(context).push(LatestEpisodesScreen.route()),
+              tooltip: 'Latest episodes',
             ),
             IconButton(
-              tooltip: 'Find podcasts',
               icon: const Icon(Icons.search),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const DiscoverScreen()),
               ),
+              tooltip: 'Find podcasts',
             ),
           ],
+          leading: IconButton(
+            icon: AppLogo(size: low ? 24 : 32),
+            onPressed: () => Navigator.of(context).push(SettingsScreen.route()),
+            // The logo opens the settings.
+            tooltip: 'Settings',
+          ),
+          title: CountedTitle(
+            count: libraryCount(ref),
+            style: Theme.of(context).textTheme.titleMedium,
+            title: 'Podcasts',
+          ),
+          titleSpacing: 4,
+          toolbarHeight: low ? 48 : kToolbarHeight,
         ),
         body: const LibraryScreen(),
         // Same bar as on a podcast's screen.

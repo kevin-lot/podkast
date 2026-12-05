@@ -141,13 +141,13 @@ PodcastFeed parseRssFeed(String xml, {required Uri feedUrl}) {
       _uri(channel.getElement('image')?.getElement('url')?.innerText);
 
   final podcast = Podcast(
-    title: _text(channel, 'title') ?? 'Untitled podcast',
-    feedUrl: feedUrl,
+    artworkUrl: channelImage,
     author: _itunesText(channel, 'author'),
     description:
         _text(channel, 'description') ?? _itunesText(channel, 'summary'),
-    artworkUrl: channelImage,
+    feedUrl: feedUrl,
     link: _uri(_text(channel, 'link')),
+    title: _text(channel, 'title') ?? 'Untitled podcast',
   );
 
   // Identifiers made unique in feed order, before sorting.
@@ -156,7 +156,7 @@ PodcastFeed parseRssFeed(String xml, {required Uri feedUrl}) {
       ?_parseEpisode(item, fallbackImage: channelImage),
   ])..sort(_newestFirst);
 
-  return PodcastFeed(podcast: podcast, episodes: episodes);
+  return PodcastFeed(episodes: episodes, podcast: podcast);
 }
 
 Episode? _parseEpisode(XmlElement item, {Uri? fallbackImage}) {
@@ -166,24 +166,24 @@ Episode? _parseEpisode(XmlElement item, {Uri? fallbackImage}) {
 
   final publishedAt = parseRfc822Date(_text(item, 'pubDate'));
   return Episode(
-    guid: episodeIdFor(
-      guid: _text(item, 'guid'),
-      audioUrl: audioUrl,
-      publishedAt: publishedAt,
-    ),
-    title: _text(item, 'title') ?? 'Untitled episode',
     audioUrl: audioUrl,
-    mimeType: enclosure?.getAttribute('type'),
-    sizeInBytes: int.tryParse(enclosure?.getAttribute('length') ?? ''),
     description:
         _text(item, 'encoded', namespace: _contentNs) ??
         _text(item, 'description') ??
         _itunesText(item, 'summary'),
-    publishedAt: publishedAt,
     duration: parseItunesDuration(_itunesText(item, 'duration')),
+    guid: episodeIdFor(
+      audioUrl: audioUrl,
+      guid: _text(item, 'guid'),
+      publishedAt: publishedAt,
+    ),
     imageUrl:
         _uri(_itunes(item, 'image')?.getAttribute('href')) ?? fallbackImage,
     link: _uri(_text(item, 'link')),
+    mimeType: enclosure?.getAttribute('type'),
+    publishedAt: publishedAt,
+    sizeInBytes: int.tryParse(enclosure?.getAttribute('length') ?? ''),
+    title: _text(item, 'title') ?? 'Untitled episode',
   );
 }
 
@@ -209,9 +209,8 @@ String? _text(XmlElement parent, String name, {String? namespace}) {
   return text == null || text.isEmpty ? null : text;
 }
 
-/// An `http` or `https` URL, else null: a feed from the network must not
-/// point the player or the artwork at a local file (`file:`) or at another
-/// protocol of the player (`data:`, `ytdl:`). See spec/security-audit.md.
+/// An `http` or `https` URL, else null: a feed must not point the player at a
+/// local file or another protocol (spec/security-audit.md).
 Uri? _uri(String? value) {
   final trimmed = value?.trim();
   if (trimmed == null || trimmed.isEmpty) return null;
@@ -258,9 +257,8 @@ const _zones = {
   'MST': -7, 'MDT': -6, 'PST': -8, 'PDT': -7,
 };
 
-/// Parses an RFC 822 date as used by `<pubDate>`, returning UTC.
-///
-/// Falls back to ISO 8601, which some feeds use despite the spec.
+/// Parses an RFC 822 `<pubDate>` to UTC. Falls back to ISO 8601, because
+/// some feeds use it against the spec.
 DateTime? parseRfc822Date(String? value) {
   if (value == null) return null;
   final match = _rfc822.firstMatch(value.trim());

@@ -12,16 +12,16 @@ class AppLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.asset(
       asset,
-      width: size,
-      height: size,
-      semanticLabel: 'Podkast',
-      filterQuality: FilterQuality.medium,
       // Keep the layout if the asset is ever missing.
       errorBuilder: (_, _, _) => Icon(
         Icons.podcasts,
-        size: size,
         color: Theme.of(context).colorScheme.primary,
+        size: size,
       ),
+      filterQuality: FilterQuality.medium,
+      height: size,
+      semanticLabel: 'Podkast',
+      width: size,
     );
   }
 }

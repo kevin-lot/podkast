@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 
-/// Stand-in for the native just_audio backend.
-///
-/// Loading is instant, every episode lasts [duration], and the position
-/// only moves on seek (no wall-clock playback), so tests are deterministic.
+/// Stand-in for the native just_audio backend: loading is instant and the
+/// position moves only on seek, so tests are deterministic.
 class FakeJustAudioPlatform extends JustAudioPlatform {
   FakeJustAudioPlatform({this.duration = const Duration(minutes: 30)});
 
@@ -62,16 +60,16 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
     _state = state;
     _events.add(
       PlaybackEventMessage(
+        androidAudioSessionId: null,
+        bufferedPosition: duration,
+        currentIndex: 0,
+        duration: duration,
         errorCode: code,
         errorMessage: message,
-        processingState: state,
-        updateTime: DateTime.now(),
-        updatePosition: _position,
-        bufferedPosition: duration,
-        duration: duration,
         icyMetadata: null,
-        currentIndex: 0,
-        androidAudioSessionId: null,
+        processingState: state,
+        updatePosition: _position,
+        updateTime: DateTime.now(),
       ),
     );
   }

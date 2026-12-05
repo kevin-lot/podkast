@@ -63,8 +63,8 @@ class FakeScanner extends LocalScanner {
       for (final episode in show.episodes)
         ScannedFile(
           episode: episode,
-          sizeInBytes: episode.sizeInBytes ?? 0,
           modified: modified[episode.guid] ?? DateTime(2026),
+          sizeInBytes: episode.sizeInBytes ?? 0,
         ),
     ];
     final result = [
@@ -78,7 +78,7 @@ class FakeScanner extends LocalScanner {
             return file;
           }(),
     ];
-    return ScannedShow(podcast: show.podcast, files: result, filesRead: read);
+    return ScannedShow(files: result, filesRead: read, podcast: show.podcast);
   }
 }
 
@@ -126,10 +126,10 @@ LocalLibrary fakeLibrary({
   Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
 }) => LocalLibrary(
   db: db,
-  scanner: scanner ?? FakeScanner(),
-  permission: permission ?? FakePermission(LocalAccess.granted),
-  folderPreference: folder ?? MemoryFolderPreference(),
   defaultFolder: () => '/music/Podcasts',
+  folderPreference: folder ?? MemoryFolderPreference(),
   history: history,
   onFilesGone: onFilesGone,
+  permission: permission ?? FakePermission(LocalAccess.granted),
+  scanner: scanner ?? FakeScanner(),
 );

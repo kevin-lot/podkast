@@ -5,10 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'artwork_cache.dart';
 
-/// Square podcast artwork with rounded corners.
-///
-/// Without an image (none, loading, or failed), shows [fallbackTitle] in a
-/// coloured square when given, else a podcast icon.
+/// Square podcast artwork with rounded corners. Without an image, shows
+/// [fallbackTitle] on a colour, else a podcast icon.
 class Artwork extends StatefulWidget {
   const Artwork({
     super.key,
@@ -43,7 +41,7 @@ class _ArtworkState extends State<Artwork> {
     final Artwork(:size, :fallbackTitle) = widget;
     final colors = Theme.of(context).colorScheme;
     final Widget placeholder = switch (fallbackTitle) {
-      final title? => TitleArtwork(title: title, size: size),
+      final title? => TitleArtwork(size: size, title: title),
       null => ColoredBox(
         color: colors.surfaceContainerHighest,
         child: Icon(Icons.podcasts, color: colors.onSurfaceVariant),
@@ -62,13 +60,8 @@ class _ArtworkState extends State<Artwork> {
         child: image == null
             ? placeholder
             : Image(
-                // Decoded at display size.
-                image: ResizeImage(image, width: cacheWidth),
+                errorBuilder: (_, _, _) => placeholder,
                 fit: BoxFit.cover,
-                // Android empties the decoded-image cache when the app goes
-                // to the background: on return, covers reload from disk.
-                // Keep showing the old frame meanwhile, no flash or fade.
-                gaplessPlayback: true,
                 frameBuilder: (_, child, frame, sync) {
                   // Checked before noting this frame, so the first one
                   // still fades in.
@@ -80,23 +73,26 @@ class _ArtworkState extends State<Artwork> {
                     children: [
                       placeholder,
                       AnimatedOpacity(
-                        opacity: frame == null ? 0 : 1,
                         duration: const Duration(milliseconds: 150),
+                        opacity: frame == null ? 0 : 1,
                         child: child,
                       ),
                     ],
                   );
                 },
-                errorBuilder: (_, _, _) => placeholder,
+                // Android clears decoded images in the background. On
+                // return, keep the old frame while it reloads: no flash.
+                gaplessPlayback: true,
+                // Decoded at display size.
+                image: ResizeImage(image, width: cacheWidth),
               ),
       ),
     );
   }
 }
 
-/// A podcast's title on a coloured square, for podcasts without artwork.
-///
-/// The colour comes from the title, so a podcast always gets the same one.
+/// A podcast's title on a coloured square, for podcasts without artwork. The
+/// title sets the colour, so it is always the same.
 class TitleArtwork extends StatelessWidget {
   const TitleArtwork({super.key, required this.title, required this.size});
 
@@ -126,15 +122,15 @@ class TitleArtwork extends StatelessWidget {
         child: Center(
           child: Text(
             title,
-            textAlign: .center,
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: Colors.white,
-              fontWeight: FontWeight.w600,
               fontSize: (size * 0.13).clamp(9.0, 22.0),
+              fontWeight: FontWeight.w600,
               height: 1.15,
             ),
+            textAlign: .center,
           ),
         ),
       ),

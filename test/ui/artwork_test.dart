@@ -13,7 +13,7 @@ void main() {
     home: Builder(
       builder: (context) => MediaQuery(
         data: MediaQuery.of(context).copyWith(invertColors: changed),
-        child: Center(child: Artwork(url: cover, size: 100)),
+        child: Center(child: Artwork(size: 100, url: cover)),
       ),
     ),
   );

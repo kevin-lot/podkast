@@ -32,9 +32,9 @@ class PodcastHeader extends StatelessWidget {
               ArtworkHero(
                 feedUrl: podcast.feedUrl,
                 child: Artwork(
-                  url: podcast.artworkUrl,
-                  size: 112,
                   fallbackTitle: podcast.title,
+                  size: 112,
+                  url: podcast.artworkUrl,
                 ),
               ),
               const SizedBox(width: 16),
@@ -93,7 +93,7 @@ class _AppleRatingLine extends ConsumerWidget {
         child: Row(
           mainAxisSize: .min,
           children: [
-            Icon(Icons.star, size: 16, color: Colors.amber.shade700),
+            Icon(Icons.star, color: Colors.amber.shade700, size: 16),
             const SizedBox(width: 4),
             Text(
               '$average (${_compact(rating.count)})',

@@ -3,11 +3,8 @@ import 'dart:async';
 import '../models/podcast.dart';
 import 'podcast_index_client.dart';
 
-/// Remembers directory answers for a while, so going back and forth between
-/// screens or retyping a query doesn't hit Podcast Index again.
-///
-/// Identical requests in flight are shared; failures and [PartialResults]
-/// are not cached.
+/// Keeps directory answers a while, so going back or typing again does not
+/// ask again. Failures and [PartialResults] are not kept.
 class CachedPodcastDirectory implements PodcastDirectory {
   CachedPodcastDirectory(
     this._inner, {

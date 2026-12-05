@@ -15,9 +15,8 @@ abstract interface class SecretStorage {
   Future<void> write(String name, String value);
 }
 
-/// Encrypted on the device: with a key of the Android Keystore, which never
-/// leaves the phone's secure hardware; with the keyring (libsecret) on
-/// Linux. Not in the phone's backups.
+/// Encrypted on the device: Android Keystore, or libsecret on Linux. Not in
+/// the phone's backups.
 class DeviceSecretStorage implements SecretStorage {
   const DeviceSecretStorage();
 
@@ -48,10 +47,8 @@ class MemorySecretStorage implements SecretStorage {
   Future<void> write(String name, String value) async => values[name] = value;
 }
 
-/// The user's own Podcast Index key and secret, entered in the settings and
-/// kept in a [SecretStorage]. They are never in the app's code: anyone
-/// with the APK could read them there. Without them, search uses Apple
-/// only and Trending asks for them.
+/// The user's own Podcast Index key and secret. Never in the code: anyone
+/// with the APK could read them.
 class PodcastIndexKeyStore extends ChangeNotifier {
   PodcastIndexKeyStore(this._storage);
 

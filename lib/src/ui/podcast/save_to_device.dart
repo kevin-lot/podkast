@@ -23,10 +23,8 @@ import '../library_screen.dart' show folderName;
 /// whole podcasts (the files are moved to where they're kept by hand).
 bool get canSaveToFolder => defaultTargetPlatform == TargetPlatform.linux;
 
-/// The page's "Save to computer": after a confirmation (episodes, size, where,
-/// and a warning when space runs short), copies every episode of [podcast]
-/// not in the device folder yet into it (see [PodcastArchive]), then
-/// rescans the folder, where it now shows as a podcast of its own.
+/// "Save to computer": after a confirmation, copies the missing episodes into
+/// the device folder ([PodcastArchive]), then scans it.
 Future<void> saveToDevice(
   BuildContext context,
   WidgetRef ref,
@@ -61,12 +59,12 @@ Future<void> saveToDevice(
   );
   if (!context.mounted) return;
   final go = await showDialog<bool>(
-    context: context,
     builder: (context) => _ConfirmDialog(
+      already: episodes.length - missing.length,
       plan: plan,
       where: where,
-      already: episodes.length - missing.length,
     ),
+    context: context,
   );
   if (go != true) return;
 
@@ -117,12 +115,6 @@ class _ConfirmDialog extends StatelessWidget {
     };
     final skipped = already == 0 ? '' : ' $already already there.';
     return AlertDialog(
-      icon: const Icon(Icons.save_alt),
-      title: const Text('Save to computer'),
-      content: Text(
-        '${_episodes(plan.episodes.length)}, about '
-        '${formatBytes(plan.bytes)}, into $where.$skipped$space',
-      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
@@ -133,6 +125,12 @@ class _ConfirmDialog extends StatelessWidget {
           child: Text(plan.fits ? 'Save' : 'Save anyway'),
         ),
       ],
+      content: Text(
+        '${_episodes(plan.episodes.length)}, about '
+        '${formatBytes(plan.bytes)}, into $where.$skipped$space',
+      ),
+      icon: const Icon(Icons.save_alt),
+      title: const Text('Save to computer'),
     );
   }
 }

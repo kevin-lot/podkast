@@ -40,19 +40,19 @@ void main() {
     final directory = FakeDirectory(
       results: [
         Podcast(
-          title: 'Affaires sensibles',
           author: 'France Inter',
-          feedUrl: Uri.parse('https://www.radiofrance-podcast.net/a.xml'),
           episodeCount: 147,
-          lastEpisodeAt: last,
+          feedUrl: Uri.parse('https://www.radiofrance-podcast.net/a.xml'),
           foundBy: const {DirectorySource.apple, DirectorySource.podcastIndex},
+          lastEpisodeAt: last,
+          title: 'Affaires sensibles',
         ),
         Podcast(
-          title: 'Affaires sensibles',
-          feedUrl: Uri.parse('https://www.spreaker.com/show/1/episodes/feed'),
           episodeCount: 750,
-          lastEpisodeAt: last,
+          feedUrl: Uri.parse('https://www.spreaker.com/show/1/episodes/feed'),
           foundBy: const {DirectorySource.podcastIndex},
+          lastEpisodeAt: last,
+          title: 'Affaires sensibles',
         ),
       ],
     );

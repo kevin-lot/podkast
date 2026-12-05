@@ -22,13 +22,7 @@ class DownloadsScreen extends ConsumerWidget {
   ) async {
     final items = downloads.all;
     final confirmed = await showDialog<bool>(
-      context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete all downloads?'),
-        content: Text(
-          '${items.length} episode${items.length == 1 ? '' : 's'}, '
-          '${formatBytes(downloads.totalBytesOnDisk)}.',
-        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -39,7 +33,13 @@ class DownloadsScreen extends ConsumerWidget {
             child: const Text('Delete all'),
           ),
         ],
+        content: Text(
+          '${items.length} episode${items.length == 1 ? '' : 's'}, '
+          '${formatBytes(downloads.totalBytesOnDisk)}.',
+        ),
+        title: const Text('Delete all downloads?'),
       ),
+      context: context,
     );
     if (confirmed ?? false) {
       for (final item in items) {
@@ -56,7 +56,6 @@ class DownloadsScreen extends ConsumerWidget {
     // episode opens the full player.
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Downloads'),
         actions: [
           if (items.isNotEmpty)
             TextButton(
@@ -64,6 +63,7 @@ class DownloadsScreen extends ConsumerWidget {
               child: const Text('Delete all'),
             ),
         ],
+        title: const Text('Downloads'),
       ),
       body: items.isEmpty
           ? const Center(
@@ -77,7 +77,6 @@ class DownloadsScreen extends ConsumerWidget {
               ),
             )
           : ListView.builder(
-              itemCount: items.length + 1,
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return ListTile(
@@ -91,10 +90,11 @@ class DownloadsScreen extends ConsumerWidget {
                   );
                 }
                 return _DownloadTile(
-                  info: items[index - 1],
                   downloads: downloads,
+                  info: items[index - 1],
                 );
               },
+              itemCount: items.length + 1,
             ),
     );
   }
@@ -120,8 +120,13 @@ class _DownloadTile extends ConsumerWidget {
     };
 
     return ListTile(
-      leading: Artwork(url: episode.imageUrl ?? podcast.artworkUrl, size: 48),
-      title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      leading: Artwork(size: 48, url: episode.imageUrl ?? podcast.artworkUrl),
+      onTap: info.isDone
+          ? () {
+              playback.playEpisode(episode, podcast);
+              Navigator.of(context).push(PlayerScreen.route(context));
+            }
+          : null,
       subtitle: Text(
         '${podcast.title} · $detail',
         maxLines: 1,
@@ -130,19 +135,14 @@ class _DownloadTile extends ConsumerWidget {
             ? TextStyle(color: Theme.of(context).colorScheme.error)
             : null,
       ),
+      title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: IconButton(
-        tooltip: info.isDownloading ? 'Cancel download' : 'Delete download',
         icon: Icon(
           info.isDownloading ? Icons.cancel_outlined : Icons.delete_outline,
         ),
         onPressed: () => downloads.delete(podcast, episode),
+        tooltip: info.isDownloading ? 'Cancel download' : 'Delete download',
       ),
-      onTap: info.isDone
-          ? () {
-              playback.playEpisode(episode, podcast);
-              Navigator.of(context).push(PlayerScreen.route(context));
-            }
-          : null,
     );
   }
 }

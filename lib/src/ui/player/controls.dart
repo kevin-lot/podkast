@@ -119,7 +119,7 @@ class PlaybackProgressBar extends ConsumerWidget {
         0;
     final at = casting ? cast.position : ref.watch(playbackPositionProvider);
     final value = total == 0 ? 0.0 : at.inMilliseconds / total;
-    return LinearProgressIndicator(value: value.clamp(0.0, 1.0), minHeight: 2);
+    return LinearProgressIndicator(minHeight: 2, value: value.clamp(0.0, 1.0));
   }
 }
 
@@ -142,10 +142,10 @@ class PlayPauseButton extends ConsumerWidget {
     if (cast.onSpeaker) {
       return _button(
         large: large,
-        size: size,
         loading: cast.isConnecting,
-        playing: cast.isPlaying,
         onPressed: () => togglePlay(ref, playback),
+        playing: cast.isPlaying,
+        size: size,
       );
     }
     if (status.isLoading) {
@@ -160,9 +160,9 @@ class PlayPauseButton extends ConsumerWidget {
     }
     return _button(
       large: large,
-      size: size,
-      playing: status.playing,
       onPressed: () => togglePlay(ref, playback),
+      playing: status.playing,
+      size: size,
     );
   }
 
@@ -186,16 +186,16 @@ class PlayPauseButton extends ConsumerWidget {
     final icon = SwapIcon(playing ? Icons.pause : Icons.play_arrow);
     return large
         ? IconButton.filled(
-            tooltip: tooltip,
-            iconSize: size,
             icon: icon,
+            iconSize: size,
             onPressed: onPressed,
+            tooltip: tooltip,
           )
         : IconButton(
-            tooltip: tooltip,
-            iconSize: size,
             icon: icon,
+            iconSize: size,
             onPressed: onPressed,
+            tooltip: tooltip,
           );
   }
 }
@@ -208,13 +208,12 @@ class FittedArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FittedSquare(
-    builder: (side) => Artwork(url: url, size: side),
+    builder: (side) => Artwork(size: side, url: url),
   );
 }
 
-/// The largest square in the space it's given, centred, filled by
-/// [builder] at its [side]. With [hug], only as high as the square: in a
-/// [Flexible], the column puts the free space elsewhere.
+/// The largest centred square in its space, filled by [builder]. With [hug],
+/// only as high as the square, so a [Flexible] column puts the space elsewhere.
 class FittedSquare extends StatelessWidget {
   const FittedSquare({super.key, required this.builder, this.hug = false});
 
@@ -251,34 +250,34 @@ class TransportButtons extends ConsumerWidget {
     final iconSize = miniIconSize;
     final gap = SizedBox(width: large ? 16 : 0);
     return Row(
-      mainAxisSize: .min,
       mainAxisAlignment: .center,
+      mainAxisSize: .min,
       children: [
         NudgeIconButton(
-          tooltip: 'Back ${rewindInterval.inSeconds} seconds',
-          iconSize: iconSize,
-          icon: Icons.replay_10,
           direction: AxisDirection.left,
+          icon: Icons.replay_10,
+          iconSize: iconSize,
           onPressed: idle ? null : () => seekBy(ref, playback, -rewindInterval),
+          tooltip: 'Back ${rewindInterval.inSeconds} seconds',
         ),
         gap,
         if (idle)
           IconButton(
-            tooltip: 'Nothing to play',
-            iconSize: iconSize,
             icon: const Icon(Icons.play_arrow),
+            iconSize: iconSize,
             onPressed: null,
+            tooltip: 'Nothing to play',
           )
         else
-          PlayPauseButton(playback: playback, large: large),
+          PlayPauseButton(large: large, playback: playback),
         gap,
         NudgeIconButton(
-          tooltip: 'Forward ${fastForwardInterval.inSeconds} seconds',
-          iconSize: iconSize,
           icon: Icons.forward_10,
+          iconSize: iconSize,
           onPressed: idle
               ? null
               : () => seekBy(ref, playback, fastForwardInterval),
+          tooltip: 'Forward ${fastForwardInterval.inSeconds} seconds',
         ),
       ],
     );

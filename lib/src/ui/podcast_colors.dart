@@ -19,14 +19,12 @@ import 'motion.dart';
 
 part 'podcast_colors.g.dart';
 
-/// The dominant colour (ARGB) of the cover at [artworkUrl], read at 48 px
-/// as [ColorScheme.fromImageProvider] does, and kept in the database
-/// ([CoverSeeds]): the next starts of the app do not read the cover again.
-/// Kept for the session: read once.
+/// The dominant colour of the cover, read at 48 px and kept in [CoverSeeds],
+/// so later starts do not read the cover again.
 @Riverpod(keepAlive: true)
 Future<int> coverSeed(Ref ref, Uri artworkUrl) async {
   final image = await _decode(
-    ResizeImage(artworkImage(artworkUrl), width: 48, height: 48),
+    ResizeImage(artworkImage(artworkUrl), height: 48, width: 48),
   );
   try {
     final bytes = await image.toByteData();
@@ -46,21 +44,18 @@ Future<int> coverSeed(Ref ref, Uri artworkUrl) async {
   }
 }
 
-/// A podcast's colour scheme from its [seed] colour, for the app's
-/// [brightness] (readable on the app's surfaces), the seed kept close
-/// (`fidelity`).
+/// A podcast's colour scheme from its [seed], readable for [brightness], with
+/// the seed kept close (`fidelity`).
 @Riverpod(keepAlive: true)
 ColorScheme seedColors(Ref ref, int seed, Brightness brightness) =>
     ColorScheme.fromSeed(
-      seedColor: Color(seed),
       brightness: brightness,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      seedColor: Color(seed),
     );
 
-/// [podcast]'s colours: from the dominant colour of its cover (stored, or
-/// read once: the theme's meanwhile); without a cover, or when it can't be
-/// read (offline, never cached, broken file), from the colour its title
-/// tile is drawn in ([TitleArtwork.colorOf]).
+/// [podcast]'s colours, from its cover's dominant colour. Without a readable
+/// cover, from the colour of its title tile ([TitleArtwork.colorOf]).
 ColorScheme podcastColors(
   BuildContext context,
   WidgetRef ref,
@@ -127,9 +122,8 @@ extension ListeningColors on ColorScheme {
   Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35)!;
 }
 
-/// Gives [child] the colours of the podcast in the player (the app's with
-/// nothing playing): the mini, side and full players. The same widgets in
-/// both cases: [child] keeps its state when the player empties.
+/// Gives [child] the colours of the podcast in the player. The same widgets
+/// without one, so [child] keeps its state when the player empties.
 class NowPlayingColors extends ConsumerWidget {
   const NowPlayingColors({super.key, required this.child});
 
@@ -142,9 +136,8 @@ class NowPlayingColors extends ConsumerWidget {
   );
 }
 
-/// Gives [child] [podcast]'s colours: its page's episode list. A change of
-/// colours (another podcast, or its cover read) fades over [fade]. Without
-/// a podcast: the colours above it.
+/// Gives [child] [podcast]'s colours, with a fade over [fade] at a change.
+/// Without a podcast: the colours above it.
 class PodcastColors extends ConsumerWidget {
   const PodcastColors({super.key, required this.podcast, required this.child});
 

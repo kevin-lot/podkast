@@ -14,13 +14,8 @@ import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import 'listening_history.dart';
 import 'playback.dart';
 
-/// Fetches the next queued episode into [directory] before the current one
-/// ends, so the queue goes on without the network at that moment (a
-/// tunnel, the metro). The player plays it from the file ([fileFor]).
-///
-/// Holds at most two files: the episode in the player and the next one.
-/// The others are deleted when a new one is fetched. A file is written to
-/// `<name>.part` and renamed once whole.
+/// Fetches the next queued episode before its turn, so the queue goes on
+/// without network. Keeps two files: the current and the next.
 class NextPreloader {
   NextPreloader({required this.directory, http.Client? httpClient})
     : _http = httpClient ?? newHttpClient();
@@ -58,10 +53,8 @@ class NextPreloader {
     return file.existsSync() ? file.uri : null;
   }
 
-  /// Fetches [next], unless it is fetched, being fetched, or failed
-  /// before ([fetching] tells which one is on its way).
-  /// Deletes the files of other episodes than [next] and [keep] (the one
-  /// in the player, which may play from its file).
+  /// Fetches [next], unless done, on its way, or failed. Deletes the files of
+  /// other episodes than [next] and [keep].
   void prepare(NowPlaying next, {NowPlaying? keep}) {
     if (next == _fetching || _failed.contains(next)) return;
     if (fileFor(next) != null) return;
@@ -129,9 +122,8 @@ class NextPreloader {
     stop?.call();
   }
 
-  /// Deletes every file but [keepPaths], with the `.part` files left by a
-  /// fetch cut short (the app closed). The `.part` of an older fetch still
-  /// running goes too: its rename then fails, and it is not kept.
+  /// Deletes every file but [keepPaths], with `.part` files of cut fetches. An
+  /// older fetch still running then fails to rename, and is not kept.
   Future<void> _deleteOthers({required Set<String> keepPaths}) async {
     final folder = Directory(directory);
     if (!folder.existsSync()) return;

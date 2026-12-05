@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/spinning_refresh.dart';
 
 void main() {
-  const mark = ColoredBox(key: ValueKey('mark'), color: Colors.teal);
+  const mark = ColoredBox(color: Colors.teal, key: ValueKey('mark'));
 
   Future<Completer<void>> pumpList(WidgetTester tester) async {
     final refreshing = Completer<void>();
@@ -33,8 +33,8 @@ void main() {
       .widget<Transform>(
         find
             .ancestor(
-              of: find.byKey(const ValueKey('mark')),
               matching: find.byType(Transform),
+              of: find.byKey(const ValueKey('mark')),
             )
             .first,
       )

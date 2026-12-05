@@ -14,9 +14,9 @@ import 'package:podkast/src/models/podcast.dart';
 import '../support/fakes.dart';
 
 final _nova = Podcast(
-  title: 'La dernière & co',
   feedUrl: Uri.parse('https://podcasts.nova.fr/la-derniere.xml'),
   link: Uri.parse('https://nova.fr/la-derniere'),
+  title: 'La dernière & co',
 );
 
 void main() {
@@ -81,13 +81,13 @@ void main() {
         db: db,
         fetcher: FakeFeedFetcher(
           feed: PodcastFeed(
+            episodes: [nullSafetyEpisode],
             podcast: Podcast(
-              title: 'Dart Weekly',
+              artworkUrl: artwork,
               author: 'Bob',
               feedUrl: dartPodcast.feedUrl,
-              artworkUrl: artwork,
+              title: 'Dart Weekly',
             ),
-            episodes: [nullSafetyEpisode],
           ),
         ),
       );
@@ -122,7 +122,7 @@ void main() {
       await subscriptions.subscribe(_nova);
       final opml = writeOpml([
         _nova,
-        Podcast(title: 'From OPML', feedUrl: dartPodcast.feedUrl),
+        Podcast(feedUrl: dartPodcast.feedUrl, title: 'From OPML'),
       ], now: DateTime.utc(2026));
 
       final (:added, :already) = await importSubscriptions(

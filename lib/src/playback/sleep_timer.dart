@@ -35,11 +35,8 @@ class SleepTimerState {
   int get hashCode => Object.hash(remaining, endOfEpisode, total);
 }
 
-/// Pauses playback after some listening time.
-///
-/// "End of episode" is the same countdown, set to the listening time left in
-/// the episode: [tick] re-syncs it from the player on every call, so seeking
-/// or changing speed keeps it right. Time only runs while playing.
+/// Pauses after some listening time. "End of episode" uses the time left,
+/// synced at each [tick]: seek and speed changes stay right.
 class SleepTimer extends ValueNotifier<SleepTimerState?> {
   SleepTimer() : super(null);
 
@@ -49,13 +46,12 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
   void start(Duration duration) => value = SleepTimerState(remaining: duration);
 
   void startEndOfEpisode(Duration remainingInEpisode) => value =
-      SleepTimerState(remaining: remainingInEpisode, endOfEpisode: true);
+      SleepTimerState(endOfEpisode: true, remaining: remainingInEpisode);
 
   void cancel() => value = null;
 
-  /// Counts down [elapsed] listening time; for end of episode, uses
-  /// [remainingInEpisode] when known. Returns true when the timer just ran
-  /// out (and is cleared): time to pause.
+  /// Counts down [elapsed], or uses [remainingInEpisode] for end of episode.
+  /// True when the timer just ran out: time to pause.
   bool tick(Duration elapsed, {Duration? remainingInEpisode}) {
     final state = value;
     if (state == null) return false;
@@ -72,8 +68,8 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
       return true;
     }
     value = SleepTimerState(
-      remaining: remaining,
       endOfEpisode: state.endOfEpisode,
+      remaining: remaining,
       total: state.total,
     );
     return false;

@@ -28,8 +28,8 @@ class _FlightTargetState extends State<FlightTarget>
   static final _all = <_FlightTargetState>{};
 
   late final _bump = AnimationController(
-    vsync: this,
     duration: FlightTarget.bump,
+    vsync: this,
   );
 
   /// The target of the screen on top, if any.
@@ -66,9 +66,8 @@ class _FlightTargetState extends State<FlightTarget>
   );
 }
 
-/// Flies [artworkUrl] from [from] (the episode's row or menu) to the
-/// compact player of the screen. Nothing without animations, or without a
-/// compact player on screen.
+/// Flies [artworkUrl] from [from] to the compact player. Nothing without
+/// animations or without a compact player on screen.
 void flyToPlayer(BuildContext from, Uri? artworkUrl) {
   if (MediaQuery.maybeDisableAnimationsOf(from) ?? false) return;
   final target = _FlightTargetState.current;
@@ -82,13 +81,13 @@ void flyToPlayer(BuildContext from, Uri? artworkUrl) {
     builder: (_) => _Flight(
       artworkUrl: artworkUrl,
       from: start,
-      to: end,
       onLanded: () {
         entry
           ..remove()
           ..dispose();
         if (target.mounted) target.bump();
       },
+      to: end,
     ),
   );
   overlay.insert(entry);
@@ -130,12 +129,12 @@ class _Flight extends StatefulWidget {
 class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
   // No flight without animations: see [flyToPlayer].
   late final _controller = AnimationController(
-    vsync: this,
     duration: _Flight.duration,
+    vsync: this,
   );
   late final _curve = CurvedAnimation(
-    parent: _controller,
     curve: Curves.easeInOutCubic,
+    parent: _controller,
   );
 
   @override
@@ -165,7 +164,7 @@ class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
         return Stack(
           children: [
             Positioned.fromRect(
-              rect: Rect.fromCenter(center: center, width: size, height: size),
+              rect: Rect.fromCenter(center: center, height: size, width: size),
               child: Opacity(opacity: 1 - 0.4 * t, child: child),
             ),
           ],
@@ -176,7 +175,7 @@ class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
         elevation: 6,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         child: FittedBox(
-          child: Artwork(url: widget.artworkUrl, size: _Flight.size),
+          child: Artwork(size: _Flight.size, url: widget.artworkUrl),
         ),
       ),
     ),

@@ -11,9 +11,8 @@ import '../../providers/state.dart';
 import 'action_icons.dart';
 import 'player_actions.dart';
 
-/// Google Cast: pick a speaker, or stop casting. Hidden where casting isn't
-/// available (Linux); greyed out for episodes on the device, which a speaker
-/// can't reach.
+/// Google Cast: pick a speaker, or stop. Hidden on Linux; greyed out for files
+/// on the device, because a speaker cannot reach them.
 class CastButton extends ConsumerWidget {
   const CastButton({
     super.key,
@@ -57,13 +56,11 @@ class CastButton extends ConsumerWidget {
     await caster.startDiscovery();
     if (!context.mounted) return;
     final target = await showModalBottomSheet<CastTarget>(
-      context: context,
-      showDragHandle: true,
       builder: (context) => Consumer(
         builder: (context, ref, _) => SafeArea(
           child: Column(
-            mainAxisSize: .min,
             crossAxisAlignment: .stretch,
+            mainAxisSize: .min,
             children: [
               const ListTile(title: Text('Play on')),
               if (ref.watch(castStateProvider).targets.isEmpty)
@@ -72,20 +69,22 @@ class CastButton extends ConsumerWidget {
                     dimension: 24,
                     child: CircularProgressIndicator(strokeWidth: 2.5),
                   ),
-                  title: Text('Searching for speakers…'),
                   subtitle: Text('On the same Wi-Fi as this phone'),
+                  title: Text('Searching for speakers…'),
                 ),
               for (final target in ref.watch(castStateProvider).targets)
                 ListTile(
                   leading: const Icon(Icons.speaker),
-                  title: Text(target.name),
-                  subtitle: target.model == null ? null : Text(target.model!),
                   onTap: () => Navigator.of(context).pop(target),
+                  subtitle: target.model == null ? null : Text(target.model!),
+                  title: Text(target.name),
                 ),
             ],
           ),
         ),
       ),
+      context: context,
+      showDragHandle: true,
     );
     await caster.stopDiscovery();
     if (target == null) return;
@@ -111,10 +110,7 @@ class CastButton extends ConsumerWidget {
     CastTarget speaker,
   ) async {
     final stop = await showDialog<bool>(
-      context: context,
       builder: (context) => AlertDialog(
-        title: Text('Playing on ${speaker.name}'),
-        content: const Text('Stop casting and continue on this phone?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -125,7 +121,10 @@ class CastButton extends ConsumerWidget {
             child: const Text('Stop casting'),
           ),
         ],
+        content: const Text('Stop casting and continue on this phone?'),
+        title: Text('Playing on ${speaker.name}'),
       ),
+      context: context,
     );
     if (stop != true) return;
     // Back on the phone, paused where the speaker was.

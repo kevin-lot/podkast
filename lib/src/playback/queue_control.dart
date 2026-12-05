@@ -9,9 +9,8 @@ import '../models/podcast.dart';
 import 'playback.dart';
 import 'queue_store.dart';
 
-/// The episodes to play after the current one, in order, kept in
-/// [queueStore] across restarts. An episode is in it at most once, and
-/// never while it's in the player.
+/// The episodes after the current one, kept in [queueStore]. An episode is in
+/// it at most once, and never while it is in the player.
 mixin QueueControl on BaseAudioHandler {
   final _upNext = ValueNotifier<List<NowPlaying>>(const []);
 

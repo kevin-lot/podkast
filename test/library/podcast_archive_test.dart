@@ -15,17 +15,17 @@ import 'package:podkast/src/models/podcast.dart';
 import '../support/fakes.dart';
 
 final _podcast = Podcast(
-  title: 'Les pieds: sur terre',
-  feedUrl: Uri.parse('https://rf.net/feed.xml'),
   artworkUrl: Uri.parse('https://rf.net/art.png'),
+  feedUrl: Uri.parse('https://rf.net/feed.xml'),
+  title: 'Les pieds: sur terre',
 );
 
 Episode _episode(String id, {DateTime? date, String? title, String? url}) =>
     Episode(
-      guid: id,
-      title: title ?? 'Episode $id',
       audioUrl: Uri.parse(url ?? 'https://cdn.rf.net/$id.m4a?x=1'),
+      guid: id,
       publishedAt: date,
+      title: title ?? 'Episode $id',
     );
 
 void main() {
@@ -48,14 +48,14 @@ void main() {
     http.Client? client,
     List<Duration> retryDelays = const [],
   }) => PodcastArchive(
-    downloads: downloads,
-    tempDirectory: '${temp.path}/tmp',
     coversDirectory: '${temp.path}/covers',
+    downloads: downloads,
     fetcher: PoliteFetcher(
       httpClient: client ?? server(),
       pause: Duration.zero,
       retryDelays: retryDelays,
     ),
+    tempDirectory: '${temp.path}/tmp',
   );
 
   String folder() => '$root/Les pieds sur terre';
@@ -94,10 +94,10 @@ void main() {
     expect(
       PodcastArchive.fileNameFor(
         Episode(
-          guid: '2',
-          title: 'Trailer...',
           audioUrl: Uri.parse('https://x.com/play?id=2'),
+          guid: '2',
           mimeType: 'audio/mpeg',
+          title: 'Trailer...',
         ),
       ),
       'Trailer.mp3',

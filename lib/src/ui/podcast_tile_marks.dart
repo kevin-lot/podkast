@@ -10,9 +10,8 @@ import '../library/podcast_stats.dart';
 import 'motion.dart';
 import 'podcast_colors.dart';
 
-/// On the tile of the podcast in the player: a ring in the accent colour
-/// and a badge, an equalizer while it plays, a pause sign when paused.
-/// Both fade and scale in when the podcast starts.
+/// On the tile of the podcast in the player: a ring and a badge, which show
+/// an equalizer while it plays and a pause sign when paused.
 class NowPlayingMark extends StatelessWidget {
   const NowPlayingMark({
     super.key,
@@ -34,33 +33,33 @@ class NowPlayingMark extends StatelessWidget {
     final duration = motionDuration(context, const Duration(milliseconds: 250));
     final badge = (size / 4).clamp(20.0, 32.0);
     return AnimatedOpacity(
+      duration: duration,
       key: const ValueKey('now-playing-mark'),
       opacity: shown ? 1 : 0,
-      duration: duration,
       child: Stack(
         children: [
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: radius,
                 border: Border.all(color: colors.primary, width: 3),
+                borderRadius: radius,
               ),
             ),
           ),
           Positioned(
-            right: 6,
             bottom: 6,
+            right: 6,
             child: AnimatedScale(
-              scale: shown ? 1 : 0.4,
-              duration: duration,
               curve: Curves.easeOutBack,
+              duration: duration,
+              scale: shown ? 1 : 0.4,
               child: Container(
-                width: badge,
-                height: badge,
                 decoration: BoxDecoration(
                   color: colors.primary,
                   shape: BoxShape.circle,
                 ),
+                height: badge,
+                width: badge,
                 child: Center(
                   child: EqualizerBars(
                     color: colors.onPrimary,
@@ -87,27 +86,24 @@ class NewBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    key: const ValueKey('new-badge'),
     constraints: const BoxConstraints(minWidth: 22),
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(
-      color: colors.primary,
       borderRadius: BorderRadius.circular(11),
+      color: colors.primary,
     ),
+    key: const ValueKey('new-badge'),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     child: Text(
       count > 9 ? '9+' : '$count',
-      textAlign: TextAlign.center,
       style: Theme.of(context).textTheme.labelSmall
           ?.copyWith(color: colors.onPrimary, fontWeight: FontWeight.bold),
+      textAlign: TextAlign.center,
     ),
   );
 }
 
-/// Under a tile: episodes started and not finished (a part-filled clock),
-/// and episodes not finished at all (a stack of music), each an icon and a
-/// number (9+ from 10), in the podcast's colours ([ListeningColors]).
-/// Empty until the podcast's episodes are known, so every tile keeps the
-/// same height.
+/// Under a tile: episodes started and episodes not finished, with counts.
+/// Empty until the episodes are known, so all tiles keep one height.
 class TileCounts extends StatelessWidget {
   const TileCounts({super.key, required this.counts, required this.colors});
 
@@ -124,28 +120,28 @@ class TileCounts extends StatelessWidget {
     return SizedBox(
       height: height,
       child: Padding(
-        padding: const EdgeInsets.only(top: 4, left: 2),
+        padding: const EdgeInsets.only(left: 2, top: 4),
         child: FittedBox(
-          fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
+          fit: BoxFit.scaleDown,
           child: Row(
             key: const ValueKey('tile-counts'),
             children: [
               if (started > 0) ...[
                 _Count(
-                  icon: Icons.timelapse,
-                  count: started,
                   color: colors.started,
+                  count: started,
+                  icon: Icons.timelapse,
                 ),
                 const SizedBox(width: 10),
               ],
               if (unplayed == 0)
-                Icon(Icons.done_all, size: 14, color: colors.unplayed)
+                Icon(Icons.done_all, color: colors.unplayed, size: 14)
               else
                 _Count(
-                  icon: Icons.library_music,
-                  count: unplayed,
                   color: colors.unplayed,
+                  count: unplayed,
+                  icon: Icons.library_music,
                 ),
             ],
           ),
@@ -166,7 +162,7 @@ class _Count extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: .min,
     children: [
-      Icon(icon, size: 14, color: color),
+      Icon(icon, color: color, size: 14),
       const SizedBox(width: 2),
       Text(
         // Short, so the line fits narrow tiles: the tooltip has the number.
@@ -178,9 +174,8 @@ class _Count extends StatelessWidget {
   );
 }
 
-/// Three bars that go up and down while [playing], and stay still in
-/// pause: the podcast that plays. One small animation, drawn apart from
-/// the rest of the screen. Still without animations.
+/// Three bars that move while [playing]. One small animation, drawn apart
+/// from the rest of the screen. Still without animations.
 class EqualizerBars extends StatelessWidget {
   const EqualizerBars({
     super.key,
@@ -198,17 +193,17 @@ class EqualizerBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Looping(
+    builder: (context, time) => RepaintBoundary(
+      child: CustomPaint(
+        key: const ValueKey('equalizer'),
+        painter: _BarsPainter(color: color, playing: playing, time: time),
+        size: Size.square(size),
+      ),
+    ),
     // In pause, from the start: bars of different heights.
     from: 0.2,
     period: period,
     running: playing,
-    builder: (context, time) => RepaintBoundary(
-      child: CustomPaint(
-        key: const ValueKey('equalizer'),
-        size: Size.square(size),
-        painter: _BarsPainter(color: color, playing: playing, time: time),
-      ),
-    ),
   );
 }
 

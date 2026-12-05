@@ -20,11 +20,11 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     playback = FakePlayback();
     container = ProviderContainer(
-      retry: noRetry,
       overrides: [
         playbackProvider.overrideWithValue(playback),
         subscriptionsProvider.overrideWithValue(SubscriptionStore(db)),
       ],
+      retry: noRetry,
     );
   });
   tearDown(() async {

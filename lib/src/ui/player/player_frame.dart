@@ -8,17 +8,15 @@ import '../podcast_colors.dart';
 import 'mini_player.dart';
 import 'side_player.dart';
 
-/// A screen with the compact player docked where [PlayerDock] says: the
-/// screen's own bottom bar ([builder] gets the [MiniPlayer] to use as its
-/// `bottomNavigationBar`), or a [SidePlayer] column on its left.
+/// A screen with the compact player docked where [PlayerDock] says: its
+/// bottom bar ([builder]), or a [SidePlayer] on its left.
 class PlayerFrame extends StatelessWidget {
   const PlayerFrame({super.key, required this.builder});
 
   final Widget Function(BuildContext context, Widget? bottomBar) builder;
 
-  /// The same tree in both docks (a row, the screen keyed in it): turning
-  /// the phone keeps the screen's state (scroll, loaded episodes, live
-  /// queries) instead of building it anew.
+  /// The same tree in both docks, so turning the phone keeps the screen's state
+  /// (scroll, loaded episodes, live queries).
   @override
   Widget build(BuildContext context) {
     final side = PlayerDock.of(context) == PlayerDock.side;

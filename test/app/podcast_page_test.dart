@@ -79,11 +79,11 @@ void main() {
     // The play button is a pie, filled to the listened share.
     ProgressPlayIcon pie(String episode) => tester.widget(
       find.descendant(
-        of: find.ancestor(
-          of: find.text(episode),
-          matching: find.byType(ListTile),
-        ),
         matching: find.byType(ProgressPlayIcon),
+        of: find.ancestor(
+          matching: find.byType(ListTile),
+          of: find.text(episode),
+        ),
       ),
     );
     expect(pie('Null safety deep dive').fraction, closeTo(30 / 42, 0.001));
@@ -96,25 +96,25 @@ void main() {
     await history.record(
       dartPodcast,
       nullSafetyEpisode,
-      position: const Duration(minutes: 42),
       completed: true,
+      position: const Duration(minutes: 42),
     );
     await tester.pump();
     expect(find.text('20 Nov 2026 · Played'), findsOneWidget);
     // The whole played row fades (text and buttons), not just the title.
     final faded = find.ancestor(
-      of: find.text('Null safety deep dive'),
       matching: find.byType(Opacity),
+      of: find.text('Null safety deep dive'),
     );
     expect(tester.widget<Opacity>(faded.first).opacity, playedOpacity);
     expect(
-      find.descendant(of: faded.first, matching: find.byTooltip('More')),
+      find.descendant(matching: find.byTooltip('More'), of: faded.first),
       findsOneWidget,
     );
     expect(
       find.ancestor(
-        of: find.text('Records and patterns'),
         matching: find.byType(Opacity),
+        of: find.text('Records and patterns'),
       ),
       findsNothing,
     );
@@ -129,11 +129,11 @@ void main() {
 
     ProgressPlayIcon ring() => tester.widget(
       find.descendant(
-        of: find.ancestor(
-          of: find.text('Null safety deep dive'),
-          matching: find.byType(ListTile),
-        ),
         matching: find.byType(ProgressPlayIcon),
+        of: find.ancestor(
+          matching: find.byType(ListTile),
+          of: find.text('Null safety deep dive'),
+        ),
       ),
     );
     expect(ring().fraction, 0);
@@ -156,8 +156,8 @@ void main() {
     await history.record(
       dartPodcast,
       nullSafetyEpisode,
-      position: const Duration(seconds: 2),
       duration: const Duration(minutes: 50),
+      position: const Duration(seconds: 2),
     );
     await pumpApp(tester, history: history);
     await openDartWeekly(tester);
@@ -228,9 +228,9 @@ void main() {
       expect(find.byIcon(Icons.queue_music), findsNothing);
 
       final third = Episode(
+        audioUrl: Uri.parse('https://example.com/2.mp3'),
         guid: '2',
         title: 'Third',
-        audioUrl: Uri.parse('https://example.com/2.mp3'),
       );
       await playback.playEpisode(third, dartPodcast);
       await playback.addToQueue(olderEpisode, dartPodcast);
@@ -240,11 +240,11 @@ void main() {
       expect(find.byTooltip('In queue (#1)'), findsOneWidget);
       expect(find.byTooltip('In queue (#2)'), findsOneWidget);
       Finder badgeOf(String episode) => find.descendant(
-        of: find.ancestor(
-          of: find.text(episode),
-          matching: find.byType(ListTile),
-        ),
         matching: find.byIcon(Icons.queue_music),
+        of: find.ancestor(
+          matching: find.byType(ListTile),
+          of: find.text(episode),
+        ),
       );
       expect(badgeOf('Null safety deep dive'), findsOneWidget);
       expect(badgeOf('Records and patterns'), findsOneWidget);
@@ -312,11 +312,11 @@ void main() {
     Future<void> menu(String item) async {
       await tester.tap(
         find.descendant(
-          of: find.ancestor(
-            of: find.text('Records and patterns'),
-            matching: find.byType(ListTile),
-          ),
           matching: find.byTooltip('More'),
+          of: find.ancestor(
+            matching: find.byType(ListTile),
+            of: find.text('Records and patterns'),
+          ),
         ),
       );
       await tester.pumpAndSettle();

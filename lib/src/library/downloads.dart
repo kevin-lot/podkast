@@ -53,12 +53,12 @@ class DownloadInfo {
     int? receivedBytes,
     int? totalBytes,
   }) => DownloadInfo(
-    podcast: podcast,
-    episode: episode,
     createdAt: createdAt,
-    status: status ?? this.status,
+    episode: episode,
     filePath: filePath,
+    podcast: podcast,
     receivedBytes: receivedBytes ?? this.receivedBytes,
+    status: status ?? this.status,
     totalBytes: totalBytes ?? this.totalBytes,
   );
 
@@ -86,12 +86,8 @@ class DownloadInfo {
   );
 }
 
-/// Saves episodes to the app's private storage for offline listening.
-///
-/// Files are written to `<name>.part` and renamed once complete, so a file
-/// under its final name is always whole. Downloads run while the app runs,
-/// also in the background ([DownloadKeepAlive]); one interrupted by the app
-/// closing shows as failed and can be retried.
+/// Saves episodes for offline listening. A `<name>.part` file is renamed when
+/// complete, so a file under its final name is always whole.
 class DownloadManager extends ChangeNotifier {
   DownloadManager({
     required this._db,
@@ -186,12 +182,12 @@ class DownloadManager extends ChangeNotifier {
         continue;
       }
       _byKey[row.episodeKey] = DownloadInfo(
-        podcast: item.podcast,
-        episode: item.episode,
         createdAt: row.createdAt,
-        status: status,
+        episode: item.episode,
         filePath: row.filePath,
+        podcast: item.podcast,
         receivedBytes: row.receivedBytes,
+        status: status,
         totalBytes: row.totalBytes,
       );
     }
@@ -208,11 +204,11 @@ class DownloadManager extends ChangeNotifier {
     final part = File('$path.part');
     final createdAt = _clock();
     _byKey[key] = DownloadInfo(
-      podcast: podcast,
-      episode: episode,
       createdAt: createdAt,
-      status: DownloadStatus.downloading,
+      episode: episode,
       filePath: path,
+      podcast: podcast,
+      status: DownloadStatus.downloading,
     );
     notifyListeners();
     await _stored.keep(podcast, episode);
@@ -220,10 +216,10 @@ class DownloadManager extends ChangeNotifier {
         .into(_db.downloads)
         .insertOnConflictUpdate(
           DownloadsCompanion.insert(
+            createdAt: createdAt,
             episodeKey: key,
             filePath: path,
             status: DownloadStatus.downloading,
-            createdAt: createdAt,
           ),
         );
 
@@ -272,8 +268,8 @@ class DownloadManager extends ChangeNotifier {
 
       await part.rename(path);
       _byKey[key] = _byKey[key]!.copyWith(
-        status: DownloadStatus.done,
         receivedBytes: received,
+        status: DownloadStatus.done,
         totalBytes: total ?? received,
       );
       notifyListeners();
@@ -281,8 +277,8 @@ class DownloadManager extends ChangeNotifier {
         _db.downloads,
       )..where((d) => d.episodeKey.equals(key))).write(
         DownloadsCompanion(
-          status: const Value(DownloadStatus.done),
           receivedBytes: Value(received),
+          status: const Value(DownloadStatus.done),
           totalBytes: Value(total ?? received),
         ),
       );

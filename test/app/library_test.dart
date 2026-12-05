@@ -26,7 +26,7 @@ void main() {
     );
     expect(find.text('Podcasts'), findsOneWidget);
     Finder count(String n) =>
-        find.descendant(of: find.byType(AppBar), matching: find.text(n));
+        find.descendant(matching: find.text(n), of: find.byType(AppBar));
     expect(count('1'), findsOneWidget);
     await openDartWeekly(tester); // Subscribes.
     // Back home (podcast page, then Find podcasts).
@@ -83,8 +83,8 @@ void main() {
       tester,
       library: (db) => fakeLibrary(
         db: db,
-        scanner: FakeScanner(shows: [localShow]),
         permission: permission,
+        scanner: FakeScanner(shows: [localShow]),
       ),
     );
 

@@ -6,8 +6,8 @@ import 'package:podkast/src/playback/podcast_sound.dart';
 import 'handler_fixture.dart';
 
 final _other = Podcast(
-  title: 'Quiet Show',
   feedUrl: Uri.parse('https://example.com/quiet.xml'),
+  title: 'Quiet Show',
 );
 
 void main() {
@@ -59,7 +59,7 @@ void main() {
 
       expect(
         f.sounds.of(podcast.feedUrl),
-        const PodcastSound(speed: 1.25, boostDb: 5),
+        const PodcastSound(boostDb: 5, speed: 1.25),
       );
       expect(f.boost.gains.last, 5);
       expect(f.sounds.of(_other.feedUrl), const PodcastSound());

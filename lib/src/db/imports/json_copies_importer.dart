@@ -1,6 +1,5 @@
-/// One-shot data step of the 6 → 7 migration: the queue, the player's
-/// episode and downloads held JSON copies of their episode and podcast;
-/// from 7 they point at [Schema7] `episodes` and `podcasts` rows.
+/// One-shot data step of the 6 → 7 migration: JSON copies become [Schema7]
+/// `episodes` and `podcasts` rows.
 library;
 
 import 'dart:convert';
@@ -12,10 +11,8 @@ import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../database.steps.dart';
 
-/// Makes sure every copied episode, and its podcast, has a row (a feed no
-/// longer stored, or an episode gone from it): rows already there win.
-/// Runs before the JSON columns are dropped. Writes through the version-7
-/// shapes, so it keeps working whatever later versions change.
+/// Adds a row for each copied episode and podcast before the JSON goes. Uses
+/// version 7 shapes, so later versions do not break it.
 class JsonCopiesImporter {
   JsonCopiesImporter(this._db, this._schema, {required this.now});
 

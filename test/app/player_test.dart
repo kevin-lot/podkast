@@ -32,17 +32,17 @@ void main() {
 
     final miniPlayer = find.byType(MiniPlayer);
     expect(
-      find.descendant(of: miniPlayer, matching: find.text('Dart Weekly')),
+      find.descendant(matching: find.text('Dart Weekly'), of: miniPlayer),
       findsOneWidget,
     );
 
     await tester.tap(
-      find.descendant(of: miniPlayer, matching: find.byTooltip('Pause')),
+      find.descendant(matching: find.byTooltip('Pause'), of: miniPlayer),
     );
     await tester.pump();
     expect(playback.calls.last, 'pause');
     expect(
-      find.descendant(of: miniPlayer, matching: find.byTooltip('Play')),
+      find.descendant(matching: find.byTooltip('Play'), of: miniPlayer),
       findsOneWidget,
     );
 
@@ -62,8 +62,8 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(MiniPlayer),
         matching: find.text('Null safety deep dive'),
+        of: find.byType(MiniPlayer),
       ),
     );
     await settle(tester);
@@ -73,8 +73,8 @@ void main() {
     // Fits the screen: nothing scrolls vertically.
     expect(
       find.descendant(
-        of: find.byType(PlayerScreen),
         matching: find.byType(SingleChildScrollView),
+        of: find.byType(PlayerScreen),
       ),
       findsNothing,
     );
@@ -138,18 +138,18 @@ void main() {
     await settle(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(MiniPlayer),
         matching: find.text('Null safety deep dive'),
+        of: find.byType(MiniPlayer),
       ),
     );
     await settle(tester);
 
     final player = find.byType(PlayerScreen);
     final artwork = tester.getRect(
-      find.descendant(of: player, matching: find.byType(Artwork)),
+      find.descendant(matching: find.byType(Artwork), of: player),
     );
     Finder button(String tooltip) =>
-        find.descendant(of: player, matching: find.byTooltip(tooltip));
+        find.descendant(matching: find.byTooltip(tooltip), of: player);
     for (final tooltip in ['Back 10 seconds', 'Pause', 'Forward 10 seconds']) {
       expect(button(tooltip), findsOneWidget);
       expect(artwork.contains(tester.getCenter(button(tooltip))), isTrue);
@@ -159,7 +159,7 @@ void main() {
     expect(colors.primary.a, inExclusiveRange(0.9, 1));
     expect(colors.onSurfaceVariant.a, inExclusiveRange(0.9, 1));
     expect(
-      find.ancestor(of: button('Pause'), matching: find.byType(Opacity)),
+      find.ancestor(matching: find.byType(Opacity), of: button('Pause')),
       findsNothing,
     );
     // Above the seek bar, not under it.
@@ -205,8 +205,8 @@ void main() {
       expect(find.byType(SidePlayer), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byType(SidePlayer),
           matching: find.text('Null safety deep dive'),
+          of: find.byType(SidePlayer),
         ),
         findsOneWidget,
       );
@@ -214,15 +214,15 @@ void main() {
       // Its buttons work, a tap elsewhere opens the full player.
       await tester.tap(
         find.descendant(
-          of: find.byType(SidePlayer),
           matching: find.byTooltip('Forward 10 seconds'),
+          of: find.byType(SidePlayer),
         ),
       );
       await tester.pump();
       await tester.tap(
         find.descendant(
-          of: find.byType(SidePlayer),
           matching: find.text('Dart Weekly'),
+          of: find.byType(SidePlayer),
         ),
       );
       await settle(tester);
@@ -263,13 +263,13 @@ void main() {
       await settle(tester);
 
       final player = find.byType(PlayerScreen);
-      final art = find.descendant(of: player, matching: find.byType(Artwork));
-      final seek = find.descendant(of: player, matching: find.byType(Slider));
+      final art = find.descendant(matching: find.byType(Artwork), of: player);
+      final seek = find.descendant(matching: find.byType(Slider), of: player);
       expect(tester.getCenter(art).dx, lessThan(tester.getTopLeft(seek).dx));
       // The titles under the artwork, the controls alone on the right.
       final title = find.descendant(
-        of: player,
         matching: find.text('Null safety deep dive'),
+        of: player,
       );
       expect(
         tester.getTopLeft(title).dy,
@@ -278,12 +278,12 @@ void main() {
       expect(tester.getCenter(title).dx, lessThan(tester.getTopLeft(seek).dx));
       // Every control on screen, without scrolling.
       expect(
-        find.descendant(of: player, matching: find.byType(Scrollable)),
+        find.descendant(matching: find.byType(Scrollable), of: player),
         findsNothing,
       );
       final cast = find.descendant(
-        of: player,
         matching: find.byTooltip('Up next'),
+        of: player,
       );
       expect(tester.getBottomLeft(cast).dy, lessThanOrEqualTo(400));
       expect(tester.takeException(), isNull);
@@ -303,8 +303,8 @@ void main() {
     double artworkScale() => tester
         .widget<AnimatedScale>(
           find.descendant(
-            of: find.byType(PlayerScreen),
             matching: find.byType(AnimatedScale),
+            of: find.byType(PlayerScreen),
           ),
         )
         .scale;
@@ -331,14 +331,14 @@ void main() {
     await settle(tester);
 
     playback.status.value = playback.status.value.copyWith(
-      playing: false,
       error: 'Source error',
+      playing: false,
     );
     await tester.pump();
     expect(
       find.descendant(
-        of: find.byType(MiniPlayer),
         matching: find.text('Source error'),
+        of: find.byType(MiniPlayer),
       ),
       findsOneWidget,
     );
@@ -358,13 +358,13 @@ void main() {
 
     // Order in the bar: back 10, play/pause, forward 10.
     double x(String tooltip) => tester
-        .getCenter(find.descendant(of: mini, matching: find.byTooltip(tooltip)))
+        .getCenter(find.descendant(matching: find.byTooltip(tooltip), of: mini))
         .dx;
     expect(x('Back 10 seconds'), lessThan(x('Pause')));
     expect(x('Pause'), lessThan(x('Forward 10 seconds')));
 
     await tester.tap(
-      find.descendant(of: mini, matching: find.byTooltip('Forward 10 seconds')),
+      find.descendant(matching: find.byTooltip('Forward 10 seconds'), of: mini),
     );
     await tester.pump();
     expect(playback.calls.last, 'seekBy 10');
@@ -386,8 +386,8 @@ void main() {
     await settle(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(MiniPlayer),
         matching: find.text('Dart Weekly'),
+        of: find.byType(MiniPlayer),
       ),
     );
     await settle(tester);
@@ -404,8 +404,8 @@ void main() {
     expect(find.text('15:00'), findsOneWidget);
     // An arc around its icon: all the time is left.
     final ring = find.descendant(
-      of: timer,
       matching: find.byType(ProgressRing),
+      of: timer,
     );
     expect(tester.widget<ProgressRing>(ring).fraction, 1);
 
@@ -432,8 +432,8 @@ void main() {
     await settle(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(MiniPlayer),
         matching: find.text('Dart Weekly'),
+        of: find.byType(MiniPlayer),
       ),
     );
     await settle(tester);
@@ -444,8 +444,8 @@ void main() {
     for (final action in actions.evaluate()) {
       final ink = find
           .ancestor(
-            of: find.byWidget(action.widget),
             matching: find.byType(InkWell),
+            of: find.byWidget(action.widget),
           )
           .first;
       expect(
@@ -468,8 +468,8 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(MiniPlayer),
         matching: find.text('Dart Weekly'),
+        of: find.byType(MiniPlayer),
       ),
     );
     await settle(tester);
@@ -481,8 +481,8 @@ void main() {
     await tester.tap(
       find
           .descendant(
-            of: find.byType(ReorderableListView),
             matching: find.text('Records and patterns'),
+            of: find.byType(ReorderableListView),
           )
           .last,
     );
@@ -503,11 +503,11 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.ancestor(
-          of: find.text('Records and patterns'),
-          matching: find.byType(ListTile),
-        ),
         matching: find.byTooltip('More'),
+        of: find.ancestor(
+          matching: find.byType(ListTile),
+          of: find.text('Records and patterns'),
+        ),
       ),
     );
     await settle(tester);
@@ -531,7 +531,7 @@ void main() {
     final mini = find.byType(MiniPlayer);
     final state = tester.state(mini);
     Finder inMini(String text) =>
-        find.descendant(of: mini, matching: find.text(text));
+        find.descendant(matching: find.text(text), of: mini);
     final top = tester.getTopLeft(inMini('Null safety deep dive')).dy;
 
     app.playback.nowPlaying.value = null;
@@ -569,8 +569,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(
       find.descendant(
-        of: find.byType(PlayerScreen),
         matching: find.text('Null safety deep dive'),
+        of: find.byType(PlayerScreen),
       ),
       findsWidgets,
     );
@@ -579,8 +579,8 @@ void main() {
     expect(find.byType(PlayerScreen), findsNothing);
     expect(
       find.descendant(
-        of: find.byType(MiniPlayer),
         matching: find.text('Nothing playing'),
+        of: find.byType(MiniPlayer),
       ),
       findsOneWidget,
     );
@@ -635,13 +635,13 @@ void main() {
       final mini = find.byType(MiniPlayer);
       expect(mini, findsOneWidget);
       expect(
-        find.descendant(of: mini, matching: find.text('Nothing playing')),
+        find.descendant(matching: find.text('Nothing playing'), of: mini),
         findsOneWidget,
       );
       final play = tester.widget<IconButton>(
         find.descendant(
-          of: mini,
           matching: find.widgetWithIcon(IconButton, Icons.play_arrow),
+          of: mini,
         ),
       );
       expect(play.onPressed, isNull);
@@ -667,8 +667,8 @@ void main() {
       // Swipe the sheet down by its artwork.
       await tester.fling(
         find.descendant(
-          of: find.byType(PlayerScreen),
           matching: find.byType(Artwork),
+          of: find.byType(PlayerScreen),
         ),
         const Offset(0, 500),
         1500,
@@ -698,8 +698,8 @@ void main() {
 
       await tester.fling(
         find.descendant(
-          of: find.byType(PlayerScreen),
           matching: find.byType(Artwork),
+          of: find.byType(PlayerScreen),
         ),
         const Offset(0, 300),
         1500,
@@ -791,8 +791,8 @@ void main() {
 
       await tester.drag(
         find.descendant(
-          of: find.byType(QueueScreen),
           matching: find.text('Now playing'),
+          of: find.byType(QueueScreen),
         ),
         const Offset(0, 300),
       );

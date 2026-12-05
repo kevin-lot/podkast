@@ -52,9 +52,9 @@ class TrendingStore {
         (batch) => batch.insertAll(_db.trendingPodcasts, [
           for (final (position, podcast) in podcasts.indexed)
             TrendingPodcastsCompanion.insert(
-              position: Value(position),
-              podcastJson: jsonEncode(podcast.toJson()),
               fetchedAt: now,
+              podcastJson: jsonEncode(podcast.toJson()),
+              position: Value(position),
             ),
         ]),
       );

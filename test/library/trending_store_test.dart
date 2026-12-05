@@ -15,7 +15,7 @@ void main() {
   var now = DateTime.utc(2026, 11, 26, 9);
 
   TrendingStore store() =>
-      TrendingStore(db: db, directory: directory, clock: () => now);
+      TrendingStore(clock: () => now, db: db, directory: directory);
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());

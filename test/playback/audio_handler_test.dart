@@ -83,8 +83,8 @@ void main() {
     await f.history.record(
       podcast,
       episode,
-      position: const Duration(minutes: 20),
       duration: const Duration(minutes: 30),
+      position: const Duration(minutes: 20),
     );
 
     await f.handler.playEpisode(episode, podcast);
@@ -169,11 +169,11 @@ void main() {
   test('reports why audio is unavailable instead of playing', () async {
     final unavailable = PodkastAudioHandler(
       history: f.history,
-      unavailableReason: 'No audio backend',
       player: createAudioPlayer(
-        handleInterruptions: false,
         handleAudioSessionActivation: false,
+        handleInterruptions: false,
       ),
+      unavailableReason: 'No audio backend',
     );
     addTearDown(unavailable.dispose);
 
@@ -188,11 +188,11 @@ void main() {
     PodkastAudioHandler handler() {
       final quick = PodkastAudioHandler(
         history: f.history,
-        stopAfterPause: const Duration(milliseconds: 50),
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        stopAfterPause: const Duration(milliseconds: 50),
       );
       addTearDown(quick.dispose);
       return quick;
@@ -262,11 +262,11 @@ void main() {
       final queueStore = InMemoryQueueStore();
       final first = PodkastAudioHandler(
         history: f.history,
-        queueStore: queueStore,
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        queueStore: queueStore,
       );
       await first.playEpisode(anEpisode('a'), podcast);
       await first.seek(const Duration(minutes: 12));
@@ -276,11 +276,11 @@ void main() {
       // Next app start.
       final restored = PodkastAudioHandler(
         history: f.history,
-        queueStore: queueStore,
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        queueStore: queueStore,
       );
       addTearDown(restored.dispose);
       final loadsBefore = f.platform.players.last.loads.length;
@@ -309,11 +309,11 @@ void main() {
       final queueStore = InMemoryQueueStore();
       final first = PodkastAudioHandler(
         history: f.history,
-        queueStore: queueStore,
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        queueStore: queueStore,
       );
       await first.playEpisode(anEpisode('a'), podcast);
       await first.seek(const Duration(minutes: 12));
@@ -322,11 +322,11 @@ void main() {
 
       final restored = PodkastAudioHandler(
         history: f.history,
-        queueStore: queueStore,
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        queueStore: queueStore,
       );
       addTearDown(restored.dispose);
       await restored.loadQueue();
@@ -353,11 +353,11 @@ void main() {
       final queueStore = InMemoryQueueStore();
       final first = PodkastAudioHandler(
         history: f.history,
-        queueStore: queueStore,
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        queueStore: queueStore,
       );
       await first.playEpisode(anEpisode('a'), podcast);
       await first.seek(const Duration(minutes: 12));
@@ -366,11 +366,11 @@ void main() {
 
       final restored = PodkastAudioHandler(
         history: f.history,
-        queueStore: queueStore,
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        queueStore: queueStore,
       );
       addTearDown(restored.dispose);
       await restored.loadQueue();
@@ -397,11 +397,11 @@ void main() {
           ..saved = [item('b'), item('a'), item('c'), item('b')];
         final restored = PodkastAudioHandler(
           history: f.history,
-          queueStore: queueStore,
           player: createAudioPlayer(
-            handleInterruptions: false,
             handleAudioSessionActivation: false,
+            handleInterruptions: false,
           ),
+          queueStore: queueStore,
         );
         addTearDown(restored.dispose);
 
@@ -416,11 +416,11 @@ void main() {
       final queueStore = InMemoryQueueStore();
       final first = PodkastAudioHandler(
         history: f.history,
-        queueStore: queueStore,
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        queueStore: queueStore,
       );
       addTearDown(first.dispose);
       final episode = anEpisode('a');

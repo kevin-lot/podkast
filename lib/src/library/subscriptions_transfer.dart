@@ -12,10 +12,8 @@ import 'feed_repository.dart';
 import 'opml.dart';
 import 'subscriptions.dart';
 
-/// Writes the subscriptions into [folder] as
-/// `podkast-subscriptions-<yyyy-mm-dd>.opml`, replacing one of that day;
-/// returns the file. The device folder's shows aren't subscriptions: they
-/// stay out.
+/// Writes the subscriptions to `podkast-subscriptions-<yyyy-mm-dd>.opml` in
+/// [folder]. Device folder shows are not subscriptions: they stay out.
 Future<File> exportSubscriptions(
   SubscriptionStore subscriptions,
   String folder, {
@@ -31,10 +29,8 @@ Future<File> exportSubscriptions(
   return file.writeAsString(writeOpml(subscriptions.podcasts, now: at));
 }
 
-/// Subscribes to the feeds of [opml] not followed yet (an OPML file from
-/// any podcast app). Their feeds are then read in the background, for
-/// their artwork and episodes. Throws a [FormatException] when it isn't
-/// OPML.
+/// Subscribes to the new feeds of [opml], then reads them in the background
+/// for artwork and episodes. Throws a [FormatException] when not OPML.
 Future<({int added, int already})> importSubscriptions(
   String opml,
   SubscriptionStore subscriptions,
@@ -52,9 +48,8 @@ Future<({int added, int already})> importSubscriptions(
   return (added: added.length, already: listed.length - added.length);
 }
 
-/// An OPML file names a feed and a title: the rest (artwork, author) is in
-/// the feed. Read here, it fills the podcast's row, which the subscription
-/// shows.
+/// An OPML file names only a feed and a title. Reading the feed fills the
+/// podcast's row, which the subscription shows.
 Future<void> _completeFromFeeds(
   List<Podcast> added,
   FeedRepository feeds,

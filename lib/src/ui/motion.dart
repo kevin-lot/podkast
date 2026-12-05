@@ -42,8 +42,8 @@ class NudgeIconButton extends StatefulWidget {
 class _NudgeIconButtonState extends State<NudgeIconButton>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
-    vsync: this,
     duration: const Duration(milliseconds: 320),
+    vsync: this,
   );
 
   /// Out to an eighth of a turn, then back.
@@ -88,9 +88,6 @@ class _NudgeIconButtonState extends State<NudgeIconButton>
   Widget build(BuildContext context) {
     final sign = widget.direction == AxisDirection.left ? -1.0 : 1.0;
     return IconButton(
-      tooltip: widget.tooltip,
-      iconSize: widget.iconSize,
-      onPressed: widget.onPressed == null ? null : _pressed,
       icon: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) => Transform.rotate(
@@ -99,6 +96,9 @@ class _NudgeIconButtonState extends State<NudgeIconButton>
         ),
         child: Icon(widget.icon),
       ),
+      iconSize: widget.iconSize,
+      onPressed: widget.onPressed == null ? null : _pressed,
+      tooltip: widget.tooltip,
     );
   }
 }
@@ -121,13 +121,12 @@ class SwapIcon extends StatelessWidget {
       scale: Tween(begin: 0.6, end: 1.0).animate(animation),
       child: FadeTransition(opacity: animation, child: child),
     ),
-    child: Icon(icon, key: ValueKey(icon), size: size, color: color),
+    child: Icon(icon, color: color, key: ValueKey(icon), size: size),
   );
 }
 
-/// The artwork of the podcast [feedUrl], which flies from its tile in the
-/// grid to the header of its page, and back. Without animations (see
-/// [motionDuration]), it stays in place.
+/// The artwork of [feedUrl] flies from its tile to its page's header and back.
+/// Without animations, it stays in place.
 class ArtworkHero extends StatelessWidget {
   const ArtworkHero({super.key, required this.feedUrl, required this.child});
 
@@ -144,11 +143,8 @@ class ArtworkHero extends StatelessWidget {
   }
 }
 
-/// Lets the [Entrance] items under it come in one after the other, in the
-/// first [window] of the screen only: an item scrolled to later, or added
-/// later, shows at once. With [shuffle], they come in a random order (the
-/// podcast grid), else in their order. With [replaysOnResume], they come
-/// in again each time the app comes back to the foreground.
+/// Lets the [Entrance] items come in one after another, in the first [window]
+/// only: items scrolled to or added later show at once.
 class EntranceStagger extends StatefulWidget {
   const EntranceStagger({
     super.key,
@@ -241,10 +237,8 @@ class _StaggerScope extends InheritedWidget {
   bool updateShouldNotify(_StaggerScope oldWidget) => false;
 }
 
-/// The item [index] of a list or grid: in the window of its
-/// [EntranceStagger], it fades in and rises a little, [step] after the
-/// item before. Without a stagger, or without animations, it shows at
-/// once.
+/// Item [index] fades in and rises, [step] after the one before, in the
+/// window of its [EntranceStagger]. Else it shows at once.
 class Entrance extends StatefulWidget {
   const Entrance({super.key, required this.index, required this.child});
 
@@ -265,13 +259,13 @@ class Entrance extends StatefulWidget {
 class _EntranceState extends State<Entrance>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
-    vsync: this,
     duration: Entrance.duration,
     value: 1,
+    vsync: this,
   );
   late final _curve = CurvedAnimation(
-    parent: _controller,
     curve: Curves.easeOutCubic,
+    parent: _controller,
   );
   _Stagger? _stagger;
   Timer? _wait;
@@ -347,9 +341,9 @@ class Looping extends StatefulWidget {
 
 class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   late final _time = AnimationController(
-    vsync: this,
     duration: widget.period,
     value: widget.from,
+    vsync: this,
   );
 
   @override
@@ -486,9 +480,8 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
   }
 }
 
-/// An app bar that gives way to another: the new one comes down from above
-/// the screen as the old one fades: the bar of a podcast's page and its
-/// selection bar. The bars need distinct keys.
+/// An app bar that gives way to another: the new one comes down as the old
+/// one fades. The bars need distinct keys.
 class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
   const SwitchingAppBar({super.key, required this.child});
 
@@ -518,11 +511,8 @@ class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
   );
 }
 
-/// The transitions between screens: the new screen fades in as it comes
-/// from the right, the old one goes left (Android 14's, "fade forwards").
-/// The predictive back gesture of Android stays. Linux gets the same
-/// transition (its default zooms). Without animations, screens swap at
-/// once.
+/// The new screen fades in from the right, as on Android 14; predictive back
+/// stays. Linux gets the same, because its default zooms.
 const pageTransitions = PageTransitionsTheme(
   builders: {
     TargetPlatform.android: ReducibleTransitions(
@@ -584,9 +574,8 @@ class ReducibleTransitions extends PageTransitionsBuilder {
   }
 }
 
-/// [child] grows in with a small bounce when it first shows: the circles
-/// and checks of a selection that starts. (An [AnimatedSwitcher], as in
-/// [SwapIcon], does not animate its first child.)
+/// [child] grows in with a small bounce when it first shows. An
+/// [AnimatedSwitcher] does not animate its first child.
 class PopIn extends StatelessWidget {
   const PopIn({super.key, required this.child});
 
@@ -596,11 +585,11 @@ class PopIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: motionDuration(context, duration),
-    curve: Curves.easeOutBack,
     builder: (context, scale, child) =>
         Transform.scale(scale: scale, child: child),
+    curve: Curves.easeOutBack,
+    duration: motionDuration(context, duration),
+    tween: Tween(begin: 0, end: 1),
     child: child,
   );
 }

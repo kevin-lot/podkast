@@ -16,14 +16,14 @@ import 'package:podkast/src/playback/podcast_sound.dart';
 import 'fake_audio_platform.dart';
 
 final podcast = Podcast(
-  title: 'Example Show',
   feedUrl: Uri.parse('https://example.com/feed.xml'),
+  title: 'Example Show',
 );
 
 Episode anEpisode(String id) => Episode(
+  audioUrl: Uri.parse('https://example.com/$id.mp3'),
   guid: id,
   title: 'Episode $id',
-  audioUrl: Uri.parse('https://example.com/$id.mp3'),
 );
 
 /// just_audio advances the position by wall-clock time while playing.
@@ -62,17 +62,17 @@ class HandlerFixture {
     sounds = PodcastSoundStore(MemorySettings());
     boost = FakeLoudnessBoost();
     handler = PodkastAudioHandler(
-      history: history,
-      sounds: sounds,
       boost: boost,
+      history: history,
       player: newPlayer(),
+      sounds: sounds,
     );
   }
 
   /// A player that leaves interruptions and the audio session alone.
   AudioPlayer newPlayer() => createAudioPlayer(
-    handleInterruptions: false,
     handleAudioSessionActivation: false,
+    handleInterruptions: false,
   );
 
   String key(Episode episode) => ListeningHistory.keyFor(podcast, episode);

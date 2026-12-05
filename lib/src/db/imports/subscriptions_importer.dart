@@ -10,10 +10,8 @@ import 'package:flutter/foundation.dart';
 import '../../models/podcast.dart';
 import '../database.steps.dart';
 
-/// Makes sure every subscribed podcast has a row: added from the copy, or
-/// completed with what it lacks (ids, artwork, link); the feed's details
-/// win. Runs before the JSON column is dropped. Writes through the
-/// version-9 shapes, so it keeps working whatever later versions change.
+/// Adds or completes a row for each subscribed podcast before the JSON goes.
+/// Uses version 9 shapes, so later versions do not break it.
 class SubscriptionsImporter {
   SubscriptionsImporter(this._db, this._schema);
 
@@ -45,7 +43,7 @@ class SubscriptionsImporter {
 
   Future<void> _keepTitleOnly(String url, Object error) {
     debugPrint('Migration 9: $url: unreadable copy, title only: $error');
-    return _keep(url, Podcast(title: url, feedUrl: Uri.parse(url)));
+    return _keep(url, Podcast(feedUrl: Uri.parse(url), title: url));
   }
 
   Future<void> _keep(String url, Podcast podcast) async {

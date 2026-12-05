@@ -26,7 +26,6 @@ class LatestEpisodesScreen extends ConsumerWidget {
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
         appBar: AppBar(title: const Text('Latest episodes')),
-        bottomNavigationBar: bottomBar,
         body: switch (latest.value) {
           null => const Center(child: CircularProgressIndicator()),
           [] => const Center(
@@ -41,7 +40,6 @@ class LatestEpisodesScreen extends ConsumerWidget {
           ),
           final items => EntranceStagger(
             child: ListView.separated(
-              itemCount: items.length,
               itemBuilder: (_, i) => Entrance(
                 index: i,
                 child: PodcastColors(
@@ -54,10 +52,12 @@ class LatestEpisodesScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              itemCount: items.length,
               separatorBuilder: (_, _) => const ListDivider(),
             ),
           ),
         },
+        bottomNavigationBar: bottomBar,
       ),
     );
   }

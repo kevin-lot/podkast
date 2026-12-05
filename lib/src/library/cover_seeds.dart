@@ -4,19 +4,16 @@ library;
 
 import '../db/database.dart';
 
-/// The dominant colour (ARGB) of each cover read so far, by artwork URL:
-/// the seed of its podcast's colours. Loaded at once when the app starts,
-/// so the tiles have their colours in the first frame, without reading
-/// the covers again.
+/// The dominant colour of each cover read, by artwork URL. Loaded at start,
+/// so the tiles have their colours in the first frame.
 class CoverSeeds {
   /// In memory only (tests, or before the database is open).
   CoverSeeds() : _db = null, _seeds = {};
 
   CoverSeeds._stored(AppDatabase this._db, this._seeds);
 
-  /// Every stored colour, in one query. The colours of covers that no
-  /// podcast has any more (a new cover, a podcast forgotten) go first: the
-  /// table does not grow for ever.
+  /// Every stored colour, in one query. Colours of covers not used any more go
+  /// first, so the table does not grow for ever.
   static Future<CoverSeeds> load(AppDatabase db) async {
     await db.customStatement(
       'DELETE FROM cover_colors WHERE artwork_url NOT IN '

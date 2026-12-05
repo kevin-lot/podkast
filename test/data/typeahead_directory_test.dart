@@ -4,9 +4,9 @@ import 'package:podkast/src/data/typeahead_directory.dart';
 import 'package:podkast/src/models/podcast.dart';
 
 Podcast _p(String title, {String? author}) => Podcast(
-  title: title,
   author: author,
   feedUrl: Uri.parse('https://x.test/${Uri.encodeComponent(title)}'),
+  title: title,
 );
 
 final _catalog = [

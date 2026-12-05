@@ -1,6 +1,5 @@
-/// The listening summary of a stored podcast, computed by the database
-/// (`StoredFeeds.watchStats`, `watchCounts`); filled here by reading a
-/// feed.
+/// The listening summary of a stored podcast, computed by the database. A
+/// feed read fills it.
 library;
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -22,7 +21,7 @@ void main() {
   var now = DateTime.utc(2026, 11, 26, 9);
 
   FeedRepository repository() =>
-      FeedRepository(db: db, fetcher: network, clock: () => now);
+      FeedRepository(clock: () => now, db: db, fetcher: network);
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
@@ -33,11 +32,11 @@ void main() {
 
   group('listening summary, by the database', () {
     Episode episode(int n, {DateTime? at, int? minutes}) => Episode(
-      guid: 'e$n',
-      title: 'E$n',
       audioUrl: Uri.parse('https://example.com/e$n.mp3'),
-      publishedAt: at,
       duration: minutes == null ? null : Duration(minutes: minutes),
+      guid: 'e$n',
+      publishedAt: at,
+      title: 'E$n',
     );
 
     // Weekly, with one undated and one without a duration.
@@ -54,7 +53,7 @@ void main() {
     Future<FeedRepository> stored() async {
       network
         ..etag = null
-        ..feed = PodcastFeed(podcast: dartPodcast, episodes: episodes);
+        ..feed = PodcastFeed(episodes: episodes, podcast: dartPodcast);
       final repo = repository();
       await repo.refresh(dartPodcast);
       return repo;
@@ -81,17 +80,16 @@ void main() {
       await history.record(
         dartPodcast,
         episodes[4],
-        position: const Duration(minutes: 33),
         duration: const Duration(minutes: 40),
+        position: const Duration(minutes: 33),
       );
 
       final fromDb = await repo.watchStats(dartPodcast).first;
       expect(fromDb.total, 15);
       expect(fromDb.played, 2);
       expect(fromDb.started, 2);
-      // 21 left in E1, all of E2 (started under 5 s), 7 in E4 (by its
-      // own duration), 36 to 43 in E6 to E13, 20 in the undated one; E3
-      // has no duration.
+      // 21 min in E1, all of E2, 7 in E4, 36 to 43 in E6 to E13, 20 in the
+      // undated one. E3 has no duration.
       expect(fromDb.left, const Duration(minutes: 21 + 32 + 7 + 316 + 20));
       expect(fromDb.leftIsPartial, isTrue);
       expect(fromDb.cadence, const Duration(days: 7));
@@ -106,7 +104,7 @@ void main() {
       Future<Duration?> cadenceOf(List<Episode> episodes) async {
         network
           ..etag = null
-          ..feed = PodcastFeed(podcast: dartPodcast, episodes: episodes);
+          ..feed = PodcastFeed(episodes: episodes, podcast: dartPodcast);
         final repo = repository();
         await repo.refresh(dartPodcast, force: true);
         return (await repo.watchStats(dartPodcast).first).cadence;
@@ -171,10 +169,10 @@ void main() {
           .into(db.downloads)
           .insert(
             DownloadsCompanion.insert(
+              createdAt: now,
               episodeKey: episodeKey(dartPodcast.feedUrl, 'e1'),
               filePath: '/tmp/e1.mp3',
               status: DownloadStatus.done,
-              createdAt: now,
             ),
           );
       final history = ListeningHistory(DatabaseProgressStore(db));
@@ -188,8 +186,8 @@ void main() {
       network
         ..etag = null
         ..feed = PodcastFeed(
-          podcast: dartPodcast,
           episodes: episodes.sublist(0, 3),
+          podcast: dartPodcast,
         );
       final repo = repository();
       await repo.refresh(dartPodcast);

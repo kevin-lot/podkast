@@ -3,12 +3,8 @@ library;
 
 import '../models/episode.dart';
 
-/// The server that holds an audio file: the host of [audioUrl], once past
-/// the measurement redirects some feeds put in front of their files
-/// (`dts.podtrac.com/redirect.mp3/media.example.com/a.mp3`,
-/// `chtbl.com/track/ABC/media.example.com/a.mp3`, …): such a redirect
-/// carries the real address in its path, from a segment that is a host name.
-/// Without `www.`.
+/// The host of [audioUrl], without `www.`. Measurement redirects (podtrac,
+/// chtbl) carry the real host in their path: it is read there.
 String audioHost(Uri audioUrl) {
   var url = audioUrl;
   while (true) {
@@ -20,9 +16,9 @@ String audioHost(Uri audioUrl) {
         .indexWhere(_isHostName);
     if (at < 0) break;
     url = Uri(
-      scheme: url.scheme,
       host: segments[at],
       pathSegments: segments.sublist(at + 1),
+      scheme: url.scheme,
     );
   }
   return url.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');

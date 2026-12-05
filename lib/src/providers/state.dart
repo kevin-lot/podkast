@@ -1,10 +1,5 @@
-/// The state of the player and of the stores, as providers.
-///
-/// The stores stay plain Dart (`ChangeNotifier`, `ValueListenable`): they
-/// are used outside the UI too (the audio service, the feed refresher).
-/// These providers follow them and expose values; Riverpod compares values
-/// with `==`, so a widget rebuilds only when what it reads changes (one
-/// episode's progress, not the whole history).
+/// Providers that follow the plain Dart stores, also used outside the UI.
+/// They expose values, so a widget rebuilds only when its value changes.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -84,11 +79,8 @@ EpisodeProgress? episodeProgress(Ref ref, Podcast podcast, Episode episode) {
   return history.progressOf(podcast, episode);
 }
 
-/// The guids of [podcast]'s episodes listened to the end, live.
-///
-/// Recomputed on every change to the history (every 5 s while playing),
-/// but only a different set notifies: a new set with the same guids would
-/// rebuild the whole podcast page each time.
+/// The guids of the finished episodes of [podcast], live. Only a different set
+/// notifies, else the page rebuilds every 5 s while playing.
 @riverpod
 class PlayedEpisodes extends _$PlayedEpisodes {
   @override

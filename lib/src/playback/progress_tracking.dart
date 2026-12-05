@@ -15,9 +15,8 @@ import 'playback.dart';
 /// How often the position is saved while playing.
 const _saveInterval = Duration(seconds: 5);
 
-/// Saves the position of the episode in the player into [history]: when it
-/// starts, every 5 s while playing, on demand (pause, seek, switch), and
-/// once at its end.
+/// Saves the position of the episode in [history]: at start, every 5 s while
+/// playing, on pause, seek or switch, and at its end.
 mixin ProgressTracking on BaseAudioHandler {
   DateTime _lastSavedAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _completionRecorded = false;
@@ -59,8 +58,8 @@ mixin ProgressTracking on BaseAudioHandler {
     await history.record(
       podcast,
       episode,
-      position: position,
       duration: timedPlayer.duration ?? episode.duration,
+      position: position,
     );
   }
 
@@ -89,8 +88,8 @@ mixin ProgressTracking on BaseAudioHandler {
     await history.record(
       current.podcast,
       current.episode,
-      position: timedPlayer.position,
       duration: timedPlayer.duration ?? knownDuration,
+      position: timedPlayer.position,
     );
   }
 
@@ -104,9 +103,9 @@ mixin ProgressTracking on BaseAudioHandler {
     await history.record(
       current.podcast,
       current.episode,
-      position: duration ?? timedPlayer.position,
-      duration: duration,
       completed: true,
+      duration: duration,
+      position: duration ?? timedPlayer.position,
     );
   }
 }

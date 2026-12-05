@@ -51,9 +51,9 @@ class FakePlayback implements Playback {
     nowPlaying.value = next;
     position.value = Duration.zero;
     status.value = PlaybackStatus(
-      playing: true,
-      phase: PlayerPhase.ready,
       duration: episode.duration,
+      phase: PlayerPhase.ready,
+      playing: true,
       speed: sounds.of(podcast.feedUrl).speed,
     );
   }
@@ -201,8 +201,8 @@ class FakePlayback implements Playback {
   void setSleepTimerToEndOfEpisode() {
     calls.add('setSleepTimerToEndOfEpisode');
     sleepTimer.value = const SleepTimerState(
-      remaining: Duration(minutes: 30),
       endOfEpisode: true,
+      remaining: Duration(minutes: 30),
     );
   }
 

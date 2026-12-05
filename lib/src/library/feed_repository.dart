@@ -15,17 +15,8 @@ import '../models/podcast.dart';
 import 'podcast_stats.dart';
 import 'stored_feeds.dart';
 
-/// Stores online feeds as [Podcasts] and [Episodes] rows and keeps them up
-/// to date.
-///
-/// Merge rules, on each read of a feed:
-/// - an episode is identified by its feed and its identifier (see
-///   `episodeIdFor`);
-/// - episodes in the feed are added, or updated in place: when one was
-///   first seen is kept, it's what makes it "new";
-/// - an episode gone from the feed is kept, marked removed, while it's in
-///   use (listening progress, download, queue, current episode); otherwise
-///   it's deleted. Back in the feed, it's no longer marked.
+/// Stores online feeds as rows and keeps them up to date. The merge rules are
+/// in spec/behaviour.md.
 class FeedRepository implements EpisodeSource {
   FeedRepository({
     required this._db,
@@ -126,16 +117,16 @@ class FeedRepository implements EpisodeSource {
       await _db.customUpdate(
         'DELETE FROM episodes WHERE feed_url IN ($marks) '
         'AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})',
-        variables: variables,
-        updates: {_db.episodes},
         updateKind: UpdateKind.delete,
+        updates: {_db.episodes},
+        variables: variables,
       );
       await _db.customUpdate(
         'DELETE FROM podcasts WHERE feed_url IN ($marks) '
         'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
-        variables: variables,
-        updates: {_db.podcasts},
         updateKind: UpdateKind.delete,
+        updates: {_db.podcasts},
+        variables: variables,
       );
     });
   }
@@ -257,23 +248,23 @@ class FeedRepository implements EpisodeSource {
           .into(_db.podcasts)
           .insertOnConflictUpdate(
             PodcastsCompanion.insert(
-              feedUrl: url,
-              title: podcast.title,
-              author: Value(podcast.author),
-              description: Value(podcast.description),
               // A feed without artwork keeps the directory's.
               artworkUrl: Value(
                 podcast.artworkUrl?.toString() ?? stored?.artworkUrl,
               ),
+              author: Value(podcast.author),
+              changedAt: Value(changed ? now : stored?.changedAt),
+              description: Value(podcast.description),
+              etag: Value(fetched.etag),
+              feedUrl: url,
+              fetchedAt: Value(now),
+              itunesId: Value(known.itunesId ?? stored?.itunesId),
+              lastModified: Value(fetched.lastModified),
               link: Value(podcast.link?.toString()),
               podcastIndexId: Value(known.id ?? stored?.podcastIndexId),
-              itunesId: Value(known.itunesId ?? stored?.itunesId),
-              etag: Value(fetched.etag),
-              lastModified: Value(fetched.lastModified),
-              fetchedAt: Value(now),
-              changedAt: Value(changed ? now : stored?.changedAt),
               // First read: what it has isn't new.
               seenAt: stored == null ? Value(now) : const Value.absent(),
+              title: podcast.title,
             ),
           );
     });
@@ -289,13 +280,13 @@ class FeedRepository implements EpisodeSource {
           'SELECT k FROM (SELECT episode_key AS k FROM episode_progress '
           'UNION ${StoredFeeds.inUseKeysSql}) '
           'WHERE k IN ($marks)',
-          variables: [for (final key in list) Variable<String>(key)],
           readsFrom: {
             _db.episodeProgressEntries,
             _db.downloads,
             _db.queueItems,
             _db.currentEpisode,
           },
+          variables: [for (final key in list) Variable<String>(key)],
         )
         .get();
     return {for (final row in rows) row.read<String>('k')};

@@ -77,8 +77,8 @@ class GoogleCaster extends Caster {
             for (final d in devices)
               CastTarget(
                 id: d.deviceID,
-                name: d.friendlyName,
                 model: d.modelName,
+                name: d.friendlyName,
               ),
           ];
           notifyListeners();
@@ -161,18 +161,18 @@ class GoogleCaster extends Caster {
       await media.loadMedia(
         GoogleCastMediaInformationAndroid(
           contentId: episode.audioUrl.toString(),
-          contentUrl: episode.audioUrl,
-          streamType: CastMediaStreamType.buffered,
           contentType: episode.mimeType ?? 'audio/mpeg',
+          contentUrl: episode.audioUrl,
           duration: episode.duration,
           metadata: GoogleCastGenericMediaMetadata(
-            title: episode.title,
-            subtitle: podcast.title,
             images: [
               if (item.artworkUrl case final art? when !art.isScheme('file'))
                 GoogleCastImage(url: art),
             ],
+            subtitle: podcast.title,
+            title: episode.title,
           ),
+          streamType: CastMediaStreamType.buffered,
         ),
         playPosition: from,
       );
@@ -197,9 +197,8 @@ class GoogleCaster extends Caster {
 
   static const _connectTimeout = Duration(seconds: 20);
 
-  /// (`GoggleCastMediaStatus`: the plugin's own spelling.)
-  /// Some receivers load paused, or from the start, whatever the request
-  /// said: if it isn't playing shortly after, seek and play again.
+  /// Some receivers load paused or from the start: if it does not play soon
+  /// after, seek and play again.
   Future<void> _ensurePlaying(
     GoggleCastMediaStatus? status,
     Duration from,

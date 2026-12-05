@@ -13,9 +13,9 @@ const _credentials = PodcastIndexCredentials(
 final _now = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
 
 PodcastIndexClient _client(MockClientHandler handler) => PodcastIndexClient(
+  clock: () => _now,
   credentials: () => _credentials,
   httpClient: MockClient(handler),
-  clock: () => _now,
 );
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -94,18 +94,18 @@ void main() {
       DateTime? lastEpisode,
       int? itunesId,
     }) => Podcast(
-      title: title,
-      feedUrl: Uri.parse(url),
       episodeCount: count,
-      lastEpisodeAt: lastEpisode ?? last,
+      feedUrl: Uri.parse(url),
       itunesId: itunesId,
+      lastEpisodeAt: lastEpisode ?? last,
+      title: title,
     );
 
     test('same title, episode count and last episode: one, the first, '
         'with an Apple id found on a copy', () {
       final kept = PodcastIndexClient.withoutCopies([
         feed('https://rf.net/a'),
-        feed('https://rf.net/b', title: 'Les Pieds sur terre ', itunesId: 7),
+        feed('https://rf.net/b', itunesId: 7, title: 'Les Pieds sur terre '),
       ]);
       expect(kept.single.feedUrl, Uri.parse('https://rf.net/a'));
       expect(kept.single.itunesId, 7);
@@ -175,7 +175,7 @@ void main() {
         });
       });
       final id = await client.itunesIdFor(
-        Podcast(title: 'T', feedUrl: Uri.parse('https://x/f.xml'), id: 7),
+        Podcast(feedUrl: Uri.parse('https://x/f.xml'), id: 7, title: 'T'),
       );
       expect(id, 1200361736);
       expect(asked.path, endsWith('podcasts/byfeedid'));
@@ -192,7 +192,7 @@ void main() {
         });
       });
       final id = await client.itunesIdFor(
-        Podcast(title: 'T', feedUrl: Uri.parse('https://x/f.xml')),
+        Podcast(feedUrl: Uri.parse('https://x/f.xml'), title: 'T'),
       );
       expect(id, isNull);
       expect(asked.path, endsWith('podcasts/byfeedurl'));

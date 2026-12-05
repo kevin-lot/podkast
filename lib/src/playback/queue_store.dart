@@ -18,10 +18,8 @@ abstract interface class QueueStore {
   Future<void> saveCurrent(NowPlaying? current);
 }
 
-/// The queue and the player's episode as episode keys: their episodes and
-/// podcasts are read from [Episodes] and [Podcasts] rows (current titles
-/// and links), kept while they're pointed at (see
-/// [StoredFeeds.inUseKeysSql]).
+/// The queue and the player's episode as keys. The rows give current titles
+/// and stay while in use ([StoredFeeds.inUseKeysSql]).
 class DatabaseQueueStore implements QueueStore {
   DatabaseQueueStore(this._db) : _stored = StoredFeeds(_db);
 
@@ -54,7 +52,7 @@ class DatabaseQueueStore implements QueueStore {
       debugPrint('Queue: no episode for $key, left out');
       return null;
     }
-    return NowPlaying(podcast: item.podcast, episode: item.episode);
+    return NowPlaying(episode: item.episode, podcast: item.podcast);
   }
 
   @override
@@ -68,8 +66,8 @@ class DatabaseQueueStore implements QueueStore {
         .into(_db.currentEpisode)
         .insertOnConflictUpdate(
           CurrentEpisodeCompanion.insert(
-            id: const Value(0),
             episodeKey: _keyOf(current),
+            id: const Value(0),
           ),
         );
   }
@@ -84,7 +82,7 @@ class DatabaseQueueStore implements QueueStore {
     await _db.batch((batch) {
       batch.insertAll(_db.queueItems, [
         for (final (index, item) in queue.indexed)
-          QueueItemsCompanion.insert(position: index, episodeKey: _keyOf(item)),
+          QueueItemsCompanion.insert(episodeKey: _keyOf(item), position: index),
       ]);
     });
   });

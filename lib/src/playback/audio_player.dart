@@ -9,23 +9,18 @@ import '../data/podcast_index_client.dart' show PodcastIndexClient;
 const rewindInterval = Duration(seconds: 10);
 const fastForwardInterval = Duration(seconds: 10);
 
-/// Creates the app's [AudioPlayer].
-///
-/// Every audio request identifies the app with its User-Agent, so podcast
-/// hosts can attribute downloads to Podkast in their statistics. Headers go
-/// straight to the native player (ExoPlayer on Android, mpv on Linux)
-/// instead of just_audio's default local HTTP proxy, which would sit between
-/// the player and the host for every request.
+/// Creates the [AudioPlayer]. Its User-Agent lets hosts count Podkast in
+/// their statistics; it goes to the native player, without a proxy.
 AudioPlayer createAudioPlayer({
   bool handleInterruptions = true,
   bool handleAudioSessionActivation = true,
   AudioPipeline? pipeline,
 }) => AudioPlayer(
-  userAgent: PodcastIndexClient.userAgent,
-  useProxyForRequestHeaders: false,
-  handleInterruptions: handleInterruptions,
-  handleAudioSessionActivation: handleAudioSessionActivation,
   audioPipeline: pipeline,
+  handleAudioSessionActivation: handleAudioSessionActivation,
+  handleInterruptions: handleInterruptions,
+  useProxyForRequestHeaders: false,
+  userAgent: PodcastIndexClient.userAgent,
 );
 
 /// Makes a quiet podcast louder: a gain in dB, beyond the phone's volume.

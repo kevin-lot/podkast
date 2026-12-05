@@ -89,9 +89,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   Widget build(BuildContext context) {
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
-        bottomNavigationBar: bottomBar,
         appBar: AppBar(
-          title: const Text('Find podcasts'),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(72),
             child: Padding(
@@ -108,8 +106,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
             ),
           ),
+          title: const Text('Find podcasts'),
         ),
         body: _query.isEmpty ? _trendingBody() : _searchBody(),
+        bottomNavigationBar: bottomBar,
       ),
     );
   }
@@ -122,8 +122,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       return switch (refresh) {
         AsyncError(:final error) => _Message(
           icon: Icons.cloud_off,
-          text: _errorText(error),
           onRetry: _retry,
+          text: _errorText(error),
         ),
         _ => const Center(child: CircularProgressIndicator()),
       };
@@ -145,14 +145,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     AsyncData(value: final podcasts) => _list('Results', podcasts),
     AsyncError(:final error) => _Message(
       icon: Icons.cloud_off,
-      text: _errorText(error),
       onRetry: _retry,
+      text: _errorText(error),
     ),
     _ => const Center(child: CircularProgressIndicator()),
   };
 
   Widget _list(String title, List<Podcast> podcasts) => ListView.builder(
-    itemCount: podcasts.length + 1,
     itemBuilder: (context, index) {
       if (index == 0) {
         return ListTile(
@@ -161,12 +160,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       }
       final podcast = podcasts[index - 1];
       return ListTile(
+        isThreeLine: podcast.author != null,
         leading: Artwork(url: podcast.artworkUrl),
-        title: Text(
-          podcast.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        onTap: () => _open(podcast),
         subtitle: Column(
           crossAxisAlignment: .start,
           children: [
@@ -179,11 +175,15 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             ),
           ],
         ),
-        isThreeLine: podcast.author != null,
+        title: Text(
+          podcast.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         trailing: podcast.foundBy.isEmpty ? null : FoundBy(podcast.foundBy),
-        onTap: () => _open(podcast),
       );
     },
+    itemCount: podcasts.length + 1,
   );
 
   String _errorText(Object error) => switch (error) {

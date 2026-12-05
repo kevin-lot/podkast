@@ -9,10 +9,8 @@ import '../app_version.dart';
 import '../models/podcast.dart';
 import 'http_client.dart';
 
-/// Credentials for https://api.podcastindex.org.
-///
-/// Get a free key and secret at https://api.podcastindex.org/signup. The
-/// user enters them in the settings (see `PodcastIndexKeyStore`).
+/// Credentials for https://api.podcastindex.org. The user enters them in the
+/// settings (`PodcastIndexKeyStore`): no secret is in the app.
 class PodcastIndexCredentials {
   const PodcastIndexCredentials({
     required this.apiKey,
@@ -43,9 +41,8 @@ abstract interface class PodcastDirectory {
   Future<List<Podcast>> trending({int max});
 }
 
-/// Results with a source missing: one of the directories searched
-/// together failed (see `MergedDirectory`). Shown, but not kept: the next
-/// search asks both again.
+/// Results with a missing source: one directory failed. Shown but not cached,
+/// so the next search asks both again.
 class PartialResults extends UnmodifiableListView<Podcast> {
   PartialResults(super.source);
 }
@@ -56,7 +53,6 @@ abstract interface class ItunesIdLookup {
 }
 
 /// Minimal client for the Podcast Index API (v1.0).
-///
 /// Docs: https://podcastindex-org.github.io/docs-api/
 class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   /// [credentials] gives the key and secret of the moment: the user can
@@ -117,12 +113,8 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
     ]);
   }
 
-  /// Podcast Index lists some shows under several feed URLs serving the
-  /// same episodes (Radio France publishes each show at two or three). Those
-  /// with the same title, episode count and last episode are one: the first
-  /// stays, with an Apple id when one of them has it. Shows told apart by
-  /// any of these (a copy on another host with more or fewer episodes)
-  /// stay, for the user to choose.
+  /// Some shows have many feed URLs (Radio France). The same title, episode
+  /// count and last episode make one show; other copies stay, for the user.
   @visibleForTesting
   static List<Podcast> withoutCopies(List<Podcast> podcasts) {
     final kept = <(String, int, DateTime), int>{};
@@ -182,9 +174,8 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
     return decoded;
   }
 
-  /// Headers required by Podcast Index: the Authorization value is
-  /// `sha1(apiKey + apiSecret + unixTimeSeconds)` as lowercase hex.
-  /// The secret is not sent: only this hash of it.
+  /// The Authorization is the lowercase hex SHA-1 of key, secret and time, so
+  /// the secret itself is never sent.
   Map<String, String> authHeaders(PodcastIndexCredentials credentials) {
     final epoch = (_clock().millisecondsSinceEpoch ~/ 1000).toString();
     final hash = sha1.convert(
