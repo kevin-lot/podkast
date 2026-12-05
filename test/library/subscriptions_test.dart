@@ -7,10 +7,10 @@ import 'package:podkast/src/models/podcast.dart';
 
 final _now = DateTime.utc(2026, 11, 25, 9);
 final _show = Podcast(
-  title: 'Show',
+  artworkUrl: Uri.parse('https://example.com/art.jpg'),
   author: 'Jane',
   feedUrl: Uri.parse('https://example.com/feed.xml'),
-  artworkUrl: Uri.parse('https://example.com/art.jpg'),
+  title: 'Show',
 );
 
 void main() {
@@ -48,10 +48,10 @@ void main() {
       await store.load();
       await store.subscribe(
         Podcast(
-          title: _show.title,
-          feedUrl: _show.feedUrl,
           artworkUrl: _show.artworkUrl,
+          feedUrl: _show.feedUrl,
           id: 7,
+          title: _show.title,
         ),
       );
       var notified = 0;
@@ -62,8 +62,8 @@ void main() {
         db.podcasts,
       )..where((p) => p.feedUrl.equals(_show.feedUrl.toString()))).write(
         const PodcastsCompanion(
-          title: Value('Show, renamed'),
           artworkUrl: Value('https://example.com/new.jpg'),
+          title: Value('Show, renamed'),
         ),
       );
       await pumpEventQueue();
@@ -80,7 +80,7 @@ void main() {
       final store = SubscriptionStore(db);
       for (final title in ['zebra', 'Alpha', 'mango']) {
         await store.subscribe(
-          Podcast(title: title, feedUrl: Uri.parse('https://x.test/$title')),
+          Podcast(feedUrl: Uri.parse('https://x.test/$title'), title: title),
         );
       }
       expect(store.podcasts.map((p) => p.title), ['Alpha', 'mango', 'zebra']);

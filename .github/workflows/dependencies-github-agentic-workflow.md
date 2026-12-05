@@ -1,9 +1,9 @@
 ---
-# The weekly update of the Dart and Flutter packages. The agent job is read only: the code of
-# the new package versions (build_runner, tests) runs without a write token, and a separate job
-# pushes the branch and opens the pull request (spec/security-audit.md, 7.1). Its own branch and
-# pull request. Compile with `gh aw compile dependencies-github-agentic-workflow` (README.md,
-# "Dependencies").
+# The update of the Dart and Flutter packages, started by hand for now. The agent job is read
+# only: the code of the new package versions (build_runner, tests) runs without a write token,
+# and a separate job pushes the branch and opens the pull request (spec/security-audit.md,
+# 7.1). Its own branch and pull request. Compile with
+# `gh aw compile dependencies-github-agentic-workflow` (README.md, "Dependencies").
 checkout:
   # The branch of the open pull request, to add commits to it.
   fetch: ["*"]
@@ -20,9 +20,8 @@ network:
     - dart
     - defaults
 on:
-  schedule:
-    # Every Monday at 06:00 UTC.
-    - cron: "0 6 * * 1"
+  # By hand only, until the repository has the ANTHROPIC_API_KEY secret. Then add the schedule
+  # again: `schedule: [{cron: "0 6 * * 1"}]`, every Monday at 06:00 UTC.
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,6 +58,17 @@ steps:
     run: |
       sudo apt-get --quiet=2 update
       sudo apt-get --quiet=2 install --yes libsqlite3-dev
+  # The plugin of the coding rules (tool/hardening), for `mise run check`. Its repository is
+  # private: a read-only deploy key, deleted at the end of the step, before the agent runs.
+  - env:
+      HARDENING_DEPLOY_KEY: ${{ secrets.HARDENING_DEPLOY_KEY }}
+    name: Hardening
+    run: |
+      key_path="${RUNNER_TEMP}/hardening_deploy_key"
+      trap 'rm --force "${key_path}"' EXIT
+      install --mode=600 /dev/null "${key_path}"
+      printf '%s\n' "${HARDENING_DEPLOY_KEY}" > "${key_path}"
+      GIT_SSH_COMMAND="ssh -i ${key_path} -o IdentitiesOnly=yes" git submodule update --depth=1 --init
   - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
     with:
       cache_key_prefix: mise-built

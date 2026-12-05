@@ -9,17 +9,8 @@ import 'package:flutter/foundation.dart';
 import '../playback/playback.dart';
 import 'caster.dart';
 
-/// While casting, the speaker plays, not the phone. This keeps the rest of
-/// the app as if it were playing here:
-/// - listening progress is saved as the speaker moves (every
-///   [saveEvery] of listening, and on pause), so the episode resumes there
-///   on the phone, or later;
-/// - the phone's volume keys and the system volume panel set the speaker's
-///   volume;
-/// - an episode that ends on the speaker is marked as played, and the next
-///   queued one plays on the same speaker, as on the phone; with nothing
-///   queued (or a file on the phone next, which can't be cast), casting
-///   ends.
+/// While casting, the speaker plays: this saves progress, routes the volume
+/// and chains the queue there (spec/behaviour.md).
 class CastSync {
   CastSync({
     required this._caster,
@@ -66,8 +57,8 @@ class CastSync {
       _playback.history.record(
         item.podcast,
         item.episode,
-        position: position,
         duration: _caster.duration,
+        position: position,
       ),
     );
   }

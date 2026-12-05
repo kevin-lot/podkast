@@ -10,17 +10,17 @@ import 'package:podkast/src/playback/next_preloader.dart';
 import 'package:podkast/src/playback/playback.dart';
 
 final _podcast = Podcast(
-  title: 'Show',
   feedUrl: Uri.parse('https://example.com/feed.xml'),
+  title: 'Show',
 );
 
 NowPlaying _item(String id) => NowPlaying(
-  podcast: _podcast,
   episode: Episode(
+    audioUrl: Uri.parse('https://cdn.example.com/$id.MP3?token=x'),
     guid: id,
     title: 'Episode $id',
-    audioUrl: Uri.parse('https://cdn.example.com/$id.MP3?token=x'),
   ),
+  podcast: _podcast,
 );
 
 void main() {

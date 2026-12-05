@@ -3,7 +3,7 @@ import 'package:podkast/src/data/episode_identity.dart';
 import 'package:podkast/src/models/episode.dart';
 
 Episode _episode(String guid, String audio) =>
-    Episode(guid: guid, title: guid, audioUrl: Uri.parse(audio));
+    Episode(audioUrl: Uri.parse(audio), guid: guid, title: guid);
 
 void main() {
   final date = DateTime.utc(2026, 11, 20, 12);
@@ -11,15 +11,15 @@ void main() {
   group('episodeIdFor', () {
     test('the guid when the feed gives one', () {
       expect(
-        episodeIdFor(guid: ' abc ', audioUrl: Uri.parse('https://x/a.mp3')),
+        episodeIdFor(audioUrl: Uri.parse('https://x/a.mp3'), guid: ' abc '),
         'abc',
       );
     });
 
     test('else h1: and the full SHA-1 of audio URL and date', () {
       final id = episodeIdFor(
-        guid: null,
         audioUrl: Uri.parse('https://x/a.mp3'),
+        guid: null,
         publishedAt: date,
       );
       expect(id, startsWith(computedIdPrefix));
@@ -28,7 +28,7 @@ void main() {
 
     test('idempotent, and blind to tracking parameters and case', () {
       String id(String url) =>
-          episodeIdFor(guid: '', audioUrl: Uri.parse(url), publishedAt: date);
+          episodeIdFor(audioUrl: Uri.parse(url), guid: '', publishedAt: date);
       final plain = id('https://cdn.example.com/a.mp3?id=7');
       expect(id('https://cdn.example.com/a.mp3?id=7'), plain);
       expect(
@@ -39,8 +39,8 @@ void main() {
       expect(id('https://cdn.example.com/a.mp3?id=8'), isNot(plain));
       expect(
         episodeIdFor(
-          guid: null,
           audioUrl: Uri.parse('https://cdn.example.com/a.mp3?id=7'),
+          guid: null,
           publishedAt: date.add(const Duration(days: 1)),
         ),
         isNot(plain),

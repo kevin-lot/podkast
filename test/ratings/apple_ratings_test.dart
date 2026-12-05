@@ -66,7 +66,7 @@ void main() {
     var now = DateTime(2026, 11, 26);
 
     AppleRatings ratings() =>
-        AppleRatings(db: db, source: source, lookup: lookup, clock: () => now);
+        AppleRatings(clock: () => now, db: db, lookup: lookup, source: source);
 
     setUp(() {
       db = AppDatabase(NativeDatabase.memory());
@@ -79,9 +79,9 @@ void main() {
     tearDown(() => db.close());
 
     final known = Podcast(
-      title: 'The Daily',
       feedUrl: Uri.parse('https://example.com/daily.xml'),
       itunesId: 1200361736,
+      title: 'The Daily',
     );
 
     test('fetched once, then cached for 3 days', () async {
@@ -101,8 +101,8 @@ void main() {
 
     test('looks up the Apple id of podcasts saved without one', () async {
       final saved = Podcast(
-        title: 'The Daily',
         feedUrl: Uri.parse('https://example.com/daily.xml'),
+        title: 'The Daily',
       );
       expect(await ratings().ratingFor(saved), isNotNull);
       expect(lookup.asked, [saved]);
@@ -110,7 +110,7 @@ void main() {
 
     test('no rating is remembered too, without asking again', () async {
       lookup = FakeItunesIdLookup(null);
-      final unknown = Podcast(title: 'X', feedUrl: Uri.parse('https://x/f'));
+      final unknown = Podcast(feedUrl: Uri.parse('https://x/f'), title: 'X');
       expect(await ratings().ratingFor(unknown), isNull);
       expect(await ratings().ratingFor(unknown), isNull);
       expect(lookup.asked, hasLength(1));
@@ -125,7 +125,7 @@ void main() {
     });
 
     test('local podcasts have none', () async {
-      final local = Podcast(title: 'L', feedUrl: Uri.file('/music/L'));
+      final local = Podcast(feedUrl: Uri.file('/music/L'), title: 'L');
       expect(await ratings().ratingFor(local), isNull);
       expect(lookup.asked, isEmpty);
     });

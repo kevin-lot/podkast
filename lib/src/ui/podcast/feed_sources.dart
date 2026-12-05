@@ -7,14 +7,8 @@ import '../../data/audio_source.dart';
 import '../../models/episode.dart';
 import '../search_result_details.dart' show feedHost;
 
-/// Two small lines under a podcast's header:
-/// - "Feed: podcasts.nova.fr";
-/// - "Audio: audio.audiomeans.fr", or, when episodes are spread over
-///   several servers, each with its count, the most used first
-///   ("Audio: a.com (120) · b.com (3)").
-///
-/// The audio server is what matters to keep the files: a big host (Acast,
-/// Audiomeans, Radio France, …) or the creator's own server, which may go.
+/// The feed's host and the audio hosts under a podcast's header. The audio
+/// host tells if the files can go away with a small server.
 class FeedSources extends StatelessWidget {
   const FeedSources({super.key, required this.feedUrl, required this.episodes});
 
@@ -35,14 +29,14 @@ class FeedSources extends StatelessWidget {
       padding: const EdgeInsets.only(top: 2),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: style?.color),
+          Icon(icon, color: style?.color, size: 14),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               text,
-              style: style,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
+              style: style,
             ),
           ),
         ],

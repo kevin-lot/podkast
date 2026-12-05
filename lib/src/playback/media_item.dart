@@ -10,12 +10,12 @@ MediaItem mediaItemFor(NowPlaying nowPlaying) {
   final NowPlaying(:episode, :podcast) = nowPlaying;
 
   return MediaItem(
-    id: episode.audioUrl.toString(),
-    title: episode.title,
     album: podcast.title,
+    artUri: nowPlaying.artworkUrl,
     artist: podcast.author ?? podcast.title,
     duration: episode.duration,
-    artUri: nowPlaying.artworkUrl,
     extras: {'guid': episode.guid},
+    id: episode.audioUrl.toString(),
+    title: episode.title,
   );
 }

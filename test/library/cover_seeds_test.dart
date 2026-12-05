@@ -18,9 +18,9 @@ void main() {
         .into(db.podcasts)
         .insert(
           PodcastsCompanion.insert(
+            artworkUrl: Value(cover.toString()),
             feedUrl: 'https://example.com/feed.xml',
             title: 'Show',
-            artworkUrl: Value(cover.toString()),
           ),
         );
     return db;

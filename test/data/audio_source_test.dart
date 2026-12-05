@@ -39,7 +39,7 @@ void main() {
 
   test('hosts by episode count, the most used first', () {
     Episode episode(String url) =>
-        Episode(guid: url, title: url, audioUrl: Uri.parse(url));
+        Episode(audioUrl: Uri.parse(url), guid: url, title: url);
     expect(
       audioHosts([
         episode('https://old.example.com/1.mp3'),

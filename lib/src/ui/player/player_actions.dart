@@ -34,20 +34,20 @@ class SpeedButton extends ConsumerWidget {
     final status = ref.watch(playbackStatusProvider);
     return PopupMenuButton<double>(
       borderRadius: LabelledIcon.inkRadius,
-      tooltip: 'Playback speed',
       initialValue: status.speed,
-      onSelected: playback.setSpeed,
       itemBuilder: (_) => [
         for (final speed in _speeds)
           PopupMenuItem(value: speed, child: Text(_label(speed))),
         if (status.speed != 1.0)
           const PopupMenuItem(value: 1.0, child: Text('Turn off')),
       ],
+      onSelected: playback.setSpeed,
+      tooltip: 'Playback speed',
       // Like the other actions: "Speed", or the speed when it's not 1×.
       child: LabelledIcon(
+        active: status.speed != 1.0,
         icon: SpeedIcon(speed: status.speed),
         label: status.speed == 1.0 ? 'Speed' : _label(status.speed),
-        active: status.speed != 1.0,
       ),
     );
   }
@@ -66,18 +66,18 @@ class BoostButton extends ConsumerWidget {
     final boost = ref.watch(currentSoundProvider)?.boostDb ?? 0;
     return PopupMenuButton<int>(
       borderRadius: LabelledIcon.inkRadius,
-      tooltip: 'Volume boost',
       initialValue: boost,
-      onSelected: playback.setBoost,
       itemBuilder: (_) => [
         for (final db in boostLevels.where((db) => db > 0))
           PopupMenuItem(value: db, child: Text('+$db dB')),
         if (boost > 0) const PopupMenuItem(value: 0, child: Text('Turn off')),
       ],
+      onSelected: playback.setBoost,
+      tooltip: 'Volume boost',
       child: LabelledIcon(
+        active: boost > 0,
         icon: BoostIcon(level: boostLevels.indexOf(boost).clamp(0, 3)),
         label: boost == 0 ? 'Boost' : '+$boost dB',
-        active: boost > 0,
       ),
     );
   }
@@ -101,13 +101,6 @@ class SleepTimerButton extends ConsumerWidget {
     };
     return PopupMenuButton<int>(
       borderRadius: LabelledIcon.inkRadius,
-      tooltip: 'Sleep timer',
-      // Minutes; 0 = end of episode, -1 = off.
-      onSelected: (value) => switch (value) {
-        -1 => playback.cancelSleepTimer(),
-        0 => playback.setSleepTimerToEndOfEpisode(),
-        _ => playback.setSleepTimer(Duration(minutes: value)),
-      },
       itemBuilder: (_) => [
         for (final minutes in _presets)
           PopupMenuItem(value: minutes, child: Text('$minutes minutes')),
@@ -115,7 +108,15 @@ class SleepTimerButton extends ConsumerWidget {
         if (timer != null)
           const PopupMenuItem(value: -1, child: Text('Turn off')),
       ],
+      // Minutes; 0 = end of episode, -1 = off.
+      onSelected: (value) => switch (value) {
+        -1 => playback.cancelSleepTimer(),
+        0 => playback.setSleepTimerToEndOfEpisode(),
+        _ => playback.setSleepTimer(Duration(minutes: value)),
+      },
+      tooltip: 'Sleep timer',
       child: LabelledIcon(
+        active: timer != null,
         icon: SleepZs(
           running: timer != null,
           child: switch (timer?.left) {
@@ -130,7 +131,6 @@ class SleepTimerButton extends ConsumerWidget {
           },
         ),
         label: label,
-        active: timer != null,
       ),
     );
   }
@@ -151,9 +151,9 @@ class QueueButton extends ConsumerWidget {
       child: Tooltip(
         message: 'Up next',
         child: LabelledIcon(
+          active: queue.isNotEmpty,
           icon: QueueIcon(running: queue.isNotEmpty),
           label: queue.isEmpty ? 'Up next' : 'Up next (${queue.length})',
-          active: queue.isNotEmpty,
         ),
       ),
     );

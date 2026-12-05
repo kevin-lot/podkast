@@ -49,35 +49,9 @@ class EpisodeMenu extends ConsumerWidget {
     );
 
     return PopupMenuButton<_EpisodeAction>(
-      tooltip: 'More',
-      onSelected: (action) => switch (action) {
-        // It flies to the compact player: where it went.
-        _EpisodeAction.playNext => () {
-          flyToPlayer(context, episode.imageUrl ?? podcast.artworkUrl);
-          return playback.playNext(episode, podcast);
-        }(),
-        // The episode in the player leaves it.
-        _EpisodeAction.markPlayed => playback.markPlayed(episode, podcast),
-        _EpisodeAction.markUnplayed => playback.history.markUnplayed(
-          podcast,
-          episode,
-        ),
-        _EpisodeAction.removeFromQueue => playback.removeFromQueue(
-          playback.upNext.value.indexOf(
-            NowPlaying(episode: episode, podcast: podcast),
-          ),
-        ),
-        // The same path as downloading a selection: space checked first.
-        _EpisodeAction.download => downloadEpisodes(context, ref, podcast, [
-          episode,
-        ]),
-        _EpisodeAction.cancelDownload => downloads.cancel(podcast, episode),
-        _EpisodeAction.delete => downloads.delete(podcast, episode),
-      },
       itemBuilder: (_) => [
-        // Either one: a queued episode is taken out (its place is set in Up
-        // next), another one is put first. None for the episode in the
-        // player: it's already playing.
+        // A queued episode is taken out, another is put first.
+        // None for the episode in the player: it already plays.
         if (isQueued())
           const PopupMenuItem(
             value: _EpisodeAction.removeFromQueue,
@@ -142,6 +116,31 @@ class EpisodeMenu extends ConsumerWidget {
             ),
           },
       ],
+      onSelected: (action) => switch (action) {
+        // It flies to the compact player: where it went.
+        _EpisodeAction.playNext => () {
+          flyToPlayer(context, episode.imageUrl ?? podcast.artworkUrl);
+          return playback.playNext(episode, podcast);
+        }(),
+        // The episode in the player leaves it.
+        _EpisodeAction.markPlayed => playback.markPlayed(episode, podcast),
+        _EpisodeAction.markUnplayed => playback.history.markUnplayed(
+          podcast,
+          episode,
+        ),
+        _EpisodeAction.removeFromQueue => playback.removeFromQueue(
+          playback.upNext.value.indexOf(
+            NowPlaying(episode: episode, podcast: podcast),
+          ),
+        ),
+        // The same path as downloading a selection: space checked first.
+        _EpisodeAction.download => downloadEpisodes(context, ref, podcast, [
+          episode,
+        ]),
+        _EpisodeAction.cancelDownload => downloads.cancel(podcast, episode),
+        _EpisodeAction.delete => downloads.delete(podcast, episode),
+      },
+      tooltip: 'More',
     );
   }
 }

@@ -35,8 +35,8 @@ void main() {
     final scanner = FakeScanner();
     final library = fakeLibrary(
       db: db,
-      scanner: scanner,
       folder: MemoryFolderPreference('/sdcard/Shows'),
+      scanner: scanner,
     );
 
     await library.init();
@@ -50,8 +50,8 @@ void main() {
     final permission = FakePermission(LocalAccess.denied);
     final library = fakeLibrary(
       db: db,
-      scanner: scanner,
       permission: permission,
+      scanner: scanner,
     );
 
     await library.init();
@@ -79,11 +79,11 @@ void main() {
 
   test('reports a missing folder, then recovers on folder change', () async {
     final scanner = FakeScanner(
-      shows: [localShow, localShowIn('/music/Other')],
       missing: {'/music/Podcasts'},
+      shows: [localShow, localShowIn('/music/Other')],
     );
     final folder = MemoryFolderPreference();
-    final library = fakeLibrary(db: db, scanner: scanner, folder: folder);
+    final library = fakeLibrary(db: db, folder: folder, scanner: scanner);
 
     await library.init();
     expect(library.folderMissing, isTrue);
@@ -124,14 +124,14 @@ void main() {
       expect(await library.watch(localShow.podcast).first, sameFeed(localShow));
 
       final added = Episode(
+        audioUrl: Uri.file('/music/Podcasts/Archive Talk/ep3.mp3'),
         guid: '/music/Podcasts/Archive Talk/ep3.mp3',
         title: 'Episode 3',
-        audioUrl: Uri.file('/music/Podcasts/Archive Talk/ep3.mp3'),
       );
       scanner.shows = [
         PodcastFeed(
-          podcast: localShow.podcast,
           episodes: [added, ...localShow.episodes],
+          podcast: localShow.podcast,
         ),
       ];
       await library.refresh(localShow.podcast);
@@ -205,8 +205,8 @@ void main() {
       );
       final library = fakeLibrary(
         db: db,
-        scanner: FakeScanner(shows: [localShow]),
         history: history,
+        scanner: FakeScanner(shows: [localShow]),
       );
       await library.init();
 
@@ -223,8 +223,8 @@ void main() {
       );
       await library.init();
       final queued = NowPlaying(
-        podcast: localShow.podcast,
         episode: localShow.episodes.single,
+        podcast: localShow.podcast,
       );
       await DatabaseQueueStore(db).save([queued]);
 
@@ -251,8 +251,8 @@ void main() {
       await history.load();
       final library = fakeLibrary(
         db: db,
-        scanner: FakeScanner(shows: [localShow]),
         history: history,
+        scanner: FakeScanner(shows: [localShow]),
       );
       await library.init();
 
@@ -268,27 +268,27 @@ void main() {
   group('deleted local files', () {
     final kept = localShow.episodes.single;
     final deleted = Episode(
+      audioUrl: Uri.file('/music/Podcasts/Archive Talk/deleted.mp3'),
       guid: '/music/Podcasts/Archive Talk/deleted.mp3',
       title: 'Deleted',
-      audioUrl: Uri.file('/music/Podcasts/Archive Talk/deleted.mp3'),
     );
     final otherShow = Podcast(
-      title: 'Elsewhere',
       feedUrl: Uri.directory('/music/Other/Elsewhere'),
+      title: 'Elsewhere',
     );
     final otherFile = Episode(
+      audioUrl: Uri.file('/music/Other/Elsewhere/ep.mp3'),
       guid: '/music/Other/Elsewhere/ep.mp3',
       title: 'Other folder',
-      audioUrl: Uri.file('/music/Other/Elsewhere/ep.mp3'),
     );
     final goneShow = Podcast(
-      title: 'Gone',
       feedUrl: Uri.directory('/music/Podcasts/Gone'),
+      title: 'Gone',
     );
     final goneFile = Episode(
+      audioUrl: Uri.file('/music/Podcasts/Gone/ep.mp3'),
       guid: '/music/Podcasts/Gone/ep.mp3',
       title: 'Whole show deleted',
-      audioUrl: Uri.file('/music/Podcasts/Gone/ep.mp3'),
     );
 
     Future<ListeningHistory> seededHistory() async {
@@ -306,8 +306,8 @@ void main() {
       final history = await seededHistory();
       final library = fakeLibrary(
         db: db,
-        scanner: FakeScanner(shows: [localShow]),
         history: history,
+        scanner: FakeScanner(shows: [localShow]),
       );
 
       await library.init();
@@ -325,8 +325,8 @@ void main() {
       final history = await seededHistory();
       final library = fakeLibrary(
         db: db,
-        scanner: FakeScanner(missing: {'/music/Podcasts'}),
         history: history,
+        scanner: FakeScanner(missing: {'/music/Podcasts'}),
       );
 
       await library.init();
@@ -339,10 +339,10 @@ void main() {
       final history = await seededHistory();
       final library = fakeLibrary(
         db: db,
-        scanner: FakeScanner(shows: [localShow]),
+        history: history,
         // No scan at startup: only the show's.
         permission: FakePermission(LocalAccess.denied),
-        history: history,
+        scanner: FakeScanner(shows: [localShow]),
       );
       await library.init();
       expect(history.length, 5);
@@ -358,16 +358,16 @@ void main() {
       final scanner = FakeScanner(
         shows: [
           PodcastFeed(
-            podcast: localShow.podcast,
             episodes: [deleted, ...localShow.episodes],
+            podcast: localShow.podcast,
           ),
         ],
       );
       final gone = <Uri>{};
       final library = fakeLibrary(
         db: db,
-        scanner: scanner,
         onFilesGone: (urls) async => gone.addAll(urls),
+        scanner: scanner,
       );
       await library.init();
       expect(gone, isEmpty);

@@ -1,9 +1,5 @@
-/// The app's services, as Riverpod providers.
-///
-/// Each is created by `main` (some need async setup: the database, the
-/// audio service) and handed to the [ProviderScope] as an override; tests
-/// override them with fakes. Reading one that wasn't overridden is a setup
-/// error.
+/// The app's services as providers. `main` creates them as overrides, and
+/// tests use fakes. A provider not overridden is a setup error.
 library;
 
 import 'dart:io';

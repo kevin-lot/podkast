@@ -6,14 +6,14 @@ import 'package:podkast/src/models/podcast.dart';
 
 Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
     Podcast(
-      title: title,
-      feedUrl: Uri.parse(feed),
-      id: id,
-      itunesId: itunesId,
       description: id == null ? null : 'From Podcast Index',
+      feedUrl: Uri.parse(feed),
       foundBy: {
         id == null ? DirectorySource.apple : DirectorySource.podcastIndex,
       },
+      id: id,
+      itunesId: itunesId,
+      title: title,
     );
 
 class _Search implements PodcastDirectory, PodcastSearch {
@@ -78,8 +78,8 @@ void main() {
 
   test('one source failing leaves the other', () async {
     final appleDown = MergedDirectory(
-      index: _Search([onlyIndexed]),
       apple: _Search(const [], error: Exception('403')),
+      index: _Search([onlyIndexed]),
     );
     expect(
       await appleDown.search('x'),
@@ -87,8 +87,8 @@ void main() {
     );
 
     final indexDown = MergedDirectory(
-      index: _Search(const [], error: const PodcastIndexException('keys')),
       apple: _Search([popular]),
+      index: _Search(const [], error: const PodcastIndexException('keys')),
     );
     expect(
       await indexDown.search('x'),
@@ -98,8 +98,8 @@ void main() {
 
   test("both failing gives Podcast Index's error", () async {
     final directory = MergedDirectory(
-      index: _Search(const [], error: const PodcastIndexException('keys')),
       apple: _Search(const [], error: Exception('403')),
+      index: _Search(const [], error: const PodcastIndexException('keys')),
     );
     await expectLater(
       directory.search('x'),
@@ -109,8 +109,8 @@ void main() {
 
   test('trending comes from Podcast Index', () async {
     final directory = MergedDirectory(
-      index: _Search([onlyIndexed]),
       apple: _Search([popular, both]),
+      index: _Search([onlyIndexed]),
     );
     expect(await directory.trending(), [onlyIndexed]);
   });
@@ -126,8 +126,8 @@ void main() {
         _podcast('Un dernier disque $i', 'https://b.fr/$i', itunesId: 20 + i),
     ];
     final directory = MergedDirectory(
-      index: _Search([nova]),
       apple: _Search(apple),
+      index: _Search([nova]),
     );
 
     final found = await directory.search(' La Dernière', max: 30);

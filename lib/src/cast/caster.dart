@@ -20,10 +20,8 @@ class CastTarget {
   int get hashCode => id.hashCode;
 }
 
-/// Sends the current episode to a Cast speaker and controls it there.
-///
-/// The speaker fetches the audio itself, from the podcast's host: only
-/// online episodes can be cast (never files on the phone).
+/// Sends the current episode to a Cast speaker and controls it there. The
+/// speaker fetches the audio, so files on the phone cannot be cast.
 abstract class Caster extends ChangeNotifier implements RemoteVolume {
   /// False where casting isn't available (Linux): no Cast button at all.
   bool get isSupported;

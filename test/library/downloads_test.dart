@@ -13,13 +13,13 @@ import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 
 final _show = Podcast(
-  title: 'Show',
   feedUrl: Uri.parse('https://example.com/feed.xml'),
+  title: 'Show',
 );
 final _episode = Episode(
+  audioUrl: Uri.parse('https://cdn.example.com/audio/ep1.MP3?token=x'),
   guid: 'ep-1',
   title: 'Episode 1',
-  audioUrl: Uri.parse('https://cdn.example.com/audio/ep1.MP3?token=x'),
 );
 final _bytes = List.generate(3000, (i) => i % 256);
 
@@ -72,9 +72,9 @@ void main() {
     final episodes = [
       for (var i = 0; i < 4; i++)
         Episode(
+          audioUrl: Uri.parse('https://cdn.example.com/$i.mp3'),
           guid: 'ep-$i',
           title: 'Episode $i',
-          audioUrl: Uri.parse('https://cdn.example.com/$i.mp3'),
         ),
     ];
 
@@ -111,9 +111,9 @@ void main() {
       keepAlive: keepAlive,
     );
     final second = Episode(
+      audioUrl: Uri.parse('https://cdn.example.com/2.mp3'),
       guid: 'ep-2',
       title: 'Episode 2',
-      audioUrl: Uri.parse('https://cdn.example.com/2.mp3'),
     );
 
     final first = downloads.download(_show, _episode);
@@ -130,9 +130,9 @@ void main() {
     await failing.download(
       _show,
       Episode(
+        audioUrl: Uri.parse('https://cdn.example.com/3.mp3'),
         guid: 'ep-3',
         title: 'Episode 3',
-        audioUrl: Uri.parse('https://cdn.example.com/3.mp3'),
       ),
     );
     expect(keepAlive.calls, ['hold 1', 'release']);
@@ -232,20 +232,20 @@ void main() {
 
   test('lists downloads by podcast and deletes them all at once', () async {
     final other = Podcast(
-      title: 'Other',
       feedUrl: Uri.parse('https://example.com/other.xml'),
+      title: 'Other',
     );
     Episode ep(String id) => Episode(
+      audioUrl: Uri.parse('https://cdn.example.com/$id.mp3'),
       guid: id,
       title: 'Episode $id',
-      audioUrl: Uri.parse('https://cdn.example.com/$id.mp3'),
     );
     var now = DateTime(2026, 11, 25, 9);
     final downloads = DownloadManager(
+      clock: () => now = now.add(const Duration(minutes: 1)),
       db: db,
       directory: dir.path,
       httpClient: server(),
-      clock: () => now = now.add(const Duration(minutes: 1)),
     );
     await downloads.download(_show, ep('a'));
     await downloads.download(_show, ep('b'));

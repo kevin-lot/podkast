@@ -38,9 +38,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// Started in real time (file I/O), then settled with frames in
-    /// between: the live queries of the open page run on the test clock,
-    /// and awaiting the download alone would leave them stuck.
+    /// File I/O needs real time; then frames settle, because the page's live
+    /// queries run on the test clock.
     Future<void> downloadInRealTime(
       WidgetTester tester,
       DownloadManager downloads,
@@ -83,8 +82,8 @@ void main() {
       );
       final ring = tester.widget<ProgressRing>(
         find.descendant(
-          of: find.byTooltip('Downloading · 50 %'),
           matching: find.byType(ProgressRing),
+          of: find.byTooltip('Downloading · 50 %'),
         ),
       );
       expect(ring.fraction, 0.5);

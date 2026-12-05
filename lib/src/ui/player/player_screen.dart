@@ -20,10 +20,8 @@ import 'seek_bar.dart';
 /// The space around the artwork in the full player.
 const _artworkPadding = 8.0;
 
-/// Full-screen player with seeking, skip and speed controls. Never scrolls:
-/// the artwork takes the room left by the controls, above them in portrait,
-/// beside them in landscape. Play/pause and the 10 s skips are on the
-/// artwork, to give it more room.
+/// Full-screen player that never scrolls: the artwork takes the room left by
+/// the controls. Play/pause and skips sit on it, to give it more room.
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({super.key, this.sheet});
 
@@ -79,8 +77,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           );
           final side = PlayerDock.of(context) == PlayerDock.side;
           final controls = _PlayerControls(
-            playback: playback,
             nowPlaying: nowPlaying,
+            playback: playback,
             withTitles: !side,
           );
           return SafeArea(
@@ -96,7 +94,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                             mainAxisAlignment: .center,
                             children: [
                               Flexible(child: artwork),
-                              _Titles(nowPlaying: nowPlaying, compact: true),
+                              _Titles(compact: true, nowPlaying: nowPlaying),
                               const SizedBox(height: 8),
                             ],
                           ),
@@ -114,9 +112,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                         ),
                       ],
                     )
-                  // The same space above the artwork, under it (to the
-                  // titles) and under the controls: [_PlayerControls.gap],
-                  // and a third of the free space each.
+                  // The same space above the artwork, under it and under
+                  // the controls: [_PlayerControls.gap] and a third each.
                   : Padding(
                       padding: const EdgeInsets.only(
                         top: _PlayerControls.gap - _artworkPadding,
@@ -153,18 +150,18 @@ class _Titles extends StatelessWidget {
       children: [
         Text(
           nowPlaying.episode.title,
-          textAlign: .center,
           maxLines: compact ? 1 : 2,
           overflow: TextOverflow.ellipsis,
           style: compact ? text.titleMedium : text.titleLarge,
+          textAlign: .center,
         ),
         const SizedBox(height: 4),
         Text(
           nowPlaying.podcast.title,
-          textAlign: .center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: text.bodyMedium,
+          textAlign: .center,
         ),
       ],
     );
@@ -207,7 +204,7 @@ class _PlayerControls extends ConsumerWidget {
             BoostButton(playback: playback),
             SleepTimerButton(playback: playback),
             QueueButton(playback: playback),
-            CastButton(playback: playback, nowPlaying: nowPlaying),
+            CastButton(nowPlaying: nowPlaying, playback: playback),
           ],
         ),
         switch (ref.watch(playbackStatusProvider.select((s) => s.error))) {
@@ -216,10 +213,10 @@ class _PlayerControls extends ConsumerWidget {
             padding: const EdgeInsets.all(8),
             child: Text(
               error,
-              textAlign: .center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
+              textAlign: .center,
             ),
           ),
         },
@@ -228,19 +225,16 @@ class _PlayerControls extends ConsumerWidget {
   }
 }
 
-/// The artwork, as large as the space it is given, with play/pause and the
-/// 10 s skips on its centre: a little see-through, so the artwork shows
-/// under them. A tap on the artwork plays or pauses. The buttons keep their
-/// size when the artwork rests in pause.
+/// The artwork, as large as its space, with see-through play and skip buttons
+/// on it. A tap on the artwork plays or pauses.
 class _ArtworkWithControls extends ConsumerWidget {
   const _ArtworkWithControls({required this.playback, required this.url});
 
   final Playback playback;
   final Uri? url;
 
-  /// How much the buttons and their background show: the artwork shows
-  /// through the rest. In their colours, not an [Opacity]: that would draw
-  /// the buttons once more off screen at each frame of the seek bar.
+  /// In the colours, not an [Opacity]. An [Opacity] would draw the buttons off
+  /// screen again at each frame of the seek bar.
   static const buttonAlpha = 0.92;
   static const backgroundAlpha = 0.75;
 
@@ -249,14 +243,13 @@ class _ArtworkWithControls extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return FittedSquare(
-      hug: true,
       builder: (side) => Stack(
         alignment: Alignment.center,
         children: [
           GestureDetector(
             onTap: () => togglePlay(ref, playback),
             child: _RestsInPause(
-              child: Artwork(url: url, size: side),
+              child: Artwork(size: side, url: url),
             ),
           ),
           // Scaled down on a small artwork (landscape).
@@ -266,8 +259,8 @@ class _ArtworkWithControls extends ConsumerWidget {
               fit: BoxFit.scaleDown,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: backgroundAlpha),
                   borderRadius: BorderRadius.circular(48),
+                  color: colors.surface.withValues(alpha: backgroundAlpha),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -284,7 +277,7 @@ class _ArtworkWithControls extends ConsumerWidget {
                         primary: colors.primary.withValues(alpha: buttonAlpha),
                       ),
                     ),
-                    child: TransportButtons(playback: playback, large: true),
+                    child: TransportButtons(large: true, playback: playback),
                   ),
                 ),
               ),
@@ -292,13 +285,13 @@ class _ArtworkWithControls extends ConsumerWidget {
           ),
         ],
       ),
+      hug: true,
     );
   }
 }
 
-/// The artwork grows from the top of the sheet, under its handle, as the
-/// sheet rises: the part of the sheet on screen shows it while the finger
-/// drags the mini player up.
+/// The artwork grows from the top of the sheet as it rises. So it shows while
+/// the finger drags the mini player up.
 class _GrowsWithSheet extends StatelessWidget {
   const _GrowsWithSheet({required this.sheet, required this.child});
 
@@ -328,9 +321,8 @@ class _GrowsWithSheet extends StatelessWidget {
   }
 }
 
-/// The artwork at full size while it plays, a little smaller in pause: it
-/// springs back when playback starts. One animation at each change, not a
-/// loop: the screen does not redraw all the time.
+/// Full size while it plays, a little smaller in pause. One animation at each
+/// change, not a loop: the screen does not redraw all the time.
 class _RestsInPause extends ConsumerWidget {
   const _RestsInPause({required this.child});
 
@@ -343,9 +335,9 @@ class _RestsInPause extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final playing = ref.watch(playbackStatusProvider.select((s) => s.playing));
     return AnimatedScale(
-      scale: playing ? 1 : paused,
-      duration: motionDuration(context, const Duration(milliseconds: 400)),
       curve: playing ? Curves.easeOutBack : Curves.easeOutCubic,
+      duration: motionDuration(context, const Duration(milliseconds: 400)),
+      scale: playing ? 1 : paused,
       child: child,
     );
   }

@@ -51,23 +51,8 @@ class _SeekBarState extends ConsumerState<SeekBar> {
         // The thumb glides to a new position (±10 s, a tap on the bar); it
         // follows the finger at once while dragging.
         TweenAnimationBuilder<double>(
-          tween: Tween(end: positionMs),
-          duration: _dragMs != null
-              ? Duration.zero
-              : motionDuration(context, glide),
-          curve: Curves.easeOutCubic,
           builder: (context, shownMs, _) => Slider(
-            value: shownMs.clamp(0.0, totalMs == 0 ? 1 : totalMs),
             max: totalMs == 0 ? 1 : totalMs,
-            secondaryTrackValue: casting
-                ? null
-                : status.bufferedPosition.inMilliseconds.toDouble().clamp(
-                    0.0,
-                    totalMs == 0 ? 1 : totalMs,
-                  ),
-            onChanged: totalMs == 0
-                ? null
-                : (value) => setState(() => _dragMs = value),
             onChangeEnd: totalMs == 0
                 ? null
                 : (value) async {
@@ -78,7 +63,22 @@ class _SeekBarState extends ConsumerState<SeekBar> {
                         : playback.seek(to));
                     if (mounted) setState(() => _dragMs = null);
                   },
+            onChanged: totalMs == 0
+                ? null
+                : (value) => setState(() => _dragMs = value),
+            secondaryTrackValue: casting
+                ? null
+                : status.bufferedPosition.inMilliseconds.toDouble().clamp(
+                    0.0,
+                    totalMs == 0 ? 1 : totalMs,
+                  ),
+            value: shownMs.clamp(0.0, totalMs == 0 ? 1 : totalMs),
           ),
+          curve: Curves.easeOutCubic,
+          duration: _dragMs != null
+              ? Duration.zero
+              : motionDuration(context, glide),
+          tween: Tween(end: positionMs),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),

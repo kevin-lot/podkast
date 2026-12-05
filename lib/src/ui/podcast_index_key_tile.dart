@@ -18,17 +18,17 @@ class PodcastIndexKeyTile extends ConsumerWidget {
     final set = ref.watch(podcastIndexCredentialsProvider) != null;
     return ListTile(
       leading: const Icon(Icons.key),
-      title: const Text('Podcast Index key'),
+      onTap: () => showDialog<void>(
+        builder: (_) =>
+            PodcastIndexKeyDialog(store: ref.read(podcastIndexKeyProvider)),
+        context: context,
+      ),
       subtitle: Text(
         set
             ? 'Set: search uses Podcast Index and Apple'
             : 'Not set: search uses Apple only, no Trending',
       ),
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (_) =>
-            PodcastIndexKeyDialog(store: ref.read(podcastIndexKeyProvider)),
-      ),
+      title: const Text('Podcast Index key'),
     );
   }
 }
@@ -75,11 +75,22 @@ class _PodcastIndexKeyDialogState extends State<PodcastIndexKeyDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Podcast Index key'),
+    actions: [
+      if (widget.store.credentials != null)
+        TextButton(onPressed: _remove, child: const Text('Remove')),
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _complete ? _save : null,
+        child: const Text('Save'),
+      ),
+    ],
     content: SingleChildScrollView(
       child: Column(
-        mainAxisSize: .min,
         crossAxisAlignment: .stretch,
+        mainAxisSize: .min,
         children: [
           const Text(
             'Get a free key and secret at api.podcastindex.org/signup. '
@@ -99,11 +110,11 @@ class _PodcastIndexKeyDialogState extends State<PodcastIndexKeyDialog> {
             decoration: InputDecoration(
               labelText: 'API secret',
               suffixIcon: IconButton(
-                tooltip: _secretShown ? 'Hide the secret' : 'Show the secret',
                 icon: Icon(
                   _secretShown ? Icons.visibility_off : Icons.visibility,
                 ),
                 onPressed: () => setState(() => _secretShown = !_secretShown),
+                tooltip: _secretShown ? 'Hide the secret' : 'Show the secret',
               ),
             ),
             enableSuggestions: false,
@@ -113,17 +124,6 @@ class _PodcastIndexKeyDialogState extends State<PodcastIndexKeyDialog> {
         ],
       ),
     ),
-    actions: [
-      if (widget.store.credentials != null)
-        TextButton(onPressed: _remove, child: const Text('Remove')),
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _complete ? _save : null,
-        child: const Text('Save'),
-      ),
-    ],
+    title: const Text('Podcast Index key'),
   );
 }

@@ -13,12 +13,8 @@ import '../../models/podcast.dart';
 import '../../providers/services.dart';
 import '../formatting.dart';
 
-/// Starts downloading [episodes] of [podcast]: the menu's "Download" (one)
-/// and the selection's (many) alike. Files on the device, and episodes
-/// downloaded or downloading already, are skipped. Asks first only when
-/// they would leave little room on the device (see [DownloadPlan]).
-///
-/// Returns how many downloads started (0 when declined).
+/// Starts downloading [episodes], skipping files on the device and done ones.
+/// Asks first when space runs short; returns how many started.
 Future<int> downloadEpisodes(
   BuildContext context,
   WidgetRef ref,
@@ -44,8 +40,8 @@ Future<int> downloadEpisodes(
   if (plan.needsConfirmation) {
     if (!context.mounted) return 0;
     final go = await showDialog<bool>(
-      context: context,
       builder: (context) => _LowSpaceDialog(plan: plan),
+      context: context,
     );
     if (go != true) return 0;
   }
@@ -71,13 +67,6 @@ class _LowSpaceDialog extends StatelessWidget {
       (plan.freeBytes! - plan.bytes).clamp(0, plan.freeBytes!),
     );
     return AlertDialog(
-      icon: const Icon(Icons.sd_storage_outlined),
-      title: Text(plan.fits ? 'Little space left' : 'Not enough space'),
-      content: Text(
-        plan.fits
-            ? '$what: about $size. Only $left would be left on the phone.'
-            : '$what: about $size, but only $free is free on the phone.',
-      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
@@ -88,6 +77,13 @@ class _LowSpaceDialog extends StatelessWidget {
           child: Text(plan.fits ? 'Download' : 'Download anyway'),
         ),
       ],
+      content: Text(
+        plan.fits
+            ? '$what: about $size. Only $left would be left on the phone.'
+            : '$what: about $size, but only $free is free on the phone.',
+      ),
+      icon: const Icon(Icons.sd_storage_outlined),
+      title: Text(plan.fits ? 'Little space left' : 'Not enough space'),
     );
   }
 }

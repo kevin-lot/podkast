@@ -11,15 +11,8 @@ import 'package:http/http.dart' as http;
 import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 
-/// Fetches files one after the other, gently with servers that limit
-/// downloads (Ausha answers 429, without saying for how long).
-///
-/// [pause] between two fetches of a [FetchSession]. A busy server (429,
-/// 5xx) or a dropped connection is tried again after its `Retry-After`, or
-/// else after each of [retryDelays], from the same URL each time (a feed's
-/// redirect hands out a fresh link). A server asking to wait more than
-/// [maxWait], or still refusing after the last delay, is left for the
-/// session: its other files fail at once ([HostLimited]).
+/// Fetches files one after the other, because some servers limit downloads
+/// (Ausha answers 429). A server that keeps refusing is left ([HostLimited]).
 class PoliteFetcher {
   PoliteFetcher({
     http.Client? httpClient,

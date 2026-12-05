@@ -16,8 +16,8 @@ void main() {
   tearDown(() => container.dispose());
 
   ColorScheme fromTitle() => ColorScheme.fromSeed(
-    seedColor: TitleArtwork.colorOf('Dart Weekly'),
     dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    seedColor: TitleArtwork.colorOf('Dart Weekly'),
   );
 
   final cover = Uri.file(File('test/fixtures/cover.png').absolute.path);
@@ -33,9 +33,9 @@ void main() {
         child: MaterialApp(
           home: PodcastColors(
             podcast: Podcast(
-              title: 'Dart Weekly',
-              feedUrl: Uri.parse('https://example.com/feed.xml'),
               artworkUrl: artworkUrl,
+              feedUrl: Uri.parse('https://example.com/feed.xml'),
+              title: 'Dart Weekly',
             ),
             child: Builder(
               builder: (context) {
@@ -71,12 +71,12 @@ void main() {
   ) async {
     final expected = (await tester.runAsync(
       () => ColorScheme.fromImageProvider(
+        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
         provider: ResizeImage(
           FileImage(File(cover.toFilePath())),
-          width: 48,
           height: 48,
+          width: 48,
         ),
-        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
       ),
     ))!;
 
@@ -122,12 +122,12 @@ void main() {
 
   group('a change of podcast', () {
     Podcast show(String title) => Podcast(
-      title: title,
       feedUrl: Uri.parse('https://example.com/$title.xml'),
+      title: title,
     );
     Color primaryOf(String title) => ColorScheme.fromSeed(
-      seedColor: TitleArtwork.colorOf(title),
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      seedColor: TitleArtwork.colorOf(title),
     ).primary;
 
     late Color shown;

@@ -4,9 +4,8 @@ library;
 
 import '../models/episode.dart';
 
-/// Episodes about to be downloaded, their estimated size, and whether to
-/// ask first: when they'd leave less than [reserve] free (or don't fit at
-/// all). One episode or many: the same rule.
+/// Episodes to download, their size, and whether to ask first. Ask when they
+/// leave less than [reserve] free, or do not fit.
 class DownloadPlan {
   DownloadPlan(this.episodes, {required this.freeBytes})
     : bytes = episodes.fold(0, (sum, e) => sum + estimatedBytes(e));

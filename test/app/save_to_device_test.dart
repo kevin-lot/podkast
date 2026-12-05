@@ -34,11 +34,11 @@ void main() {
   Future<void> openSaveDialog(WidgetTester tester) async {
     await pumpApp(
       tester,
-      library: (db) =>
-          fakeLibrary(db: db, folder: MemoryFolderPreference(root.path)),
       downloadClient: MockClient(
         (_) async => http.Response.bytes(List.filled(1024, 7), 200),
       ),
+      library: (db) =>
+          fakeLibrary(db: db, folder: MemoryFolderPreference(root.path)),
     );
     await openDartWeekly(tester);
     await tester.tap(find.byTooltip('Save to computer'));

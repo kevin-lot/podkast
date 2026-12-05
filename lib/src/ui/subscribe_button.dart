@@ -59,13 +59,7 @@ Future<bool> confirmUnsubscribe(
       .where((d) => d.isDone)
       .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
   final confirmed = await showDialog<bool>(
-    context: context,
     builder: (context) => AlertDialog(
-      title: Text('Unsubscribe from ${podcast.title}?'),
-      content: Text(
-        'Its $count downloaded episode${count == 1 ? '' : 's'} '
-        '(${formatBytes(bytes)}) will be deleted from this device.',
-      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
@@ -76,7 +70,13 @@ Future<bool> confirmUnsubscribe(
           child: const Text('Unsubscribe and delete'),
         ),
       ],
+      content: Text(
+        'Its $count downloaded episode${count == 1 ? '' : 's'} '
+        '(${formatBytes(bytes)}) will be deleted from this device.',
+      ),
+      title: Text('Unsubscribe from ${podcast.title}?'),
     ),
+    context: context,
   );
   return confirmed ?? false;
 }

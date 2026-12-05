@@ -38,25 +38,8 @@ class ArchiveJob {
   int get handled => saved + failed;
 }
 
-/// Copies a podcast, every episode, into the device folder, to keep it even
-/// when its server goes: the podcasts folder then lists it like any show it
-/// holds (see `LocalLibrary`).
-///
-/// A one-off copy, made by hand once a podcast is over: the online podcast
-/// knows nothing of it, nothing syncs. Saving again adds only the episodes
-/// not in the folder yet (the names are the same each time).
-///
-/// Layout, read back by `LocalScanner`: `<folder>/<podcast title>/` holds
-/// `<yyyy-mm-dd> - <episode title>.<ext>` files, oldest first in a listing,
-/// and `cover.jpg` when the podcast has artwork. An episode already
-/// downloaded in the app is copied, the others are fetched (into
-/// [_tempDirectory], then copied: a file cut short never lands in the
-/// folder). One at a time; a failed episode is counted, the rest go on.
-///
-/// Gentle with servers, which limit downloads: the fetches go through a
-/// [PoliteFetcher] (a pause between two, busy servers tried again). A
-/// server that keeps refusing is left for this save: its other episodes
-/// fail at once, to save again later.
+/// A one-off copy of a podcast into the device folder, to keep it when its
+/// server goes. Layout and rules: spec/behaviour.md.
 class PodcastArchive extends ChangeNotifier {
   PodcastArchive({
     required this._downloads,
@@ -202,10 +185,8 @@ class PodcastArchive extends ChangeNotifier {
     }
   }
 
-  /// `cover.jpg` (or the artwork's own extension), unless there's one.
-  /// Android's `Podcasts/` refuses images: then it's kept in the app (see
-  /// `savedCoverFile`), where the scanner looks too. Its failure doesn't
-  /// matter: the files' embedded covers show instead.
+  /// `cover.jpg`, unless one is there. Android's `Podcasts/` refuses images,
+  /// so the app keeps it then. A failure is fine: embedded covers show.
   Future<void> _saveCover(
     FetchSession session,
     Podcast podcast,

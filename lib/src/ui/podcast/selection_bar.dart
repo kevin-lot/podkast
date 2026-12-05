@@ -11,10 +11,8 @@ import '../../playback/playback.dart' show NowPlaying;
 import '../../providers/services.dart';
 import 'download_episodes.dart';
 
-/// How many are selected, a cross to stop selecting, and what can be done
-/// to the selection: download it (not for files on the device), mark it as
-/// played or unplayed. An action ends selecting ([onDone]) and says what
-/// was done; more than [askAbove] episodes, it asks first.
+/// The count, a cross, and the actions on the selection. An action ends
+/// selecting ([onDone]); past [askAbove] episodes, it asks first.
 class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
   const SelectionBar({
     super.key,
@@ -44,30 +42,30 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     Future<void> run(String what, _Action action) =>
         _run(context, ref, what, action);
     return AppBar(
-      leading: IconButton(
-        tooltip: 'End selection',
-        icon: const Icon(Icons.close),
-        onPressed: onDone,
-      ),
-      title: Text('${selected.length} selected'),
       actions: [
         if (!local)
           IconButton(
-            tooltip: 'Download',
             icon: const Icon(Icons.download),
             onPressed: () => run('Download', _download),
+            tooltip: 'Download',
           ),
         IconButton(
-          tooltip: 'Mark as played',
           icon: const Icon(Icons.done_all),
           onPressed: () => run('Mark as played', _markPlayed),
+          tooltip: 'Mark as played',
         ),
         IconButton(
-          tooltip: 'Mark as unplayed',
           icon: const Icon(Icons.remove_done),
           onPressed: () => run('Mark as unplayed', _markUnplayed),
+          tooltip: 'Mark as unplayed',
         ),
       ],
+      leading: IconButton(
+        icon: const Icon(Icons.close),
+        onPressed: onDone,
+        tooltip: 'End selection',
+      ),
+      title: Text('${selected.length} selected'),
     );
   }
 
@@ -103,11 +101,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     int count,
   ) async =>
       await showDialog<bool>(
-        context: context,
         builder: (context) => AlertDialog(
-          icon: const Icon(Icons.checklist),
-          title: Text('$what $count episodes?'),
-          content: const Text('This applies to every selected episode.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -118,7 +112,11 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
               child: Text(what),
             ),
           ],
+          content: const Text('This applies to every selected episode.'),
+          icon: const Icon(Icons.checklist),
+          title: Text('$what $count episodes?'),
         ),
+        context: context,
       ) ??
       false;
 

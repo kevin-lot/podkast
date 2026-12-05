@@ -9,12 +9,12 @@ import '../support/fixtures.dart';
 
 void main() {
   DownloadInfo info(DownloadStatus status, {int received = 0}) => DownloadInfo(
-    podcast: dartPodcast,
-    episode: nullSafetyEpisode,
-    status: status,
-    filePath: '/tmp/episode.mp3',
     createdAt: DateTime(2026, 12, 5),
+    episode: nullSafetyEpisode,
+    filePath: '/tmp/episode.mp3',
+    podcast: dartPodcast,
     receivedBytes: received,
+    status: status,
     totalBytes: 100,
   );
 
@@ -42,8 +42,8 @@ void main() {
     await tester.pump(ProgressRing.glide + const Duration(milliseconds: 250));
     expect(find.byIcon(Icons.download_done), findsOneWidget);
     final ring = find.ancestor(
-      of: find.byType(ProgressRing),
       matching: find.byType(Opacity),
+      of: find.byType(ProgressRing),
     );
     expect(tester.widget<Opacity>(ring.first).opacity, inExclusiveRange(0, 1));
 

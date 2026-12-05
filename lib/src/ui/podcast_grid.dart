@@ -19,10 +19,8 @@ class PodcastTileData {
   final VoidCallback onTap;
 }
 
-/// Podcasts as a grid of square artwork tiles, without captions: at least
-/// 4 per row in portrait and 5 in landscape (a phone), more on a wide
-/// window. The title is in the artwork, or drawn in its place, and in the
-/// tooltip. The podcast in the player is marked (see [NowPlayingMark]).
+/// Podcasts as a grid of artwork tiles without captions: at least 4 a row in
+/// portrait, 5 in landscape. The title is in the tooltip.
 class PodcastGrid extends StatelessWidget {
   const PodcastGrid({super.key, required this.tiles, this.physics});
 
@@ -54,20 +52,20 @@ class PodcastGrid extends StatelessWidget {
           replaysOnResume: true,
           shuffle: Random(),
           child: GridView.builder(
-            physics: physics,
-            padding: const EdgeInsets.all(_padding),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: columns,
               crossAxisSpacing: _spacing,
-              mainAxisSpacing: _spacing,
               // The artwork, then the counts' line.
               mainAxisExtent: tileWidth + TileCounts.height,
+              mainAxisSpacing: _spacing,
             ),
-            itemCount: tiles.length,
             itemBuilder: (context, index) => Entrance(
               index: index,
               child: _PodcastTile(data: tiles[index], size: tileWidth),
             ),
+            itemCount: tiles.length,
+            padding: const EdgeInsets.all(_padding),
+            physics: physics,
           ),
         );
       },
@@ -109,8 +107,8 @@ class _PodcastTile extends ConsumerWidget {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          onTap: data.onTap,
           borderRadius: radius,
+          onTap: data.onTap,
           child: Column(
             crossAxisAlignment: .stretch,
             children: [
@@ -119,31 +117,31 @@ class _PodcastTile extends ConsumerWidget {
                   ArtworkHero(
                     feedUrl: podcast.feedUrl,
                     child: Artwork(
-                      url: podcast.artworkUrl,
-                      size: size,
                       fallbackTitle: podcast.title,
+                      size: size,
+                      url: podcast.artworkUrl,
                     ),
                   ),
                   if (counts?.fresh case final fresh? when fresh > 0)
                     Positioned(
-                      top: 6,
                       right: 6,
-                      child: NewBadge(count: fresh, colors: colors),
+                      top: 6,
+                      child: NewBadge(colors: colors, count: fresh),
                     ),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: NowPlayingMark(
                         colors: colors,
-                        shown: current,
                         playing: playing,
                         radius: radius,
+                        shown: current,
                         size: size,
                       ),
                     ),
                   ),
                 ],
               ),
-              TileCounts(counts: counts, colors: colors),
+              TileCounts(colors: colors, counts: counts),
             ],
           ),
         ),

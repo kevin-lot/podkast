@@ -14,9 +14,8 @@ import 'local_scanner.dart';
 /// The prefix shared by the feed URLs of every show under [folder].
 String folderUrl(String folder) => Uri.directory(folder).toString();
 
-/// Writes what scans of the podcasts folder find as [Podcasts], [Episodes]
-/// and [LocalFiles] rows, and reads them back. Callers group writes in
-/// transactions.
+/// Writes and reads the rows found by scans of the podcasts folder. The
+/// callers group the writes in transactions.
 class LocalShowStore {
   LocalShowStore(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now,
@@ -57,11 +56,11 @@ class LocalShowStore {
         .into(_db.podcasts)
         .insertOnConflictUpdate(
           PodcastsCompanion.insert(
-            feedUrl: url,
-            title: podcast.title,
-            author: Value(podcast.author),
             // No fetch dates: nothing to show as "offline, as of".
             artworkUrl: Value(podcast.artworkUrl?.toString()),
+            author: Value(podcast.author),
+            feedUrl: url,
+            title: podcast.title,
           ),
         );
     for (final (order, file) in show.files.indexed) {
@@ -80,11 +79,11 @@ class LocalShowStore {
           .into(_db.localFiles)
           .insertOnConflictUpdate(
             LocalFilesCompanion.insert(
+              artist: Value(file.artist),
               episodeKey: key,
               feedUrl: url,
-              sizeInBytes: file.sizeInBytes,
               modifiedMs: file.modified.millisecondsSinceEpoch,
-              artist: Value(file.artist),
+              sizeInBytes: file.sizeInBytes,
             ),
           );
     }
@@ -100,9 +99,8 @@ class LocalShowStore {
     return true;
   }
 
-  /// Deletes the stored shows whose feed URL matches [inFeed]. With
-  /// [keepInUse] (their files are still there, another folder was chosen),
-  /// the episodes the queue or the player point at stay, with their show.
+  /// Deletes the stored shows in [inFeed]. With [keepInUse], the episodes of
+  /// the queue or the player stay, with their show.
   Future<void> delete(
     bool Function(String feedUrl) inFeed, {
     bool keepInUse = false,
@@ -120,16 +118,16 @@ class LocalShowStore {
         : '';
     await _db.customUpdate(
       'DELETE FROM episodes WHERE feed_url IN ($marks)$unlessInUse',
-      variables: variables,
-      updates: {_db.episodes},
       updateKind: UpdateKind.delete,
+      updates: {_db.episodes},
+      variables: variables,
     );
     await _db.customUpdate(
       'DELETE FROM podcasts WHERE feed_url IN ($marks) '
       'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
-      variables: variables,
-      updates: {_db.podcasts},
       updateKind: UpdateKind.delete,
+      updates: {_db.podcasts},
+      variables: variables,
     );
   }
 
@@ -170,10 +168,10 @@ class LocalShowStore {
         if (row.readTable(_db.localFiles) case final file
             when inFeed(file.feedUrl))
           row.readTable(_db.episodes).guid: ScannedFile(
-            episode: StoredFeeds.episodeOf(row.readTable(_db.episodes)),
-            sizeInBytes: file.sizeInBytes,
-            modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
             artist: file.artist,
+            episode: StoredFeeds.episodeOf(row.readTable(_db.episodes)),
+            modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
+            sizeInBytes: file.sizeInBytes,
           ),
     };
   }

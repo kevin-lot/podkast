@@ -25,11 +25,11 @@ void main() {
     final tiles = [
       for (var i = 0; i < 12; i++)
         PodcastTileData(
-          podcast: Podcast(
-            title: 'Show $i',
-            feedUrl: Uri.parse('https://example.com/$i.xml'),
-          ),
           onTap: () {},
+          podcast: Podcast(
+            feedUrl: Uri.parse('https://example.com/$i.xml'),
+            title: 'Show $i',
+          ),
         ),
     ];
     await tester.pumpWidget(
@@ -69,8 +69,8 @@ void main() {
   ) async {
     final playback = FakePlayback();
     final other = Podcast(
-      title: 'Other',
       feedUrl: Uri.parse('https://example.com/other.xml'),
+      title: 'Other',
     );
     await tester.pumpWidget(
       ProviderScope(
@@ -83,7 +83,7 @@ void main() {
             body: PodcastGrid(
               tiles: [
                 for (final podcast in [dartPodcast, other])
-                  PodcastTileData(podcast: podcast, onTap: () {}),
+                  PodcastTileData(onTap: () {}, podcast: podcast),
               ],
             ),
           ),
@@ -104,7 +104,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect([opacityOf(0), opacityOf(1)], [1, 0]);
     EqualizerBars barsOfFirst() => tester.widget<EqualizerBars>(
-      find.descendant(of: mark.at(0), matching: find.byType(EqualizerBars)),
+      find.descendant(matching: find.byType(EqualizerBars), of: mark.at(0)),
     );
     expect(barsOfFirst().playing, isTrue);
     expect(tester.hasRunningAnimations, isTrue);
@@ -121,12 +121,12 @@ void main() {
     tester,
   ) async {
     final other = Podcast(
-      title: 'Other',
       feedUrl: Uri.parse('https://example.com/other.xml'),
+      title: 'Other',
     );
     final never = Podcast(
-      title: 'Never read',
       feedUrl: Uri.parse('https://example.com/never.xml'),
+      title: 'Never read',
     );
     await tester.pumpWidget(
       ProviderScope(
@@ -144,7 +144,7 @@ void main() {
             body: PodcastGrid(
               tiles: [
                 for (final podcast in [dartPodcast, other, never])
-                  PodcastTileData(podcast: podcast, onTap: () {}),
+                  PodcastTileData(onTap: () {}, podcast: podcast),
               ],
             ),
           ),
@@ -168,8 +168,8 @@ void main() {
     expect(find.byKey(const ValueKey('new-badge')), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('new-badge')),
         matching: find.text('3'),
+        of: find.byKey(const ValueKey('new-badge')),
       ),
       findsOneWidget,
     );
@@ -185,13 +185,13 @@ void main() {
   testWidgets('the marks take the cover colour', (tester) async {
     final cover = Uri.parse('https://example.com/cover.png');
     final podcast = Podcast(
-      title: 'Coloured',
-      feedUrl: Uri.parse('https://example.com/coloured.xml'),
       artworkUrl: cover,
+      feedUrl: Uri.parse('https://example.com/coloured.xml'),
+      title: 'Coloured',
     );
     final scheme = ColorScheme.fromSeed(
-      seedColor: Colors.orange,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      seedColor: Colors.orange,
     );
     final playback = FakePlayback()
       ..nowPlaying.value = NowPlaying(
@@ -213,7 +213,7 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: PodcastGrid(
-              tiles: [PodcastTileData(podcast: podcast, onTap: () {})],
+              tiles: [PodcastTileData(onTap: () {}, podcast: podcast)],
             ),
           ),
         ),
@@ -232,8 +232,8 @@ void main() {
     );
     final ring = tester.widgetList<DecoratedBox>(
       find.descendant(
-        of: find.byKey(const ValueKey('now-playing-mark')),
         matching: find.byType(DecoratedBox),
+        of: find.byKey(const ValueKey('now-playing-mark')),
       ),
     );
     expect(

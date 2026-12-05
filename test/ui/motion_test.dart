@@ -10,8 +10,8 @@ void main() {
   double angleOf(WidgetTester tester) => tester
       .widgetList<Transform>(
         find.descendant(
-          of: find.byType(NudgeIconButton),
           matching: find.byType(Transform),
+          of: find.byType(NudgeIconButton),
         ),
       )
       .map((t) => t.transform.entry(1, 0))
@@ -23,10 +23,10 @@ void main() {
           data: MediaQueryData(disableAnimations: reduceMotion),
           child: Center(
             child: NudgeIconButton(
-              icon: Icons.replay_10,
-              tooltip: 'Back',
               direction: AxisDirection.left,
+              icon: Icons.replay_10,
               onPressed: onPressed,
+              tooltip: 'Back',
             ),
           ),
         ),
@@ -92,8 +92,8 @@ void main() {
                   child: ArtworkHero(
                     feedUrl: feed,
                     child: const SizedBox.square(
-                      key: Key('large'),
                       dimension: 200,
+                      key: Key('large'),
                     ),
                   ),
                 ),
@@ -101,7 +101,7 @@ void main() {
             ),
             child: ArtworkHero(
               feedUrl: feed,
-              child: const SizedBox.square(key: Key('small'), dimension: 50),
+              child: const SizedBox.square(dimension: 50, key: Key('small')),
             ),
           ),
         ),
@@ -135,8 +135,8 @@ void main() {
         .widget<FadeTransition>(
           find
               .descendant(
-                of: find.byKey(ValueKey(index)),
                 matching: find.byType(FadeTransition),
+                of: find.byKey(ValueKey(index)),
               )
               .first,
         )
@@ -158,8 +158,8 @@ void main() {
             children: [
               for (var i = 0; i < count; i++)
                 Entrance(
-                  key: ValueKey(i),
                   index: i,
+                  key: ValueKey(i),
                   child: SizedBox(height: 40, child: Text('Item $i')),
                 ),
             ],
@@ -276,8 +276,8 @@ void main() {
     double scaleOf(WidgetTester tester) => tester
         .widget<Transform>(
           find.descendant(
-            of: find.byType(Squish),
             matching: find.byType(Transform),
+            of: find.byType(Squish),
           ),
         )
         .transform
@@ -350,10 +350,10 @@ void main() {
           home: MediaQuery(
             data: MediaQueryData(disableAnimations: reduceMotion),
             child: Looping(
+              builder: (context, time) => Text(time.value.toStringAsFixed(1)),
               from: 0.2,
               period: const Duration(seconds: 1),
               running: running,
-              builder: (context, time) => Text(time.value.toStringAsFixed(1)),
             ),
           ),
         );
@@ -375,12 +375,12 @@ void main() {
     testWidgets('a new period applies while it runs', (tester) async {
       late Animation<double> time;
       Widget host(int milliseconds) => Looping(
-        period: Duration(milliseconds: milliseconds),
-        running: true,
         builder: (context, t) {
           time = t;
           return const SizedBox();
         },
+        period: Duration(milliseconds: milliseconds),
+        running: true,
       );
       await tester.pumpWidget(host(1000));
       await tester.pump(const Duration(milliseconds: 100));
@@ -393,7 +393,7 @@ void main() {
     });
 
     testWidgets('without animations, it does not run', (tester) async {
-      await tester.pumpWidget(looping(running: true, reduceMotion: true));
+      await tester.pumpWidget(looping(reduceMotion: true, running: true));
       expect(tester.hasRunningAnimations, isFalse);
     });
   });
@@ -432,10 +432,6 @@ void main() {
 
   group('page transitions', () {
     Widget app({bool reduceMotion = false}) => MaterialApp(
-      theme: ThemeData(
-        platform: TargetPlatform.linux,
-        pageTransitionsTheme: pageTransitions,
-      ),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
         child: child!,
@@ -449,6 +445,10 @@ void main() {
           ),
           child: const Text('open'),
         ),
+      ),
+      theme: ThemeData(
+        pageTransitionsTheme: pageTransitions,
+        platform: TargetPlatform.linux,
       ),
     );
 
@@ -477,8 +477,8 @@ void main() {
         .widget<Transform>(
           find
               .ancestor(
-                of: find.byIcon(Icons.check_circle),
                 matching: find.byType(Transform),
+                of: find.byIcon(Icons.check_circle),
               )
               .first,
         )

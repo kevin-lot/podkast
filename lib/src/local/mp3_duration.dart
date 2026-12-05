@@ -1,17 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Computes an MP3 file's duration from its MPEG frame headers.
-///
-/// Replaces `audio_metadata_reader`'s estimate, which is wrong for CBR files
-/// whose first frame is a LAME "Info" header encoded at a different bitrate
-/// (LAME does this at low bitrates, e.g. 56 kbit/s for a 32 kbit/s file).
-///
-/// In order of precision:
-/// 1. a `Xing`/`Info` or `VBRI` header with a frame count (exact, CBR or VBR);
-/// 2. otherwise the bitrate of the first audio frame and the audio size (CBR).
-///
-/// Returns `null` when no valid MPEG audio frame is found.
+/// The duration of an MP3 file, from its frame headers. The estimate of
+/// `audio_metadata_reader` is wrong for some LAME files (spec/behaviour.md).
 Duration? mp3Duration(File file) {
   final RandomAccessFile raf;
   try {
@@ -124,9 +115,8 @@ int? _xingFrameCount(Uint8List b, int at) {
   return flags & 0x1 != 0 ? _uint32(b, at + 8) : null;
 }
 
-/// Encoder delay + padding from the LAME extension of a Xing/Info header,
-/// or 0 when absent. Written by LAME, and by ffmpeg when encoding (`Lavc`)
-/// or remuxing (`Lavf`).
+/// Encoder delay and padding from the LAME extension of a Xing/Info header,
+/// else 0. LAME and ffmpeg write it.
 int _lameGapSamples(Uint8List b, int at) {
   final flags = _uint32(b, at + 4);
   // The extension follows the optional frames, bytes, TOC and quality fields.
@@ -221,12 +211,12 @@ class _FrameHeader {
     }
     final table = version == _Version.mpeg1 ? _bitratesV1 : _bitratesV2;
     return _FrameHeader(
-      version: version,
-      layer: layer,
       bitrate: table[layer]![bitrateIndex] * 1000,
-      sampleRate: _sampleRates[version]![sampleRateIndex],
-      padding: (b[at + 2] >> 1) & 0x1 == 1,
+      layer: layer,
       mono: (b[at + 3] >> 6) == 3,
+      padding: (b[at + 2] >> 1) & 0x1 == 1,
+      sampleRate: _sampleRates[version]![sampleRateIndex],
+      version: version,
     );
   }
 

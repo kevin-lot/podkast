@@ -7,11 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-/// Keeps the app able to download while downloads run.
-///
-/// Android 15 cuts the network of an app in the background (screen off,
-/// another app in front) unless a foreground service runs. Playback has
-/// its own; downloads get one too, while any is running or waiting.
+/// Keeps downloads running in the background: Android 15 cuts the network of
+/// a background app without a foreground service.
 abstract interface class DownloadKeepAlive {
   /// [count] downloads run or wait: start, or update, the service.
   Future<void> hold(int count);
@@ -20,13 +17,8 @@ abstract interface class DownloadKeepAlive {
   Future<void> release();
 }
 
-/// Android: `DownloadService`, a `dataSync` foreground service with a
-/// notification ("Downloading 3 episodes"), through `MainActivity`.
-///
-/// From Android 13, the notification shows only with the notification
-/// permission: the first download asks for it, one time for each start of
-/// the app. Without it, the downloads go on, with no notification. See
-/// spec/notifications.md.
+/// Android: a `dataSync` foreground service with a notification. From
+/// Android 13 the notification needs a permission (spec/notifications.md).
 class AndroidDownloadKeepAlive implements DownloadKeepAlive {
   const AndroidDownloadKeepAlive();
 

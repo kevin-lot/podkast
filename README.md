@@ -113,20 +113,27 @@ when a server says it is busy (HTTP 429).
 
 ## Setup
 
-1. Install the pinned Flutter, actionlint, osv-scanner, shellcheck and shfmt
+1. Get the plugin that checks the coding rules (`tool/hardening`, a git
+   submodule). Its repository is private: git needs SSH access to it.
+
+   ```bash
+   git submodule update --init
+   ```
+
+2. Install the pinned Flutter, actionlint, osv-scanner, shellcheck and shfmt
    versions with [mise](https://mise.jdx.dev) (`mise.toml`):
 
    ```bash
    mise install
    ```
 
-2. Run:
+3. Run:
 
    ```bash
    flutter run
    ```
 
-3. In the settings, enter your Podcast Index key (free at
+4. In the settings, enter your Podcast Index key (free at
    <https://api.podcastindex.org/signup>).
 
 On Linux, the key is kept in the keyring: building needs libsecret
@@ -294,9 +301,22 @@ every push (`.github/workflows/ci.yml`). Locally, the same checks:
 mise run check
 ```
 
+`flutter analyze` also checks the coding rules with the hardening plugin
+(`tool/hardening/README.md`): named arguments in alphabetical order, and
+comments of 1 or 2 lines. Its CI checkout uses the read-only deploy key
+`HARDENING_DEPLOY_KEY`. To sort the named arguments of all the files:
+
+```bash
+dart pub get --directory=tool/hardening/dart
+```
+
+```bash
+dart tool/hardening/dart/bin/sort_arguments.dart lib test
+```
+
 ### Dependencies
 
-Every Monday, the workflow
+The workflow
 `.github/workflows/dependencies-github-agentic-workflow.md` (GitHub Agentic
 Workflows) updates the Dart and Flutter packages with Claude (Sonnet 5.5,
 low effort). It runs `flutter pub upgrade`, then each major version one by
@@ -311,9 +331,9 @@ branch and opens the pull request. This matters because nothing protects
 `main` in a private repository on GitHub Free (`spec/security-audit.md`,
 7.1).
 
-You can also start it by hand: *Actions → Update the Dart and Flutter
-packages → Run workflow*. After a change to the `.md` file, compile it with
-the `gh aw` extension, and commit the two files:
+Start it by hand: *Actions → Update the Dart and Flutter packages → Run
+workflow*. Its schedule is paused (see below). After a change to the `.md`
+file, compile it with the `gh aw` extension, and commit the two files:
 
 ```bash
 gh extension install github/gh-aw
@@ -328,8 +348,8 @@ writes it.
 
 The `audit` job of the CI looks for the known advisories of the packages
 in `pubspec.lock` on every push: a new advisory makes the CI red. The
-weekly agent runs it too, and updates the packages that have a fixed
-version. Locally:
+dependency agent runs it too, when it runs, and updates the packages that
+have a fixed version. Locally:
 
 ```bash
 mise run audit
@@ -344,7 +364,9 @@ id = "GHSA-xxxx-xxxx-xxxx"
 reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
 ```
 
-Do these steps one time:
+The schedule of the dependency agent is paused: the repository has no
+`ANTHROPIC_API_KEY` secret yet, so it starts only by hand. To turn the
+schedule on, do these steps one time, in this order:
 
 1. Create an API key in the Anthropic Console
    (<https://console.anthropic.com/settings/keys>).
@@ -355,7 +377,10 @@ Do these steps one time:
    gh secret set ANTHROPIC_API_KEY
    ```
 
-The pull requests of the weekly agent are made with the default GitHub
+3. Add the schedule again in the `.md` file: its comment under `on:` gives
+   the line. Then compile it (see above) and commit the two files.
+
+The pull requests of the dependency agent are made with the default GitHub
 token: they do not start the CI. Start it by hand on the pull request.
 
 ### Changing the database schema

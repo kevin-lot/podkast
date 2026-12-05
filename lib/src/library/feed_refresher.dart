@@ -8,9 +8,8 @@ import 'package:flutter/widgets.dart';
 import 'feed_repository.dart';
 import 'subscriptions.dart';
 
-/// Refreshes the subscriptions older than [FeedRepository.startMaxAge] when
-/// the app starts and each time it comes back to the foreground. Never in
-/// the background. One run at a time: a resume during a run is skipped.
+/// Refreshes the subscriptions older than [FeedRepository.startMaxAge] at
+/// start and on return. Never in the background; one run at a time.
 class FeedRefresher {
   FeedRefresher({required this._feeds, required this._subscriptions});
 

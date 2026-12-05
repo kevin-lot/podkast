@@ -35,9 +35,8 @@ class BodyTooLarge implements Exception {
   String toString() => 'BodyTooLarge: more than $maxBytes bytes from $url';
 }
 
-/// Stops a request when the server is silent for [timeout]: no answer, or
-/// no data in the body. Without it, a server that accepts the connection
-/// and sends nothing blocks a refresh or a download for ever.
+/// Stops a request when the server is silent for [timeout]. Else a silent
+/// server blocks a refresh or a download for ever.
 class TimeoutClient extends http.BaseClient {
   TimeoutClient(this._inner, {this.timeout = httpTimeout});
 
@@ -75,9 +74,8 @@ class TimeoutClient extends http.BaseClient {
 
 /// The body of a response, with a size limit.
 extension LimitedBody on http.StreamedResponse {
-  /// The body, stopped with [BodyTooLarge] past [maxBytes], or past its
-  /// `Content-Length` (a server that sends more than it said). Leaving the
-  /// stream closes the connection.
+  /// The body, stopped with [BodyTooLarge] past [maxBytes] or past its
+  /// `Content-Length`: a server can send more than it said.
   Stream<List<int>> limitedTo(int maxBytes) {
     final length = contentLength;
     final limit = length != null && length < maxBytes ? length : maxBytes;

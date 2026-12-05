@@ -24,9 +24,8 @@ class EpisodeProgress {
   final Duration position;
   final Duration? duration;
 
-  /// The "finished" state, stored: set when the episode was listened to the
-  /// end (or to its last [finishedThreshold]), cleared when it's started
-  /// again. See [ListeningHistory.record].
+  /// Stored "finished": set at the end or in the last [finishedThreshold],
+  /// cleared when started again.
   final bool completed;
   final DateTime updatedAt;
 
@@ -84,12 +83,12 @@ class DatabaseProgressStore implements ProgressStore {
     return {
       for (final row in rows)
         row.episodeKey: EpisodeProgress(
-          position: Duration(milliseconds: row.positionMs),
+          completed: row.finished,
           duration: switch (row.durationMs) {
             final int ms => Duration(milliseconds: ms),
             null => null,
           },
-          completed: row.finished,
+          position: Duration(milliseconds: row.positionMs),
           updatedAt: DateTime.fromMillisecondsSinceEpoch(
             row.updatedAtMs,
             isUtc: true,
@@ -123,10 +122,10 @@ class DatabaseProgressStore implements ProgressStore {
 
   static EpisodeProgressEntriesCompanion _row(String key, EpisodeProgress p) =>
       EpisodeProgressEntriesCompanion.insert(
-        episodeKey: key,
-        positionMs: p.position.inMilliseconds,
         durationMs: Value(p.duration?.inMilliseconds),
+        episodeKey: key,
         finished: Value(p.completed),
+        positionMs: p.position.inMilliseconds,
         updatedAtMs: p.updatedAt.millisecondsSinceEpoch,
       );
 }
@@ -157,13 +156,8 @@ class InMemoryProgressStore implements ProgressStore {
 /// How many episodes keep their progress, online and local together.
 const maxHistoryEntries = 50000;
 
-/// Listening progress for every episode, kept in memory and persisted.
-///
-/// Reads are synchronous so list tiles can render without awaiting.
-///
-/// Holds at most [maxEntries] episodes: beyond that, the least recently
-/// updated ones are forgotten (they show as unplayed again). Entries are all
-/// kept in memory (~200 bytes each) for synchronous reads.
+/// Listening progress of each episode, in memory for synchronous reads. At
+/// most [maxEntries]: the oldest are forgotten.
 class ListeningHistory extends ChangeNotifier {
   ListeningHistory(
     this._store, {
@@ -207,11 +201,8 @@ class ListeningHistory extends ChangeNotifier {
   EpisodeProgress? progressOf(Podcast podcast, Episode episode) =>
       _entries[keyFor(podcast, episode)];
 
-  /// Records how far playback got.
-  ///
-  /// The episode is marked finished when [completed] (playback ended) or
-  /// when [position] is in its last [finishedThreshold]; any earlier
-  /// position clears that, e.g. starting a finished episode again from 0.
+  /// Records how far playback got. The end, or the last [finishedThreshold],
+  /// marks it finished; an earlier position clears that.
   Future<void> record(
     Podcast podcast,
     Episode episode, {
@@ -223,9 +214,9 @@ class ListeningHistory extends ChangeNotifier {
     final progress = _progress(
       key,
       episode,
-      position: position,
-      duration: duration,
       completed: completed,
+      duration: duration,
+      position: position,
     );
     if (progress == null) return;
     _entries[key] = progress;
@@ -234,10 +225,8 @@ class ListeningHistory extends ChangeNotifier {
     await _evictOldest();
   }
 
-  /// [episodes] of [podcast] as listened to the end, at once: one
-  /// notification and one write, however many (hundreds, from a
-  /// selection). The episode in the player goes through the player
-  /// instead (see `Playback.markPlayed`).
+  /// Marks [episodes] played in one write and one notification. The episode
+  /// in the player goes through `Playback.markPlayed`.
   Future<void> markAllPlayed(Podcast podcast, Iterable<Episode> episodes) =>
       _recordAll(podcast, episodes, (episode) {
         final duration =
@@ -266,8 +255,8 @@ class ListeningHistory extends ChangeNotifier {
       final progress = _progress(
         key,
         episode,
-        position: position,
         completed: completed,
+        position: position,
       );
       if (progress != null) changed[key] = progress;
     }
@@ -289,9 +278,9 @@ class ListeningHistory extends ChangeNotifier {
     final previous = _entries[key];
     final total = duration ?? previous?.duration ?? episode.duration;
     final progress = EpisodeProgress(
-      position: position,
-      duration: total,
       completed: completed || EpisodeProgress.reachedEnd(position, total),
+      duration: total,
+      position: position,
       updatedAt: _clock(),
     );
     if (previous != null &&
@@ -309,9 +298,9 @@ class ListeningHistory extends ChangeNotifier {
     return record(
       podcast,
       episode,
-      position: duration ?? Duration.zero,
-      duration: duration,
       completed: true,
+      duration: duration,
+      position: duration ?? Duration.zero,
     );
   }
 
@@ -336,18 +325,15 @@ class ListeningHistory extends ChangeNotifier {
     return stale.length;
   }
 
-  /// Inverse of [keyFor]. The first `#` separates the two parts: feed URLs
-  /// encode a literal `#` as `%23` (local folders) or carry it in a fragment,
-  /// which podcast feeds don't use.
+  /// Inverse of [keyFor]. The first `#` splits it. Feed URLs write `#` as
+  /// `%23`, or put it in a fragment, which feeds do not use.
   static (String, String)? _splitKey(String key) {
     final hash = key.indexOf('#');
     return hash < 0 ? null : (key.substring(0, hash), key.substring(hash + 1));
   }
 
-  /// Forgets the least recently updated entries beyond [maxEntries].
-  ///
-  /// Once over the limit, frees 1% more than needed, so the sort runs rarely
-  /// rather than on every save (every 5 s while playing).
+  /// Forgets the oldest entries past [maxEntries]. Frees 1% more, so the sort
+  /// does not run at each save (every 5 s while playing).
   Future<void> _evictOldest() async {
     if (_entries.length <= maxEntries) return;
     final excess = _entries.length - maxEntries + maxEntries ~/ 100;

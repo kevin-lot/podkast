@@ -3,11 +3,11 @@ import 'package:podkast/src/library/download_plan.dart';
 import 'package:podkast/src/models/episode.dart';
 
 Episode _episode({int? size, Duration? duration}) => Episode(
-  guid: 'e',
-  title: 'E',
   audioUrl: Uri.parse('https://example.com/e.mp3'),
-  sizeInBytes: size,
   duration: duration,
+  guid: 'e',
+  sizeInBytes: size,
+  title: 'E',
 );
 
 void main() {

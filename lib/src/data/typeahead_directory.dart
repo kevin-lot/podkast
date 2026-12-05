@@ -1,17 +1,8 @@
 import '../models/podcast.dart';
 import 'podcast_index_client.dart';
 
-/// Makes search work while typing.
-///
-/// Podcast Index (and Apple) only match whole words: "tout est nul" finds
-/// "Tout est nul", but "tout est n" or "tout est nu" don't, since "n" and
-/// "nu" aren't words of the title. As the search runs on every pause while
-/// typing, the last word is usually incomplete.
-///
-/// So for several words, this also searches without the last word, keeps the
-/// results with a title or author word starting with it, and merges both.
-/// Results containing the typed text itself come first. Wrap it around a
-/// cached directory: the shorter query repeats while the last word grows.
+/// Search matches whole words, but while typing the last word is incomplete.
+/// So it also searches without it (spec/behaviour.md).
 class TypeaheadDirectory implements PodcastDirectory {
   TypeaheadDirectory(this._inner);
 

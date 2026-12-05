@@ -32,9 +32,9 @@ class PodcastStatsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) =>
       switch (ref.watch(podcastStatsProvider(podcast)).value) {
         final stats? when stats.total > 0 => _StatsView(
-          stats: stats,
           hidePlayed: ref.watch(hidePlayedProvider),
           onTogglePlayed: ref.read(hidePlayedProvider.notifier).toggle,
+          stats: stats,
         ),
         _ => const SizedBox.shrink(),
       };
@@ -74,10 +74,10 @@ class _StatsView extends StatelessWidget {
                       : TextSpan(
                           children: [
                             TextSpan(
-                              text: '${stats.played}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),
+                              text: '${stats.played}',
                             ),
                             TextSpan(text: ' / ${stats.total} played'),
                           ],
@@ -88,8 +88,8 @@ class _StatsView extends StatelessWidget {
               // Next to played / total: hide them, or show them again.
               if (stats.played > 0)
                 InkWell(
-                  onTap: onTogglePlayed,
                   borderRadius: BorderRadius.circular(4),
+                  onTap: onTogglePlayed,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
@@ -111,8 +111,8 @@ class _StatsView extends StatelessWidget {
           _ProgressStrip(stats: stats),
           const SizedBox(height: 8),
           Wrap(
-            spacing: 14,
             runSpacing: 4,
+            spacing: 14,
             children: [
               if (stats.started > 0)
                 _Fact(Icons.timelapse, '${stats.started} in progress'),
@@ -189,7 +189,7 @@ class _Fact extends StatelessWidget {
     return Row(
       mainAxisSize: .min,
       children: [
-        Icon(icon, size: 14, color: muted),
+        Icon(icon, color: muted, size: 14),
         const SizedBox(width: 4),
         Text(
           label,

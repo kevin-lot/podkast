@@ -1,6 +1,5 @@
 /// What the podcast pages and Find podcasts show, as providers: live data
-/// from the database (or a folder on the device), and the state of the
-/// last refresh.
+/// from the database, and the state of the last refresh.
 library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';

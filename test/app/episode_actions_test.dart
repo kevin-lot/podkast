@@ -19,7 +19,7 @@ void main() {
 
   group('selecting episodes', () {
     Finder row(String title) =>
-        find.ancestor(of: find.text(title), matching: find.byType(ListTile));
+        find.ancestor(matching: find.byType(ListTile), of: find.text(title));
 
     testWidgets('a long press selects; the bar marks them as played', (
       tester,
@@ -39,8 +39,8 @@ void main() {
       expect(playback.calls.where((c) => c.startsWith('play')), isEmpty);
       expect(
         find.descendant(
-          of: row('Null safety deep dive'),
           matching: find.byIcon(Icons.check_circle),
+          of: row('Null safety deep dive'),
         ),
         findsOneWidget,
       );
@@ -100,15 +100,15 @@ void main() {
       final many = [
         for (var i = 1; i <= 10; i++)
           Episode(
+            audioUrl: Uri.parse('https://example.com/m$i.mp3'),
             guid: 'm$i',
             title: 'Episode $i',
-            audioUrl: Uri.parse('https://example.com/m$i.mp3'),
           ),
       ];
       final app = await pumpApp(
         tester,
         feedFetcher: FakeFeedFetcher(
-          feed: PodcastFeed(podcast: dartPodcast, episodes: many),
+          feed: PodcastFeed(episodes: many, podcast: dartPodcast),
         ),
       );
       final playback = app.playback;
@@ -166,15 +166,15 @@ void main() {
         tester,
         feedFetcher: FakeFeedFetcher(
           feed: PodcastFeed(
-            podcast: dartPodcast,
             episodes: [
               for (var i = 1; i <= 10; i++)
                 Episode(
+                  audioUrl: Uri.parse('https://example.com/m$i.mp3'),
                   guid: 'm$i',
                   title: 'Episode $i',
-                  audioUrl: Uri.parse('https://example.com/m$i.mp3'),
                 ),
             ],
+            podcast: dartPodcast,
           ),
         ),
       );
@@ -222,14 +222,14 @@ void main() {
       // row's own, not the page's under the list.
       final surface = tester.widget<Material>(
         find
-            .ancestor(of: row('Episode 1'), matching: find.byType(Material))
+            .ancestor(matching: find.byType(Material), of: row('Episode 1'))
             .first,
       );
       expect(surface.type, MaterialType.transparency);
       expect(
         find.descendant(
-          of: find.byType(SliverList),
           matching: find.byWidget(surface),
+          of: find.byType(SliverList),
         ),
         findsOneWidget,
       );
@@ -271,8 +271,8 @@ void main() {
       expect(miniColors().primary, isNot(appColors.primary));
       await tester.tap(
         find.descendant(
-          of: find.byType(MiniPlayer),
           matching: find.text('Null safety deep dive'),
+          of: find.byType(MiniPlayer),
         ),
       );
       await settle(tester);
@@ -314,8 +314,8 @@ void main() {
 
       await tester.tap(
         find.descendant(
-          of: row('Records and patterns'),
           matching: find.byTooltip('More'),
+          of: row('Records and patterns'),
         ),
       );
       await settle(tester);
@@ -346,11 +346,11 @@ void main() {
       // The episode in the player: nothing to "play next".
       await tester.tap(
         find.descendant(
-          of: find.ancestor(
-            of: find.text('Null safety deep dive'),
-            matching: find.byType(ListTile),
-          ),
           matching: find.byTooltip('More'),
+          of: find.ancestor(
+            matching: find.byType(ListTile),
+            of: find.text('Null safety deep dive'),
+          ),
         ),
       );
       await settle(tester);
@@ -361,11 +361,11 @@ void main() {
       // order is set in Up next.
       await tester.tap(
         find.descendant(
-          of: find.ancestor(
-            of: find.text('Records and patterns'),
-            matching: find.byType(ListTile),
-          ),
           matching: find.byTooltip('More'),
+          of: find.ancestor(
+            matching: find.byType(ListTile),
+            of: find.text('Records and patterns'),
+          ),
         ),
       );
       await settle(tester);
@@ -378,8 +378,8 @@ void main() {
       // Full player → Up next.
       await tester.tap(
         find.descendant(
-          of: find.byType(MiniPlayer),
           matching: find.text('Dart Weekly'),
+          of: find.byType(MiniPlayer),
         ),
       );
       await settle(tester);
@@ -389,7 +389,7 @@ void main() {
       expect(find.byType(QueueScreen), findsOneWidget);
       // The queue is a sheet: the episode list stays behind it.
       Finder inQueue(Finder f) =>
-          find.descendant(of: find.byType(QueueScreen), matching: f);
+          find.descendant(matching: f, of: find.byType(QueueScreen));
       expect(inQueue(find.text('Records and patterns')), findsOneWidget);
 
       // The current episode is shown above the queue.
@@ -429,11 +429,11 @@ void main() {
 
       // The fake server answers 404: the download fails, then can be retried.
       final more = find.descendant(
-        of: find.ancestor(
-          of: find.text('Records and patterns'),
-          matching: find.byType(ListTile),
-        ),
         matching: find.byTooltip('More'),
+        of: find.ancestor(
+          matching: find.byType(ListTile),
+          of: find.text('Records and patterns'),
+        ),
       );
       await tester.tap(more);
       await settle(tester);
@@ -452,11 +452,11 @@ void main() {
 
       await tester.tap(
         find.descendant(
-          of: find.ancestor(
-            of: find.text('Records and patterns'),
-            matching: find.byType(ListTile),
-          ),
           matching: find.byTooltip('More'),
+          of: find.ancestor(
+            matching: find.byType(ListTile),
+            of: find.text('Records and patterns'),
+          ),
         ),
       );
       await settle(tester);

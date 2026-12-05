@@ -14,8 +14,8 @@ void main() {
       (tester
                   .widget<CustomPaint>(
                     find.descendant(
-                      of: find.byType(ProgressRing),
                       matching: find.byType(CustomPaint),
+                      of: find.byType(ProgressRing),
                     ),
                   )
                   .painter!

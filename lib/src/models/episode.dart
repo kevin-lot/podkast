@@ -32,16 +32,16 @@ class Episode {
 
   /// The same episode under another identifier (see `uniqueEpisodes`).
   Episode withGuid(String guid) => Episode(
-    guid: guid,
-    title: title,
     audioUrl: audioUrl,
-    mimeType: mimeType,
-    sizeInBytes: sizeInBytes,
     description: description,
-    publishedAt: publishedAt,
     duration: duration,
+    guid: guid,
     imageUrl: imageUrl,
     link: link,
+    mimeType: mimeType,
+    publishedAt: publishedAt,
+    sizeInBytes: sizeInBytes,
+    title: title,
   );
 
   /// For storage (database rows).
@@ -59,20 +59,13 @@ class Episode {
   };
 
   factory Episode.fromJson(Map<String, Object?> json) => Episode(
-    guid: json['guid']! as String,
-    title: json['title']! as String,
     audioUrl: Uri.parse(json['audioUrl']! as String),
-    mimeType: json['mimeType'] as String?,
-    sizeInBytes: json['sizeInBytes'] as int?,
     description: json['description'] as String?,
-    publishedAt: switch (json['publishedAt']) {
-      final String date => DateTime.tryParse(date),
-      _ => null,
-    },
     duration: switch (json['durationMs']) {
       final int ms => Duration(milliseconds: ms),
       _ => null,
     },
+    guid: json['guid']! as String,
     imageUrl: switch (json['imageUrl']) {
       final String url => Uri.tryParse(url),
       _ => null,
@@ -81,6 +74,13 @@ class Episode {
       final String url => Uri.tryParse(url),
       _ => null,
     },
+    mimeType: json['mimeType'] as String?,
+    publishedAt: switch (json['publishedAt']) {
+      final String date => DateTime.tryParse(date),
+      _ => null,
+    },
+    sizeInBytes: json['sizeInBytes'] as int?,
+    title: json['title']! as String,
   );
 
   @override

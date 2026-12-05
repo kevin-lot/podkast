@@ -7,9 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// Pull to refresh: [mark] (a podcast's artwork, the app's logo) comes
-/// down and turns with the finger, then spins until [onRefresh] ends.
-/// Without animations, it comes down but does not turn.
+/// Pull to refresh: [mark] comes down and turns with the finger, then spins
+/// until [onRefresh] ends. Without animations, it does not turn.
 class SpinningRefresh extends StatefulWidget {
   const SpinningRefresh({
     super.key,
@@ -41,8 +40,8 @@ class SpinningRefresh extends StatefulWidget {
 class _SpinningRefreshState extends State<SpinningRefresh>
     with SingleTickerProviderStateMixin {
   late final _spin = AnimationController(
-    vsync: this,
     duration: const Duration(seconds: 1),
+    vsync: this,
   );
   RefreshIndicatorStatus? _status;
 
@@ -126,15 +125,15 @@ class _SpinningRefreshState extends State<SpinningRefresh>
             child: IgnorePointer(
               child: Center(
                 child: AnimatedOpacity(
-                  opacity: shown ? 1 : 0,
-                  // Faded out: out of the tree.
-                  onEnd: () {
-                    if (!shown) setState(() => _status = null);
-                  },
                   duration: motionDuration(
                     context,
                     const Duration(milliseconds: 200),
                   ),
+                  // Faded out: out of the tree.
+                  onEnd: () {
+                    if (!shown) setState(() => _status = null);
+                  },
+                  opacity: shown ? 1 : 0,
                   child: AnimatedBuilder(
                     animation: _spin,
                     builder: (context, child) => Transform.rotate(

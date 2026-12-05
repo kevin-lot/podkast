@@ -60,9 +60,8 @@ int libraryCount(WidgetRef ref) => libraryPodcasts(
   ref.watch(localFolderProvider),
 ).length;
 
-/// The podcasts, as a grid. A banner above it only when the folder needs
-/// something (access, or a folder that's gone). Pulling down refreshes
-/// every subscription and rescans the folder.
+/// The podcasts as a grid, with a banner when the folder needs something.
+/// Pulling down refreshes all and scans the folder.
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
 
@@ -105,8 +104,8 @@ class LibraryScreen extends ConsumerWidget {
         tiles: [
           for (final podcast in podcasts)
             PodcastTileData(
-              podcast: podcast,
               onTap: () => _open(context, podcast),
+              podcast: podcast,
             ),
         ],
       );
@@ -133,24 +132,24 @@ class LibraryScreen extends ConsumerWidget {
     return switch (state.access) {
       LocalAccess.unknown => null,
       LocalAccess.denied => _FolderBanner(
-        icon: Icons.library_music_outlined,
-        text: 'Podkast needs access to your audio files to read $folder.',
         action: 'Allow access',
+        icon: Icons.library_music_outlined,
         onAction: library.requestAccess,
+        text: 'Podkast needs access to your audio files to read $folder.',
       ),
       LocalAccess.permanentlyDenied => _FolderBanner(
+        action: 'Open settings',
         icon: Icons.library_music_outlined,
+        onAction: library.requestAccess,
         text:
             'Access to audio files was refused. Allow “Music and audio” '
             'for Podkast in the system settings to read $folder.',
-        action: 'Open settings',
-        onAction: library.requestAccess,
       ),
       LocalAccess.granted when state.folderMissing => _FolderBanner(
-        icon: Icons.folder_off_outlined,
-        text: 'Folder not found: $folder',
         action: 'Choose folder',
+        icon: Icons.folder_off_outlined,
         onAction: () => chooseFolder(context, ref),
+        text: 'Folder not found: $folder',
       ),
       LocalAccess.granted => null,
     };
@@ -175,13 +174,13 @@ class _FolderBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: colors.secondaryContainer,
+      ),
       key: const ValueKey('folder-banner'),
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      decoration: BoxDecoration(
-        color: colors.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
       child: Row(
         children: [
           Icon(icon, color: colors.onSecondaryContainer),

@@ -16,9 +16,8 @@ const computedIdPrefix = 'h1:';
 /// some hosts change them on every fetch of the feed.
 const _trackingParameters = {'fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref'};
 
-/// The `<guid>` when the feed gives one, else `h1:` and the SHA-1 of the
-/// normalised audio URL and the publication date. The title is left out on
-/// purpose: publishers fix typos in titles.
+/// The `<guid>`, else `h1:` and a SHA-1 of the audio URL and the date. Not
+/// the title: publishers fix typos in titles.
 String episodeIdFor({
   required String? guid,
   required Uri audioUrl,
@@ -45,20 +44,17 @@ Uri normalizeAudioUrl(Uri url) {
   };
   // A new Uri, not `replace`: there, a null query means "keep it".
   return Uri(
+    host: url.host.toLowerCase(),
+    path: url.path,
+    port: url.hasPort ? url.port : null,
+    queryParameters: query.isEmpty ? null : query,
     scheme: url.scheme.toLowerCase(),
     userInfo: url.userInfo,
-    host: url.host.toLowerCase(),
-    port: url.hasPort ? url.port : null,
-    path: url.path,
-    queryParameters: query.isEmpty ? null : query,
   );
 }
 
-/// Makes the identifiers of one feed's episodes unique, in feed order:
-/// - the same identifier and audio file twice is one episode published
-///   twice: the first is kept;
-/// - a `<guid>` reused for another audio file (badly made feeds): the later
-///   ones get `#` and the computed identifier of their file appended.
+/// Makes the identifiers of one feed unique. A duplicate is dropped. A reused
+/// `<guid>` gets `#` and the identifier of its file.
 List<Episode> uniqueEpisodes(List<Episode> episodes) {
   final audioById = <String, String>{};
   final result = <Episode>[];

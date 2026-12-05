@@ -34,35 +34,35 @@ class SettingsScreen extends ConsumerWidget {
           const _Section('Online'),
           ListTile(
             leading: const Icon(Icons.download_for_offline_outlined),
-            title: const Text('Downloads'),
+            onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
             subtitle: Text(
               done.isEmpty
                   ? 'Nothing downloaded'
                   : '${done.length} episode${done.length == 1 ? '' : 's'}'
                         ' · ${formatBytes(bytesOnDisk)} on this device',
             ),
-            onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
+            title: const Text('Downloads'),
           ),
           const PodcastIndexKeyTile(),
           const _Section('Subscriptions'),
           ListTile(
             leading: const Icon(Icons.upload_file),
-            title: const Text('Export subscriptions'),
-            subtitle: const Text('An OPML file in Download, for any app'),
             onTap: () => _export(context, ref),
+            subtitle: const Text('An OPML file in Download, for any app'),
+            title: const Text('Export subscriptions'),
           ),
           ListTile(
             leading: const Icon(Icons.file_open_outlined),
-            title: const Text('Import subscriptions'),
-            subtitle: const Text('From an OPML file of any podcast app'),
             onTap: () => _import(context, ref),
+            subtitle: const Text('From an OPML file of any podcast app'),
+            title: const Text('Import subscriptions'),
           ),
           const _Section('On this device'),
           ListTile(
             leading: const Icon(Icons.folder_open),
-            title: const Text('Podcasts folder'),
-            subtitle: Text(folder ?? 'None'),
             onTap: () => chooseFolder(context, ref),
+            subtitle: Text(folder ?? 'None'),
+            title: const Text('Podcasts folder'),
           ),
           Padding(
             padding: const EdgeInsets.all(16),

@@ -46,9 +46,8 @@ String writeOpml(List<Podcast> podcasts, {required DateTime now}) {
   return builder.buildDocument().toXmlString(pretty: true);
 }
 
-/// The feeds of an OPML document, in its order, once each: every outline
-/// with an `xmlUrl`, folders (outlines holding outlines) included. Throws
-/// a [FormatException] when it isn't OPML.
+/// The feeds of an OPML document, once each, folders included. Throws a
+/// [FormatException] when it is not OPML.
 List<Podcast> readOpml(String text) {
   final XmlDocument document;
   try {
@@ -77,8 +76,8 @@ Podcast? _feedOf(XmlElement outline) {
       .firstWhere((t) => t.isNotEmpty, orElse: () => url.host);
   final site = outline.getAttribute('htmlUrl')?.trim();
   return Podcast(
-    title: title,
     feedUrl: url,
     link: site == null || site.isEmpty ? null : Uri.tryParse(site),
+    title: title,
   );
 }

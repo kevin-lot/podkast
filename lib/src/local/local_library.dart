@@ -18,23 +18,8 @@ import 'local_show_store.dart';
 export 'audio_files_permission.dart';
 export 'folder_preference.dart';
 
-/// The podcasts found in a folder of audio files, stored in the database
-/// like the online feeds: [Podcasts] and [Episodes] rows under `file:` feed
-/// URLs, with [LocalFiles] for what each scan read.
-///
-/// Also an [EpisodeSource], so a local show opens in the same podcast screen
-/// as an online one. Rules:
-/// - the stored shows are shown at once, then the folder is scanned: at
-///   startup, on each return to the app, on a pull, and a show's folder when
-///   its page opens;
-/// - a scan only reads new or changed files (see [LocalScanner]), and only
-///   writes when something changed;
-/// - a file gone from the folder is deleted, with its listening progress and
-///   its place in the queue;
-/// - a missing folder (unmounted card, revoked permission) changes nothing:
-///   it's reported, the rows stay;
-/// - changing folders forgets the old folder's rows, not its progress:
-///   coming back to it resumes where you were.
+/// The podcasts of a folder of audio files. They are rows like online feeds,
+/// so they open in the same screen. Rules: spec/behaviour.md.
 class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   LocalLibrary({
     required this._db,
@@ -131,9 +116,9 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
         );
       });
       await _forgetGone(
+        found: shows,
         inFeed: (feed) => feed.startsWith(prefix),
         known: known,
-        found: shows,
       );
       _shows = await _rows.storedShows(folder);
       _folderMissing = false;
@@ -205,16 +190,15 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     final stored = show.podcast.feedUrl.toString();
     if (!await _db.transaction(() => _rows.store(show))) return;
     await _forgetGone(
+      found: [show],
       inFeed: (feed) => feed == stored,
       known: known,
-      found: [show],
     );
     _shows = await _rows.storedShows(folder);
     notifyListeners();
   }
 
-  /// Forgets the progress of files under the scanned feeds that the scan
-  /// didn't find (deleted, renamed or moved files), and tells
+  /// Forgets the progress of files the scan did not find, and tells
   /// [_onFilesGone] those it had stored.
   Future<void> _forgetGone({
     required bool Function(String feedUrl) inFeed,

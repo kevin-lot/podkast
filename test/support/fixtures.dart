@@ -8,31 +8,31 @@ import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 
 final trendingPodcast = Podcast(
-  title: 'Trending Show',
   author: 'Alice',
   feedUrl: Uri.parse('https://example.com/trending.xml'),
+  title: 'Trending Show',
 );
 
 final dartPodcast = Podcast(
-  title: 'Dart Weekly',
   author: 'Bob',
   feedUrl: Uri.parse('https://example.com/dart.xml'),
+  title: 'Dart Weekly',
 );
 
 final nullSafetyEpisode = Episode(
-  guid: '1',
-  title: 'Null safety deep dive',
   audioUrl: Uri.parse('https://example.com/1.mp3'),
-  publishedAt: DateTime.utc(2026, 11, 20, 12),
   duration: const Duration(minutes: 42),
+  guid: '1',
+  publishedAt: DateTime.utc(2026, 11, 20, 12),
+  title: 'Null safety deep dive',
 );
 
 final olderEpisode = Episode(
-  guid: '0',
-  title: 'Records and patterns',
   audioUrl: Uri.parse('https://example.com/0.mp3'),
-  publishedAt: DateTime.utc(2026, 11, 13, 12),
   duration: const Duration(minutes: 38),
+  guid: '0',
+  publishedAt: DateTime.utc(2026, 11, 13, 12),
+  title: 'Records and patterns',
 );
 
 /// Local show used by the On device tab tests.
@@ -42,19 +42,19 @@ final localShow = localShowIn('/music/Podcasts');
 PodcastFeed localShowIn(String folder) {
   final dir = '$folder/Archive Talk';
   return PodcastFeed(
-    podcast: Podcast(
-      title: 'Archive Talk',
-      author: 'Jane Doe',
-      feedUrl: Uri.directory(dir),
-    ),
     episodes: [
       Episode(
-        guid: '$dir/ep2.mp3',
-        title: 'Old episode 2',
         audioUrl: Uri.file('$dir/ep2.mp3'),
         duration: const Duration(minutes: 55),
+        guid: '$dir/ep2.mp3',
+        title: 'Old episode 2',
       ),
     ],
+    podcast: Podcast(
+      author: 'Jane Doe',
+      feedUrl: Uri.directory(dir),
+      title: 'Archive Talk',
+    ),
   );
 }
 

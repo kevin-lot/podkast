@@ -7,9 +7,8 @@ import '../db/database.dart';
 import '../models/podcast.dart';
 import 'stored_feeds.dart';
 
-/// The podcasts the user subscribed to, kept in memory and in the database.
-///
-/// Reads are synchronous so tiles and buttons render without awaiting.
+/// The subscribed podcasts, in memory and in the database. Reads are
+/// synchronous, so tiles and buttons render without a wait.
 class SubscriptionStore extends ChangeNotifier {
   SubscriptionStore(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -24,17 +23,15 @@ class SubscriptionStore extends ChangeNotifier {
 
   bool isSubscribed(Uri feedUrl) => _byFeed.containsKey(feedUrl);
 
-  /// Loads subscriptions and drops stored feeds nobody follows anymore;
-  /// then follows their [Podcasts] rows, so a feed's new title or artwork
-  /// shows at once.
+  /// Loads subscriptions and drops feeds nobody follows. Then follows their
+  /// [Podcasts] rows, so a new title or artwork shows at once.
   Future<void> load() async {
     final rows = await _subscribed().get();
     _byFeed
       ..clear()
       ..addEntries(rows.map((p) => MapEntry(p.feedUrl, p)));
-    // Feeds only browsed (Find podcasts) are forgotten at startup; the
-    // device folder's shows (`file:`) are the local library's.
-    // What the queue, the player or a download points at stays.
+    // Feeds only browsed are forgotten at start. The `file:` shows belong to
+    // the local library, and what is in use stays.
     final followed = [
       for (final podcast in rows) Variable<String>(podcast.feedUrl.toString()),
     ];
@@ -46,16 +43,16 @@ class SubscriptionStore extends ChangeNotifier {
       await _db.customUpdate(
         'DELETE FROM episodes WHERE $notFollowed '
         'AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})',
-        variables: followed,
-        updates: {_db.episodes},
         updateKind: UpdateKind.delete,
+        updates: {_db.episodes},
+        variables: followed,
       );
       await _db.customUpdate(
         'DELETE FROM podcasts WHERE $notFollowed '
         'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
-        variables: followed,
-        updates: {_db.podcasts},
         updateKind: UpdateKind.delete,
+        updates: {_db.podcasts},
+        variables: followed,
       );
     });
     notifyListeners();
@@ -117,9 +114,8 @@ class SubscriptionStore extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Unsubscribes. The stored feed stays until the next start, like a
-  /// browsed one (an open page keeps its episodes); listening progress and
-  /// downloads are kept.
+  /// Unsubscribes. Progress and downloads stay. The feed stays until the next
+  /// start, so an open page keeps its episodes.
   Future<void> unsubscribe(Uri feedUrl) async {
     if (_byFeed.remove(feedUrl) == null) return;
     notifyListeners();

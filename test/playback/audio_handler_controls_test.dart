@@ -92,9 +92,9 @@ void main() {
       expect(
         f.handler.androidPlaybackInfo.value,
         RemoteAndroidPlaybackInfo(
-          volumeControlType: AndroidVolumeControlType.absolute,
           maxVolume: 20,
           volume: 10,
+          volumeControlType: AndroidVolumeControlType.absolute,
         ),
       );
 

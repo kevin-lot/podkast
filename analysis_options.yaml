@@ -9,19 +9,26 @@
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
-# Riverpod's own checks (missing ProviderScope, provider dependencies...).
 plugins:
+  # The rules of ~/Documents/dev/CLAUDE.md (tool/hardening, a git submodule).
+  hardening:
+    path: tool/hardening/dart
+    diagnostics:
+      short_comments: true
+      sorted_arguments: true
+  # Riverpod's own checks (missing ProviderScope, provider dependencies...).
   riverpod_lint: ^3.2.0
 
 analyzer:
   exclude:
-    - build/**
     - android/**
+    - build/**
     - ios/**
+    - linux/**
+    - macos/**
+    - tool/**
     - web/**
     - windows/**
-    - macos/**
-    - linux/**
 
 linter:
   # On top of flutter_lints. Sorted.

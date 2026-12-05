@@ -17,8 +17,8 @@ void main() {
     Future<void> openPlayer(WidgetTester tester, String title) async {
       await tester.tap(
         find.descendant(
-          of: find.byType(MiniPlayer),
           matching: find.text(title),
+          of: find.byType(MiniPlayer),
         ),
       );
       await tester.pumpAndSettle();
@@ -126,8 +126,8 @@ void main() {
       final cast = tester.widget<InkWell>(
         find
             .ancestor(
-              of: find.byIcon(Icons.cast),
               matching: find.byType(InkWell),
+              of: find.byIcon(Icons.cast),
             )
             .first,
       );

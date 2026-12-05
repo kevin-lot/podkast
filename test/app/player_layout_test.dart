@@ -19,7 +19,7 @@ void main() {
   /// The texts drawn under [of], with their place on the screen.
   List<(String, Rect)> textsIn(WidgetTester tester, Finder of) => [
     for (final element
-        in find.descendant(of: of, matching: find.byType(RichText)).evaluate())
+        in find.descendant(matching: find.byType(RichText), of: of).evaluate())
       // Not an icon: Flutter draws one as a text.
       if (element.findAncestorWidgetOfExactType<Icon>() == null)
         if (element.renderObject case final RenderParagraph paragraph
@@ -55,15 +55,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(MiniPlayer),
         matching: find.text('Dart Weekly'),
+        of: find.byType(MiniPlayer),
       ),
     );
     await tester.pumpAndSettle();
 
     final player = find.byType(PlayerScreen);
     Rect rectOf(Finder finder) =>
-        tester.getRect(find.descendant(of: player, matching: finder).first);
+        tester.getRect(find.descendant(matching: finder, of: player).first);
     final artwork = rectOf(find.byType(Artwork));
     final title = rectOf(find.text('Null safety deep dive'));
     final lastRow = rectOf(find.byTooltip('Playback speed'));
@@ -98,7 +98,7 @@ void main() {
 
       // The full player: a tap on the podcast's title in the dock.
       await tester.tap(
-        find.descendant(of: dock, matching: find.text('Dart Weekly')),
+        find.descendant(matching: find.text('Dart Weekly'), of: dock),
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

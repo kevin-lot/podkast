@@ -6,18 +6,18 @@ import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/ui/formatting.dart';
 
 final _podcast = Podcast(
-  title: 'Example Show',
+  artworkUrl: Uri.parse('https://example.com/show.jpg'),
   author: 'Jane Doe',
   feedUrl: Uri.parse('https://example.com/feed.xml'),
-  artworkUrl: Uri.parse('https://example.com/show.jpg'),
+  title: 'Example Show',
 );
 
 Episode _episode({Uri? imageUrl}) => Episode(
-  guid: 'ep-1',
-  title: 'Episode 1',
   audioUrl: Uri.parse('https://example.com/ep1.mp3'),
   duration: const Duration(minutes: 30),
+  guid: 'ep-1',
   imageUrl: imageUrl,
+  title: 'Episode 1',
 );
 
 void main() {

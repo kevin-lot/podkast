@@ -22,9 +22,8 @@ import 'episode_menu.dart';
 /// How faded the rows of played episodes are.
 const playedOpacity = 0.45;
 
-/// How a row behaves while episodes are being selected (see
-/// `PodcastScreen`): a tap selects or unselects it, instead of playing; a
-/// long press selects every episode from the one touched last to it.
+/// While selecting, a tap selects or unselects a row instead of playing it.
+/// A long press selects every episode from the last one touched.
 typedef EpisodeSelection = ({
   bool selected,
   VoidCallback onToggle,
@@ -94,10 +93,6 @@ class EpisodeTile extends ConsumerWidget {
     final selection = this.selection;
     final colors = Theme.of(context).colorScheme;
     final tile = ListTile(
-      selected: selection?.selected ?? isCurrent,
-      selectedTileColor: selection == null
-          ? null
-          : colors.secondaryContainer.withValues(alpha: 0.6),
       leading: switch (selection) {
         // Pops in when selection starts, then the check swaps with a
         // bounce at each tap.
@@ -110,13 +105,22 @@ class EpisodeTile extends ConsumerWidget {
           ),
         ),
         null when showPodcast => Artwork(
-          url: podcast.artworkUrl,
-          size: 40,
           fallbackTitle: podcast.title,
+          size: 40,
+          url: podcast.artworkUrl,
         ),
         null => null,
       },
-      title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      onLongPress: selection?.onRange ?? onLongPress,
+      onTap: switch (selection) {
+        final selection? => selection.onToggle,
+        null when enabled => () => playback.playEpisode(episode, podcast),
+        null => null,
+      },
+      selected: selection?.selected ?? isCurrent,
+      selectedTileColor: selection == null
+          ? null
+          : colors.secondaryContainer.withValues(alpha: 0.6),
       // Badges inline with the date and duration: on a narrow row the
       // line wraps, it never drops the duration.
       subtitle: Text.rich(
@@ -128,56 +132,50 @@ class EpisodeTile extends ConsumerWidget {
           ],
         ),
       ),
+      title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: !enabled || selection != null
           ? null
           : Row(
               mainAxisSize: .min,
               children: [
                 IconButton(
-                  tooltip: playing
-                      ? 'Pause'
-                      : inProgress
-                      ? 'Resume'
-                      : 'Play',
-                  iconSize: 36,
                   // Saved progress: recorded when playback starts,
                   // then every 5 s while playing.
                   icon: ProgressPlayIcon(
-                    fraction: finished ? 1 : progress?.fraction ?? 0,
                     // As on the podcast's tile: started, or not played.
                     color: finished
                         ? null
                         : inProgress
                         ? colors.started
                         : colors.unplayed,
+                    fraction: finished ? 1 : progress?.fraction ?? 0,
                     icon: playing
                         ? Icons.pause
                         : finished
                         ? Icons.check
                         : Icons.play_arrow,
                   ),
+                  iconSize: 36,
                   onPressed: playing
                       ? playback.pause
                       : () => playback.playEpisode(episode, podcast),
+                  tooltip: playing
+                      ? 'Pause'
+                      : inProgress
+                      ? 'Resume'
+                      : 'Play',
                 ),
                 EpisodeMenu(
+                  canDownload: canDownload,
+                  download: download,
                   episode: episode,
                   podcast: podcast,
-                  download: download,
-                  canDownload: canDownload,
                 ),
               ],
             ),
-      onTap: switch (selection) {
-        final selection? => selection.onToggle,
-        null when enabled => () => playback.playEpisode(episode, podcast),
-        null => null,
-      },
-      onLongPress: selection?.onRange ?? onLongPress,
     );
-    // The row's own surface: a ListTile paints its background (and its
-    // splash) on the nearest Material, the page's, under the list; there
-    // it wouldn't stretch with the row when the list is pulled past an end.
+    // The row's own surface. Else the ListTile paints on the page's Material,
+    // which does not stretch with the row past an end.
     final row = Material(type: MaterialType.transparency, child: tile);
     // Played: the whole row fades, text and buttons, so it stands out
     // (buttons still work). Not while it's the episode in the player.
@@ -213,7 +211,7 @@ class _QueuedBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: .min,
         children: [
-          Icon(Icons.queue_music, size: 16, color: color),
+          Icon(Icons.queue_music, color: color, size: 16),
           const SizedBox(width: 2),
           Text(
             '$position',
@@ -242,8 +240,8 @@ class _DownloadBadgeState extends State<DownloadBadge>
   /// The end of a download: the ring closes, then bursts out while the
   /// check pops in. Not a fade: on a badge this small, a fade does not show.
   late final _end = AnimationController(
-    vsync: this,
     duration: ProgressRing.glide + _burst,
+    vsync: this,
   );
 
   static const _burst = Duration(milliseconds: 500);
@@ -312,9 +310,9 @@ class _DownloadBadgeState extends State<DownloadBadge>
 
   Widget _done(BuildContext context) => Icon(
     Icons.download_done,
-    size: 16,
     color: Theme.of(context).colorScheme.primary,
     semanticLabel: 'Downloaded',
+    size: 16,
   );
 
   /// The play button's ring, small: fills as the file arrives (the stock
@@ -332,9 +330,9 @@ class _DownloadBadgeState extends State<DownloadBadge>
         strokeWidth: 2,
         child: Icon(
           Icons.arrow_downward,
-          size: 11,
           color: Theme.of(context).colorScheme.primary,
           semanticLabel: 'Downloading',
+          size: 11,
         ),
       ),
     );
@@ -346,9 +344,9 @@ class _DownloadBadgeState extends State<DownloadBadge>
     DownloadStatus.downloading => null,
     DownloadStatus.failed => Icon(
       Icons.error_outline,
-      size: 16,
       color: Theme.of(context).colorScheme.error,
       semanticLabel: 'Download failed',
+      size: 16,
     ),
   };
 }

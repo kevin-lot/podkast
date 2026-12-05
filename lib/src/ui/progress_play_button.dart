@@ -29,8 +29,8 @@ class ProgressPlayIcon extends StatelessWidget {
     size: size,
     child: SwapIcon(
       icon,
-      size: size * 0.55,
       color: color ?? Theme.of(context).colorScheme.primary,
+      size: size * 0.55,
     ),
   );
 }
@@ -62,19 +62,19 @@ class ProgressRing extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: TweenAnimationBuilder<double>(
-        // From the fraction shown to the new one; none at first.
-        tween: Tween(end: fraction.clamp(0.0, 1.0)),
-        duration: motionDuration(context, glide),
-        curve: Curves.easeOut,
         builder: (context, shown, child) => CustomPaint(
           painter: RingPainter(
             fraction: shown,
-            track: colors.outlineVariant,
             progress: colors.primary,
             stroke: strokeWidth,
+            track: colors.outlineVariant,
           ),
           child: child,
         ),
+        curve: Curves.easeOut,
+        duration: motionDuration(context, glide),
+        // From the fraction shown to the new one; none at first.
+        tween: Tween(end: fraction.clamp(0.0, 1.0)),
         child: Center(child: child),
       ),
     );

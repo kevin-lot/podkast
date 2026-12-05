@@ -14,11 +14,8 @@ import '../queue_flight.dart';
 import 'controls.dart';
 import 'player_screen.dart';
 
-/// Compact player docked at the bottom of a screen, always shown.
-///
-/// Tap it to open the full player, or drag it up: the player follows the
-/// finger, and opens past [_MiniPlayerState._openAt] of the height or with
-/// a fling. With nothing loaded, it says so, with its controls disabled.
+/// The compact player, docked at the bottom of a screen. A tap opens the full
+/// player; a drag up moves it with the finger.
 class MiniPlayer extends ConsumerStatefulWidget {
   const MiniPlayer({super.key});
 
@@ -33,10 +30,8 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
   /// The part of the height past which a slow drag opens the player.
   static const _openAt = 0.4;
 
-  /// The position of the player's sheet while the finger moves it: 0
-  /// closed, 1 open. The route of the player takes it over once open, and
-  /// disposes it: the mini player can go first (the side player takes its
-  /// place when the phone turns).
+  /// The sheet's position while the finger moves it, 0 closed to 1 open. The
+  /// open route disposes of it, because the mini player can go first.
   AnimationController? _sheet;
 
   /// The sheet drawn above the screen while the finger moves it. Not a
@@ -148,8 +143,8 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                             children: [
                               FlightTarget(
                                 child: Artwork(
-                                  url: nowPlaying?.artworkUrl,
                                   size: 56,
+                                  url: nowPlaying?.artworkUrl,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -178,9 +173,8 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
   }
 }
 
-/// The episode of the bar and its titles: at a change of episode, or when
-/// the player empties, the old one goes down out of the bar and the new
-/// one comes up into it.
+/// At a change of episode, the old one goes down out of the bar and the new
+/// one comes up.
 class _Swap extends StatelessWidget {
   const _Swap({required this.id, required this.child});
 
@@ -194,12 +188,12 @@ class _Swap extends StatelessWidget {
   Widget build(BuildContext context) => ClipRect(
     child: AnimatedSwitcher(
       duration: motionDuration(context, duration),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (current, previous) => Stack(
         alignment: Alignment.centerLeft,
         children: [...previous, ?current],
       ),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (child, animation) => SlideTransition(
         position: Tween(
           begin: const Offset(0, 1),
@@ -212,9 +206,7 @@ class _Swap extends StatelessWidget {
   );
 }
 
-/// The player's sheet at [sheet] of its height, as its route draws it (see
-/// `slideUpRoute`): the dimmed screen, then the sheet under the status
-/// bar, with its handle.
+/// The player's sheet at [sheet] of its height, as its route draws it.
 class _SheetPreview extends StatelessWidget {
   const _SheetPreview({required this.sheet});
 

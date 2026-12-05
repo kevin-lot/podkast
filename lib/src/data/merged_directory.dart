@@ -6,23 +6,8 @@ import '../models/podcast.dart';
 import 'itunes_search_client.dart';
 import 'podcast_index_client.dart';
 
-/// Searches Apple and Podcast Index together.
-///
-/// Apple ranks by popularity, Podcast Index knows more podcasts (and gives
-/// each its feed id and description). So:
-/// - results whose title contains what was typed come first, the others
-///   after; in each group, Apple's results in Apple's order, then the
-///   podcasts only Podcast Index found. Nothing is cut: both lists are
-///   kept whole (up to twice `max`), so a show only Podcast Index knows
-///   isn't pushed out by Apple's;
-/// - a podcast found by both (same Apple id, or same feed URL) is listed
-///   once, with Podcast Index's details and Apple's id;
-/// - when one of them fails (Apple's rate limit, missing Podcast Index
-///   credentials, a network error, …), the other's results are shown
-///   alone, as [PartialResults]; only when both fail does the search fail,
-///   with Podcast Index's error.
-///
-/// Trending comes from Podcast Index only.
+/// Searches Apple (popular first) and Podcast Index (more shows) together.
+/// How the results merge: spec/behaviour.md.
 class MergedDirectory implements PodcastDirectory {
   MergedDirectory({required this._index, required this._apple});
 

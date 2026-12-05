@@ -45,8 +45,8 @@ class FakeFeedFetcher implements FeedFetcher {
     : feed =
           feed ??
           PodcastFeed(
-            podcast: dartPodcast,
             episodes: [nullSafetyEpisode, olderEpisode],
+            podcast: dartPodcast,
           );
 
   PodcastFeed feed;

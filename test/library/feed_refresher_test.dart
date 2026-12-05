@@ -27,7 +27,7 @@ void main() {
     final subscriptions = SubscriptionStore(db);
     await subscriptions.subscribe(dartPodcast);
     final refresher = FeedRefresher(
-      feeds: FeedRepository(db: db, fetcher: network, clock: () => now),
+      feeds: FeedRepository(clock: () => now, db: db, fetcher: network),
       subscriptions: subscriptions,
     );
     addTearDown(refresher.dispose);

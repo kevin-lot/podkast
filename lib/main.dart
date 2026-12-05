@@ -67,29 +67,29 @@ Future<void> main() async {
   await sounds.load();
   final cache = await getApplicationCacheDirectory();
   final playback = await initPlayback(
-    history: history,
-    sounds: sounds,
-    queueStore: DatabaseQueueStore(db),
     // Downloaded episodes play from their file, so they work offline.
     audioUriFor: (podcast, episode) =>
         downloads.localFileFor(podcast, episode) ?? episode.audioUrl,
+    history: history,
     // The next queued episode, fetched before its turn.
     preloader: NextPreloader(directory: '${cache.path}/next'),
+    queueStore: DatabaseQueueStore(db),
+    sounds: sounds,
     unavailableReason: _initDesktopAudioBackend(),
   );
 
   final library = LocalLibrary(
     db: db,
+    folderPreference: SharedPreferencesFolderPreference(),
+    history: history,
+    onFilesGone: (audioUrls) => _unqueue(playback, audioUrls),
+    permission: Platform.isAndroid
+        ? AndroidAudioFilesPermission()
+        : const NoPermissionNeeded(),
     scanner: LocalScanner(
       artworkCachePath: '${cache.path}/artwork',
       savedCoversPath: '${support.path}/covers',
     ),
-    permission: Platform.isAndroid
-        ? AndroidAudioFilesPermission()
-        : const NoPermissionNeeded(),
-    folderPreference: SharedPreferencesFolderPreference(),
-    history: history,
-    onFilesGone: (audioUrls) => _unqueue(playback, audioUrls),
   );
   // Shows the stored shows, then scans in the background, and again on
   // every return to the app.
@@ -110,12 +110,11 @@ Future<void> main() async {
   );
   // Apple ranks by popularity, Podcast Index knows more shows: both.
   final cachedDirectory = CachedPodcastDirectory(
-    MergedDirectory(index: podcastIndex, apple: ItunesSearchClient()),
+    MergedDirectory(apple: ItunesSearchClient(), index: podcastIndex),
   );
   final directory = TypeaheadDirectory(cachedDirectory);
   runApp(
     ProviderScope(
-      retry: noRetry,
       overrides: [
         playbackProvider.overrideWithValue(playback),
         coverSeedsProvider.overrideWithValue(coverSeeds),
@@ -124,9 +123,9 @@ Future<void> main() async {
         downloadsProvider.overrideWithValue(downloads),
         archiveProvider.overrideWithValue(
           PodcastArchive(
+            coversDirectory: '${support.path}/covers',
             downloads: downloads,
             tempDirectory: '${cache.path}/archive',
-            coversDirectory: '${support.path}/covers',
           ),
         ),
         feedsProvider.overrideWithValue(feeds),
@@ -136,14 +135,15 @@ Future<void> main() async {
         ratingsProvider.overrideWithValue(
           AppleRatings(
             db: db,
-            source: ApplePodcastsPage(),
             lookup: podcastIndex,
+            source: ApplePodcastsPage(),
           ),
         ),
         trendingProvider.overrideWithValue(
           TrendingStore(db: db, directory: directory),
         ),
       ],
+      retry: noRetry,
       child: const PodkastApp(),
     ),
   );
@@ -159,10 +159,8 @@ Future<void> _unqueue(Playback playback, Set<Uri> audioUrls) async {
   }
 }
 
-/// just_audio has no native Linux backend, so use libmpv there.
-///
-/// Returns why audio is unavailable when libmpv can't be loaded, so the
-/// app can still start and browse podcasts.
+/// just_audio has no Linux backend, so use libmpv. Returns why audio is off
+/// when libmpv is missing: the app still starts.
 String? _initDesktopAudioBackend() {
   try {
     JustAudioMediaKit.ensureInitialized();
@@ -181,15 +179,15 @@ class PodkastApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Podkast',
+    darkTheme: ThemeData(
+      colorScheme: .fromSeed(brightness: .dark, seedColor: Colors.deepPurple),
+      pageTransitionsTheme: pageTransitions,
+    ),
+    home: const RootScreen(),
     theme: ThemeData(
       colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       pageTransitionsTheme: pageTransitions,
     ),
-    darkTheme: ThemeData(
-      colorScheme: .fromSeed(seedColor: Colors.deepPurple, brightness: .dark),
-      pageTransitionsTheme: pageTransitions,
-    ),
-    home: const RootScreen(),
+    title: 'Podkast',
   );
 }

@@ -19,6 +19,8 @@ changes). Don't copy them here.
 `spec/` keeps the explanations and the decisions that the code does not
 show. Read the file before changing its subject; update it with the code.
 
+- `spec/behaviour.md`: the rules of some features (Cast, search, feeds,
+  schema history, device folder, playback service), too long for a comment.
 - `spec/notifications.md`: the Android notification channels, their
   importance, and why.
 - `spec/security-audit.md`: the security audit, its findings and their

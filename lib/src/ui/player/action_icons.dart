@@ -22,17 +22,17 @@ class BoostIcon extends StatelessWidget {
     if (level == 0) return const Icon(Icons.volume_up_outlined);
     final theme = IconTheme.of(context);
     return Looping(
-      period: period,
-      running: true,
       builder: (context, time) => CustomPaint(
-        key: const ValueKey('boost-waves'),
         foregroundPainter: _WavesPainter(
           color: theme.color ?? Colors.black,
           level: level,
           time: time,
         ),
+        key: const ValueKey('boost-waves'),
         child: const Icon(Icons.volume_mute),
       ),
+      period: period,
+      running: true,
     );
   }
 }
@@ -86,13 +86,13 @@ class CastConnectingIcon extends StatelessWidget {
     final theme = IconTheme.of(context);
     final size = theme.size ?? 24;
     return Looping(
-      period: period,
-      running: true,
       builder: (context, time) => CustomPaint(
         key: const ValueKey('cast-connecting'),
-        size: Size.square(size),
         painter: _CastPainter(color: theme.color ?? Colors.black, time: time),
+        size: Size.square(size),
       ),
+      period: period,
+      running: true,
     );
   }
 }
@@ -156,13 +156,13 @@ class QueueIcon extends StatelessWidget {
     final theme = IconTheme.of(context);
     final size = theme.size ?? 24;
     return Looping(
-      period: period,
-      running: running,
       builder: (context, time) => CustomPaint(
         key: const ValueKey('queue-icon'),
-        size: Size.square(size),
         painter: _QueuePainter(color: theme.color ?? Colors.black, time: time),
+        size: Size.square(size),
       ),
+      period: period,
+      running: running,
     );
   }
 }
@@ -218,18 +218,18 @@ class SleepZs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Looping(
-    period: period,
-    running: running,
     builder: (context, time) => CustomPaint(
-      key: const ValueKey('sleep-zs'),
       foregroundPainter: running
           ? _ZsPainter(
               color: IconTheme.of(context).color ?? Colors.black,
               time: time,
             )
           : null,
+      key: const ValueKey('sleep-zs'),
       child: child,
     ),
+    period: period,
+    running: running,
   );
 }
 
@@ -287,8 +287,6 @@ class SpeedIcon extends StatelessWidget {
     if (speed == 1.0) return const Icon(Icons.speed);
     final color = IconTheme.of(context).color ?? Colors.black;
     return Looping(
-      period: period * (1 / speed),
-      running: true,
       builder: (context, time) => Stack(
         clipBehavior: Clip.none,
         children: [
@@ -313,6 +311,8 @@ class SpeedIcon extends StatelessWidget {
           ),
         ],
       ),
+      period: period * (1 / speed),
+      running: true,
     );
   }
 }

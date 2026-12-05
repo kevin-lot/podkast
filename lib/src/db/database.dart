@@ -69,7 +69,7 @@ class Podcasts extends Table {
 /// The episodes of the [Podcasts], merged from each read of their feed.
 /// See the README, "Episodes in the database".
 @DataClassName('EpisodeRow')
-@TableIndex(name: 'episodes_by_feed', columns: {#feedUrl, #publishedAt})
+@TableIndex(columns: {#feedUrl, #publishedAt}, name: 'episodes_by_feed')
 class Episodes extends Table {
   /// `feedUrl#guid`: the key of [EpisodeProgressEntries] and [Downloads].
   TextColumn get episodeKey => text()();
@@ -122,9 +122,8 @@ class TrendingPodcasts extends Table {
   Set<Column> get primaryKey => {position};
 }
 
-/// What the last scan of the podcasts folder read from each audio file
-/// (one per local episode), so the next scan reads only new or changed
-/// files. The rest of the file's data is its [Episodes] row.
+/// What the last scan read from each audio file, so the next scan reads only
+/// new or changed files.
 @DataClassName('LocalFileRow')
 class LocalFiles extends Table {
   /// The episode's `feedUrl#guid` (its guid is the file path).
@@ -247,24 +246,8 @@ class AppDatabase extends _$AppDatabase {
     ),
   );
 
-  /// Schema history: `drift_schemas/` holds a snapshot of every version,
-  /// `database.steps.dart` one typed step per upgrade, and
-  /// `test/drift/podkast/` tests every path between versions. To change the
-  /// schema: edit the tables, bump this, run
-  /// `dart run drift_dev make-migrations`, then write the new step below.
-  ///
-  /// 3: the oldest version still installed (Linux, the phone).
-  /// 4: Apple ratings cache.
-  /// 5: feeds as [Podcasts] and [Episodes] rows, instead of their XML
-  ///    (imported by [FeedCacheImporter]); [TrendingPodcasts].
-  /// 6: podcasts of the device folder as rows too (`file:` feed URLs, filled
-  ///    by the first scan), with [LocalFiles].
-  /// 7: the queue, the player's episode and downloads point at [Episodes]
-  ///    rows (`episode_key`) instead of holding JSON copies.
-  /// 8: [Podcasts.seenAt], for new episodes.
-  /// 9: [Subscriptions] read their podcast from its [Podcasts] row, not a
-  ///    JSON copy.
-  /// 10: [CoverColors].
+  /// To change it: edit the tables, bump this, run `dart run drift_dev
+  /// make-migrations`, then write the step. History: spec/behaviour.md.
   @override
   int get schemaVersion => 10;
 

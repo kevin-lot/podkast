@@ -20,7 +20,7 @@ void main() {
   var now = DateTime.utc(2026, 11, 26, 9);
 
   FeedRepository repository() =>
-      FeedRepository(db: db, fetcher: network, clock: () => now);
+      FeedRepository(clock: () => now, db: db, fetcher: network);
 
   Future<List<EpisodeRow>> rows() => db.select(db.episodes).get();
 
@@ -75,7 +75,7 @@ void main() {
     expect(seen, 1);
 
     await repo.refresh(
-      Podcast(title: 'Other', feedUrl: Uri.parse('https://x/other.xml')),
+      Podcast(feedUrl: Uri.parse('https://x/other.xml'), title: 'Other'),
     );
     await pumpEventQueue();
     expect(seen, 1);
@@ -110,22 +110,22 @@ void main() {
     test('at start, subscriptions older than 6 hours, 4 at a time', () async {
       final podcasts = [
         for (var i = 0; i < 10; i++)
-          Podcast(title: 'P$i', feedUrl: Uri.parse('https://x/$i.xml')),
+          Podcast(feedUrl: Uri.parse('https://x/$i.xml'), title: 'P$i'),
       ];
       final gate = Completer<void>();
       var running = 0, maxRunning = 0;
       final slow = _GatedFetcher(
         network,
         gate.future,
+        onEnd: () => running--,
         onStart: () {
           maxRunning = (++running) > maxRunning ? running : maxRunning;
         },
-        onEnd: () => running--,
       );
-      final repo = FeedRepository(db: db, fetcher: slow, clock: () => now);
+      final repo = FeedRepository(clock: () => now, db: db, fetcher: slow);
 
       // Two are fresh (read 5 hours ago): skipped.
-      final early = FeedRepository(db: db, fetcher: network, clock: () => now);
+      final early = FeedRepository(clock: () => now, db: db, fetcher: network);
       await early.refresh(podcasts[0]);
       await early.refresh(podcasts[1]);
       now = now.add(const Duration(hours: 5));
@@ -175,16 +175,16 @@ void main() {
 
   group('merge rules', () {
     final newEpisode = Episode(
-      guid: 'new',
-      title: 'Macros',
       audioUrl: Uri.parse('https://example.com/new.mp3'),
+      guid: 'new',
       publishedAt: DateTime.utc(2026, 11, 27),
+      title: 'Macros',
     );
 
     void serve(List<Episode> episodes) {
       network
         ..etag = null
-        ..feed = PodcastFeed(podcast: dartPodcast, episodes: episodes);
+        ..feed = PodcastFeed(episodes: episodes, podcast: dartPodcast);
     }
 
     test(
@@ -263,26 +263,26 @@ void main() {
           .into(db.downloads)
           .insert(
             DownloadsCompanion.insert(
+              createdAt: now,
               episodeKey: episodeKey(dartPodcast.feedUrl, a.guid),
               filePath: '/tmp/a.mp3',
               status: DownloadStatus.done,
-              createdAt: now,
             ),
           );
       await db
           .into(db.queueItems)
           .insert(
             QueueItemsCompanion.insert(
-              position: 0,
               episodeKey: episodeKey(dartPodcast.feedUrl, b.guid),
+              position: 0,
             ),
           );
       await db
           .into(db.currentEpisode)
           .insert(
             CurrentEpisodeCompanion.insert(
-              id: const Value(0),
               episodeKey: episodeKey(dartPodcast.feedUrl, c.guid),
+              id: const Value(0),
             ),
           );
 
@@ -296,9 +296,9 @@ void main() {
       final repo = repository();
       await repo.refresh(dartPodcast);
       final broken = FeedRepository(
+        clock: () => now,
         db: db,
         fetcher: _ThrowingFetcher(const FeedException('Invalid XML')),
-        clock: () => now,
       );
       await expectLater(
         broken.refresh(dartPodcast, force: true),
@@ -311,10 +311,10 @@ void main() {
       final repo = repository();
       await repo.refresh(
         Podcast(
-          title: 'Dart Weekly',
           feedUrl: dartPodcast.feedUrl,
           id: 7,
           itunesId: 42,
+          title: 'Dart Weekly',
         ),
       );
       await repo.refresh(dartPodcast, force: true);
@@ -330,10 +330,10 @@ void main() {
     Future<int?> fresh() async =>
         (await repo.watchCounts().first)[dartPodcast.feedUrl]?.fresh;
     final macros = Episode(
-      guid: 'new',
-      title: 'Macros',
       audioUrl: Uri.parse('https://example.com/new.mp3'),
+      guid: 'new',
       publishedAt: DateTime.utc(2026, 11, 27),
+      title: 'Macros',
     );
     // First read (subscribing): nothing is new.
     await repo.refresh(dartPodcast);
@@ -343,8 +343,8 @@ void main() {
     network
       ..etag = null
       ..feed = PodcastFeed(
-        podcast: dartPodcast,
         episodes: [macros, nullSafetyEpisode, olderEpisode],
+        podcast: dartPodcast,
       );
     await repo.refresh(dartPodcast, force: true);
     expect(await fresh(), 1);
@@ -360,8 +360,8 @@ void main() {
     final store = SubscriptionStore(db);
     await store.subscribe(dartPodcast);
     final browsed = Podcast(
-      title: 'Browsed',
       feedUrl: Uri.parse('https://example.com/other.xml'),
+      title: 'Browsed',
     );
     await repo.refresh(dartPodcast);
     await repo.refresh(browsed);
@@ -377,8 +377,8 @@ void main() {
     final store = SubscriptionStore(db);
     await store.subscribe(dartPodcast);
     final browsed = Podcast(
-      title: 'Browsed',
       feedUrl: Uri.parse('https://example.com/other.xml'),
+      title: 'Browsed',
     );
     await repo.refresh(dartPodcast);
     await repo.refresh(browsed);
@@ -441,10 +441,10 @@ class _ThrowingFetcher implements FeedFetcher {
 
 extension on Episode {
   Episode withTitle(String title) => Episode(
-    guid: guid,
-    title: title,
     audioUrl: audioUrl,
-    publishedAt: publishedAt,
     duration: duration,
+    guid: guid,
+    publishedAt: publishedAt,
+    title: title,
   );
 }

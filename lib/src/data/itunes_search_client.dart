@@ -5,14 +5,8 @@ import 'package:http/http.dart' as http;
 import '../models/podcast.dart';
 import 'http_client.dart';
 
-/// Searches podcasts on Apple Podcasts, through the iTunes Search API.
-///
-/// No key needed, results ranked by popularity, but:
-/// - about 20 requests a minute per IP address, then HTTP 403 or 429;
-/// - only podcasts listed on Apple;
-/// - results from one country's catalog ([country]).
-///
-/// Docs: https://performance-partners.apple.com/search-api
+/// Searches Apple Podcasts: no key, ranked by popularity, about 20 requests a
+/// minute. Docs: https://performance-partners.apple.com/search-api
 abstract interface class PodcastSearch {
   Future<List<Podcast>> search(String term, {int max});
 }

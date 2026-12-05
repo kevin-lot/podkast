@@ -32,13 +32,12 @@ class SidePlayer extends ConsumerWidget {
                 ? null
                 : () => Navigator.of(context).push(PlayerScreen.route(context)),
             child: Padding(
-              // As much room below the controls as above the artwork, and
-              // the whole centred: the controls stay clear of the bottom
-              // edge (gesture bar) when the artwork is bounded by width.
+              // As much room below the controls as above the art,
+              // so the controls stay clear of the gesture bar.
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: Column(
-                mainAxisAlignment: .center,
                 crossAxisAlignment: .stretch,
+                mainAxisAlignment: .center,
                 children: [
                   Flexible(
                     child: FlightTarget(

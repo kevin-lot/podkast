@@ -60,12 +60,12 @@ class PlaybackStatus {
     String? error,
     bool clearError = false,
   }) => PlaybackStatus(
-    playing: playing ?? this.playing,
-    phase: phase ?? this.phase,
-    duration: duration ?? this.duration,
     bufferedPosition: bufferedPosition ?? this.bufferedPosition,
-    speed: speed ?? this.speed,
+    duration: duration ?? this.duration,
     error: clearError ? null : error ?? this.error,
+    phase: phase ?? this.phase,
+    playing: playing ?? this.playing,
+    speed: speed ?? this.speed,
   );
 
   @override
@@ -145,14 +145,12 @@ abstract interface class Playback {
   /// Plays the first queued episode now.
   Future<void> skipToNext();
 
-  /// Sends the phone's volume keys and the system volume panel to [remote]
-  /// (a Cast speaker) instead of the phone's speaker; null: back to the
-  /// phone.
+  /// Sends the volume keys and panel to [remote], a Cast speaker. Null: back to
+  /// the phone.
   void routeVolumeTo(RemoteVolume? remote);
 
-  /// Marks [episode] as played. The episode in the player leaves it, as
-  /// when it ends: the next queued one takes its place (playing if it was
-  /// playing, else paused), or the player empties.
+  /// Marks [episode] as played. In the player, it leaves as at its end: the
+  /// next queued one takes its place, or the player empties.
   Future<void> markPlayed(Episode episode, Podcast podcast);
 
   /// Plays the queued episode at [index] now; the episode it replaces goes

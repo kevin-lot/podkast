@@ -48,22 +48,18 @@ class Podcast {
   factory Podcast.fromPodcastIndex(Map<String, dynamic> json) {
     final artwork = _nonEmpty(json['artwork']) ?? _nonEmpty(json['image']);
     return Podcast(
+      artworkUrl: artwork == null ? null : Uri.tryParse(artwork),
+      author: _nonEmpty(json['author']) ?? _nonEmpty(json['ownerName']),
+      description: _nonEmpty(json['description']),
+      episodeCount: switch (json['episodeCount']) {
+        final int count when count > 0 => count,
+        _ => null,
+      },
+      feedUrl: Uri.parse(json['url'] as String),
+      foundBy: const {DirectorySource.podcastIndex},
       id: json['id'] as int?,
       itunesId: switch (json['itunesId']) {
         final int id when id > 0 => id,
-        _ => null,
-      },
-      title: _nonEmpty(json['title']) ?? 'Untitled podcast',
-      feedUrl: Uri.parse(json['url'] as String),
-      author: _nonEmpty(json['author']) ?? _nonEmpty(json['ownerName']),
-      description: _nonEmpty(json['description']),
-      artworkUrl: artwork == null ? null : Uri.tryParse(artwork),
-      link: switch (_nonEmpty(json['link'])) {
-        final String link => Uri.tryParse(link),
-        null => null,
-      },
-      episodeCount: switch (json['episodeCount']) {
-        final int count when count > 0 => count,
         _ => null,
       },
       lastEpisodeAt: switch (json['newestItemPubdate']) {
@@ -71,7 +67,11 @@ class Podcast {
           DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
         _ => null,
       },
-      foundBy: const {DirectorySource.podcastIndex},
+      link: switch (_nonEmpty(json['link'])) {
+        final String link => Uri.tryParse(link),
+        null => null,
+      },
+      title: _nonEmpty(json['title']) ?? 'Untitled podcast',
     );
   }
 
@@ -83,40 +83,40 @@ class Podcast {
     final artwork =
         _nonEmpty(json['artworkUrl600']) ?? _nonEmpty(json['artworkUrl100']);
     return Podcast(
-      itunesId: switch (json['collectionId']) {
-        final int id when id > 0 => id,
-        _ => null,
-      },
-      title: _nonEmpty(json['collectionName']) ?? 'Untitled podcast',
-      feedUrl: feed,
-      author: _nonEmpty(json['artistName']),
       artworkUrl: artwork == null ? null : Uri.tryParse(artwork),
+      author: _nonEmpty(json['artistName']),
       episodeCount: switch (json['trackCount']) {
         final int count when count > 0 => count,
+        _ => null,
+      },
+      feedUrl: feed,
+      foundBy: const {DirectorySource.apple},
+      itunesId: switch (json['collectionId']) {
+        final int id when id > 0 => id,
         _ => null,
       },
       lastEpisodeAt: switch (json['releaseDate']) {
         final String date => DateTime.tryParse(date),
         _ => null,
       },
-      foundBy: const {DirectorySource.apple},
+      title: _nonEmpty(json['collectionName']) ?? 'Untitled podcast',
     );
   }
 
   /// This podcast, also found as [other] by another directory: keeps its
   /// details, takes [other]'s Apple id when it had none.
   Podcast foundAlsoAs(Podcast other) => Podcast(
-    title: title,
-    feedUrl: feedUrl,
-    id: id,
-    itunesId: itunesId ?? other.itunesId,
+    artworkUrl: artworkUrl,
     author: author,
     description: description,
-    artworkUrl: artworkUrl,
-    link: link,
     episodeCount: episodeCount ?? other.episodeCount,
-    lastEpisodeAt: lastEpisodeAt ?? other.lastEpisodeAt,
+    feedUrl: feedUrl,
     foundBy: {...foundBy, ...other.foundBy},
+    id: id,
+    itunesId: itunesId ?? other.itunesId,
+    lastEpisodeAt: lastEpisodeAt ?? other.lastEpisodeAt,
+    link: link,
+    title: title,
   );
 
   /// For storage (database rows).
@@ -132,14 +132,14 @@ class Podcast {
   };
 
   factory Podcast.fromJson(Map<String, Object?> json) => Podcast(
-    title: json['title']! as String,
+    artworkUrl: _uri(json['artworkUrl']),
+    author: json['author'] as String?,
+    description: json['description'] as String?,
     feedUrl: Uri.parse(json['feedUrl']! as String),
     id: json['id'] as int?,
     itunesId: json['itunesId'] as int?,
-    author: json['author'] as String?,
-    description: json['description'] as String?,
-    artworkUrl: _uri(json['artworkUrl']),
     link: _uri(json['link']),
+    title: json['title']! as String,
   );
 
   @override

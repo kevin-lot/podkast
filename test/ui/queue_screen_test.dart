@@ -13,16 +13,16 @@ void main() {
   testWidgets('each queued episode in its own podcast colours', (tester) async {
     NowPlaying item(String show, String title) {
       final podcast = Podcast(
-        title: show,
         feedUrl: Uri.parse('https://example.com/$show.xml'),
+        title: show,
       );
       return NowPlaying(
-        podcast: podcast,
         episode: Episode(
+          audioUrl: Uri.parse('https://example.com/$title.mp3'),
           guid: title,
           title: title,
-          audioUrl: Uri.parse('https://example.com/$title.mp3'),
         ),
+        podcast: podcast,
       );
     }
 
@@ -53,8 +53,8 @@ void main() {
     Color stripOf(String title) {
       final strip = tester.widget<DecoratedBox>(
         find.ancestor(
-          of: find.text(title),
           matching: find.byKey(const ValueKey('podcast-strip')),
+          of: find.text(title),
         ),
       );
       return ((strip.decoration as BoxDecoration).border! as Border).left.color;
@@ -68,14 +68,14 @@ void main() {
 
   testWidgets('no title bar: "Clear" on the line of "Up next"', (tester) async {
     NowPlaying item(String title) => NowPlaying(
-      podcast: Podcast(
-        title: 'Alpha',
-        feedUrl: Uri.parse('https://example.com/alpha.xml'),
-      ),
       episode: Episode(
+        audioUrl: Uri.parse('https://example.com/$title.mp3'),
         guid: title,
         title: title,
-        audioUrl: Uri.parse('https://example.com/$title.mp3'),
+      ),
+      podcast: Podcast(
+        feedUrl: Uri.parse('https://example.com/alpha.xml'),
+        title: 'Alpha',
       ),
     );
     final playback = FakePlayback()
@@ -100,8 +100,8 @@ void main() {
 
     expect(
       find.descendant(
-        of: find.byType(QueueScreen),
         matching: find.byType(AppBar),
+        of: find.byType(QueueScreen),
       ),
       findsNothing,
     );
@@ -113,14 +113,14 @@ void main() {
 
   group('rows that fold and unfold', () {
     NowPlaying item(String title) => NowPlaying(
-      podcast: Podcast(
-        title: 'Alpha',
-        feedUrl: Uri.parse('https://example.com/alpha.xml'),
-      ),
       episode: Episode(
+        audioUrl: Uri.parse('https://example.com/$title.mp3'),
         guid: title,
         title: title,
-        audioUrl: Uri.parse('https://example.com/$title.mp3'),
+      ),
+      podcast: Podcast(
+        feedUrl: Uri.parse('https://example.com/alpha.xml'),
+        title: 'Alpha',
       ),
     );
 
@@ -160,8 +160,8 @@ void main() {
         .widget<SizeTransition>(
           find
               .ancestor(
-                of: find.text(title),
                 matching: find.byType(SizeTransition),
+                of: find.text(title),
               )
               .first,
         )

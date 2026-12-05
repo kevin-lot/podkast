@@ -6,10 +6,8 @@ import 'package:audio_service/audio_service.dart';
 
 import 'playback.dart';
 
-/// Routes the phone's volume keys and the system volume panel to a
-/// [RemoteVolume] (a Cast speaker) while one is set, through the media
-/// session's remote playback info: Android then shows and changes that
-/// volume instead of the phone's.
+/// Routes the volume keys and panel to a [RemoteVolume] while one is set.
+/// Android then shows and changes that volume, not the phone's.
 mixin RemoteVolumeRouting on BaseAudioHandler {
   /// The volume the system controls: the phone's, or [_remote]'s.
   RemoteVolume? _remote;
@@ -42,9 +40,9 @@ mixin RemoteVolumeRouting on BaseAudioHandler {
     _remoteStep = step;
     androidPlaybackInfo.add(
       RemoteAndroidPlaybackInfo(
-        volumeControlType: AndroidVolumeControlType.absolute,
         maxVolume: _remoteSteps,
         volume: step,
+        volumeControlType: AndroidVolumeControlType.absolute,
       ),
     );
   }

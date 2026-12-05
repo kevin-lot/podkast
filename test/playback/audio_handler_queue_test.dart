@@ -189,11 +189,11 @@ void main() {
       final queueStore = InMemoryQueueStore();
       final player = PodkastAudioHandler(
         history: f.history,
-        queueStore: queueStore,
         player: createAudioPlayer(
-          handleInterruptions: false,
           handleAudioSessionActivation: false,
+          handleInterruptions: false,
         ),
+        queueStore: queueStore,
       );
       addTearDown(player.dispose);
       await player.playEpisode(anEpisode('a'), podcast);

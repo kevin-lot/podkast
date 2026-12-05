@@ -3,10 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/podcast.dart';
 import 'formatting.dart';
 
-/// What tells search results apart, the same show being often listed under
-/// several feeds: "91 episodes · 25 Nov 2026 · radiofrance-podcast.net"
-/// (episode count and last episode, when the directory gave them, and the
-/// feed's host).
+/// What tells apart a show listed under many feeds. For example:
+/// "91 episodes · 25 Nov 2026 · host" (count, last episode, feed host).
 String resultDetails(Podcast podcast) => [
   if (podcast.episodeCount case final count?)
     count == 1 ? '1 episode' : '$count episodes',
@@ -32,8 +30,8 @@ class FoundBy extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     return Column(
-      mainAxisAlignment: .center,
       crossAxisAlignment: .end,
+      mainAxisAlignment: .center,
       children: [
         for (final source in DirectorySource.values)
           if (sources.contains(source)) Text(source.label, style: style),

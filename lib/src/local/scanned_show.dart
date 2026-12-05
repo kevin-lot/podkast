@@ -62,7 +62,7 @@ class ScannedShow {
 
   List<Episode> get episodes => [for (final file in files) file.episode];
 
-  PodcastFeed get feed => PodcastFeed(podcast: podcast, episodes: episodes);
+  PodcastFeed get feed => PodcastFeed(episodes: episodes, podcast: podcast);
 }
 
 /// What a previous scan read, by file path.

@@ -3,15 +3,12 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-/// What a podcast's tile tells: episodes started and not finished,
-/// episodes not finished at all (started included), and new episodes
-/// (arrived since its page was last open, not started).
+/// What a tile tells: episodes started, episodes not finished, and new ones.
+/// A new one arrived since the page was last open, and is not started.
 typedef ListeningCounts = ({int started, int unplayed, int fresh});
 
-/// Counts over a podcast's episodes and its listening history.
-///
-/// Computed by the database, for online podcasts and the device folder
-/// alike: `StoredFeeds.watchStats`.
+/// Counts over a podcast's episodes and its history. The database computes
+/// them (`StoredFeeds.watchStats`).
 @immutable
 class PodcastStats {
   const PodcastStats({

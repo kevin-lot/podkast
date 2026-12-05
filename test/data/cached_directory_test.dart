@@ -15,7 +15,7 @@ class _CountingDirectory implements PodcastDirectory {
     searches++;
     if (fail) throw const PodcastIndexException('down');
     final results = [
-      Podcast(title: term, feedUrl: Uri.parse('https://x.test/$term')),
+      Podcast(feedUrl: Uri.parse('https://x.test/$term'), title: term),
     ];
     return partial ? PartialResults(results) : results;
   }

@@ -13,21 +13,15 @@ import '../models/podcast.dart';
 import '../playback/listening_history.dart' show minResumePosition;
 import 'podcast_stats.dart';
 
-/// Reads the [Podcasts] and [Episodes] rows of a feed, and their listening
-/// summary. Shared by the online feeds (`FeedRepository`) and the device
-/// folder (`LocalLibrary`): they differ in how the rows are written, not in
-/// how they're read.
+/// Reads the rows of a feed and its listening summary. Online feeds and the
+/// device folder write rows in different ways, but read them the same way.
 class StoredFeeds {
   const StoredFeeds(this._db);
 
   final AppDatabase _db;
 
-  /// The stored feed, again on every change; null while never stored.
-  ///
-  /// The tables are watched whole: another feed's refresh wakes this one
-  /// too. An online feed is then read again only when its own row changed
-  /// (each read of it sets `fetchedAt`, each change `changedAt`); a device
-  /// folder's rows carry no such mark, it's read every time.
+  /// The stored feed, on every change; null while never stored. The tables are
+  /// watched whole: an online feed reads again only when its row changed.
   Stream<PodcastFeed?> watch(Uri feedUrl) {
     final url = feedUrl.toString();
     final marked = !feedUrl.isScheme('file');
@@ -74,15 +68,14 @@ class StoredFeeds {
               ]))
             .get();
     return PodcastFeed(
-      podcast: podcastOf(row),
-      episodes: [for (final e in episodes) episodeOf(e)],
       cachedAt: row.fetchedAt,
+      episodes: [for (final e in episodes) episodeOf(e)],
+      podcast: podcastOf(row),
     );
   }
 
-  /// The listening summary, computed by the database: counts and sums over
-  /// the episodes joined with their progress and downloads, and the
-  /// publishing rhythm (the median gap between the latest 12 episodes).
+  /// The listening summary, computed by the database, with the rhythm of
+  /// publication.
   Stream<PodcastStats> watchStats(Uri feedUrl) {
     final url = Variable<String>(feedUrl.toString());
     final resumeMs = Variable<int>(minResumePosition.inMilliseconds);
@@ -105,32 +98,31 @@ class StoredFeeds {
       'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
       'LEFT JOIN downloads d ON d.episode_key = e.episode_key '
       'WHERE e.feed_url = ?1',
-      variables: [url, resumeMs, done],
       readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.downloads},
+      variables: [url, resumeMs, done],
     );
     return counts.watchSingle().asyncMap((row) async {
       final firstPublished = row.read<int?>('first_published');
       return PodcastStats(
-        total: row.read<int>('total'),
-        played: row.read<int>('played'),
-        started: row.read<int>('started'),
-        left: Duration(milliseconds: row.read<int>('left_ms')),
-        leftIsPartial: row.read<int>('unknown') > 0,
-        downloaded: row.read<int>('downloaded'),
         cadence: await _cadence(url),
+        downloaded: row.read<int>('downloaded'),
         firstPublished: firstPublished == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(
                 firstPublished * 1000,
                 isUtc: true,
               ),
+        left: Duration(milliseconds: row.read<int>('left_ms')),
+        leftIsPartial: row.read<int>('unknown') > 0,
+        played: row.read<int>('played'),
+        started: row.read<int>('started'),
+        total: row.read<int>('total'),
       );
     });
   }
 
-  /// The median gap between the latest 12 dated episodes, so a past hiatus
-  /// or a burst of bonus episodes doesn't skew it; with at least 4 of them,
-  /// null otherwise.
+  /// The median gap between the latest 12 dated episodes, so a hiatus or a
+  /// burst does not skew it. Null with fewer than 4.
   Future<Duration?> _cadence(Variable<String> url) async {
     final row = await _db
         .customSelect(
@@ -144,18 +136,16 @@ class StoredFeeds {
           'SELECT gap FROM valid '
           'WHERE (SELECT COUNT(*) FROM valid) >= 3 '
           'ORDER BY gap LIMIT 1 OFFSET (SELECT COUNT(*) FROM valid) / 2',
-          variables: [url],
           readsFrom: {_db.episodes},
+          variables: [url],
         )
         .getSingleOrNull();
     final seconds = row?.read<int>('gap');
     return seconds == null ? null : Duration(seconds: seconds);
   }
 
-  /// For every stored podcast (online or local), live: how many episodes
-  /// are started (past the resume threshold) and not finished, how many
-  /// aren't finished at all, and how many are new: first seen after its
-  /// page was last open ([Podcasts.seenAt]), and not started.
+  /// For each stored podcast, live: episodes started, not finished, and new
+  /// (first seen after [Podcasts.seenAt], not started).
   Stream<Map<Uri, ListeningCounts>> watchCounts() => _db
       .customSelect(
         'SELECT e.feed_url AS feed, '
@@ -169,8 +159,8 @@ class StoredFeeds {
         'JOIN podcasts s ON s.feed_url = e.feed_url '
         'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
         'GROUP BY e.feed_url',
-        variables: [Variable<int>(minResumePosition.inMilliseconds)],
         readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.podcasts},
+        variables: [Variable<int>(minResumePosition.inMilliseconds)],
       )
       .watch()
       .map(
@@ -221,9 +211,8 @@ class StoredFeeds {
     );
   }
 
-  /// Episode keys the queue, the player and downloads point at: their
-  /// [Episodes] rows (and their [Podcasts] rows) are kept, even once gone
-  /// from the feed or unsubscribed.
+  /// The episode keys that the queue, the player and downloads point at. Their
+  /// rows stay, even when gone from the feed.
   static const inUseKeysSql =
       'SELECT episode_key FROM downloads '
       'UNION SELECT episode_key FROM queue_items '
@@ -271,14 +260,14 @@ class StoredFeeds {
         .into(_db.podcasts)
         .insert(
           PodcastsCompanion.insert(
-            feedUrl: url,
-            title: podcast.title,
+            artworkUrl: Value(podcast.artworkUrl?.toString()),
             author: Value(podcast.author),
             description: Value(podcast.description),
-            artworkUrl: Value(podcast.artworkUrl?.toString()),
+            feedUrl: url,
+            itunesId: Value(podcast.itunesId),
             link: Value(podcast.link?.toString()),
             podcastIndexId: Value(podcast.id),
-            itunesId: Value(podcast.itunesId),
+            title: podcast.title,
           ),
           mode: InsertMode.insertOrIgnore,
         );
@@ -289,6 +278,7 @@ class StoredFeeds {
       'podcast_index_id = COALESCE(podcast_index_id, ?4), '
       'itunes_id = COALESCE(itunes_id, ?5) '
       'WHERE feed_url = ?1',
+      updates: {_db.podcasts},
       variables: [
         Variable<String>(url),
         Variable<String>(podcast.artworkUrl?.toString()),
@@ -296,7 +286,6 @@ class StoredFeeds {
         Variable<int>(podcast.id),
         Variable<int>(podcast.itunesId),
       ],
-      updates: {_db.podcasts},
     );
   }
 
@@ -307,49 +296,49 @@ class StoredFeeds {
     int order, {
     required DateTime firstSeenAt,
   }) => EpisodesCompanion.insert(
-    episodeKey: episodeKey(feedUrl, episode.guid),
-    feedUrl: feedUrl.toString(),
-    guid: episode.guid,
-    title: episode.title,
     audioUrl: episode.audioUrl.toString(),
-    mimeType: Value(episode.mimeType),
-    sizeInBytes: Value(episode.sizeInBytes),
     description: Value(episode.description),
-    publishedAt: Value(episode.publishedAt),
     durationMs: Value(episode.duration?.inMilliseconds),
+    episodeKey: episodeKey(feedUrl, episode.guid),
+    feedOrder: order,
+    feedUrl: feedUrl.toString(),
+    firstSeenAt: firstSeenAt,
+    guid: episode.guid,
     imageUrl: Value(episode.imageUrl?.toString()),
     link: Value(episode.link?.toString()),
-    feedOrder: order,
-    firstSeenAt: firstSeenAt,
+    mimeType: Value(episode.mimeType),
+    publishedAt: Value(episode.publishedAt),
     // Back in the feed (or still there): not removed.
     removedAt: const Value(null),
+    sizeInBytes: Value(episode.sizeInBytes),
+    title: episode.title,
   );
 
   static Podcast podcastOf(PodcastRow row) => Podcast(
-    title: row.title,
+    artworkUrl: _uri(row.artworkUrl),
+    author: row.author,
+    description: row.description,
     feedUrl: Uri.parse(row.feedUrl),
     id: row.podcastIndexId,
     itunesId: row.itunesId,
-    author: row.author,
-    description: row.description,
-    artworkUrl: _uri(row.artworkUrl),
     link: _uri(row.link),
+    title: row.title,
   );
 
   static Episode episodeOf(EpisodeRow row) => Episode(
-    guid: row.guid,
-    title: row.title,
     audioUrl: Uri.parse(row.audioUrl),
-    mimeType: row.mimeType,
-    sizeInBytes: row.sizeInBytes,
     description: row.description,
-    publishedAt: row.publishedAt?.toUtc(),
     duration: switch (row.durationMs) {
       final ms? => Duration(milliseconds: ms),
       null => null,
     },
+    guid: row.guid,
     imageUrl: _uri(row.imageUrl),
     link: _uri(row.link),
+    mimeType: row.mimeType,
+    publishedAt: row.publishedAt?.toUtc(),
+    sizeInBytes: row.sizeInBytes,
+    title: row.title,
   );
 
   static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
