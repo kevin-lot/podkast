@@ -364,9 +364,9 @@ id = "GHSA-xxxx-xxxx-xxxx"
 reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
 ```
 
-Its weekly schedule is paused: the repository has no `ANTHROPIC_API_KEY`
-secret yet, so it starts only by hand. To turn it on, do these steps one
-time. Then add the schedule again in the `.md` file, and compile it.
+The schedule of the dependency agent is paused: the repository has no
+`ANTHROPIC_API_KEY` secret yet, so it starts only by hand. To turn the
+schedule on, do these steps one time, in this order:
 
 1. Create an API key in the Anthropic Console
    (<https://console.anthropic.com/settings/keys>).
@@ -376,6 +376,9 @@ time. Then add the schedule again in the `.md` file, and compile it.
    ```bash
    gh secret set ANTHROPIC_API_KEY
    ```
+
+3. Add the schedule again in the `.md` file: its comment under `on:` gives
+   the line. Then compile it (see above) and commit the two files.
 
 The pull requests of the dependency agent are made with the default GitHub
 token: they do not start the CI. Start it by hand on the pull request.
