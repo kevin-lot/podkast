@@ -331,8 +331,8 @@ branch and opens the pull request. This matters because nothing protects
 `main` in a private repository on GitHub Free (`spec/security-audit.md`,
 7.1).
 
-You can also start it by hand: *Actions → Update the Dart and Flutter
-packages → Run workflow*. After a change to the `.md` file, compile it with
+Start it by hand: *Actions → Update the Dart and Flutter packages → Run
+workflow*. Its schedule is paused (see below). After a change to the `.md` file, compile it with
 the `gh aw` extension, and commit the two files:
 
 ```bash
