@@ -22,6 +22,20 @@ Future<void> seekBy(WidgetRef ref, Playback playback, Duration by) {
   return caster.isCasting ? caster.seekBy(by) : playback.seekBy(by);
 }
 
+/// Plays or pauses wherever the episode plays: on the Cast speaker while
+/// casting, else on the phone. Nothing while the episode loads.
+Future<void> togglePlay(WidgetRef ref, Playback playback) async {
+  final cast = ref.read(castStateProvider);
+  if (cast.onSpeaker) {
+    final caster = ref.read(casterProvider);
+    return cast.isPlaying ? caster.pause() : caster.play();
+  }
+  final status = ref.read(playbackStatusProvider);
+  if (status.isLoading) return;
+  if (status.playing) return playback.pause();
+  await playback.play();
+}
+
 /// What the mini player says when nothing is loaded.
 class IdleTitles extends StatelessWidget {
   const IdleTitles({super.key});
@@ -121,17 +135,17 @@ class PlayPauseButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final size = large ? 64.0 : miniIconSize;
+    // Large: filled, a little larger than the 10 s skips.
+    final size = large ? 36.0 : miniIconSize;
     final cast = ref.watch(castStateProvider);
     final status = ref.watch(playbackStatusProvider);
-    if (cast.castingTo != null || cast.isConnecting) {
-      final caster = ref.read(casterProvider);
+    if (cast.onSpeaker) {
       return _button(
         large: large,
         size: size,
         loading: cast.isConnecting,
         playing: cast.isPlaying,
-        onPressed: cast.isPlaying ? caster.pause : caster.play,
+        onPressed: () => togglePlay(ref, playback),
       );
     }
     if (status.isLoading) {
@@ -139,25 +153,16 @@ class PlayPauseButton extends ConsumerWidget {
         // Same footprint as the IconButton it replaces (8 px padding).
         dimension: size + 16,
         child: Padding(
-          padding: EdgeInsets.all(large ? 20 : 12),
+          padding: EdgeInsets.all(large ? 14 : 12),
           child: const CircularProgressIndicator(strokeWidth: 2.5),
         ),
       );
     }
-    final playing = status.playing;
-    Future<void> onPressed() async {
-      if (playing) return playback.pause();
-      if (status.phase == PlayerPhase.completed) {
-        await playback.seek(Duration.zero);
-      }
-      await playback.play();
-    }
-
     return _button(
       large: large,
       size: size,
-      playing: playing,
-      onPressed: onPressed,
+      playing: status.playing,
+      onPressed: () => togglePlay(ref, playback),
     );
   }
 
@@ -172,7 +177,7 @@ class PlayPauseButton extends ConsumerWidget {
       return SizedBox.square(
         dimension: size + 16,
         child: Padding(
-          padding: EdgeInsets.all(large ? 20 : 12),
+          padding: EdgeInsets.all(large ? 14 : 12),
           child: const CircularProgressIndicator(strokeWidth: 2.5),
         ),
       );
@@ -202,13 +207,29 @@ class FittedArtwork extends StatelessWidget {
   final Uri? url;
 
   @override
+  Widget build(BuildContext context) => FittedSquare(
+    builder: (side) => Artwork(url: url, size: side),
+  );
+}
+
+/// The largest square in the space it's given, centred, filled by
+/// [builder] at its [side]. With [hug], only as high as the square: in a
+/// [Flexible], the column puts the free space elsewhere.
+class FittedSquare extends StatelessWidget {
+  const FittedSquare({super.key, required this.builder, this.hug = false});
+
+  final Widget Function(double side) builder;
+  final bool hug;
+
+  @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => Center(
-      child: Artwork(
-        url: url,
-        size: box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight,
-      ),
-    ),
+    builder: (context, box) {
+      final side = box.biggest.shortestSide;
+      return Align(
+        heightFactor: hug ? 1 : null,
+        child: SizedBox.square(dimension: side, child: builder(side)),
+      );
+    },
   );
 }
 
@@ -227,7 +248,7 @@ class TransportButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final idle = ref.watch(nowPlayingProvider) == null;
-    final iconSize = large ? 36.0 : miniIconSize;
+    final iconSize = miniIconSize;
     final gap = SizedBox(width: large ? 16 : 0);
     return Row(
       mainAxisSize: .min,

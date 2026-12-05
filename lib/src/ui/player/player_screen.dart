@@ -17,6 +17,9 @@ import 'controls.dart';
 import 'player_actions.dart';
 import 'seek_bar.dart';
 
+/// The space around the artwork in the full player.
+const _artworkPadding = 8.0;
+
 /// Full-screen player with seeking, skip and speed controls. Never scrolls:
 /// the artwork takes the room left by the controls, above them in portrait,
 /// beside them in landscape. Play/pause and the 10 s skips are on the
@@ -49,7 +52,7 @@ class PlayerScreen extends ConsumerWidget {
             return const Center(child: Text('Nothing playing'));
           }
           final artwork = Padding(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(_artworkPadding),
             child: _GrowsWithSheet(
               sheet: sheet ?? ModalRoute.of(context)?.animation,
               child: _ArtworkWithControls(
@@ -74,8 +77,9 @@ class PlayerScreen extends ConsumerWidget {
                         // on the right.
                         Expanded(
                           child: Column(
+                            mainAxisAlignment: .center,
                             children: [
-                              Expanded(child: artwork),
+                              Flexible(child: artwork),
                               _Titles(nowPlaying: nowPlaying, compact: true),
                               const SizedBox(height: 8),
                             ],
@@ -94,9 +98,12 @@ class PlayerScreen extends ConsumerWidget {
                         ),
                       ],
                     )
+                  // The free space above the artwork: the same space
+                  // under it (to the titles) as under the controls.
                   : Column(
+                      mainAxisAlignment: .end,
                       children: [
-                        Expanded(child: artwork),
+                        Flexible(child: artwork),
                         controls,
                       ],
                     ),
@@ -155,13 +162,17 @@ class _PlayerControls extends ConsumerWidget {
   final NowPlaying nowPlaying;
   final bool withTitles;
 
+  /// The space from the artwork to the titles, and under the last row.
+  static const gap = 24.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Column(
       mainAxisSize: .min,
       children: [
         if (withTitles) ...[
-          const SizedBox(height: 8),
+          // With the artwork's padding: [_PlayerControls.gap].
+          const SizedBox(height: gap - _artworkPadding),
           _Titles(nowPlaying: nowPlaying),
           const SizedBox(height: 12),
         ],
@@ -177,7 +188,7 @@ class _PlayerControls extends ConsumerWidget {
           ],
         ),
         switch (ref.watch(playbackStatusProvider.select((s) => s.error))) {
-          null => SizedBox(height: withTitles ? 16 : 0),
+          null => SizedBox(height: withTitles ? gap : 0),
           final error => Padding(
             padding: const EdgeInsets.all(8),
             child: Text(
@@ -195,62 +206,69 @@ class _PlayerControls extends ConsumerWidget {
 }
 
 /// The artwork, as large as the space it is given, with play/pause and the
-/// 10 s skips on its centre: see-through, so the artwork shows under them.
-/// The buttons keep their size when the artwork rests in pause.
-class _ArtworkWithControls extends StatelessWidget {
+/// 10 s skips on its centre: a little see-through, so the artwork shows
+/// under them. A tap on the artwork plays or pauses. The buttons keep their
+/// size when the artwork rests in pause.
+class _ArtworkWithControls extends ConsumerWidget {
   const _ArtworkWithControls({required this.playback, required this.url});
 
   final Playback playback;
   final Uri? url;
 
-  /// How much the buttons show: the artwork shows through the rest.
-  static const opacity = 0.8;
+  /// How much the buttons and their background show: the artwork shows
+  /// through the rest. In their colours, not an [Opacity]: that would draw
+  /// the buttons once more off screen at each frame of the seek bar.
+  static const buttonAlpha = 0.92;
+  static const backgroundAlpha = 0.75;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final size = box.maxWidth < box.maxHeight
-            ? box.maxWidth
-            : box.maxHeight;
-        return Center(
-          child: SizedBox.square(
-            dimension: size,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                _RestsInPause(
-                  child: Artwork(url: url, size: size),
-                ),
-                // Scaled down on a small artwork (landscape).
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Opacity(
-                      opacity: opacity,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.surface.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(48),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: TransportButtons(
-                            playback: playback,
-                            large: true,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return FittedSquare(
+      hug: true,
+      builder: (side) => Stack(
+        alignment: Alignment.center,
+        children: [
+          GestureDetector(
+            onTap: () => togglePlay(ref, playback),
+            child: _RestsInPause(
+              child: Artwork(url: url, size: side),
             ),
           ),
-        );
-      },
+          // Scaled down on a small artwork (landscape).
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface.withValues(alpha: backgroundAlpha),
+                  borderRadius: BorderRadius.circular(48),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  child: Theme(
+                    // The filled play button, and the skip icons.
+                    data: theme.copyWith(
+                      colorScheme: colors.copyWith(
+                        onSurfaceVariant: colors.onSurfaceVariant.withValues(
+                          alpha: buttonAlpha,
+                        ),
+                        primary: colors.primary.withValues(alpha: buttonAlpha),
+                      ),
+                    ),
+                    child: TransportButtons(playback: playback, large: true),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

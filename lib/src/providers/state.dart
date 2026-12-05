@@ -215,6 +215,11 @@ typedef CastState = ({
   Duration? duration,
 });
 
+extension CastControl on CastState {
+  /// Play and pause go to the Cast speaker: casting, or connecting to it.
+  bool get onSpeaker => castingTo != null || isConnecting;
+}
+
 @riverpod
 CastState castState(Ref ref) {
   final caster = ref.watch(casterProvider);

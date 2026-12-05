@@ -129,7 +129,7 @@ void main() {
   testWidgets('full player: play/pause and skips are on the artwork', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final app = await pumpApp(tester);
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
     await tester.pumpAndSettle();
@@ -151,16 +151,28 @@ void main() {
       expect(button(tooltip), findsOneWidget);
       expect(artwork.contains(tester.getCenter(button(tooltip))), isTrue);
     }
-    // See-through: the artwork shows under the buttons.
-    final opacity = tester.widget<Opacity>(
-      find.ancestor(of: button('Pause'), matching: find.byType(Opacity)).first,
+    // A little see-through: the artwork shows under the buttons.
+    final colors = Theme.of(tester.element(button('Pause'))).colorScheme;
+    expect(colors.primary.a, inExclusiveRange(0.9, 1));
+    expect(colors.onSurfaceVariant.a, inExclusiveRange(0.9, 1));
+    expect(
+      find.ancestor(of: button('Pause'), matching: find.byType(Opacity)),
+      findsNothing,
     );
-    expect(opacity.opacity, lessThan(1));
     // Above the seek bar, not under it.
     expect(
       tester.getCenter(button('Pause')).dy,
       lessThan(tester.getTopLeft(find.byType(Slider)).dy),
     );
+
+    // A tap on the artwork, beside the buttons, pauses, then plays.
+    final corner = artwork.topLeft + const Offset(20, 20);
+    await tester.tapAt(corner);
+    await tester.pump();
+    expect(app.playback.calls.last, 'pause');
+    await tester.tapAt(corner);
+    await tester.pump();
+    expect(app.playback.calls.last, 'play');
   });
 
   group('landscape', () {
