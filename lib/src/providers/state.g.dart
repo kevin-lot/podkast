@@ -984,6 +984,59 @@ final class LocalFolderProvider
 
 String _$localFolderHash() => r'e722f35b2aa6b38f9c3d90552e13b669991f13b6';
 
+/// The user's Podcast Index key; null when not set.
+
+@ProviderFor(podcastIndexCredentials)
+final podcastIndexCredentialsProvider = PodcastIndexCredentialsProvider._();
+
+/// The user's Podcast Index key; null when not set.
+
+final class PodcastIndexCredentialsProvider
+    extends
+        $FunctionalProvider<
+          PodcastIndexCredentials?,
+          PodcastIndexCredentials?,
+          PodcastIndexCredentials?
+        >
+    with $Provider<PodcastIndexCredentials?> {
+  /// The user's Podcast Index key; null when not set.
+  PodcastIndexCredentialsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'podcastIndexCredentialsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$podcastIndexCredentialsHash();
+
+  @$internal
+  @override
+  $ProviderElement<PodcastIndexCredentials?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PodcastIndexCredentials? create(Ref ref) {
+    return podcastIndexCredentials(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PodcastIndexCredentials? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PodcastIndexCredentials?>(value),
+    );
+  }
+}
+
+String _$podcastIndexCredentialsHash() =>
+    r'e9c5c2b022228291ae20ee53f0539f46e04b2c23';
+
 @ProviderFor(castState)
 final castStateProvider = CastStateProvider._();
 

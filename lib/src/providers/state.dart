@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../cast/caster.dart';
+import '../data/podcast_index_client.dart';
 import '../data/rss_feed.dart';
 import '../library/downloads.dart';
 import '../local/local_library.dart';
@@ -193,6 +194,14 @@ LocalFolderState localFolder(Ref ref) {
     isScanning: library.isScanning,
     folderMissing: library.folderMissing,
   );
+}
+
+/// The user's Podcast Index key; null when not set.
+@riverpod
+PodcastIndexCredentials? podcastIndexCredentials(Ref ref) {
+  final store = ref.watch(podcastIndexKeyProvider);
+  _follow(ref, store);
+  return store.credentials;
 }
 
 /// What the players show of Google Cast.

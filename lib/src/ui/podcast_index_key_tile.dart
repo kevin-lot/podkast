@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../library/podcast_index_key.dart';
 import '../providers/services.dart';
+import '../providers/state.dart';
 
 /// Whether a Podcast Index key is set; a tap opens the form to enter,
 /// change or remove it. The key is the user's own: it is not in the app.
@@ -14,21 +15,19 @@ class PodcastIndexKeyTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final store = ref.watch(podcastIndexKeyProvider);
-    return ListenableBuilder(
-      listenable: store,
-      builder: (context, _) => ListTile(
-        leading: const Icon(Icons.key),
-        title: const Text('Podcast Index key'),
-        subtitle: Text(
-          store.credentials == null
-              ? 'Not set: search uses Apple only, no Trending'
-              : 'Set: search uses Podcast Index and Apple',
-        ),
-        onTap: () => showDialog<void>(
-          context: context,
-          builder: (_) => PodcastIndexKeyDialog(store: store),
-        ),
+    final set = ref.watch(podcastIndexCredentialsProvider) != null;
+    return ListTile(
+      leading: const Icon(Icons.key),
+      title: const Text('Podcast Index key'),
+      subtitle: Text(
+        set
+            ? 'Set: search uses Podcast Index and Apple'
+            : 'Not set: search uses Apple only, no Trending',
+      ),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (_) =>
+            PodcastIndexKeyDialog(store: ref.read(podcastIndexKeyProvider)),
       ),
     );
   }
