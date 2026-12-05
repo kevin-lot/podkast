@@ -10,7 +10,6 @@ import 'package:http/testing.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/next_preloader.dart';
-import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 
 import 'handler_fixture.dart';
@@ -143,11 +142,12 @@ void main() {
       expect(f.handler.upNext.value.map((i) => i.episode.guid), ['b']);
     });
 
-    test('stops at the end when the queue is empty', () async {
+    test('the queue empty at the end: the player empties', () async {
       await f.handler.playEpisode(anEpisode('a'), podcast);
       f.platform.player.complete();
       await pumpEventQueue();
-      expect(f.handler.status.value.phase, PlayerPhase.completed);
+      expect(f.handler.nowPlaying.value, isNull);
+      expect(f.handler.status.value.playing, isFalse);
       expect(f.platform.player.loads, hasLength(1));
     });
   });

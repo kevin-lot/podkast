@@ -112,8 +112,12 @@ void main() {
   test(
     'play on an ended episode starts it over (notification, headset)',
     () async {
+      // Stopped at its end by the sleep timer, with an episode queued: it
+      // stays in the player.
       final episode = anEpisode('a');
       await f.handler.playEpisode(episode, podcast);
+      await f.handler.addToQueue(anEpisode('b'), podcast);
+      f.handler.setSleepTimerToEndOfEpisode();
       f.platform.player.complete();
       await pumpEventQueue();
       expect(f.handler.status.value.phase, PlayerPhase.completed);
@@ -137,7 +141,8 @@ void main() {
     expect(saved.completed, isFalse);
   });
 
-  test('marks the episode played at the end, then restarts it', () async {
+  test('the last episode ends: played, out of the player, then from the '
+      'start', () async {
     final episode = anEpisode('a');
     await f.handler.playEpisode(episode, podcast);
 
@@ -147,14 +152,16 @@ void main() {
     final saved = f.store.entries[f.key(episode)]!;
     expect(saved.completed, isTrue);
     expect(saved.isFinished, isTrue);
-    expect(f.handler.status.value.phase, PlayerPhase.completed);
+    // Nothing queued: no mini player, the seek bar at 0.
+    expect(f.handler.nowPlaying.value, isNull);
+    expect(f.handler.position.value, Duration.zero);
+    expect(f.handler.status.value.phase, isNot(PlayerPhase.completed));
 
     // A later pause must not overwrite the finished state.
     await f.handler.pause();
     expect(f.store.entries[f.key(episode)]!.completed, isTrue);
 
-    // Playing it again starts over.
-    await f.handler.stop();
+    // Played again from a list: from the start.
     await f.handler.playEpisode(episode, podcast);
     expect(f.platform.players.last.loads.last.$2, isNull);
   });

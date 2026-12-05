@@ -444,8 +444,10 @@ class PodkastAudioHandler extends BaseAudioHandler
     await super.stop();
   }
 
-  /// At the end of an episode: mark it played, then either stop (sleep timer
-  /// set to the end of the episode) or chain the next queued episode.
+  /// At the end of an episode: mark it played. Then, with nothing queued,
+  /// the player empties: the episode, played again from a list, starts
+  /// from the beginning. Else either stop (sleep timer set to the end of
+  /// the episode) or chain the next queued episode.
   ///
   /// The player is still "playing" when an episode completes, and loading
   /// the next one keeps it so: on Android the service stays in the
@@ -454,7 +456,10 @@ class PodkastAudioHandler extends BaseAudioHandler
   Future<void> _onCompleted() async {
     if (completionRecorded) return;
     await recordCompletion();
-    if (stopsAtEndOfEpisode()) {
+    // Before the queue: it also ends a sleep timer set to the end.
+    final stops = stopsAtEndOfEpisode();
+    if (upNext.value.isEmpty) return _empty();
+    if (stops) {
       await _player.pause();
       return;
     }
