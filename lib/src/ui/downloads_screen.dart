@@ -7,7 +7,7 @@ import '../providers/services.dart';
 import '../providers/state.dart';
 import 'artwork.dart';
 import 'formatting.dart';
-import 'player/player_frame.dart';
+import 'player/player_screen.dart';
 
 /// Every downloaded episode in one place, to play or free up space.
 class DownloadsScreen extends ConsumerWidget {
@@ -52,51 +52,50 @@ class DownloadsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final downloads = ref.watch(downloadsProvider);
     final (all: items, :bytesOnDisk) = ref.watch(downloadListProvider);
-    return PlayerFrame(
-      builder: (context, bottomBar) => Scaffold(
-        bottomNavigationBar: bottomBar,
-        appBar: AppBar(
-          title: const Text('Downloads'),
-          actions: [
-            if (items.isNotEmpty)
-              TextButton(
-                onPressed: () => _deleteAll(context, downloads),
-                child: const Text('Delete all'),
-              ),
-          ],
-        ),
-        body: items.isEmpty
-            ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text(
-                    'No downloads.\n\nDownload episodes from a subscribed '
-                    'podcast’s menu (⋮) to listen without network.',
-                    textAlign: .center,
-                  ),
-                ),
-              )
-            : ListView.builder(
-                itemCount: items.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == 0) {
-                    return ListTile(
-                      title: Text(
-                        '${items.length} episode'
-                        '${items.length == 1 ? '' : 's'} · '
-                        '${formatBytes(bytesOnDisk)} on '
-                        'this device',
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                    );
-                  }
-                  return _DownloadTile(
-                    info: items[index - 1],
-                    downloads: downloads,
-                  );
-                },
-              ),
+    // No compact player, as in the settings it comes from: a tap on an
+    // episode opens the full player.
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Downloads'),
+        actions: [
+          if (items.isNotEmpty)
+            TextButton(
+              onPressed: () => _deleteAll(context, downloads),
+              child: const Text('Delete all'),
+            ),
+        ],
       ),
+      body: items.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Text(
+                  'No downloads.\n\nDownload episodes from a subscribed '
+                  'podcast’s menu (⋮) to listen without network.',
+                  textAlign: .center,
+                ),
+              ),
+            )
+          : ListView.builder(
+              itemCount: items.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return ListTile(
+                    title: Text(
+                      '${items.length} episode'
+                      '${items.length == 1 ? '' : 's'} · '
+                      '${formatBytes(bytesOnDisk)} on '
+                      'this device',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  );
+                }
+                return _DownloadTile(
+                  info: items[index - 1],
+                  downloads: downloads,
+                );
+              },
+            ),
     );
   }
 }
@@ -138,7 +137,12 @@ class _DownloadTile extends ConsumerWidget {
         ),
         onPressed: () => downloads.delete(podcast, episode),
       ),
-      onTap: info.isDone ? () => playback.playEpisode(episode, podcast) : null,
+      onTap: info.isDone
+          ? () {
+              playback.playEpisode(episode, podcast);
+              Navigator.of(context).push(PlayerScreen.route(context));
+            }
+          : null,
     );
   }
 }

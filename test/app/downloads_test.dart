@@ -10,6 +10,8 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/ui/player/mini_player.dart';
+import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
@@ -123,10 +125,16 @@ void main() {
       expect(find.text('Null safety deep dive'), findsOneWidget);
       expect(find.text('Records and patterns'), findsOneWidget);
 
-      // Tap plays the downloaded episode.
+      // No compact player here, as in the settings.
+      expect(find.byType(MiniPlayer), findsNothing);
+
+      // Tap plays the downloaded episode, in the full player.
       await tester.tap(find.text('Records and patterns'));
       await tester.pumpAndSettle();
       expect(playback.calls.last, 'playEpisode 0');
+      expect(find.byType(PlayerScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(PlayerScreen))).pop();
+      await tester.pumpAndSettle();
 
       // Delete one (file deletion runs in real time).
       await tester.tap(find.byTooltip('Delete download').first);
