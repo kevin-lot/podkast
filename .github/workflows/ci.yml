@@ -42,6 +42,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The analyzer plugin of the coding rules (tool/hardening, a private submodule): its
+      # commit, read with a read-only deploy key of that repository.
+      - name: Find the commit of Hardening
+        id: hardening
+        run: echo "sha=$(git rev-parse HEAD:tool/hardening)" >> "${GITHUB_OUTPUT}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tool/hardening
+          persist-credentials: false
+          ref: ${{ steps.hardening.outputs.sha }}
+          repository: kevin-lot/hardening
+          ssh-key: ${{ secrets.HARDENING_DEPLOY_KEY }}
       # Flutter and the tools at the versions pinned in mise.toml, cached between runs. Saved
       # after the job: the first `flutter` command builds the Flutter tool (about 40 s) inside
       # the SDK, so the cache keeps it built.
