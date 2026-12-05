@@ -401,72 +401,26 @@ class Squish extends StatefulWidget {
 }
 
 class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
+  /// The finger down, until it lifts or turns into a drag.
+  int? _pointer;
+
   /// 0 at rest, 1 pressed; below 0 while it bounces back.
   late final _press = AnimationController.unbounded(vsync: this);
 
   /// Soft: it goes past its size once or twice before it settles.
   static const _spring = SpringDescription(
+    damping: 12,
     mass: 1,
     stiffness: 500,
-    damping: 12,
   );
+
+  Offset _start = Offset.zero;
 
   /// The push of a quick tap: it sinks most of the way, then bounces back.
   static const _tapVelocity = 20.0;
 
-  /// The finger down, until it lifts or turns into a drag.
-  int? _pointer;
-  Offset _start = Offset.zero;
-
   /// Waits as a tap does: a drag that starts on [child] never sinks it.
   Timer? _wait;
-
-  @override
-  void dispose() {
-    _wait?.cancel();
-    _press.dispose();
-    super.dispose();
-  }
-
-  bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
-  void _down(PointerDownEvent event) {
-    if (_still || _pointer != null) return;
-    _pointer = event.pointer;
-    _start = event.position;
-    _wait = Timer(kPressTimeout, () {
-      _press.animateTo(
-        1,
-        duration: const Duration(milliseconds: 90),
-        curve: Curves.easeOut,
-      );
-    });
-  }
-
-  void _move(PointerMoveEvent event) {
-    if (event.pointer != _pointer) return;
-    if ((event.position - _start).distance <= kTouchSlop) return;
-    // A drag, not a tap.
-    _release(velocity: 0);
-  }
-
-  void _cancel(PointerCancelEvent event) {
-    if (event.pointer != _pointer) return;
-    _release(velocity: 0);
-  }
-
-  void _up(PointerUpEvent event) {
-    if (event.pointer != _pointer) return;
-    // Lifted before it sank: a quick tap still gets its bounce.
-    final quick = _wait?.isActive ?? false;
-    _release(velocity: quick ? _tapVelocity : 0);
-  }
-
-  void _release({required double velocity}) {
-    _wait?.cancel();
-    _pointer = null;
-    _press.animateWith(SpringSimulation(_spring, _press.value, 0, velocity));
-  }
 
   @override
   Widget build(BuildContext context) => Listener(
@@ -483,6 +437,53 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
       child: widget.child,
     ),
   );
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _press.dispose();
+    super.dispose();
+  }
+
+  void _cancel(PointerCancelEvent event) {
+    if (event.pointer != _pointer) return;
+    _release(velocity: 0);
+  }
+
+  void _down(PointerDownEvent event) {
+    if (_still || _pointer != null) return;
+    _pointer = event.pointer;
+    _start = event.position;
+    _wait = Timer(kPressTimeout, () {
+      _press.animateTo(
+        1,
+        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 90),
+      );
+    });
+  }
+
+  void _move(PointerMoveEvent event) {
+    if (event.pointer != _pointer) return;
+    if ((event.position - _start).distance <= kTouchSlop) return;
+    // A drag, not a tap.
+    _release(velocity: 0);
+  }
+
+  void _release({required double velocity}) {
+    _wait?.cancel();
+    _pointer = null;
+    _press.animateWith(SpringSimulation(_spring, _press.value, 0, velocity));
+  }
+
+  bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  void _up(PointerUpEvent event) {
+    if (event.pointer != _pointer) return;
+    // Lifted before it sank: a quick tap still gets its bounce.
+    final quick = _wait?.isActive ?? false;
+    _release(velocity: quick ? _tapVelocity : 0);
+  }
 }
 
 /// An app bar that gives way to another: the new one comes down from above

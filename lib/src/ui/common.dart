@@ -38,7 +38,8 @@ Route<void> slideUpRoute(
 /// menu, a dialog.
 void closeSlideUps(BuildContext context) {
   final sheet = ModalRoute.of(context);
-  if (sheet is! _SlideUpRoute) return;
+  // Already closing: popUntil would not meet it and would close more.
+  if (sheet is! _SlideUpRoute || !sheet.isActive) return;
   var closed = false;
   Navigator.of(context).popUntil((route) {
     if (closed) return true;

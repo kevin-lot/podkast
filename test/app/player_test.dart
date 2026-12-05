@@ -10,6 +10,7 @@ import 'package:podkast/src/ui/player/player_actions.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
+import 'package:podkast/src/ui/podcast/podcast_screen.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
@@ -583,6 +584,26 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the player empties as it closes: the page under it stays', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await settle(tester);
+    await tester.tap(find.byType(MiniPlayer));
+    await settle(tester);
+    expect(find.byType(PlayerScreen), findsOneWidget);
+
+    // Back starts the close; the episode ends during it.
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    app.playback.nowPlaying.value = null;
+    await settle(tester);
+    expect(find.byType(PlayerScreen), findsNothing);
+    expect(find.byType(PodcastScreen), findsOneWidget);
   });
 
   testWidgets('the player empties under a menu: the player closes too', (
