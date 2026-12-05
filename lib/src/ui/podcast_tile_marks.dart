@@ -181,7 +181,7 @@ class _Count extends StatelessWidget {
 /// Three bars that go up and down while [playing], and stay still in
 /// pause: the podcast that plays. One small animation, drawn apart from
 /// the rest of the screen. Still without animations.
-class EqualizerBars extends StatefulWidget {
+class EqualizerBars extends StatelessWidget {
   const EqualizerBars({
     super.key,
     required this.color,
@@ -197,55 +197,16 @@ class EqualizerBars extends StatefulWidget {
   static const period = Duration(milliseconds: 1400);
 
   @override
-  State<EqualizerBars> createState() => _EqualizerBarsState();
-}
-
-class _EqualizerBarsState extends State<EqualizerBars>
-    with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: EqualizerBars.period,
+  Widget build(BuildContext context) => Looping(
     // In pause, from the start: bars of different heights.
-    value: 0.2,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _follow();
-  }
-
-  @override
-  void didUpdateWidget(EqualizerBars oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _follow();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  /// Moves while playing, with animations on; else stays where it is.
-  void _follow() {
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (widget.playing && !still) {
-      if (!_controller.isAnimating) _controller.repeat();
-      return;
-    }
-    _controller.stop();
-  }
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      key: const ValueKey('equalizer'),
-      size: Size.square(widget.size),
-      painter: _BarsPainter(
-        color: widget.color,
-        playing: widget.playing,
-        time: _controller,
+    from: 0.2,
+    period: period,
+    running: playing,
+    builder: (context, time) => RepaintBoundary(
+      child: CustomPaint(
+        key: const ValueKey('equalizer'),
+        size: Size.square(size),
+        painter: _BarsPainter(color: color, playing: playing, time: time),
       ),
     ),
   );

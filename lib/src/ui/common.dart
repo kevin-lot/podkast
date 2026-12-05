@@ -34,6 +34,20 @@ Route<void> slideUpRoute(
   constraints: const BoxConstraints(),
 );
 
+/// Closes the sheet of [context] and all routes above it: "Up next", a
+/// menu, a dialog.
+void closeSlideUps(BuildContext context) {
+  final sheet = ModalRoute.of(context);
+  // Already closing: popUntil would not meet it and would close more.
+  if (sheet is! _SlideUpRoute || !sheet.isActive) return;
+  var closed = false;
+  Navigator.of(context).popUntil((route) {
+    if (closed) return true;
+    closed = route == sheet;
+    return false;
+  });
+}
+
 /// A sheet that disposes the controller it is given (see [slideUpRoute]).
 class _SlideUpRoute extends ModalBottomSheetRoute<void> {
   _SlideUpRoute({

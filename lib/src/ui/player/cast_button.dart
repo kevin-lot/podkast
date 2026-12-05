@@ -8,6 +8,7 @@ import '../../cast/caster.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
+import 'action_icons.dart';
 import 'player_actions.dart';
 
 /// Google Cast: pick a speaker, or stop casting. Hidden where casting isn't
@@ -31,20 +32,23 @@ class CastButton extends ConsumerWidget {
     final speaker = cast.castingTo;
     final enabled = speaker != null || canCast(nowPlaying);
     final button = LabelledIcon(
-      icon: speaker != null ? Icons.cast_connected : Icons.cast,
-      label: speaker?.name ?? 'Cast',
       active: speaker != null,
+      enabled: enabled,
+      icon: cast.isConnecting
+          ? const CastConnectingIcon()
+          : Icon(speaker != null ? Icons.cast_connected : Icons.cast),
+      label: speaker?.name ?? 'Cast',
     );
     return Tooltip(
       message: enabled ? 'Cast' : 'Can\u2019t cast episodes on the device',
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: LabelledIcon.inkRadius,
         onTap: !enabled
             ? null
             : speaker != null
             ? () => _confirmStop(context, caster, speaker)
             : () => _pickSpeaker(context, caster),
-        child: enabled ? button : Opacity(opacity: 0.38, child: button),
+        child: button,
       ),
     );
   }

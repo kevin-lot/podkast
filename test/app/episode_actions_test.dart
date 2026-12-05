@@ -29,12 +29,12 @@ void main() {
       await openDartWeekly(tester);
 
       await tester.longPress(find.text('Records and patterns'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('1 selected'), findsOneWidget);
       // Selecting: no play buttons or menus, taps select.
       expect(find.byTooltip('More'), findsNothing);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('2 selected'), findsOneWidget);
       expect(playback.calls.where((c) => c.startsWith('play')), isEmpty);
       expect(
@@ -46,7 +46,7 @@ void main() {
       );
 
       await tester.tap(find.byTooltip('Mark as played'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(find.text('2 episodes marked as played'), findsOneWidget);
       expect(find.text('2 selected'), findsNothing);
@@ -59,9 +59,9 @@ void main() {
 
       // And back to unplayed.
       await tester.longPress(find.text('Records and patterns'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.byTooltip('Mark as unplayed'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(history.progressOf(dartPodcast, olderEpisode)?.isFinished, false);
     });
 
@@ -72,21 +72,21 @@ void main() {
       await openDartWeekly(tester);
 
       await tester.longPress(find.text('Records and patterns'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text('Records and patterns'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.textContaining('selected'), findsNothing);
 
       await tester.longPress(find.text('Records and patterns'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.byTooltip('End selection'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.textContaining('selected'), findsNothing);
 
       await tester.longPress(find.text('Records and patterns'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.textContaining('selected'), findsNothing);
       // Still on the podcast's page.
       expect(find.text('Records and patterns'), findsOneWidget);
@@ -115,31 +115,31 @@ void main() {
       await openDartWeekly(tester);
 
       await tester.longPress(find.text('Episode 1'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       for (var i = 2; i <= 9; i++) {
         await tester.tap(find.text('Episode $i'));
-        await tester.pumpAndSettle();
+        await settle(tester);
       }
       // 9: no question.
       await tester.tap(find.byTooltip('Mark as unplayed'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('9 episodes marked as unplayed'), findsOneWidget);
 
       await tester.longPress(find.text('Episode 9'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       for (var i = 1; i <= 10; i++) {
         if (i == 9) continue;
         await tester.tap(find.text('Episode $i'));
-        await tester.pumpAndSettle();
+        await settle(tester);
       }
       await tester.tap(find.byTooltip('Mark as played'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Mark as played 10 episodes?'), findsOneWidget);
 
       // Declined: still selected.
       await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('10 selected'), findsOneWidget);
       expect(
         playback.history.progressOf(dartPodcast, many[0])?.isFinished ?? false,
@@ -147,9 +147,9 @@ void main() {
       );
 
       await tester.tap(find.byTooltip('Mark as played'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.widgetWithText(TextButton, 'Mark as played'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('10 episodes marked as played'), findsOneWidget);
       expect(
         playback.history.progressOf(dartPodcast, many[9])?.isFinished,
@@ -191,7 +191,7 @@ void main() {
       await pumpTen(tester);
       Future<void> longPress(int i) async {
         await tester.longPress(find.text('Episode $i'));
-        await tester.pumpAndSettle();
+        await settle(tester);
       }
 
       await longPress(3);
@@ -200,9 +200,9 @@ void main() {
 
       // Unselected by a tap, still where the next range starts.
       await tester.tap(find.text('Episode 9'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text('Episode 9'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await longPress(10);
       expect(selectedNumbers(tester), [3, 4, 5, 6, 7, 9, 10]);
 
@@ -216,7 +216,7 @@ void main() {
         'the list', (tester) async {
       await pumpTen(tester);
       await tester.longPress(find.text('Episode 1'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // The nearest Material, where a ListTile paints its background: the
       // row's own, not the page's under the list.
@@ -242,16 +242,16 @@ void main() {
       final playback = app.playback;
       await openDartWeekly(tester);
       await playback.history.markPlayed(dartPodcast, olderEpisode);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // Next to played / total in the summary.
       await tester.tap(find.text('Hide played'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Records and patterns'), findsNothing);
       expect(find.text('Null safety deep dive'), findsOneWidget);
 
       await tester.tap(find.text('Show played'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Records and patterns'), findsOneWidget);
       expect(find.text('Hide played'), findsOneWidget);
     });
@@ -266,7 +266,7 @@ void main() {
 
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(miniColors().primary, isNot(appColors.primary));
       await tester.tap(
@@ -275,7 +275,7 @@ void main() {
           matching: find.text('Null safety deep dive'),
         ),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(
         Theme.of(tester.element(find.byType(PlayerScreen))).colorScheme.primary,
         miniColors().primary,
@@ -291,16 +291,16 @@ void main() {
       await openDartWeekly(tester);
 
       await tester.longPress(find.text('Records and patterns'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.byTooltip('Download'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(find.text('Little space left'), findsOneWidget);
       expect(find.textContaining('2 episodes: about'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Nothing to download'), findsOneWidget);
       expect(app.downloads.all, isEmpty);
     });
@@ -318,14 +318,14 @@ void main() {
           matching: find.byTooltip('More'),
         ),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text('Download'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(find.text('Little space left'), findsOneWidget);
       expect(find.textContaining('This episode: about'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(app.downloads.all, isEmpty);
     });
   });
@@ -338,7 +338,7 @@ void main() {
       final playback = app.playback;
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       await pickFromEpisodeMenu(tester, 'Records and patterns', 'Play next');
       expect(playback.calls.last, 'playNext 0');
@@ -353,10 +353,10 @@ void main() {
           matching: find.byTooltip('More'),
         ),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Play next'), findsNothing);
       await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
+      await settle(tester);
       // Queued already: the menu offers to remove it. No "Add to queue":
       // order is set in Up next.
       await tester.tap(
@@ -368,12 +368,12 @@ void main() {
           matching: find.byTooltip('More'),
         ),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Remove from queue'), findsOneWidget);
       expect(find.text('Play next'), findsNothing);
       expect(find.text('Add to queue'), findsNothing);
       await tester.tapAt(const Offset(5, 5)); // Close the menu.
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       // Full player → Up next.
       await tester.tap(
@@ -382,10 +382,10 @@ void main() {
           matching: find.text('Dart Weekly'),
         ),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.ensureVisible(find.text('Up next (1)'));
       await tester.tap(find.text('Up next (1)'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byType(QueueScreen), findsOneWidget);
       // The queue is a sheet: the episode list stays behind it.
       Finder inQueue(Finder f) =>
@@ -399,27 +399,27 @@ void main() {
       expect(find.byIcon(Icons.drag_handle), findsOneWidget);
 
       await tester.tap(find.byTooltip('Remove from queue'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(playback.calls.last, 'removeFromQueue 0');
       expect(find.textContaining('Nothing queued'), findsOneWidget);
 
       // No swipe to remove: the button does it.
       await playback.addToQueue(olderEpisode, dartPodcast);
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.drag(
         inQueue(find.text('Records and patterns')),
         const Offset(-500, 0),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(playback.calls.last, startsWith('addToQueue'));
       expect(inQueue(find.text('Records and patterns')), findsOneWidget);
       await tester.tap(find.byTooltip('Remove from queue'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await playback.addToQueue(olderEpisode, dartPodcast);
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       await tester.tap(find.text('Clear'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.textContaining('Nothing queued'), findsOneWidget);
     });
 
@@ -436,14 +436,14 @@ void main() {
         matching: find.byTooltip('More'),
       );
       await tester.tap(more);
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text('Download'));
       await tester.pump(); // Not settle: the progress bar animates.
       // The download does real file I/O: let it run in real time.
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(
         app.downloads.infoFor(dartPodcast, olderEpisode)?.status,
         DownloadStatus.failed,
@@ -459,7 +459,7 @@ void main() {
           matching: find.byTooltip('More'),
         ),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Retry download'), findsOneWidget);
       // Local files have nothing to download.
     });

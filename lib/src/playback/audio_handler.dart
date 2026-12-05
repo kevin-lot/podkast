@@ -168,6 +168,10 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// The episode in [nowPlaying] was restored and not loaded in the player.
   bool _needsLoad = false;
 
+  /// Where play starts after a seek before load: near the end, the saved
+  /// progress would count as played and start over.
+  Duration? _seekedBeforeLoad;
+
   final _nowPlaying = ValueNotifier<NowPlaying?>(null);
   final _status = ValueNotifier(const PlaybackStatus());
   final _position = ValueNotifier(Duration.zero);
@@ -235,14 +239,17 @@ class PodkastAudioHandler extends BaseAudioHandler
         !_needsLoad) {
       return _player.playing ? null : play();
     }
+    final seeked = _nowPlaying.value == next ? _seekedBeforeLoad : null;
     _needsLoad = false;
+    _seekedBeforeLoad = null;
 
     await saveProgress(); // The episode being replaced, if any.
     if (upNext.value.contains(next)) {
       await setQueue([...upNext.value]..remove(next));
     }
 
-    final resumeAt = history.progressOf(podcast, episode)?.resumePosition;
+    final resumeAt =
+        seeked ?? history.progressOf(podcast, episode)?.resumePosition;
     final item = mediaItemFor(next);
     _nowPlaying.value = next;
     unawaited(queueStore.saveCurrent(next));
@@ -332,7 +339,7 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> seek(Duration position) async {
-    if (_needsLoad) return; // Nothing loaded yet: play first.
+    if (_needsLoad) return _seekBeforeLoad(position);
     await _player.seek(position);
     await saveProgress();
   }
@@ -387,11 +394,30 @@ class PodkastAudioHandler extends BaseAudioHandler
     await super.stop();
   }
 
+  /// Not loaded yet (restored at startup): play starts at [position], kept
+  /// for the next start too unless it is at the end.
+  Future<void> _seekBeforeLoad(Duration position) async {
+    final current = _nowPlaying.value;
+    if (current == null) return;
+    _seekedBeforeLoad = position;
+    _position.value = position;
+    _broadcast();
+    final duration = _status.value.duration;
+    if (EpisodeProgress.reachedEnd(position, duration)) return;
+    await history.record(
+      current.podcast,
+      current.episode,
+      duration: duration,
+      position: position,
+    );
+  }
+
   /// [current] shown, paused at its saved position, not loaded yet.
   void _showPaused(NowPlaying current) {
     final NowPlaying(:podcast, :episode) = current;
     final progress = history.progressOf(podcast, episode);
     _needsLoad = true;
+    _seekedBeforeLoad = null;
     _position.value = progress?.resumePosition ?? Duration.zero;
     _status.value = PlaybackStatus(
       duration: progress?.duration ?? episode.duration,
@@ -436,6 +462,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     await saveProgress();
     await _player.stop();
     _needsLoad = false;
+    _seekedBeforeLoad = null;
     _nowPlaying.value = null;
     await queueStore.saveCurrent(null);
     _position.value = Duration.zero;
@@ -493,6 +520,8 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   void _onPosition(Duration position) {
+    // Not loaded: the empty player is at 0, not the saved position.
+    if (_needsLoad) return;
     _position.value = position;
     saveProgressIfDue();
     _preloadNextIfDue();
@@ -567,7 +596,8 @@ class PodkastAudioHandler extends BaseAudioHandler
           PlayerPhase.completed => AudioProcessingState.completed,
         },
         playing: _player.playing,
-        updatePosition: _player.position,
+        // Not loaded: the empty player is at 0, not where it will start.
+        updatePosition: _needsLoad ? _position.value : _player.position,
         bufferedPosition: _player.bufferedPosition,
         speed: _player.speed,
       ),

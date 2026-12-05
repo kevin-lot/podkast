@@ -141,6 +141,15 @@ Future<TestApp> pumpApp(
   );
 }
 
+/// Like `pumpAndSettle`, for screens with a looping animation: it never
+/// settles, so pump long enough for the transitions to end.
+Future<void> settle(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 /// Lets the search debounce (700 ms) fire and the results render.
 Future<void> waitForSearch(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 800));

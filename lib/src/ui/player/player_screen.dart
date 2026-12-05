@@ -24,7 +24,7 @@ const _artworkPadding = 8.0;
 /// the artwork takes the room left by the controls, above them in portrait,
 /// beside them in landscape. Play/pause and the 10 s skips are on the
 /// artwork, to give it more room.
-class PlayerScreen extends ConsumerWidget {
+class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({super.key, this.sheet});
 
   /// The position of its sheet, 0 closed to 1 open, when it is not in a
@@ -42,15 +42,31 @@ class PlayerScreen extends ConsumerWidget {
   );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
+}
+
+class _PlayerScreenState extends ConsumerState<PlayerScreen> {
+  /// The last episode shown: it stays while the player closes at the end.
+  NowPlaying? _shown;
+
+  @override
+  Widget build(BuildContext context) {
     final playback = ref.watch(playbackProvider);
-    final nowPlaying = ref.watch(nowPlayingProvider);
+    final nowPlaying = _shown = ref.watch(nowPlayingProvider) ?? _shown;
+    final sheet = widget.sheet;
+    // In its route, not while dragged up. Nothing left to play: the player
+    // and its "Up next" close, back to the screen under them.
+    if (sheet == null) {
+      ref.listen(nowPlayingProvider, (before, now) {
+        if (before == null || now != null) return;
+        closeSlideUps(context);
+      });
+    }
     return Scaffold(
       body: Builder(
         builder: (context) {
-          if (nowPlaying == null) {
-            return const Center(child: Text('Nothing playing'));
-          }
+          // Never shown: the player opens only with an episode.
+          if (nowPlaying == null) return const SizedBox.shrink();
           final artwork = Padding(
             padding: const EdgeInsets.all(_artworkPadding),
             child: _GrowsWithSheet(

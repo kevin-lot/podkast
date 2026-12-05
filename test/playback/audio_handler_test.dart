@@ -305,6 +305,88 @@ void main() {
       expect(restored.status.value.playing, isTrue);
     });
 
+    test('restored, a seek before play moves where play starts', () async {
+      final queueStore = InMemoryQueueStore();
+      final first = PodkastAudioHandler(
+        history: f.history,
+        queueStore: queueStore,
+        player: createAudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        ),
+      );
+      await first.playEpisode(anEpisode('a'), podcast);
+      await first.seek(const Duration(minutes: 12));
+      await first.pause();
+      await first.dispose();
+
+      final restored = PodkastAudioHandler(
+        history: f.history,
+        queueStore: queueStore,
+        player: createAudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        ),
+      );
+      addTearDown(restored.dispose);
+      await restored.loadQueue();
+      final loadsBefore = f.platform.players.last.loads.length;
+
+      await restored.seek(const Duration(minutes: 20));
+      expect(restored.position.value, const Duration(minutes: 20));
+      // The notification shows it too.
+      expect(
+        restored.playbackState.value.updatePosition,
+        const Duration(minutes: 20),
+      );
+      // Still nothing loaded: the seek only moves the saved position.
+      expect(f.platform.players.last.loads, hasLength(loadsBefore));
+
+      await restored.play();
+      expect(
+        f.platform.players.last.loads.last.$2,
+        around(const Duration(minutes: 20)),
+      );
+    });
+
+    test('restored, a seek near the end plays from there', () async {
+      final queueStore = InMemoryQueueStore();
+      final first = PodkastAudioHandler(
+        history: f.history,
+        queueStore: queueStore,
+        player: createAudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        ),
+      );
+      await first.playEpisode(anEpisode('a'), podcast);
+      await first.seek(const Duration(minutes: 12));
+      await first.pause();
+      await first.dispose();
+
+      final restored = PodkastAudioHandler(
+        history: f.history,
+        queueStore: queueStore,
+        player: createAudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        ),
+      );
+      addTearDown(restored.dispose);
+      await restored.loadQueue();
+
+      // The last seconds of the 30 minutes: not marked played.
+      const nearEnd = Duration(minutes: 29, seconds: 55);
+      await restored.seek(nearEnd);
+      expect(
+        f.history.progressOf(podcast, anEpisode('a'))?.isFinished,
+        isFalse,
+      );
+
+      await restored.play();
+      expect(f.platform.players.last.loads.last.$2, around(nearEnd));
+    });
+
     test(
       'a restored queue never repeats an episode or the current one',
       () async {

@@ -12,6 +12,7 @@ import '../../providers/state.dart';
 import '../formatting.dart';
 import '../motion.dart';
 import '../progress_play_button.dart';
+import 'action_icons.dart';
 import 'queue_screen.dart';
 
 /// Besides 1×, which "Turn off" goes back to.
@@ -32,6 +33,7 @@ class SpeedButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(playbackStatusProvider);
     return PopupMenuButton<double>(
+      borderRadius: LabelledIcon.inkRadius,
       tooltip: 'Playback speed',
       initialValue: status.speed,
       onSelected: playback.setSpeed,
@@ -43,10 +45,9 @@ class SpeedButton extends ConsumerWidget {
       ],
       // Like the other actions: "Speed", or the speed when it's not 1×.
       child: LabelledIcon(
-        icon: Icons.speed,
+        icon: SpeedIcon(speed: status.speed),
         label: status.speed == 1.0 ? 'Speed' : _label(status.speed),
         active: status.speed != 1.0,
-        rollsBy: status.speed,
       ),
     );
   }
@@ -64,6 +65,7 @@ class BoostButton extends ConsumerWidget {
     if (!playback.canBoost) return const SizedBox.shrink();
     final boost = ref.watch(currentSoundProvider)?.boostDb ?? 0;
     return PopupMenuButton<int>(
+      borderRadius: LabelledIcon.inkRadius,
       tooltip: 'Volume boost',
       initialValue: boost,
       onSelected: playback.setBoost,
@@ -73,7 +75,7 @@ class BoostButton extends ConsumerWidget {
         if (boost > 0) const PopupMenuItem(value: 0, child: Text('Turn off')),
       ],
       child: LabelledIcon(
-        icon: boost == 0 ? Icons.volume_up_outlined : Icons.volume_up,
+        icon: BoostIcon(level: boostLevels.indexOf(boost).clamp(0, 3)),
         label: boost == 0 ? 'Boost' : '+$boost dB',
         active: boost > 0,
       ),
@@ -98,6 +100,7 @@ class SleepTimerButton extends ConsumerWidget {
       SleepTimerState(:final remaining) => formatPosition(remaining),
     };
     return PopupMenuButton<int>(
+      borderRadius: LabelledIcon.inkRadius,
       tooltip: 'Sleep timer',
       // Minutes; 0 = end of episode, -1 = off.
       onSelected: (value) => switch (value) {
@@ -113,10 +116,21 @@ class SleepTimerButton extends ConsumerWidget {
           const PopupMenuItem(value: -1, child: Text('Turn off')),
       ],
       child: LabelledIcon(
-        icon: timer == null ? Icons.bedtime_outlined : Icons.bedtime,
+        icon: SleepZs(
+          running: timer != null,
+          child: switch (timer?.left) {
+            null => const Icon(Icons.bedtime_outlined),
+            // As large as the icon: the row keeps its height.
+            final left => ProgressRing(
+              fraction: left,
+              size: 24,
+              strokeWidth: 2,
+              child: const Icon(Icons.bedtime, size: 14),
+            ),
+          },
+        ),
         label: label,
         active: timer != null,
-        ring: timer?.left,
       ),
     );
   }
@@ -132,12 +146,12 @@ class QueueButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final queue = ref.watch(upNextProvider);
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: LabelledIcon.inkRadius,
       onTap: () => Navigator.of(context).push(QueueScreen.route(context)),
       child: Tooltip(
         message: 'Up next',
         child: LabelledIcon(
-          icon: Icons.queue_music,
+          icon: QueueIcon(running: queue.isNotEmpty),
           label: queue.isEmpty ? 'Up next' : 'Up next (${queue.length})',
           active: queue.isNotEmpty,
         ),
@@ -146,58 +160,51 @@ class QueueButton extends ConsumerWidget {
   }
 }
 
-/// An action of the full player: its icon over its label.
+/// An action of the full player: its icon over its label. It sinks under
+/// the finger (see [Squish]).
 class LabelledIcon extends StatelessWidget {
   const LabelledIcon({
     super.key,
+    this.active = false,
+    this.enabled = true,
     required this.icon,
     required this.label,
-    this.active = false,
-    this.ring,
-    this.rollsBy,
   });
 
-  final IconData icon;
-  final String label;
+  /// The shape of the ink of every action, menu or not.
+  static const inkRadius = BorderRadius.all(Radius.circular(12));
+
   final bool active;
 
-  /// From 0 to 1: an arc around the icon, as much as is left (the sleep
-  /// timer).
-  final double? ring;
+  /// Off: dimmed, and still under the finger, as a Material button off.
+  final bool enabled;
 
-  /// What [label] shows, as a number: the label rolls to its new value, up
-  /// when it grows (the speed).
-  final num? rollsBy;
+  /// An [Icon], or an icon of action_icons.dart: it takes its colour from
+  /// [active].
+  final Widget icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final color = active ? Theme.of(context).colorScheme.primary : null;
     final style = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: color);
-    final iconWidget = Icon(icon, color: color);
-    return Padding(
+    final content = Padding(
       // Five side by side fit the landscape player's column.
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: Column(
-        mainAxisSize: .min,
-        children: [
-          switch (ring) {
-            null => iconWidget,
-            // As large as the icon: the row keeps its height.
-            final left => ProgressRing(
-              fraction: left,
-              size: 24,
-              strokeWidth: 2,
-              child: Icon(icon, color: color, size: 14),
-            ),
-          },
-          const SizedBox(height: 4),
-          switch (rollsBy) {
-            null => Text(label, style: style),
-            final value => RollingText(label, value: value, style: style),
-          },
-        ],
+      child: IconTheme.merge(
+        data: IconThemeData(color: color),
+        child: Column(
+          mainAxisSize: .min,
+          children: [
+            icon,
+            const SizedBox(height: 4),
+            Text(label, style: style),
+          ],
+        ),
       ),
     );
+    if (!enabled) return Opacity(opacity: 0.38, child: content);
+    return Squish(child: content);
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/motion.dart';
@@ -264,30 +265,136 @@ void main() {
     });
   });
 
-  group('RollingText', () {
-    Widget rolling(String text, num value) => MaterialApp(
-      home: Center(child: RollingText(text, value: value)),
+  group('Squish', () {
+    Widget squish({bool reduceMotion = false}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: const Center(child: Squish(child: Icon(Icons.speed))),
+      ),
     );
 
-    testWidgets('a larger value comes from below, a smaller one from above', (
+    double scaleOf(WidgetTester tester) => tester
+        .widget<Transform>(
+          find.descendant(
+            of: find.byType(Squish),
+            matching: find.byType(Transform),
+          ),
+        )
+        .transform
+        // The x scale: the matrix keeps z at 1.
+        .storage[0];
+
+    testWidgets('sinks under the finger, then bounces past its size', (
       tester,
     ) async {
-      await tester.pumpWidget(rolling('1×', 1));
-      await tester.pumpWidget(rolling('1.2×', 1.2));
-      await tester.pump(RollingText.duration ~/ 2);
-      expect(
-        tester.getCenter(find.text('1.2×')).dy,
-        greaterThan(tester.getCenter(find.text('1×')).dy),
+      await tester.pumpWidget(squish());
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.speed)),
       );
+      // It waits as a tap does before it sinks.
+      await tester.pump();
+      expect(scaleOf(tester), 1);
+      await tester.pump(kPressTimeout);
       await tester.pumpAndSettle();
-      expect(find.text('1×'), findsNothing);
+      expect(scaleOf(tester), closeTo(Squish.pressed, 0.001));
 
-      await tester.pumpWidget(rolling('0.8×', 0.8));
-      await tester.pump(RollingText.duration ~/ 2);
-      expect(
-        tester.getCenter(find.text('0.8×')).dy,
-        lessThan(tester.getCenter(find.text('1.2×')).dy),
+      await finger.up();
+      var largest = 0.0;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (scaleOf(tester) > largest) largest = scaleOf(tester);
+      }
+      expect(largest, greaterThan(1));
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('a quick tap sinks it, then it bounces back', (tester) async {
+      await tester.pumpWidget(squish());
+      await tester.tap(find.byIcon(Icons.speed));
+      var smallest = 1.0;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (scaleOf(tester) < smallest) smallest = scaleOf(tester);
+      }
+      expect(smallest, lessThan(0.95));
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('a drag that starts on it does not sink it', (tester) async {
+      await tester.pumpWidget(squish());
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.speed)),
       );
+      await finger.moveBy(const Offset(0, 40));
+      await tester.pump(kPressTimeout);
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), closeTo(1, 0.001));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('without animations, it stays', (tester) async {
+      await tester.pumpWidget(squish(reduceMotion: true));
+      await tester.startGesture(tester.getCenter(find.byIcon(Icons.speed)));
+      await tester.pump();
+      expect(scaleOf(tester), 1);
+    });
+  });
+
+  group('Looping', () {
+    Widget looping({required bool running, bool reduceMotion = false}) =>
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: reduceMotion),
+            child: Looping(
+              from: 0.2,
+              period: const Duration(seconds: 1),
+              running: running,
+              builder: (context, time) => Text(time.value.toStringAsFixed(1)),
+            ),
+          ),
+        );
+
+    testWidgets('rests where it starts, loops while running, then stays', (
+      tester,
+    ) async {
+      await tester.pumpWidget(looping(running: false));
+      expect(find.text('0.2'), findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
+
+      await tester.pumpWidget(looping(running: true));
+      expect(tester.hasRunningAnimations, isTrue);
+
+      await tester.pumpWidget(looping(running: false));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a new period applies while it runs', (tester) async {
+      late Animation<double> time;
+      Widget host(int milliseconds) => Looping(
+        period: Duration(milliseconds: milliseconds),
+        running: true,
+        builder: (context, t) {
+          time = t;
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(host(1000));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.pumpWidget(host(2000));
+      final before = time.value;
+      await tester.pump(const Duration(milliseconds: 200));
+      // A tenth of the new period, not a fifth of the old one.
+      expect(time.value - before, closeTo(0.1, 0.01));
+    });
+
+    testWidgets('without animations, it does not run', (tester) async {
+      await tester.pumpWidget(looping(running: true, reduceMotion: true));
+      expect(tester.hasRunningAnimations, isFalse);
     });
   });
 
