@@ -3,8 +3,8 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-/// What a tile tells: episodes started, episodes not finished, and new ones
-/// (arrived since the page was last open, not started).
+/// What a tile tells: episodes started, episodes not finished, and new ones.
+/// A new one arrived since the page was last open, and is not started.
 typedef ListeningCounts = ({int started, int unplayed, int fresh});
 
 /// Counts over a podcast's episodes and its history. The database computes

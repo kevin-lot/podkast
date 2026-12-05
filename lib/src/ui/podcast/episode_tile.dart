@@ -174,7 +174,7 @@ class EpisodeTile extends ConsumerWidget {
               ],
             ),
     );
-    // The row's own surface: else the ListTile paints on the page's Material,
+    // The row's own surface. Else the ListTile paints on the page's Material,
     // which does not stretch with the row past an end.
     final row = Material(type: MaterialType.transparency, child: tile);
     // Played: the whole row fades, text and buttons, so it stands out

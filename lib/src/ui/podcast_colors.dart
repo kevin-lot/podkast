@@ -19,8 +19,8 @@ import 'motion.dart';
 
 part 'podcast_colors.g.dart';
 
-/// The dominant colour of the cover, read at 48 px and kept in [CoverSeeds],
-/// so later starts do not read the cover again.
+/// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
+/// later starts do not read the cover again.
 @Riverpod(keepAlive: true)
 Future<int> coverSeed(Ref ref, Uri artworkUrl) async {
   final image = await _decode(

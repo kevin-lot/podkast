@@ -233,8 +233,8 @@ class _ArtworkWithControls extends ConsumerWidget {
   final Playback playback;
   final Uri? url;
 
-  /// In the colours, not an [Opacity]: that would draw the buttons off screen
-  /// again at each frame of the seek bar.
+  /// In the colours, not an [Opacity]. An [Opacity] would draw the buttons off
+  /// screen again at each frame of the seek bar.
   static const buttonAlpha = 0.92;
   static const backgroundAlpha = 0.75;
 
@@ -290,7 +290,7 @@ class _ArtworkWithControls extends ConsumerWidget {
   }
 }
 
-/// The artwork grows from the top of the sheet as it rises, so it shows while
+/// The artwork grows from the top of the sheet as it rises. So it shows while
 /// the finger drags the mini player up.
 class _GrowsWithSheet extends StatelessWidget {
   const _GrowsWithSheet({required this.sheet, required this.child});

@@ -10,8 +10,8 @@ import '../library/podcast_stats.dart';
 import 'motion.dart';
 import 'podcast_colors.dart';
 
-/// On the tile of the podcast in the player: a ring and a badge, which show
-/// an equalizer while it plays and a pause sign when paused.
+/// A ring and a badge on the tile of the podcast in the player. The badge
+/// shows an equalizer while it plays and a pause sign when paused.
 class NowPlayingMark extends StatelessWidget {
   const NowPlayingMark({
     super.key,

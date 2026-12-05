@@ -129,7 +129,7 @@ bitrates (56 kbit/s for a 32 kbit/s file). In order of precision:
 The service stays in the foreground while paused. Android refuses to start
 it again from the background (screen off), and without it the app has no
 network. A pause from the sound of another app (audio focus), then the
-resume, would leave it so: the next streamed episode cannot load. After a
+resume, would leave it so. Then the next streamed episode cannot load. After a
 long pause (`stopAfterPause`), `stop()` leaves the foreground.
 
 At the end of an episode, it is marked played. With nothing queued, the
@@ -139,4 +139,4 @@ next queued episode.
 
 The player still says "playing" when an episode ends, and loading the next
 one keeps it so. On Android, the service then stays in the foreground with
-its wake lock: the queue goes on with the screen off or locked.
+its wake lock. So the queue goes on with the screen off or locked.

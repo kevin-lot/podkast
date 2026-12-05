@@ -144,7 +144,7 @@ class ArtworkHero extends StatelessWidget {
 }
 
 /// Lets the [Entrance] items come in one after another, in the first [window]
-/// only: items scrolled to or added later show at once.
+/// only. Items scrolled to or added later show at once.
 class EntranceStagger extends StatefulWidget {
   const EntranceStagger({
     super.key,

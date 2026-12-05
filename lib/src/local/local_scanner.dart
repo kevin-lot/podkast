@@ -285,8 +285,8 @@ Uri? _embeddedCover(
   }
 }
 
-/// Where the cover of a saved podcast is kept, because Android's `Podcasts/`
-/// takes only audio: one file for each folder, under [coversPath].
+/// Where the cover of a saved podcast is kept: Android's `Podcasts/` takes
+/// only audio. One file for each folder, under [coversPath].
 File savedCoverFile(String coversPath, String folderPath) => File(
   '$coversPath/${sha1.convert(utf8.encode(_normalize(folderPath)))}.img',
 );

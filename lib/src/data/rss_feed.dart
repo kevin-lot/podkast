@@ -209,7 +209,7 @@ String? _text(XmlElement parent, String name, {String? namespace}) {
   return text == null || text.isEmpty ? null : text;
 }
 
-/// An `http` or `https` URL, else null: a feed must not point the player at a
+/// An `http` or `https` URL, else null. A feed must not point the player at a
 /// local file or another protocol (spec/security-audit.md).
 Uri? _uri(String? value) {
   final trimmed = value?.trim();

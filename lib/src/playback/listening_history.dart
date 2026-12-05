@@ -325,8 +325,8 @@ class ListeningHistory extends ChangeNotifier {
     return stale.length;
   }
 
-  /// Inverse of [keyFor]. The first `#` splits it: feed URLs write `#` as `%23`
-  /// or put it in a fragment, which feeds do not use.
+  /// Inverse of [keyFor]. The first `#` splits it. Feed URLs write `#` as
+  /// `%23`, or put it in a fragment, which feeds do not use.
   static (String, String)? _splitKey(String key) {
     final hash = key.indexOf('#');
     return hash < 0 ? null : (key.substring(0, hash), key.substring(hash + 1));

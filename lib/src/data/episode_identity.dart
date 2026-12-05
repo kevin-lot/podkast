@@ -53,7 +53,7 @@ Uri normalizeAudioUrl(Uri url) {
   );
 }
 
-/// Makes the identifiers of one feed unique: a duplicate is dropped, a reused
+/// Makes the identifiers of one feed unique. A duplicate is dropped. A reused
 /// `<guid>` gets `#` and the identifier of its file.
 List<Episode> uniqueEpisodes(List<Episode> episodes) {
   final audioById = <String, String>{};

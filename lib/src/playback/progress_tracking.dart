@@ -15,8 +15,8 @@ import 'playback.dart';
 /// How often the position is saved while playing.
 const _saveInterval = Duration(seconds: 5);
 
-/// Saves the position of the episode in [history]: at start, every 5 s while
-/// playing, on pause, seek or switch, and at its end.
+/// Saves the position of the episode in [history]. It saves at start, every
+/// 5 s while playing, on pause, seek or switch, and at the end.
 mixin ProgressTracking on BaseAudioHandler {
   DateTime _lastSavedAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _completionRecorded = false;

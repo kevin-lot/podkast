@@ -211,7 +211,7 @@ class StoredFeeds {
     );
   }
 
-  /// The episode keys that the queue, the player and downloads point at: their
+  /// The episode keys that the queue, the player and downloads point at. Their
   /// rows stay, even when gone from the feed.
   static const inUseKeysSql =
       'SELECT episode_key FROM downloads '

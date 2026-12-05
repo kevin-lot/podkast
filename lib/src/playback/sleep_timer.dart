@@ -35,8 +35,8 @@ class SleepTimerState {
   int get hashCode => Object.hash(remaining, endOfEpisode, total);
 }
 
-/// Pauses after some listening time. "End of episode" uses the time left,
-/// synced at each [tick]: seek and speed changes stay right.
+/// Pauses after some listening time. "End of episode" uses the time left.
+/// Each [tick] syncs it, so seek and speed changes stay right.
 class SleepTimer extends ValueNotifier<SleepTimerState?> {
   SleepTimer() : super(null);
 

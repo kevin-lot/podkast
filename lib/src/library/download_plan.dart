@@ -4,7 +4,7 @@ library;
 
 import '../models/episode.dart';
 
-/// Episodes to download, their size, and whether to ask first: when they
+/// Episodes to download, their size, and whether to ask first. Ask when they
 /// leave less than [reserve] free, or do not fit.
 class DownloadPlan {
   DownloadPlan(this.episodes, {required this.freeBytes})

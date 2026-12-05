@@ -88,8 +88,8 @@ void main() {
       expect(fromDb.total, 15);
       expect(fromDb.played, 2);
       expect(fromDb.started, 2);
-      // 21 min in E1, all of E2, 7 in E4, 36 to 43 in E6 to E13, 20 in the
-      // undated one. E3 has no duration.
+      // E2 counts whole: started under 5 s. E4 counts by its own duration.
+      // E3 has none. Also 21 in E1, 36 to 43 in E6 to E13, 20 undated.
       expect(fromDb.left, const Duration(minutes: 21 + 32 + 7 + 316 + 20));
       expect(fromDb.leftIsPartial, isTrue);
       expect(fromDb.cadence, const Duration(days: 7));

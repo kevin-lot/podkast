@@ -18,7 +18,7 @@ import 'local_show_store.dart';
 export 'audio_files_permission.dart';
 export 'folder_preference.dart';
 
-/// The podcasts of a folder of audio files, stored as rows like online feeds,
+/// The podcasts of a folder of audio files. They are rows like online feeds,
 /// so they open in the same screen. Rules: spec/behaviour.md.
 class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   LocalLibrary({
