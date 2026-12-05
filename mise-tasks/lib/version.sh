@@ -40,5 +40,5 @@ if ((MAJOR > 209 || MINOR > 99 || PATCH > 99 || COMMITS > 999)); then
   echo "Out of the build number's range: ${VERSION} (${COMMITS} commits)" >&2
   exit 1
 fi
+# shellcheck disable=SC2034 # Read by the tasks that source this file.
 BUILD_NUMBER=$((MAJOR * 10000000 + MINOR * 100000 + PATCH * 1000 + COMMITS))
-export BUILD_NUMBER VERSION
