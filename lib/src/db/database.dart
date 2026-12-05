@@ -9,6 +9,19 @@ import 'imports/subscriptions_importer.dart';
 
 part 'database.g.dart';
 
+/// The dominant colour of each cover, the seed of its podcast's colours:
+/// read from the image once, not at each start of the app.
+@DataClassName('CoverColorRow')
+class CoverColors extends Table {
+  TextColumn get artworkUrl => text()();
+
+  /// ARGB.
+  IntColumn get seed => integer()();
+
+  @override
+  Set<Column> get primaryKey => {artworkUrl};
+}
+
 /// Podcasts the user follows ("On air").
 @DataClassName('SubscriptionRow')
 class Subscriptions extends Table {
@@ -215,6 +228,7 @@ class AppleRatingCache extends Table {
     CurrentEpisode,
     EpisodeProgressEntries,
     AppleRatingCache,
+    CoverColors,
     TrendingPodcasts,
     LocalFiles,
   ],
@@ -250,8 +264,9 @@ class AppDatabase extends _$AppDatabase {
   /// 8: [Podcasts.seenAt], for new episodes.
   /// 9: [Subscriptions] read their podcast from its [Podcasts] row, not a
   ///    JSON copy.
+  /// 10: [CoverColors].
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -298,10 +313,6 @@ class AppDatabase extends _$AppDatabase {
         // Its key was there already: the JSON columns just go.
         await m.alterTable(TableMigration(schema.downloads));
       },
-      from8To9: (m, schema) async {
-        await SubscriptionsImporter(m.database, schema).run();
-        await m.alterTable(TableMigration(schema.subscriptions));
-      },
       from7To8: (m, schema) async {
         await m.addColumn(schema.podcasts, schema.podcasts.seenAt);
         // Nothing is new yet: from now on.
@@ -309,6 +320,13 @@ class AppDatabase extends _$AppDatabase {
           "UPDATE podcasts SET seen_at = CAST(strftime('%s', 'now') AS INTEGER) "
           "WHERE feed_url NOT LIKE 'file:%'",
         );
+      },
+      from8To9: (m, schema) async {
+        await SubscriptionsImporter(m.database, schema).run();
+        await m.alterTable(TableMigration(schema.subscriptions));
+      },
+      from9To10: (m, schema) async {
+        await m.createTable(schema.coverColors);
       },
     ),
   );

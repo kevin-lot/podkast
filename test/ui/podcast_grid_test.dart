@@ -183,7 +183,10 @@ void main() {
       feedUrl: Uri.parse('https://example.com/coloured.xml'),
       artworkUrl: cover,
     );
-    final scheme = ColorScheme.fromSeed(seedColor: Colors.orange);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: Colors.orange,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    );
     final playback = FakePlayback()
       ..nowPlaying.value = NowPlaying(
         episode: nullSafetyEpisode,
@@ -198,11 +201,8 @@ void main() {
               podcast.feedUrl: (started: 1, unplayed: 3, fresh: 0),
             }),
           ),
-          coverColorsProvider(
-            cover,
-            'Coloured',
-            Brightness.light,
-          ).overrideWith((_) async => scheme),
+          coverSeedProvider(cover)
+              .overrideWith((_) async => Colors.orange.toARGB32()),
         ],
         child: MaterialApp(
           home: Scaffold(

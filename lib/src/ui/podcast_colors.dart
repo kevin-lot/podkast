@@ -2,66 +2,119 @@
 /// [podcastColors].
 library;
 
+import 'dart:async';
+import 'dart:ui' as ui;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_color_utilities/material_color_utilities.dart'
+    show QuantizerCelebi, Score;
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../models/podcast.dart';
+import '../providers/services.dart';
 import '../providers/state.dart';
 import 'artwork.dart';
 import 'motion.dart';
 
 part 'podcast_colors.g.dart';
 
-/// A colour scheme from a podcast's look, for the app's [brightness]
-/// (readable on the app's surfaces), its dominant colour kept close
-/// (`fidelity`): from the cover at [artworkUrl], read at 48 px; without one,
-/// or when it can't be read, from the colour its title tile is drawn in
-/// ([TitleArtwork.colorOf]). Kept for the session: computed once.
+/// The dominant colour (ARGB) of the cover at [artworkUrl], read at 48 px
+/// as [ColorScheme.fromImageProvider] does, and kept in the database
+/// ([CoverSeeds]): the next starts of the app do not read the cover again.
+/// Kept for the session: read once.
 @Riverpod(keepAlive: true)
-Future<ColorScheme> coverColors(
-  Ref ref,
-  Uri? artworkUrl,
-  String title,
-  Brightness brightness,
-) async {
-  if (artworkUrl != null) {
-    try {
-      return await ColorScheme.fromImageProvider(
-        provider: ResizeImage(artworkImage(artworkUrl), width: 48, height: 48),
-        brightness: brightness,
-        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      );
-    } on Exception catch (_) {
-      // Unreadable (offline, never cached, broken file): the title's.
-    }
-  }
-  return ColorScheme.fromSeed(
-    seedColor: TitleArtwork.colorOf(title),
-    brightness: brightness,
-    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+Future<int> coverSeed(Ref ref, Uri artworkUrl) async {
+  final image = await _decode(
+    ResizeImage(artworkImage(artworkUrl), width: 48, height: 48),
   );
+  try {
+    final bytes = await image.toByteData();
+    if (bytes == null) throw StateError('No pixels in $artworkUrl');
+    final quantized = await QuantizerCelebi().quantize(
+      bytes.buffer.asUint32List(),
+      128,
+    );
+    final seed = Score.score({
+      for (final MapEntry(:key, :value) in quantized.colorToCount.entries)
+        _argbFromAbgr(key): value,
+    }, desired: 1).first;
+    await ref.read(coverSeedsProvider).save(artworkUrl, seed);
+    return seed;
+  } finally {
+    image.dispose();
+  }
 }
 
-/// [podcast]'s colours (see [coverColors]); the theme's while they're
-/// computed.
+/// A podcast's colour scheme from its [seed] colour, for the app's
+/// [brightness] (readable on the app's surfaces), the seed kept close
+/// (`fidelity`).
+@Riverpod(keepAlive: true)
+ColorScheme seedColors(Ref ref, int seed, Brightness brightness) =>
+    ColorScheme.fromSeed(
+      seedColor: Color(seed),
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    );
+
+/// [podcast]'s colours: from the dominant colour of its cover (stored, or
+/// read once: the theme's meanwhile); without a cover, or when it can't be
+/// read (offline, never cached, broken file), from the colour its title
+/// tile is drawn in ([TitleArtwork.colorOf]).
 ColorScheme podcastColors(
   BuildContext context,
   WidgetRef ref,
   Podcast podcast,
 ) {
   final theme = Theme.of(context);
-  return ref
-          .watch(
-            coverColorsProvider(
-              podcast.artworkUrl,
-              podcast.title,
-              theme.brightness,
-            ),
-          )
-          .value ??
-      theme.colorScheme;
+  final seed = _seedOf(ref, podcast);
+  if (seed == null) return theme.colorScheme;
+  return ref.watch(seedColorsProvider(seed, theme.brightness));
 }
+
+/// [podcast]'s seed colour; null while its cover is read.
+int? _seedOf(WidgetRef ref, Podcast podcast) {
+  final fromTitle = TitleArtwork.colorOf(podcast.title).toARGB32();
+  final url = podcast.artworkUrl;
+  if (url == null) return fromTitle;
+  // Read, not watched: a new colour comes through coverSeedProvider.
+  final stored = ref.read(coverSeedsProvider)[url];
+  if (stored != null) return stored;
+  return switch (ref.watch(coverSeedProvider(url))) {
+    AsyncData(:final value) => value,
+    AsyncError() => fromTitle,
+    _ => null,
+  };
+}
+
+/// The image of [provider], decoded; at most 5 s.
+Future<ui.Image> _decode(ImageProvider provider) {
+  final decoded = Completer<ui.Image>();
+  final stream = provider.resolve(ImageConfiguration.empty);
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (info, _) {
+      stream.removeListener(listener);
+      decoded.complete(info.image);
+    },
+    onError: (error, stackTrace) {
+      stream.removeListener(listener);
+      decoded.completeError(error, stackTrace);
+    },
+  );
+  stream.addListener(listener);
+  return decoded.future.timeout(
+    const Duration(seconds: 5),
+    onTimeout: () {
+      stream.removeListener(listener);
+      throw TimeoutException('Cover not decoded', const Duration(seconds: 5));
+    },
+  );
+}
+
+/// The pixels come as AABBGGRR: AARRGGBB.
+int _argbFromAbgr(int abgr) =>
+    (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
 
 /// The colours of listening, the same on a podcast's tile and in its
 /// episode list.

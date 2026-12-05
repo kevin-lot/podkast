@@ -4,49 +4,114 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/providers/provider_scope.dart';
+import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 
 void main() {
   late ProviderContainer container;
 
-  setUp(() => container = ProviderContainer());
+  setUp(() => container = ProviderContainer(retry: noRetry));
   tearDown(() => container.dispose());
-
-  Future<ColorScheme> colorsOf(WidgetTester tester, Uri? cover) async =>
-      // Image decoding only progresses in real time.
-      (await tester.runAsync(
-        () => container.read(
-          coverColorsProvider(cover, 'Dart Weekly', Brightness.light).future,
-        ),
-      ))!;
 
   ColorScheme fromTitle() => ColorScheme.fromSeed(
     seedColor: TitleArtwork.colorOf('Dart Weekly'),
     dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
   );
 
-  testWidgets('from the cover, kept for the session', (tester) async {
-    final cover = Uri.file(File('test/fixtures/cover.png').absolute.path);
+  final cover = Uri.file(File('test/fixtures/cover.png').absolute.path);
+  final broken = Uri.file(File('test/fixtures/nope.png').absolute.path);
 
-    final scheme = await colorsOf(tester, cover);
+  /// The primary colour that [PodcastColors] gives to a podcast with
+  /// [artworkUrl], in the first frame.
+  Future<Color> pumpShown(WidgetTester tester, Uri? artworkUrl) async {
+    late Color shown;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: PodcastColors(
+            podcast: Podcast(
+              title: 'Dart Weekly',
+              feedUrl: Uri.parse('https://example.com/feed.xml'),
+              artworkUrl: artworkUrl,
+            ),
+            child: Builder(
+              builder: (context) {
+                shown = Theme.of(context).colorScheme.primary;
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    return shown;
+  }
 
-    expect(scheme.brightness, Brightness.light);
-    expect(scheme.primary, isNot(fromTitle().primary));
+  /// The primary colour for [artworkUrl], once its cover is read.
+  Future<Color> shownFor(WidgetTester tester, Uri? artworkUrl) async {
+    if (artworkUrl != null) {
+      // Read first, in real time: image decoding does not progress in the
+      // test's fake time.
+      await tester.runAsync(
+        () => container
+            .read(coverSeedProvider(artworkUrl).future)
+            .then((_) {}, onError: (_) {}),
+      );
+    }
+    await pumpShown(tester, artworkUrl);
+    await tester.pumpAndSettle();
+    return pumpShown(tester, artworkUrl);
+  }
+
+  testWidgets('from the cover: the colours of fromImageProvider, stored', (
+    tester,
+  ) async {
+    final expected = (await tester.runAsync(
+      () => ColorScheme.fromImageProvider(
+        provider: ResizeImage(
+          FileImage(File(cover.toFilePath())),
+          width: 48,
+          height: 48,
+        ),
+        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      ),
+    ))!;
+
+    expect(await shownFor(tester, cover), expected.primary);
+    expect(expected.primary, isNot(fromTitle().primary));
+    final seed = container.read(coverSeedsProvider)[cover];
+    expect(seed, isNotNull);
     expect(
-      container
-          .read(coverColorsProvider(cover, 'Dart Weekly', Brightness.light))
-          .value,
-      same(scheme),
+      container.read(seedColorsProvider(seed!, Brightness.light)).primary,
+      expected.primary,
+    );
+  });
+
+  testWidgets('a stored colour: in the first frame, the cover not read', (
+    tester,
+  ) async {
+    // Stored for a cover that can't be read: only the store can give it.
+    final seed = Colors.teal.toARGB32();
+    await container.read(coverSeedsProvider).save(broken, seed);
+
+    final shown = await pumpShown(tester, broken);
+
+    expect(
+      shown,
+      container.read(seedColorsProvider(seed, Brightness.light)).primary,
     );
   });
 
   testWidgets('without a cover, or an unreadable one: the title tile colour', (
     tester,
   ) async {
-    expect((await colorsOf(tester, null)).primary, fromTitle().primary);
-    final broken = Uri.file(File('test/fixtures/nope.png').absolute.path);
-    expect((await colorsOf(tester, broken)).primary, fromTitle().primary);
+    expect(await shownFor(tester, null), fromTitle().primary);
+    expect(await shownFor(tester, broken), fromTitle().primary);
+    // Not stored: read again at the next start (the network may be back).
+    expect(container.read(coverSeedsProvider)[broken], isNull);
   });
 
   test('listening colours: started is the main colour, unplayed softer', () {

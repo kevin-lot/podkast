@@ -15,6 +15,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../cast/caster.dart';
 import '../data/episode_source.dart';
 import '../data/podcast_index_client.dart';
+import '../library/cover_seeds.dart';
 import '../library/downloads.dart';
 import '../library/feed_repository.dart';
 import '../library/podcast_archive.dart';
@@ -35,6 +36,11 @@ Never _notOverridden(String name) =>
 
 @Riverpod(keepAlive: true)
 Playback playback(Ref ref) => _notOverridden('playback');
+
+/// The stored colours of the covers. `main` gives the ones in the
+/// database; without it (tests), they are kept in memory only.
+@Riverpod(keepAlive: true)
+CoverSeeds coverSeeds(Ref ref) => CoverSeeds();
 
 /// Saved listening progress (the player's).
 @Riverpod(keepAlive: true)

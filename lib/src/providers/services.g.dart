@@ -50,6 +50,55 @@ final class PlaybackProvider
 
 String _$playbackHash() => r'c192ee3429fb532d099b9256744efc51dfbca85d';
 
+/// The stored colours of the covers. `main` gives the ones in the
+/// database; without it (tests), they are kept in memory only.
+
+@ProviderFor(coverSeeds)
+final coverSeedsProvider = CoverSeedsProvider._();
+
+/// The stored colours of the covers. `main` gives the ones in the
+/// database; without it (tests), they are kept in memory only.
+
+final class CoverSeedsProvider
+    extends $FunctionalProvider<CoverSeeds, CoverSeeds, CoverSeeds>
+    with $Provider<CoverSeeds> {
+  /// The stored colours of the covers. `main` gives the ones in the
+  /// database; without it (tests), they are kept in memory only.
+  CoverSeedsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'coverSeedsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$coverSeedsHash();
+
+  @$internal
+  @override
+  $ProviderElement<CoverSeeds> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  CoverSeeds create(Ref ref) {
+    return coverSeeds(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CoverSeeds value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CoverSeeds>(value),
+    );
+  }
+}
+
+String _$coverSeedsHash() => r'63af5da5bedd6317584c453cafb1925a6b5aaa91';
+
 /// Saved listening progress (the player's).
 
 @ProviderFor(history)

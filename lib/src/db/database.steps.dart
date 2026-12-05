@@ -1562,6 +1562,211 @@ class Shape15 extends i0.VersionedTable {
       columnsByName['subscribed_at']! as i1.GeneratedColumn<int>;
 }
 
+final class Schema10 extends i0.VersionedSchema {
+  Schema10({required super.database}) : super(version: 10);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    subscriptions,
+    podcasts,
+    episodes,
+    downloads,
+    queueItems,
+    currentEpisode,
+    episodeProgress,
+    appleRatings,
+    coverColors,
+    trending,
+    localFiles,
+    episodesByFeed,
+  ];
+  late final Shape15 subscriptions = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'subscriptions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
+      columns: [_column_0, _column_2],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 podcasts = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'podcasts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
+      columns: [
+        _column_0,
+        _column_22,
+        _column_23,
+        _column_24,
+        _column_25,
+        _column_26,
+        _column_27,
+        _column_19,
+        _column_28,
+        _column_29,
+        _column_30,
+        _column_31,
+        _column_44,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 episodes = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'episodes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
+      columns: [
+        _column_5,
+        _column_0,
+        _column_32,
+        _column_22,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_24,
+        _column_36,
+        _column_16,
+        _column_37,
+        _column_26,
+        _column_38,
+        _column_39,
+        _column_40,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 downloads = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
+      columns: [
+        _column_5,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 queueItems = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'queue_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_12, _column_13, _column_5],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 currentEpisode = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'current_episode',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_14, _column_5],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 episodeProgress = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'episode_progress',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
+      columns: [_column_5, _column_15, _column_16, _column_17, _column_18],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 appleRatings = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'apple_ratings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(feed_url)'],
+      columns: [_column_0, _column_19, _column_20, _column_21, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape16 coverColors = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'cover_colors',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(artwork_url)'],
+      columns: [_column_45, _column_46],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 trending = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'trending',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(position)'],
+      columns: [_column_13, _column_1, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 localFiles = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'local_files',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(episode_key)'],
+      columns: [_column_5, _column_0, _column_41, _column_42, _column_43],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index episodesByFeed = i1.Index(
+    'episodes_by_feed',
+    'CREATE INDEX episodes_by_feed ON episodes (feed_url, published_at)',
+  );
+}
+
+class Shape16 extends i0.VersionedTable {
+  Shape16({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get artworkUrl =>
+      columnsByName['artwork_url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get seed =>
+      columnsByName['seed']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_45(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'artwork_url',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_46(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'seed',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
@@ -1569,6 +1774,7 @@ i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
   required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
   required Future<void> Function(i1.Migrator m, Schema9 schema) from8To9,
+  required Future<void> Function(i1.Migrator m, Schema10 schema) from9To10,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1602,6 +1808,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from8To9(migrator, schema);
         return 9;
+      case 9:
+        final schema = Schema10(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from9To10(migrator, schema);
+        return 10;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1615,6 +1826,7 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
   required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
   required Future<void> Function(i1.Migrator m, Schema9 schema) from8To9,
+  required Future<void> Function(i1.Migrator m, Schema10 schema) from9To10,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from3To4: from3To4,
@@ -1623,5 +1835,6 @@ i1.OnUpgrade stepByStep({
     from6To7: from6To7,
     from7To8: from7To8,
     from8To9: from8To9,
+    from9To10: from9To10,
   ),
 );

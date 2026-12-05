@@ -76,11 +76,15 @@ class PodcastIndexKeyStore extends ChangeNotifier {
   /// Keystore key lost, after a restore to another phone) counts as none.
   Future<void> load() async {
     try {
-      final key = await _storage.read(_keyName) ?? '';
-      final secret = await _storage.read(_secretName) ?? '';
+      // Future.wait, not a record's wait: the error comes as it is, not in
+      // a ParallelWaitError.
+      final [key, secret] = await Future.wait([
+        _storage.read(_keyName),
+        _storage.read(_secretName),
+      ]);
       final credentials = PodcastIndexCredentials(
-        apiKey: key,
-        apiSecret: secret,
+        apiKey: key ?? '',
+        apiSecret: secret ?? '',
       );
       _credentials = credentials.isConfigured ? credentials : null;
     } on PlatformException catch (e) {

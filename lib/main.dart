@@ -15,6 +15,7 @@ import 'src/data/podcast_index_client.dart';
 import 'src/data/rss_feed.dart';
 import 'src/data/typeahead_directory.dart';
 import 'src/db/database.dart';
+import 'src/library/cover_seeds.dart';
 import 'src/library/download_keep_alive.dart';
 import 'src/library/downloads.dart';
 import 'src/library/feed_refresher.dart';
@@ -50,7 +51,17 @@ Future<void> main() async {
     directory: '${support.path}/downloads',
     keepAlive: Platform.isAndroid ? const AndroidDownloadKeepAlive() : null,
   );
-  await Future.wait([history.load(), subscriptions.load(), downloads.load()]);
+  // The user's own Podcast Index key, entered in the settings.
+  final podcastIndexKey = PodcastIndexKeyStore(const DeviceSecretStorage());
+  final (coverSeeds, _) = await (
+    CoverSeeds.load(db),
+    Future.wait([
+      downloads.load(),
+      history.load(),
+      podcastIndexKey.load(),
+      subscriptions.load(),
+    ]),
+  ).wait;
 
   final sounds = PodcastSoundStore(SharedPreferencesSettings());
   await sounds.load();
@@ -94,9 +105,6 @@ Future<void> main() async {
   final feeds = FeedRepository(db: db, fetcher: RssFeedClient());
   // Subscriptions older than 6 hours: now, and on every return to the app.
   FeedRefresher(feeds: feeds, subscriptions: subscriptions).start();
-  // The user's own Podcast Index key, entered in the settings.
-  final podcastIndexKey = PodcastIndexKeyStore(const DeviceSecretStorage());
-  await podcastIndexKey.load();
   final podcastIndex = PodcastIndexClient(
     credentials: () => podcastIndexKey.credentials,
   );
@@ -110,6 +118,7 @@ Future<void> main() async {
       retry: noRetry,
       overrides: [
         playbackProvider.overrideWithValue(playback),
+        coverSeedsProvider.overrideWithValue(coverSeeds),
         podcastIndexKeyProvider.overrideWithValue(podcastIndexKey),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),

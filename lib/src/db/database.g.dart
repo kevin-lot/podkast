@@ -3547,6 +3547,225 @@ class AppleRatingCacheCompanion extends UpdateCompanion<AppleRatingRow> {
   }
 }
 
+class $CoverColorsTable extends CoverColors
+    with TableInfo<$CoverColorsTable, CoverColorRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CoverColorsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _artworkUrlMeta = const VerificationMeta(
+    'artworkUrl',
+  );
+  @override
+  late final GeneratedColumn<String> artworkUrl = GeneratedColumn<String>(
+    'artwork_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _seedMeta = const VerificationMeta('seed');
+  @override
+  late final GeneratedColumn<int> seed = GeneratedColumn<int>(
+    'seed',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [artworkUrl, seed];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cover_colors';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CoverColorRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('artwork_url')) {
+      context.handle(
+        _artworkUrlMeta,
+        artworkUrl.isAcceptableOrUnknown(data['artwork_url']!, _artworkUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_artworkUrlMeta);
+    }
+    if (data.containsKey('seed')) {
+      context.handle(
+        _seedMeta,
+        seed.isAcceptableOrUnknown(data['seed']!, _seedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {artworkUrl};
+  @override
+  CoverColorRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CoverColorRow(
+      artworkUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artwork_url'],
+      )!,
+      seed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seed'],
+      )!,
+    );
+  }
+
+  @override
+  $CoverColorsTable createAlias(String alias) {
+    return $CoverColorsTable(attachedDatabase, alias);
+  }
+}
+
+class CoverColorRow extends DataClass implements Insertable<CoverColorRow> {
+  final String artworkUrl;
+
+  /// ARGB.
+  final int seed;
+  const CoverColorRow({required this.artworkUrl, required this.seed});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['artwork_url'] = Variable<String>(artworkUrl);
+    map['seed'] = Variable<int>(seed);
+    return map;
+  }
+
+  CoverColorsCompanion toCompanion(bool nullToAbsent) {
+    return CoverColorsCompanion(
+      artworkUrl: Value(artworkUrl),
+      seed: Value(seed),
+    );
+  }
+
+  factory CoverColorRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CoverColorRow(
+      artworkUrl: serializer.fromJson<String>(json['artworkUrl']),
+      seed: serializer.fromJson<int>(json['seed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'artworkUrl': serializer.toJson<String>(artworkUrl),
+      'seed': serializer.toJson<int>(seed),
+    };
+  }
+
+  CoverColorRow copyWith({String? artworkUrl, int? seed}) => CoverColorRow(
+    artworkUrl: artworkUrl ?? this.artworkUrl,
+    seed: seed ?? this.seed,
+  );
+  CoverColorRow copyWithCompanion(CoverColorsCompanion data) {
+    return CoverColorRow(
+      artworkUrl: data.artworkUrl.present
+          ? data.artworkUrl.value
+          : this.artworkUrl,
+      seed: data.seed.present ? data.seed.value : this.seed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoverColorRow(')
+          ..write('artworkUrl: $artworkUrl, ')
+          ..write('seed: $seed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(artworkUrl, seed);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CoverColorRow &&
+          other.artworkUrl == this.artworkUrl &&
+          other.seed == this.seed);
+}
+
+class CoverColorsCompanion extends UpdateCompanion<CoverColorRow> {
+  final Value<String> artworkUrl;
+  final Value<int> seed;
+  final Value<int> rowid;
+  const CoverColorsCompanion({
+    this.artworkUrl = const Value.absent(),
+    this.seed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CoverColorsCompanion.insert({
+    required String artworkUrl,
+    required int seed,
+    this.rowid = const Value.absent(),
+  }) : artworkUrl = Value(artworkUrl),
+       seed = Value(seed);
+  static Insertable<CoverColorRow> custom({
+    Expression<String>? artworkUrl,
+    Expression<int>? seed,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (artworkUrl != null) 'artwork_url': artworkUrl,
+      if (seed != null) 'seed': seed,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CoverColorsCompanion copyWith({
+    Value<String>? artworkUrl,
+    Value<int>? seed,
+    Value<int>? rowid,
+  }) {
+    return CoverColorsCompanion(
+      artworkUrl: artworkUrl ?? this.artworkUrl,
+      seed: seed ?? this.seed,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (artworkUrl.present) {
+      map['artwork_url'] = Variable<String>(artworkUrl.value);
+    }
+    if (seed.present) {
+      map['seed'] = Variable<int>(seed.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CoverColorsCompanion(')
+          ..write('artworkUrl: $artworkUrl, ')
+          ..write('seed: $seed, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TrendingPodcastsTable extends TrendingPodcasts
     with TableInfo<$TrendingPodcastsTable, TrendingRow> {
   @override
@@ -4205,6 +4424,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppleRatingCacheTable appleRatingCache = $AppleRatingCacheTable(
     this,
   );
+  late final $CoverColorsTable coverColors = $CoverColorsTable(this);
   late final $TrendingPodcastsTable trendingPodcasts = $TrendingPodcastsTable(
     this,
   );
@@ -4226,6 +4446,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     currentEpisode,
     episodeProgressEntries,
     appleRatingCache,
+    coverColors,
     trendingPodcasts,
     localFiles,
     episodesByFeed,
@@ -6144,6 +6365,160 @@ typedef $$AppleRatingCacheTableProcessedTableManager =
       AppleRatingRow,
       PrefetchHooks Function()
     >;
+typedef $$CoverColorsTableCreateCompanionBuilder =
+    CoverColorsCompanion Function({
+      required String artworkUrl,
+      required int seed,
+      Value<int> rowid,
+    });
+typedef $$CoverColorsTableUpdateCompanionBuilder =
+    CoverColorsCompanion Function({
+      Value<String> artworkUrl,
+      Value<int> seed,
+      Value<int> rowid,
+    });
+
+class $$CoverColorsTableFilterComposer
+    extends Composer<_$AppDatabase, $CoverColorsTable> {
+  $$CoverColorsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get artworkUrl => $composableBuilder(
+    column: $table.artworkUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seed => $composableBuilder(
+    column: $table.seed,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CoverColorsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CoverColorsTable> {
+  $$CoverColorsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get artworkUrl => $composableBuilder(
+    column: $table.artworkUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seed => $composableBuilder(
+    column: $table.seed,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CoverColorsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CoverColorsTable> {
+  $$CoverColorsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get artworkUrl => $composableBuilder(
+    column: $table.artworkUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get seed =>
+      $composableBuilder(column: $table.seed, builder: (column) => column);
+}
+
+class $$CoverColorsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CoverColorsTable,
+          CoverColorRow,
+          $$CoverColorsTableFilterComposer,
+          $$CoverColorsTableOrderingComposer,
+          $$CoverColorsTableAnnotationComposer,
+          $$CoverColorsTableCreateCompanionBuilder,
+          $$CoverColorsTableUpdateCompanionBuilder,
+          (
+            CoverColorRow,
+            BaseReferences<_$AppDatabase, $CoverColorsTable, CoverColorRow>,
+          ),
+          CoverColorRow,
+          PrefetchHooks Function()
+        > {
+  $$CoverColorsTableTableManager(_$AppDatabase db, $CoverColorsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CoverColorsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CoverColorsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CoverColorsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> artworkUrl = const Value.absent(),
+                Value<int> seed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CoverColorsCompanion(
+                artworkUrl: artworkUrl,
+                seed: seed,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String artworkUrl,
+                required int seed,
+                Value<int> rowid = const Value.absent(),
+              }) => CoverColorsCompanion.insert(
+                artworkUrl: artworkUrl,
+                seed: seed,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CoverColorsTable, CoverColorRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CoverColorsTable,
+                    CoverColorRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CoverColorsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CoverColorsTable,
+      CoverColorRow,
+      $$CoverColorsTableFilterComposer,
+      $$CoverColorsTableOrderingComposer,
+      $$CoverColorsTableAnnotationComposer,
+      $$CoverColorsTableCreateCompanionBuilder,
+      $$CoverColorsTableUpdateCompanionBuilder,
+      (
+        CoverColorRow,
+        BaseReferences<_$AppDatabase, $CoverColorsTable, CoverColorRow>,
+      ),
+      CoverColorRow,
+      PrefetchHooks Function()
+    >;
 typedef $$TrendingPodcastsTableCreateCompanionBuilder =
     TrendingPodcastsCompanion Function({
       Value<int> position,
@@ -6549,6 +6924,8 @@ class $AppDatabaseManager {
       );
   $$AppleRatingCacheTableTableManager get appleRatingCache =>
       $$AppleRatingCacheTableTableManager(_db, _db.appleRatingCache);
+  $$CoverColorsTableTableManager get coverColors =>
+      $$CoverColorsTableTableManager(_db, _db.coverColors);
   $$TrendingPodcastsTableTableManager get trendingPodcasts =>
       $$TrendingPodcastsTableTableManager(_db, _db.trendingPodcasts);
   $$LocalFilesTableTableManager get localFiles =>
