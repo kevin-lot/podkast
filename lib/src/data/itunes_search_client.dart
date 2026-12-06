@@ -12,13 +12,13 @@ abstract interface class PodcastSearch {
 }
 
 class ItunesSearchClient implements PodcastSearch {
-  ItunesSearchClient({http.Client? httpClient, this.country = 'fr'})
+  ItunesSearchClient({this.country = 'fr', http.Client? httpClient})
     : _http = httpClient ?? newHttpClient();
-
-  final http.Client _http;
 
   /// The storefront searched: rankings differ from one country to the next.
   final String country;
+
+  final http.Client _http;
 
   void close() => _http.close();
 

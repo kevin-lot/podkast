@@ -6,16 +6,18 @@ import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 
-final _now = DateTime.utc(2026, 11, 24, 12);
-final _podcast = Podcast(
-  feedUrl: Uri.parse('https://example.com/feed.xml'),
-  title: 'Show',
-);
 final _episode = Episode(
   audioUrl: Uri.parse('https://example.com/1.mp3'),
   duration: const Duration(minutes: 30),
   guid: 'ep-1',
   title: 'Episode 1',
+);
+
+final _now = DateTime.utc(2026, 11, 24, 12);
+
+final _podcast = Podcast(
+  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  title: 'Show',
 );
 
 void main() {
@@ -335,8 +337,8 @@ void main() {
 
 EpisodeProgress _progress(
   int seconds, {
-  int? durationSeconds = 1800,
   bool completed = false,
+  int? durationSeconds = 1800,
 }) => EpisodeProgress(
   completed: completed,
   duration: durationSeconds == null ? null : Duration(seconds: durationSeconds),

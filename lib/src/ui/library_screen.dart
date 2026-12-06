@@ -153,19 +153,46 @@ class LibraryScreen extends ConsumerWidget {
   ]);
 }
 
+/// No podcast at all: where they come from.
+class _Empty extends StatelessWidget {
+  const _Empty({required this.folder});
+
+  final String folder;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: .min,
+        children: [
+          const Icon(Icons.podcasts, size: 48),
+          const SizedBox(height: 16),
+          Text(
+            'No podcasts yet.\n\nTap the search icon to find podcasts and '
+            'subscribe from their page, or copy audio files into $folder, '
+            'one subfolder per podcast, then pull down.',
+            textAlign: .center,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// About the podcasts folder, above the grid.
 class _FolderBanner extends StatelessWidget {
   const _FolderBanner({
-    required this.icon,
-    required this.text,
     required this.action,
+    required this.icon,
     required this.onAction,
+    required this.text,
   });
 
-  final IconData icon;
-  final String text;
   final String action;
+  final IconData icon;
   final VoidCallback onAction;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -193,31 +220,4 @@ class _FolderBanner extends StatelessWidget {
       ),
     );
   }
-}
-
-/// No podcast at all: where they come from.
-class _Empty extends StatelessWidget {
-  const _Empty({required this.folder});
-
-  final String folder;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: .min,
-        children: [
-          const Icon(Icons.podcasts, size: 48),
-          const SizedBox(height: 16),
-          Text(
-            'No podcasts yet.\n\nTap the search icon to find podcasts and '
-            'subscribe from their page, or copy audio files into $folder, '
-            'one subfolder per podcast, then pull down.',
-            textAlign: .center,
-          ),
-        ],
-      ),
-    ),
-  );
 }

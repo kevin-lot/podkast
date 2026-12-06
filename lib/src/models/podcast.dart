@@ -1,3 +1,11 @@
+String? _nonEmpty(Object? value) {
+  if (value is! String) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;
+
 /// A podcast directory a search result came from.
 enum DirectorySource {
   apple('Apple'),
@@ -11,38 +19,29 @@ enum DirectorySource {
 /// A podcast show, as returned by a directory or read from its RSS feed.
 class Podcast {
   const Podcast({
-    required this.title,
     required this.feedUrl,
-    this.id,
-    this.itunesId,
+    required this.title,
+    this.artworkUrl,
     this.author,
     this.description,
-    this.artworkUrl,
-    this.link,
     this.episodeCount,
-    this.lastEpisodeAt,
     this.foundBy = const {},
+    this.id,
+    this.itunesId,
+    this.lastEpisodeAt,
+    this.link,
   });
 
-  /// Podcast Index feed id, when the podcast came from the directory.
-  final int? id;
-
-  /// Apple Podcasts id, when known (for its ratings).
-  final int? itunesId;
-  final String title;
-  final Uri feedUrl;
-  final String? author;
-  final String? description;
-  final Uri? artworkUrl;
-  final Uri? link;
-
-  /// What a directory says of the feed, to tell search results apart (the
-  /// same show is often listed under several feeds). Not stored.
-  final int? episodeCount;
-  final DateTime? lastEpisodeAt;
-
-  /// The directories that found it, for search results. Not stored.
-  final Set<DirectorySource> foundBy;
+  factory Podcast.fromJson(Map<String, Object?> json) => Podcast(
+    artworkUrl: _uri(json['artworkUrl']),
+    author: json['author'] as String?,
+    description: json['description'] as String?,
+    feedUrl: Uri.parse(json['feedUrl']! as String),
+    id: json['id'] as int?,
+    itunesId: json['itunesId'] as int?,
+    link: _uri(json['link']),
+    title: json['title']! as String,
+  );
 
   /// Builds a [Podcast] from a Podcast Index `feed` object.
   factory Podcast.fromPodcastIndex(Map<String, dynamic> json) {
@@ -75,21 +74,31 @@ class Podcast {
     );
   }
 
-  /// This podcast, also found as [other] by another directory: keeps its
-  /// details, takes [other]'s Apple id when it had none.
-  Podcast foundAlsoAs(Podcast other) => Podcast(
-    artworkUrl: artworkUrl,
-    author: author,
-    description: description,
-    episodeCount: episodeCount ?? other.episodeCount,
-    feedUrl: feedUrl,
-    foundBy: {...foundBy, ...other.foundBy},
-    id: id,
-    itunesId: itunesId ?? other.itunesId,
-    lastEpisodeAt: lastEpisodeAt ?? other.lastEpisodeAt,
-    link: link,
-    title: title,
-  );
+  final Uri? artworkUrl;
+  final String? author;
+  final String? description;
+
+  /// What a directory says of the feed, to tell search results apart (the
+  /// same show is often listed under several feeds). Not stored.
+  final int? episodeCount;
+
+  final Uri feedUrl;
+
+  /// The directories that found it, for search results. Not stored.
+  final Set<DirectorySource> foundBy;
+
+  /// Podcast Index feed id, when the podcast came from the directory.
+  final int? id;
+
+  /// Apple Podcasts id, when known (for its ratings).
+  final int? itunesId;
+
+  final DateTime? lastEpisodeAt;
+  final Uri? link;
+  final String title;
+
+  @override
+  int get hashCode => feedUrl.hashCode;
 
   /// Builds a [Podcast] from an iTunes Search result, or null without a
   /// feed URL (Apple lists some shows it doesn't give the feed of).
@@ -119,6 +128,22 @@ class Podcast {
     );
   }
 
+  /// This podcast, also found as [other] by another directory: keeps its
+  /// details, takes [other]'s Apple id when it had none.
+  Podcast foundAlsoAs(Podcast other) => Podcast(
+    artworkUrl: artworkUrl,
+    author: author,
+    description: description,
+    episodeCount: episodeCount ?? other.episodeCount,
+    feedUrl: feedUrl,
+    foundBy: {...foundBy, ...other.foundBy},
+    id: id,
+    itunesId: itunesId ?? other.itunesId,
+    lastEpisodeAt: lastEpisodeAt ?? other.lastEpisodeAt,
+    link: link,
+    title: title,
+  );
+
   /// For storage (database rows).
   Map<String, Object?> toJson() => {
     'title': title,
@@ -131,32 +156,10 @@ class Podcast {
     'link': ?link?.toString(),
   };
 
-  factory Podcast.fromJson(Map<String, Object?> json) => Podcast(
-    artworkUrl: _uri(json['artworkUrl']),
-    author: json['author'] as String?,
-    description: json['description'] as String?,
-    feedUrl: Uri.parse(json['feedUrl']! as String),
-    id: json['id'] as int?,
-    itunesId: json['itunesId'] as int?,
-    link: _uri(json['link']),
-    title: json['title']! as String,
-  );
+  @override
+  String toString() => 'Podcast($title, $feedUrl)';
 
   @override
   bool operator ==(Object other) =>
       other is Podcast && other.feedUrl == feedUrl;
-
-  @override
-  int get hashCode => feedUrl.hashCode;
-
-  @override
-  String toString() => 'Podcast($title, $feedUrl)';
 }
-
-String? _nonEmpty(Object? value) {
-  if (value is! String) return null;
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}
-
-Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;

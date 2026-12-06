@@ -8,6 +8,13 @@ import 'package:drift/native.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/storage_space.dart';
 
+/// An in-memory database, as the app's.
+AppDatabase memoryDatabase() => AppDatabase(
+  // Streams closed synchronously: in widget tests, drift's close timer
+  // would never fire on the fake clock, and tear-down would hang.
+  DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
+);
+
 /// A disk with [free] bytes left (100 GB unless set); null: unknown.
 class FakeStorageSpace implements StorageSpace {
   FakeStorageSpace([this.free = 100 * 1000 * 1000 * 1000]);
@@ -17,10 +24,3 @@ class FakeStorageSpace implements StorageSpace {
   @override
   Future<int?> freeBytes(String path) async => free;
 }
-
-/// An in-memory database, as the app's.
-AppDatabase memoryDatabase() => AppDatabase(
-  // Streams closed synchronously: in widget tests, drift's close timer
-  // would never fire on the fake clock, and tear-down would hang.
-  DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
-);

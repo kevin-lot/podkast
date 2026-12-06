@@ -20,9 +20,6 @@ class FakePlayback implements Playback {
   final calls = <String>[];
 
   @override
-  final ListeningHistory history;
-
-  @override
   final ValueNotifier<NowPlaying?> nowPlaying = ValueNotifier(null);
 
   @override
@@ -32,6 +29,24 @@ class FakePlayback implements Playback {
 
   @override
   final ValueNotifier<Duration> position = ValueNotifier(Duration.zero);
+
+  @override
+  final sounds = PodcastSoundStore(MemorySettings());
+
+  @override
+  bool canBoost = true;
+
+  @override
+  final ValueNotifier<List<NowPlaying>> upNext = ValueNotifier(const []);
+
+  @override
+  final ValueNotifier<SleepTimerState?> sleepTimer = ValueNotifier(null);
+
+  @override
+  final ListeningHistory history;
+
+  /// Where the volume keys go: null for the phone.
+  RemoteVolume? remoteVolume;
 
   @override
   Future<void> addToQueue(Episode episode, Podcast podcast) async {
@@ -80,19 +95,10 @@ class FakePlayback implements Playback {
   }
 
   @override
-  final sounds = PodcastSoundStore(MemorySettings());
-
-  @override
-  bool canBoost = true;
-
-  @override
   Future<void> play() async {
     calls.add('play');
     status.value = status.value.copyWith(playing: true);
   }
-
-  /// Where the volume keys go: null for the phone.
-  RemoteVolume? remoteVolume;
 
   @override
   Future<void> playEpisode(Episode episode, Podcast podcast) async {
@@ -137,9 +143,6 @@ class FakePlayback implements Playback {
   }
 
   @override
-  final ValueNotifier<List<NowPlaying>> upNext = ValueNotifier(const []);
-
-  @override
   Future<void> removeFromQueue(int index) async {
     calls.add('removeFromQueue $index');
     upNext.value = [...upNext.value]..removeAt(index);
@@ -182,9 +185,6 @@ class FakePlayback implements Playback {
       remaining: Duration(minutes: 30),
     );
   }
-
-  @override
-  final ValueNotifier<SleepTimerState?> sleepTimer = ValueNotifier(null);
 
   @override
   Future<void> setSpeed(double speed) async {

@@ -10,22 +10,43 @@ import 'package:podkast/src/playback/playback.dart';
 class FakeCaster extends Caster {
   FakeCaster({this.speakers = const [CastTarget(id: 'k', name: 'Kitchen')]});
 
-  final List<CastTarget> speakers;
-
   /// Makes the next [cast] fail, like an unreachable speaker.
   bool failNextCast = false;
+
   final calls = <String>[];
   bool _discovering = false;
-  CastTarget? _castingTo;
-  NowPlaying? _item;
   bool _playing = false;
   Duration _position = Duration.zero;
   double? _volume = 0.5;
 
+  final List<CastTarget> speakers;
+  CastTarget? _castingTo;
+  NowPlaying? _item;
+
+  @override
+  CastTarget? get castingTo => _castingTo;
+
+  @override
+  Duration? get duration => const Duration(minutes: 42);
+
+  @override
+  bool get isConnecting => false;
+
+  @override
+  bool get isPlaying => _playing;
+
   @override
   bool get isSupported => true;
+
   @override
   NowPlaying? get item => _castingTo == null ? null : _item;
+
+  @override
+  Duration get position => _position;
+
+  @override
+  List<CastTarget> get targets => _discovering ? speakers : const [];
+
   @override
   double? get volume => _volume;
 
@@ -58,19 +79,6 @@ class FakeCaster extends Caster {
     notifyListeners();
     if (ended != null) reportFinished(ended);
   }
-
-  @override
-  List<CastTarget> get targets => _discovering ? speakers : const [];
-  @override
-  CastTarget? get castingTo => _castingTo;
-  @override
-  bool get isConnecting => false;
-  @override
-  bool get isPlaying => _playing;
-  @override
-  Duration get position => _position;
-  @override
-  Duration? get duration => const Duration(minutes: 42);
 
   @override
   Future<void> pause() async {

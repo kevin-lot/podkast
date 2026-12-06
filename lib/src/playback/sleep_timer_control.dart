@@ -13,14 +13,15 @@ import 'sleep_timer.dart';
 /// [SleepTimer] advanced every second while [timedPlayer] plays.
 mixin SleepTimerControl on BaseAudioHandler {
   final _timer = SleepTimer();
-  Timer? _sleepTicker;
   DateTime _lastSleepTick = DateTime.now();
 
-  /// The player the listening time is counted on.
-  AudioPlayer get timedPlayer;
+  Timer? _sleepTicker;
 
   /// The episode's length, while the player doesn't know it yet.
   Duration? get knownDuration;
+
+  /// The player the listening time is counted on.
+  AudioPlayer get timedPlayer;
 
   /// The running sleep timer, if any (see `Playback.sleepTimer`).
   ValueListenable<SleepTimerState?> get sleepTimer => _timer;

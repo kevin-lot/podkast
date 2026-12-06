@@ -30,21 +30,7 @@ class PlayerChapters {
     this._readFile = id3Chapters,
   });
 
-  final AudioUriResolver _audioUriFor;
-  final AppDatabase _db;
-  final ChaptersFileFetcher _fetcher;
-  final FileChapterReader _readFile;
-
   final _chapters = ValueNotifier<List<Chapter>>(const []);
-
-  /// The speaker that plays instead of the phone, if any.
-  Caster? _caster;
-
-  /// The episode whose chapters load or show.
-  NowPlaying? _current;
-
-  /// Changes of the feed chapters of [_current].
-  StreamSubscription<(String?, String?)>? _feedChanges;
 
   /// Downloads of chapters files in flight, by episode key and URL: a load
   /// that starts meanwhile shares them.
@@ -56,9 +42,27 @@ class PlayerChapters {
   /// Whether the last load was for the Cast speaker.
   var _loadedForSpeaker = false;
 
+  final AudioUriResolver _audioUriFor;
+
+  /// The speaker that plays instead of the phone, if any.
+  Caster? _caster;
+
+  /// The episode whose chapters load or show.
+  NowPlaying? _current;
+
+  final AppDatabase _db;
+
+  /// Changes of the feed chapters of [_current].
+  StreamSubscription<(String?, String?)>? _feedChanges;
+
+  final ChaptersFileFetcher _fetcher;
+  final FileChapterReader _readFile;
+
   /// The chapters of the episode in the player, in order. Empty while they
   /// load, and for an episode without chapters.
   ValueListenable<List<Chapter>> get chapters => _chapters;
+
+  bool get _onSpeaker => _caster?.isCasting ?? false;
 
   /// Loads the chapters of each episode of [nowPlaying], and again when a
   /// read of its feed changes them, or when [caster] starts or stops.
@@ -145,8 +149,6 @@ class PlayerChapters {
         )
         .distinct();
   }
-
-  bool get _onSpeaker => _caster?.isCasting ?? false;
 
   void _onCaster() {
     final item = _current;

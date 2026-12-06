@@ -18,13 +18,13 @@ class CastSync {
     this.saveEvery = const Duration(seconds: 5),
   });
 
-  final Caster _caster;
-  final Playback _playback;
-  final Duration saveEvery;
-
-  StreamSubscription<NowPlaying>? _finished;
-  Duration? _saved;
   bool _wasPlaying = false;
+
+  final Duration saveEvery;
+  final Caster _caster;
+  StreamSubscription<NowPlaying>? _finished;
+  final Playback _playback;
+  Duration? _saved;
 
   void dispose() {
     _caster.removeListener(_onChange);

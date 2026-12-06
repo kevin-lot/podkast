@@ -33,11 +33,17 @@ Matcher around(Duration expected) => isA<Duration>().having(
   lessThan(500),
 );
 
+/// Records the gains set, in dB.
+class FakeLoudnessBoost implements LoudnessBoost {
+  final gains = <int>[];
+
+  @override
+  Future<void> setGain(int db) async => gains.add(db);
+}
+
 /// A player, its fake native backend and its listening history: new for
 /// each test of the group that calls [HandlerFixture.setUp].
 class HandlerFixture {
-  HandlerFixture._();
-
   /// Registers the set-up and tear-down of each test.
   factory HandlerFixture.setUp() {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -47,12 +53,14 @@ class HandlerFixture {
     return fixture;
   }
 
-  late FakeJustAudioPlatform platform;
-  late InMemoryProgressStore store;
-  late ListeningHistory history;
-  late PodkastAudioHandler handler;
-  late PodcastSoundStore sounds;
+  HandlerFixture._();
+
   late FakeLoudnessBoost boost;
+  late PodkastAudioHandler handler;
+  late ListeningHistory history;
+  late FakeJustAudioPlatform platform;
+  late PodcastSoundStore sounds;
+  late InMemoryProgressStore store;
 
   String key(Episode episode) => ListeningHistory.keyFor(podcast, episode);
 
@@ -76,12 +84,4 @@ class HandlerFixture {
       sounds: sounds,
     );
   }
-}
-
-/// Records the gains set, in dB.
-class FakeLoudnessBoost implements LoudnessBoost {
-  final gains = <int>[];
-
-  @override
-  Future<void> setGain(int db) async => gains.add(db);
 }

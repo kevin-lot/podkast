@@ -8,64 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'artwork.dart';
 
-/// Where a queued episode lands: the artwork of a compact player (mini or
-/// side). The one of the screen on top receives it.
-class FlightTarget extends StatefulWidget {
-  const FlightTarget({super.key, required this.child});
-
-  final Widget child;
-
-  /// How long the bump of the landing takes.
-  static const bump = Duration(milliseconds: 300);
-
-  @override
-  State<FlightTarget> createState() => _FlightTargetState();
-}
-
-class _FlightTargetState extends State<FlightTarget>
-    with SingleTickerProviderStateMixin {
-  /// The targets on screen, in any route.
-  static final _all = <_FlightTargetState>{};
-
-  late final _bump = AnimationController(
-    duration: FlightTarget.bump,
-    vsync: this,
-  );
-
-  /// The target of the screen on top, if any.
-  static _FlightTargetState? get current => _all
-      .where((target) => ModalRoute.of(target.context)?.isCurrent ?? true)
-      .firstOrNull;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _bump,
-    builder: (context, child) => Transform.scale(
-      scale: 1 + 0.12 * math.sin(math.pi * _bump.value),
-      child: child,
-    ),
-    child: widget.child,
-  );
-
-  void bump() => _bump.forward(from: 0);
-
-  /// Its place on the screen.
-  Rect? get rect => _rectOf(context);
-
-  @override
-  void dispose() {
-    _all.remove(this);
-    _bump.dispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _all.add(this);
-  }
-}
-
 /// Flies [artworkUrl] from [from] to the compact player. Nothing without
 /// animations or without a compact player on screen.
 void flyToPlayer(BuildContext from, Uri? artworkUrl) {
@@ -100,27 +42,41 @@ Rect? _rectOf(BuildContext context) {
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
+/// Where a queued episode lands: the artwork of a compact player (mini or
+/// side). The one of the screen on top receives it.
+class FlightTarget extends StatefulWidget {
+  const FlightTarget({super.key, required this.child});
+
+  /// How long the bump of the landing takes.
+  static const bump = Duration(milliseconds: 300);
+
+  final Widget child;
+
+  @override
+  State<FlightTarget> createState() => _FlightTargetState();
+}
+
 /// The artwork on its way: an arc up then down to [to], getting smaller.
 class _Flight extends StatefulWidget {
   const _Flight({
     required this.artworkUrl,
     required this.from,
-    required this.to,
     required this.onLanded,
+    required this.to,
   });
 
-  final Uri? artworkUrl;
-  final Rect from;
-  final Rect to;
-  final VoidCallback onLanded;
-
   static const duration = Duration(milliseconds: 600);
+
+  /// How high the arc rises above the straight line.
+  static const lift = 80.0;
 
   /// The size of the artwork when it starts.
   static const size = 48.0;
 
-  /// How high the arc rises above the straight line.
-  static const lift = 80.0;
+  final Uri? artworkUrl;
+  final Rect from;
+  final VoidCallback onLanded;
+  final Rect to;
 
   @override
   State<_Flight> createState() => _FlightState();
@@ -179,5 +135,49 @@ class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     _controller.forward().whenComplete(widget.onLanded);
+  }
+}
+
+class _FlightTargetState extends State<FlightTarget>
+    with SingleTickerProviderStateMixin {
+  /// The targets on screen, in any route.
+  static final _all = <_FlightTargetState>{};
+
+  late final _bump = AnimationController(
+    duration: FlightTarget.bump,
+    vsync: this,
+  );
+
+  /// The target of the screen on top, if any.
+  static _FlightTargetState? get current => _all
+      .where((target) => ModalRoute.of(target.context)?.isCurrent ?? true)
+      .firstOrNull;
+
+  /// Its place on the screen.
+  Rect? get rect => _rectOf(context);
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _bump,
+    builder: (context, child) => Transform.scale(
+      scale: 1 + 0.12 * math.sin(math.pi * _bump.value),
+      child: child,
+    ),
+    child: widget.child,
+  );
+
+  void bump() => _bump.forward(from: 0);
+
+  @override
+  void dispose() {
+    _all.remove(this);
+    _bump.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _all.add(this);
   }
 }

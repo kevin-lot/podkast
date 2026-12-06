@@ -113,22 +113,6 @@ void main() {
   });
 }
 
-class _Search implements PodcastDirectory, PodcastSearch {
-  _Search(this.results, {this.error});
-
-  final List<Podcast> results;
-  final Object? error;
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    if (error case final error?) throw error;
-    return results;
-  }
-
-  @override
-  Future<List<Podcast>> trending({int max = 30}) async => results;
-}
-
 Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
     Podcast(
       description: id == null ? null : 'From Podcast Index',
@@ -140,3 +124,19 @@ Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
       itunesId: itunesId,
       title: title,
     );
+
+class _Search implements PodcastDirectory, PodcastSearch {
+  _Search(this.results, {this.error});
+
+  final Object? error;
+  final List<Podcast> results;
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    if (error case final error?) throw error;
+    return results;
+  }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async => results;
+}

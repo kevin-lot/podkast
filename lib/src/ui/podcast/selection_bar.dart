@@ -11,30 +11,64 @@ import '../../playback/playback.dart' show NowPlaying;
 import '../../providers/services.dart';
 import 'download_episodes.dart';
 
+typedef _Action = Future<String> Function(
+  BuildContext context,
+  WidgetRef ref,
+  List<Episode> episodes,
+);
+
 /// The count, a cross, and the actions on the selection. An action ends
 /// selecting ([onDone]); past [askAbove] episodes, it asks first.
 class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
   const SelectionBar({
     super.key,
-    required this.selected,
-    required this.podcast,
     required this.inOrder,
     required this.onDone,
+    required this.podcast,
+    required this.selected,
   });
-
-  final Set<Episode> selected;
-  final Podcast podcast;
-
-  /// The episodes as listed: actions go through the selection in this
-  /// order.
-  final List<Episode> inOrder;
-  final VoidCallback onDone;
 
   /// Selections larger than this ask first.
   static const askAbove = 9;
 
+  /// The episodes as listed: actions go through the selection in this
+  /// order.
+  final List<Episode> inOrder;
+
+  final VoidCallback onDone;
+  final Podcast podcast;
+  final Set<Episode> selected;
+
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  static Future<bool> _confirm(
+    BuildContext context,
+    String what,
+    int count,
+  ) async =>
+      await showDialog<bool>(
+        builder: (context) => AlertDialog(
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(what),
+            ),
+          ],
+          content: const Text('This applies to every selected episode.'),
+          icon: const Icon(Icons.checklist),
+          title: Text('$what $count episodes?'),
+        ),
+        context: context,
+      ) ??
+      false;
+
+  static String _count(int episodes) =>
+      episodes == 1 ? '1 episode' : '$episodes episodes';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,34 +102,6 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
       title: Text('${selected.length} selected'),
     );
   }
-
-  static Future<bool> _confirm(
-    BuildContext context,
-    String what,
-    int count,
-  ) async =>
-      await showDialog<bool>(
-        builder: (context) => AlertDialog(
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(what),
-            ),
-          ],
-          content: const Text('This applies to every selected episode.'),
-          icon: const Icon(Icons.checklist),
-          title: Text('$what $count episodes?'),
-        ),
-        context: context,
-      ) ??
-      false;
-
-  static String _count(int episodes) =>
-      episodes == 1 ? '1 episode' : '$episodes episodes';
 
   Future<String> _download(
     BuildContext context,
@@ -165,9 +171,3 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
-
-typedef _Action = Future<String> Function(
-  BuildContext context,
-  WidgetRef ref,
-  List<Episode> episodes,
-);

@@ -14,9 +14,9 @@ class FeedRefresher {
   FeedRefresher({required this._feeds, required this._subscriptions});
 
   final FeedRepository _feeds;
-  final SubscriptionStore _subscriptions;
   AppLifecycleListener? _lifecycle;
   Future<void>? _running;
+  final SubscriptionStore _subscriptions;
 
   void dispose() {
     _lifecycle?.dispose();

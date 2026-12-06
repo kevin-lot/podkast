@@ -1,9 +1,15 @@
-final _tag = RegExp(r'<[^>]*>');
-final _whitespace = RegExp(r'\s+');
 const _entities = {
   '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', //
   '&#39;': "'", '&apos;': "'", '&nbsp;': ' ',
 };
+
+const _monthNames = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+final _tag = RegExp(r'<[^>]*>');
+final _whitespace = RegExp(r'\s+');
 
 /// `512 KB`, `42 MB`, `1.3 GB` (1 KB = 1024 bytes).
 String formatBytes(int bytes) {
@@ -23,11 +29,6 @@ String formatDate(DateTime date) {
   final local = date.toLocal();
   return '${local.day} ${_monthNames[local.month - 1]} ${local.year}';
 }
-
-const _monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
 
 /// `1 h 05 min`, `42 min` or `30 s`.
 String formatDuration(Duration duration) {

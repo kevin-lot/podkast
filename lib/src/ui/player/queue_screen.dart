@@ -17,19 +17,157 @@ import '../podcast_colors.dart';
 class QueueScreen extends ConsumerStatefulWidget {
   const QueueScreen({super.key});
 
-  @override
-  ConsumerState<QueueScreen> createState() => _QueueScreenState();
-
   static Route<void> route(BuildContext context) => slideUpRoute(
     context,
     (_) => const NowPlayingColors(child: QueueScreen()),
   );
+
+  @override
+  ConsumerState<QueueScreen> createState() => _QueueScreenState();
+}
+
+/// The episode playing, above the queue: tapping a queued one swaps them.
+/// Then the "Up next" heading, with the button that clears the queue.
+class _NowPlayingHeader extends ConsumerWidget {
+  const _NowPlayingHeader({required this.playback});
+
+  final Playback playback;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(nowPlayingProvider);
+    final heading = Theme.of(context).textTheme.titleMedium;
+    return Column(
+      crossAxisAlignment: .start,
+      children: [
+        if (current != null) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Text('Now playing', style: heading),
+          ),
+          _PodcastStrip(
+            child: ListTile(
+              leading: Artwork(size: 48, url: current.artworkUrl),
+              subtitle: Text(
+                current.podcast.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              title: Text(
+                current.episode.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+          child: Row(
+            children: [
+              Expanded(child: Text('Up next', style: heading)),
+              TextButton(
+                onPressed: playback.clearQueue,
+                child: const Text('Clear'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A row in its podcast's colours (from the [Theme] above it): a strip on
+/// the left, and its icons.
+class _PodcastStrip extends StatelessWidget {
+  const _PodcastStrip({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: primary, width: 4)),
+      ),
+      key: const ValueKey('podcast-strip'),
+      child: ListTileTheme.merge(iconColor: primary, child: child),
+    );
+  }
+}
+
+/// A row of the queue that unfolds when [unfolds] (an episode just added),
+/// and folds away before [onRemove] when its remove button is pressed.
+class _QueueRow extends StatefulWidget {
+  const _QueueRow({
+    super.key,
+    required this.builder,
+    required this.onRemove,
+    required this.unfolds,
+  });
+
+  static const duration = Duration(milliseconds: 250);
+
+  /// The row, given the action of its remove button.
+  final Widget Function(VoidCallback remove) builder;
+
+  final Future<void> Function() onRemove;
+  final bool unfolds;
+
+  @override
+  State<_QueueRow> createState() => _QueueRowState();
+}
+
+class _QueueRowState extends State<_QueueRow>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    value: widget.unfolds ? 0 : 1,
+    vsync: this,
+  );
+  late final _curve = CurvedAnimation(
+    curve: Curves.easeOutCubic,
+    parent: _controller,
+    reverseCurve: Curves.easeInCubic,
+  );
+  var _removing = false;
+
+  @override
+  Widget build(BuildContext context) => SizeTransition(
+    sizeFactor: _curve,
+    child: FadeTransition(opacity: _curve, child: widget.builder(_remove)),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _controller.duration = motionDuration(context, _QueueRow.duration);
+    if (_controller.isDismissed && !_removing) _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _remove() async {
+    if (_removing) return;
+    _removing = true;
+    await _controller.reverse();
+    await widget.onRemove();
+  }
 }
 
 class _QueueScreenState extends ConsumerState<QueueScreen> {
   /// The rows of the last build; null before the first one, whose rows are
   /// there from the start.
   Set<Key>? _shown;
+
+  static Key _keyOf(NowPlaying item) =>
+      ValueKey('${item.podcast.feedUrl}#${item.episode.guid}');
 
   @override
   Widget build(BuildContext context) {
@@ -117,143 +255,5 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
               onReorderItem: playback.moveInQueue,
             ),
     );
-  }
-
-  static Key _keyOf(NowPlaying item) =>
-      ValueKey('${item.podcast.feedUrl}#${item.episode.guid}');
-}
-
-/// The episode playing, above the queue: tapping a queued one swaps them.
-/// Then the "Up next" heading, with the button that clears the queue.
-class _NowPlayingHeader extends ConsumerWidget {
-  const _NowPlayingHeader({required this.playback});
-
-  final Playback playback;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(nowPlayingProvider);
-    final heading = Theme.of(context).textTheme.titleMedium;
-    return Column(
-      crossAxisAlignment: .start,
-      children: [
-        if (current != null) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text('Now playing', style: heading),
-          ),
-          _PodcastStrip(
-            child: ListTile(
-              leading: Artwork(size: 48, url: current.artworkUrl),
-              subtitle: Text(
-                current.podcast.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              title: Text(
-                current.episode.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-        ],
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-          child: Row(
-            children: [
-              Expanded(child: Text('Up next', style: heading)),
-              TextButton(
-                onPressed: playback.clearQueue,
-                child: const Text('Clear'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A row in its podcast's colours (from the [Theme] above it): a strip on
-/// the left, and its icons.
-class _PodcastStrip extends StatelessWidget {
-  const _PodcastStrip({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: primary, width: 4)),
-      ),
-      key: const ValueKey('podcast-strip'),
-      child: ListTileTheme.merge(iconColor: primary, child: child),
-    );
-  }
-}
-
-/// A row of the queue that unfolds when [unfolds] (an episode just added),
-/// and folds away before [onRemove] when its remove button is pressed.
-class _QueueRow extends StatefulWidget {
-  const _QueueRow({
-    super.key,
-    required this.unfolds,
-    required this.onRemove,
-    required this.builder,
-  });
-
-  final bool unfolds;
-  final Future<void> Function() onRemove;
-
-  /// The row, given the action of its remove button.
-  final Widget Function(VoidCallback remove) builder;
-
-  static const duration = Duration(milliseconds: 250);
-
-  @override
-  State<_QueueRow> createState() => _QueueRowState();
-}
-
-class _QueueRowState extends State<_QueueRow>
-    with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    value: widget.unfolds ? 0 : 1,
-    vsync: this,
-  );
-  late final _curve = CurvedAnimation(
-    curve: Curves.easeOutCubic,
-    parent: _controller,
-    reverseCurve: Curves.easeInCubic,
-  );
-  var _removing = false;
-
-  @override
-  Widget build(BuildContext context) => SizeTransition(
-    sizeFactor: _curve,
-    child: FadeTransition(opacity: _curve, child: widget.builder(_remove)),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _controller.duration = motionDuration(context, _QueueRow.duration);
-    if (_controller.isDismissed && !_removing) _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _curve.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _remove() async {
-    if (_removing) return;
-    _removing = true;
-    await _controller.reverse();
-    await widget.onRemove();
   }
 }

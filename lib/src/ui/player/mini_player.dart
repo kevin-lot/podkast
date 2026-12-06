@@ -24,19 +24,19 @@ class MiniPlayer extends ConsumerStatefulWidget {
 }
 
 class _MiniPlayerState extends ConsumerState<MiniPlayer> {
-  /// Upward fling speed (logical px/s) that opens the full player.
-  static const _openVelocity = 250.0;
-
   /// The part of the height past which a slow drag opens the player.
   static const _openAt = 0.4;
 
-  /// The sheet's position while the finger moves it, 0 closed to 1 open. The
-  /// open route disposes of it, because the mini player can go first.
-  AnimationController? _sheet;
+  /// Upward fling speed (logical px/s) that opens the full player.
+  static const _openVelocity = 250.0;
 
   /// The sheet drawn above the screen while the finger moves it. Not a
   /// route: a push cancels the pointers, and so the drag.
   OverlayEntry? _preview;
+
+  /// The sheet's position while the finger moves it, 0 closed to 1 open. The
+  /// open route disposes of it, because the mini player can go first.
+  AnimationController? _sheet;
 
   @override
   Widget build(BuildContext context) {
@@ -173,39 +173,6 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
   }
 }
 
-/// At a change of episode, the old one goes down out of the bar and the new
-/// one comes up.
-class _Swap extends StatelessWidget {
-  const _Swap({required this.id, required this.child});
-
-  /// The episode shown; null: nothing.
-  final NowPlaying? id;
-  final Widget child;
-
-  static const duration = Duration(milliseconds: 350);
-
-  @override
-  Widget build(BuildContext context) => ClipRect(
-    child: AnimatedSwitcher(
-      duration: motionDuration(context, duration),
-      layoutBuilder: (current, previous) => Stack(
-        alignment: Alignment.centerLeft,
-        children: [...previous, ?current],
-      ),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) => SlideTransition(
-        position: Tween(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).animate(animation),
-        child: FadeTransition(opacity: animation, child: child),
-      ),
-      child: KeyedSubtree(key: ValueKey(id), child: child),
-    ),
-  );
-}
-
 /// The player's sheet at [sheet] of its height, as its route draws it.
 class _SheetPreview extends StatelessWidget {
   const _SheetPreview({required this.sheet});
@@ -250,4 +217,38 @@ class _SheetPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+/// At a change of episode, the old one goes down out of the bar and the new
+/// one comes up.
+class _Swap extends StatelessWidget {
+  const _Swap({required this.child, required this.id});
+
+  static const duration = Duration(milliseconds: 350);
+
+  final Widget child;
+
+  /// The episode shown; null: nothing.
+  final NowPlaying? id;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedSwitcher(
+      duration: motionDuration(context, duration),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.centerLeft,
+        children: [...previous, ?current],
+      ),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).animate(animation),
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: KeyedSubtree(key: ValueKey(id), child: child),
+    ),
+  );
 }

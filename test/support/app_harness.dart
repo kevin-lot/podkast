@@ -31,29 +31,6 @@ import 'package:podkast/src/ratings/apple_ratings.dart';
 
 import 'fakes.dart';
 
-/// The app under test: its player (a fake) and the stores tests inspect.
-class TestApp {
-  const TestApp({
-    required this.archive,
-    required this.db,
-    required this.downloads,
-    required this.playback,
-    required this.settings,
-    required this.subscriptions,
-    required this.supportFolder,
-  });
-
-  final PodcastArchive archive;
-  final AppDatabase db;
-  final DownloadManager downloads;
-  final FakePlayback playback;
-  final MemorySettings settings;
-  final SubscriptionStore subscriptions;
-
-  /// Where a restore waits for the next start.
-  final String supportFolder;
-}
-
 /// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
 /// opens it from the podcast list, where episodes play.
 Future<void> openDartWeekly(
@@ -110,22 +87,22 @@ Future<void> pickFromEpisodeMenu(
 Future<TestApp> pumpApp(
   WidgetTester tester, {
   Backups Function(AppDatabase db)? backups,
+  Caster? caster,
+  FakeChaptersFetcher? chaptersFetcher,
   FakeDirectory? directory,
+  http.Client? downloadClient,
+  AppExit? exitApp,
+  ExportFolder? exportFolder,
+  FakeFeedFetcher? feedFetcher,
   ListeningHistory? history,
   LocalLibrary Function(AppDatabase db)? library,
   FilePathPicker? pickFile,
   FolderPicker? pickFolder,
-  AppExit? exitApp,
-  ExportFolder? exportFolder,
   TextFilePicker? pickTextFile,
-  FakeFeedFetcher? feedFetcher,
-  http.Client? downloadClient,
-  Caster? caster,
-  FakeChaptersFetcher? chaptersFetcher,
+  PodcastIndexKeyStore? podcastIndexKey,
   AppleRatingSource? ratingSource,
   Future<void> Function(ListeningHistory history)? seedProgress,
   StorageSpace? storage,
-  PodcastIndexKeyStore? podcastIndexKey,
 }) async {
   final db = memoryDatabase();
   addTearDown(db.close);
@@ -240,4 +217,27 @@ Future<void> settle(WidgetTester tester) async {
 Future<void> waitForSearch(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 800));
   await tester.pumpAndSettle();
+}
+
+/// The app under test: its player (a fake) and the stores tests inspect.
+class TestApp {
+  const TestApp({
+    required this.archive,
+    required this.db,
+    required this.downloads,
+    required this.playback,
+    required this.settings,
+    required this.subscriptions,
+    required this.supportFolder,
+  });
+
+  final PodcastArchive archive;
+  final AppDatabase db;
+  final DownloadManager downloads;
+  final FakePlayback playback;
+  final MemorySettings settings;
+  final SubscriptionStore subscriptions;
+
+  /// Where a restore waits for the next start.
+  final String supportFolder;
 }

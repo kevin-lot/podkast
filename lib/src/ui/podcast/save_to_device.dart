@@ -91,50 +91,6 @@ String _outcome(ArchiveJob job, String where) {
   return '$saved saved to $where.';
 }
 
-class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({
-    required this.plan,
-    required this.where,
-    required this.already,
-  });
-
-  final DownloadPlan plan;
-  final String where;
-
-  /// Episodes in the folder already, skipped.
-  final int already;
-
-  @override
-  Widget build(BuildContext context) {
-    final free = plan.freeBytes;
-    final space = switch (free) {
-      _ when !plan.fits => ' Only ${formatBytes(free!)} is free on the phone.',
-      _ when plan.needsConfirmation =>
-        ' Only ${formatBytes(free! - plan.bytes)} would be left on the phone.',
-      _ => '',
-    };
-    final skipped = already == 0 ? '' : ' $already already there.';
-    return AlertDialog(
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(plan.fits ? 'Save' : 'Save anyway'),
-        ),
-      ],
-      content: Text(
-        '${_episodes(plan.episodes.length)}, about '
-        '${formatBytes(plan.bytes)}, into $where.$skipped$space',
-      ),
-      icon: const Icon(Icons.save_alt),
-      title: const Text('Save to computer'),
-    );
-  }
-}
-
 /// On the podcast's page while it's being saved: how far, and Stop.
 class ArchiveBanner extends ConsumerWidget {
   const ArchiveBanner({super.key, required this.podcast});
@@ -174,6 +130,50 @@ class ArchiveBanner extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ConfirmDialog extends StatelessWidget {
+  const _ConfirmDialog({
+    required this.already,
+    required this.plan,
+    required this.where,
+  });
+
+  /// Episodes in the folder already, skipped.
+  final int already;
+
+  final DownloadPlan plan;
+  final String where;
+
+  @override
+  Widget build(BuildContext context) {
+    final free = plan.freeBytes;
+    final space = switch (free) {
+      _ when !plan.fits => ' Only ${formatBytes(free!)} is free on the phone.',
+      _ when plan.needsConfirmation =>
+        ' Only ${formatBytes(free! - plan.bytes)} would be left on the phone.',
+      _ => '',
+    };
+    final skipped = already == 0 ? '' : ' $already already there.';
+    return AlertDialog(
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(plan.fits ? 'Save' : 'Save anyway'),
+        ),
+      ],
+      content: Text(
+        '${_episodes(plan.episodes.length)}, about '
+        '${formatBytes(plan.bytes)}, into $where.$skipped$space',
+      ),
+      icon: const Icon(Icons.save_alt),
+      title: const Text('Save to computer'),
     );
   }
 }

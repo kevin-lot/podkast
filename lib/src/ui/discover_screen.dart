@@ -21,17 +21,18 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 }
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
-  /// Wait this long after the last keystroke before searching.
-  static const _debounce = Duration(milliseconds: 700);
-
   /// Shorter queries aren't sent: too vague, and they'd fire while typing.
   static const minQueryLength = 3;
 
+  /// Wait this long after the last keystroke before searching.
+  static const _debounce = Duration(milliseconds: 700);
+
   final _searchController = TextEditingController();
-  Timer? _debounceTimer;
 
   /// What's searched; empty: trending.
   String _query = '';
+
+  Timer? _debounceTimer;
 
   @override
   Widget build(BuildContext context) {
@@ -198,8 +199,8 @@ class _Message extends StatelessWidget {
   const _Message({required this.icon, required this.text, this.onRetry});
 
   final IconData icon;
-  final String text;
   final VoidCallback? onRetry;
+  final String text;
 
   @override
   Widget build(BuildContext context) {

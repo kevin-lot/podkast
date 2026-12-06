@@ -14,6 +14,55 @@ import 'caster.dart';
 class GoogleCaster extends Caster {
   GoogleCaster._();
 
+  static const _connectTimeout = Duration(seconds: 20);
+
+  final _subscriptions = <StreamSubscription<Object?>>[];
+  List<CastTarget> _targets = const [];
+  final Map<String, GoogleCastDevice> _devices = {};
+  bool _playing = false;
+  Duration _position = Duration.zero;
+
+  /// Right after a load, speakers report position 0 for a moment: not
+  /// where the episode is when it was started further in.
+  DateTime _ignoreZeroUntil = DateTime.fromMillisecondsSinceEpoch(0);
+
+  CastTarget? _castingTo;
+  Duration? _duration;
+  NowPlaying? _item;
+  CastTarget? _pending;
+  double? _volume;
+
+  @override
+  CastTarget? get castingTo => _castingTo;
+
+  @override
+  Duration? get duration => _duration;
+
+  @override
+  bool get isConnecting => _pending != null;
+
+  @override
+  bool get isPlaying => _playing;
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  NowPlaying? get item => _castingTo == null ? null : _item;
+
+  @override
+  Duration get position => _position;
+
+  @override
+  List<CastTarget> get targets => _targets;
+
+  @override
+  double? get volume => _volume;
+
+  /// Android only: elsewhere the plugin falls back to its iOS code, which
+  /// would fail.
+  static Caster create() => Platform.isAndroid ? GoogleCaster._() : NoCaster();
+
   @override
   Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {
     final device = _devices[target.id];
@@ -78,44 +127,6 @@ class GoogleCaster extends Caster {
       notifyListeners();
     }
   }
-
-  final _subscriptions = <StreamSubscription<Object?>>[];
-  List<CastTarget> _targets = const [];
-  final Map<String, GoogleCastDevice> _devices = {};
-  CastTarget? _castingTo;
-  CastTarget? _pending;
-  NowPlaying? _item;
-  bool _playing = false;
-  Duration _position = Duration.zero;
-  Duration? _duration;
-  double? _volume;
-
-  /// Right after a load, speakers report position 0 for a moment: not
-  /// where the episode is when it was started further in.
-  DateTime _ignoreZeroUntil = DateTime.fromMillisecondsSinceEpoch(0);
-
-  @override
-  bool get isSupported => true;
-  @override
-  List<CastTarget> get targets => _targets;
-  @override
-  CastTarget? get castingTo => _castingTo;
-  @override
-  bool get isConnecting => _pending != null;
-  @override
-  bool get isPlaying => _playing;
-  @override
-  Duration get position => _position;
-  @override
-  Duration? get duration => _duration;
-  @override
-  NowPlaying? get item => _castingTo == null ? null : _item;
-  @override
-  double? get volume => _volume;
-
-  /// Android only: elsewhere the plugin falls back to its iOS code, which
-  /// would fail.
-  static Caster create() => Platform.isAndroid ? GoogleCaster._() : NoCaster();
 
   @override
   void dispose() {
@@ -193,8 +204,6 @@ class GoogleCaster extends Caster {
 
   @override
   Future<void> play() => GoogleCastRemoteMediaClient.instance.play();
-
-  static const _connectTimeout = Duration(seconds: 20);
 
   @override
   Future<void> seekTo(Duration position) => GoogleCastRemoteMediaClient.instance

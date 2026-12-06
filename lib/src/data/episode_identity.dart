@@ -26,8 +26,8 @@ String computedId(Uri audioUrl, DateTime? publishedAt) {
 /// The `<guid>`, else `h1:` and a SHA-1 of the audio URL and the date. Not
 /// the title: publishers fix typos in titles.
 String episodeIdFor({
-  required String? guid,
   required Uri audioUrl,
+  required String? guid,
   DateTime? publishedAt,
 }) {
   final given = guid?.trim();

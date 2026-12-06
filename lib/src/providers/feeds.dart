@@ -29,6 +29,26 @@ Stream<List<({Podcast podcast, Episode episode})>> latestEpisodes(Ref ref) =>
 Stream<Map<Uri, ListeningCounts>> listeningCounts(Ref ref) =>
     ref.watch(feedsProvider).watchCounts();
 
+/// A podcast and its episodes, live. Null while never read.
+@riverpod
+Stream<PodcastFeed?> podcastFeed(Ref ref, Podcast podcast) =>
+    ref.watch(episodeSourceProvider(podcast.feedUrl)).watch(podcast);
+
+/// The listening summary of a podcast, live.
+@riverpod
+Stream<PodcastStats> podcastStats(Ref ref, Podcast podcast) =>
+    ref.watch(episodeSourceProvider(podcast.feedUrl)).watchStats(podcast);
+
+/// Podcast Index results for [query] (3 letters or more).
+@riverpod
+Future<List<Podcast>> searchResults(Ref ref, String query) =>
+    ref.watch(directoryProvider).search(query);
+
+/// Podcast Index's "Trending", stored: live, null while never fetched.
+@riverpod
+Stream<List<Podcast>?> trendingPodcasts(Ref ref) =>
+    ref.watch(trendingProvider).watch();
+
 /// The last refresh of a podcast's episodes: null before any, loading,
 /// done, or failed (e.g. offline: what's shown may be old).
 @riverpod
@@ -47,16 +67,6 @@ class FeedRefresh extends _$FeedRefresh {
   }
 }
 
-/// A podcast and its episodes, live. Null while never read.
-@riverpod
-Stream<PodcastFeed?> podcastFeed(Ref ref, Podcast podcast) =>
-    ref.watch(episodeSourceProvider(podcast.feedUrl)).watch(podcast);
-
-/// The listening summary of a podcast, live.
-@riverpod
-Stream<PodcastStats> podcastStats(Ref ref, Podcast podcast) =>
-    ref.watch(episodeSourceProvider(podcast.feedUrl)).watchStats(podcast);
-
 /// The last refresh of "Trending" (see [FeedRefresh]).
 @riverpod
 class TrendingRefresh extends _$TrendingRefresh {
@@ -70,13 +80,3 @@ class TrendingRefresh extends _$TrendingRefresh {
     );
   }
 }
-
-/// Podcast Index results for [query] (3 letters or more).
-@riverpod
-Future<List<Podcast>> searchResults(Ref ref, String query) =>
-    ref.watch(directoryProvider).search(query);
-
-/// Podcast Index's "Trending", stored: live, null while never fetched.
-@riverpod
-Stream<List<Podcast>?> trendingPodcasts(Ref ref) =>
-    ref.watch(trendingProvider).watch();

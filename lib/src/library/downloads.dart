@@ -21,22 +21,33 @@ import 'stored_feeds.dart';
 @immutable
 class DownloadInfo {
   const DownloadInfo({
-    required this.podcast,
-    required this.episode,
-    required this.status,
-    required this.filePath,
     required this.createdAt,
+    required this.episode,
+    required this.filePath,
+    required this.podcast,
+    required this.status,
     this.receivedBytes = 0,
     this.totalBytes,
   });
 
-  final Podcast podcast;
-  final Episode episode;
-  final DownloadStatus status;
   final DateTime createdAt;
+  final Episode episode;
   final String filePath;
+  final Podcast podcast;
   final int receivedBytes;
+  final DownloadStatus status;
   final int? totalBytes;
+
+  @override
+  int get hashCode => Object.hash(
+    podcast,
+    episode,
+    status,
+    createdAt,
+    filePath,
+    receivedBytes,
+    totalBytes,
+  );
 
   bool get isDone => status == DownloadStatus.done;
   bool get isDownloading => status == DownloadStatus.downloading;
@@ -49,8 +60,8 @@ class DownloadInfo {
   }
 
   DownloadInfo copyWith({
-    DownloadStatus? status,
     int? receivedBytes,
+    DownloadStatus? status,
     int? totalBytes,
   }) => DownloadInfo(
     createdAt: createdAt,
@@ -73,17 +84,6 @@ class DownloadInfo {
       other.filePath == filePath &&
       other.receivedBytes == receivedBytes &&
       other.totalBytes == totalBytes;
-
-  @override
-  int get hashCode => Object.hash(
-    podcast,
-    episode,
-    status,
-    createdAt,
-    filePath,
-    receivedBytes,
-    totalBytes,
-  );
 }
 
 /// Saves episodes for offline listening. A `<name>.part` file is renamed when
@@ -100,15 +100,12 @@ class DownloadManager extends ChangeNotifier {
        _keepAlive = keepAlive ?? const NoDownloadKeepAlive(),
        _stored = StoredFeeds(_db);
 
-  final AppDatabase _db;
+  /// Transfers at once; the other downloads wait their turn (shown as
+  /// downloading, at 0 %).
+  static const maxConcurrent = 3;
 
-  /// The downloaded episodes and their podcasts: rows, kept while
-  /// downloaded.
-  final StoredFeeds _stored;
-  final String _directory;
-  final http.Client _http;
-  final DateTime Function() _clock;
-  final DownloadKeepAlive _keepAlive;
+  /// Notifies listeners at most this often while bytes arrive.
+  static const _progressInterval = Duration(milliseconds: 250);
 
   final Map<String, DownloadInfo> _byKey = {};
   final Map<String, _Transfer> _transfers = {};
@@ -116,17 +113,44 @@ class DownloadManager extends ChangeNotifier {
   /// The count [_keepAlive] knows: the downloads running or waiting.
   int _heldFor = 0;
 
-  /// Notifies listeners at most this often while bytes arrive.
-  static const _progressInterval = Duration(milliseconds: 250);
-
-  /// Transfers at once; the other downloads wait their turn (shown as
-  /// downloading, at 0 %).
-  static const maxConcurrent = 3;
   int _running = 0;
   final _waiting = Queue<Completer<void>>();
 
+  final DateTime Function() _clock;
+  final AppDatabase _db;
+  final String _directory;
+  final http.Client _http;
+  final DownloadKeepAlive _keepAlive;
+
+  /// The downloaded episodes and their podcasts: rows, kept while
+  /// downloaded.
+  final StoredFeeds _stored;
+
+  /// Every download (done, in progress or failed), most recent first.
+  List<DownloadInfo> get all =>
+      _byKey.values.toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
   /// Where the files are saved.
   String get directory => _directory;
+
+  /// Bytes used on disk by finished downloads.
+  int get totalBytesOnDisk => _byKey.values
+      .where((d) => d.isDone)
+      .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
+
+  static Future<void> _deleteIfExists(String path) async {
+    final file = File(path);
+    if (await file.exists()) await file.delete();
+  }
+
+  /// Unique, filesystem-safe name; keeps the audio extension for players.
+  static String _fileName(String key, Episode episode) {
+    final hash = sha1.convert(utf8.encode(key)).toString();
+    final segment = episode.audioUrl.pathSegments.lastOrNull ?? '';
+    final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
+    return '$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
+  }
 
   /// Stops a download in progress and forgets it.
   Future<void> cancel(Podcast podcast, Episode episode) async {
@@ -135,19 +159,9 @@ class DownloadManager extends ChangeNotifier {
     await _forget(key);
   }
 
-  /// Every download (done, in progress or failed), most recent first.
-  List<DownloadInfo> get all =>
-      _byKey.values.toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
   /// Deletes a downloaded (or failed) episode's file and record.
   Future<void> delete(Podcast podcast, Episode episode) =>
       cancel(podcast, episode);
-
-  /// Bytes used on disk by finished downloads.
-  int get totalBytesOnDisk => _byKey.values
-      .where((d) => d.isDone)
-      .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
 
   /// Deletes (or cancels) every download of one podcast.
   Future<void> deleteAllFor(Uri feedUrl) async {
@@ -343,21 +357,8 @@ class DownloadManager extends ChangeNotifier {
     await turn.future;
   }
 
-  static Future<void> _deleteIfExists(String path) async {
-    final file = File(path);
-    if (await file.exists()) await file.delete();
-  }
-
   Future<void> _deleteRow(String key) =>
       (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key))).go();
-
-  /// Unique, filesystem-safe name; keeps the audio extension for players.
-  static String _fileName(String key, Episode episode) {
-    final hash = sha1.convert(utf8.encode(key)).toString();
-    final segment = episode.audioUrl.pathSegments.lastOrNull ?? '';
-    final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
-    return '$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
-  }
 
   Future<void> _forget(String key) async {
     final info = _byKey.remove(key);

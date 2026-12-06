@@ -7,6 +7,9 @@ import '../data/rss_feed.dart' show PodcastFeed;
 import '../models/episode.dart';
 import '../models/podcast.dart';
 
+/// What a previous scan read, by file path.
+typedef KnownFiles = Map<String, ScannedFile>;
+
 /// The scanned folder doesn't exist (an unmounted card, say).
 class LocalFolderMissing implements Exception {
   const LocalFolderMissing(this.path);
@@ -23,16 +26,18 @@ class LocalFolderMissing implements Exception {
 class ScannedFile {
   const ScannedFile({
     required this.episode,
-    required this.sizeInBytes,
     required this.modified,
+    required this.sizeInBytes,
     this.artist,
   });
 
+  final String? artist;
+
   /// Its guid is the file path.
   final Episode episode;
-  final int sizeInBytes;
+
   final DateTime modified;
-  final String? artist;
+  final int sizeInBytes;
 
   String get path => episode.guid;
 
@@ -46,12 +51,10 @@ class ScannedFile {
 @immutable
 class ScannedShow {
   const ScannedShow({
-    required this.podcast,
     required this.files,
+    required this.podcast,
     this.filesRead = 0,
   });
-
-  final Podcast podcast;
 
   /// Newest first: by tag date, then by file name, last first.
   final List<ScannedFile> files;
@@ -60,10 +63,9 @@ class ScannedShow {
   /// from what the scan was told it knew.
   final int filesRead;
 
+  final Podcast podcast;
+
   List<Episode> get episodes => [for (final file in files) file.episode];
 
   PodcastFeed get feed => PodcastFeed(episodes: episodes, podcast: podcast);
 }
-
-/// What a previous scan read, by file path.
-typedef KnownFiles = Map<String, ScannedFile>;

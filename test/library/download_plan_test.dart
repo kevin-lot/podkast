@@ -37,7 +37,7 @@ void main() {
   });
 }
 
-Episode _episode({int? size, Duration? duration}) => Episode(
+Episode _episode({Duration? duration, int? size}) => Episode(
   audioUrl: Uri.parse('https://example.com/e.mp3'),
   duration: duration,
   guid: 'e',

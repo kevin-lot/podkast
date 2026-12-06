@@ -10,22 +10,81 @@ import '../library/podcast_stats.dart';
 import 'motion.dart';
 import 'podcast_colors.dart';
 
+/// Three bars that move while [playing]. One small animation, drawn apart
+/// from the rest of the screen. Still without animations.
+class EqualizerBars extends StatelessWidget {
+  const EqualizerBars({
+    super.key,
+    required this.color,
+    required this.playing,
+    required this.size,
+  });
+
+  /// One loop of the bars.
+  static const period = Duration(milliseconds: 1400);
+
+  final Color color;
+  final bool playing;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Looping(
+    builder: (context, time) => RepaintBoundary(
+      child: CustomPaint(
+        key: const ValueKey('equalizer'),
+        painter: _BarsPainter(color: color, playing: playing, time: time),
+        size: Size.square(size),
+      ),
+    ),
+    // In pause, from the start: bars of different heights.
+    from: 0.2,
+    period: period,
+    running: playing,
+  );
+}
+
+/// On a tile's corner: how many episodes are new (arrived since its page
+/// was last open, not started), 9+ from 10.
+class NewBadge extends StatelessWidget {
+  const NewBadge({super.key, required this.colors, required this.count});
+
+  final ColorScheme colors;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 22),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(11),
+      color: colors.primary,
+    ),
+    key: const ValueKey('new-badge'),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    child: Text(
+      count > 9 ? '9+' : '$count',
+      style: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: colors.onPrimary, fontWeight: FontWeight.bold),
+      textAlign: TextAlign.center,
+    ),
+  );
+}
+
 /// A ring and a badge on the tile of the podcast in the player. The badge
 /// shows an equalizer while it plays and a pause sign when paused.
 class NowPlayingMark extends StatelessWidget {
   const NowPlayingMark({
     super.key,
     required this.colors,
-    required this.shown,
     required this.playing,
     required this.radius,
+    required this.shown,
     required this.size,
   });
 
   final ColorScheme colors;
-  final bool shown;
   final bool playing;
   final BorderRadius radius;
+  final bool shown;
   final double size;
 
   @override
@@ -76,41 +135,15 @@ class NowPlayingMark extends StatelessWidget {
   }
 }
 
-/// On a tile's corner: how many episodes are new (arrived since its page
-/// was last open, not started), 9+ from 10.
-class NewBadge extends StatelessWidget {
-  const NewBadge({super.key, required this.count, required this.colors});
-
-  final int count;
-  final ColorScheme colors;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 22),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(11),
-      color: colors.primary,
-    ),
-    key: const ValueKey('new-badge'),
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    child: Text(
-      count > 9 ? '9+' : '$count',
-      style: Theme.of(context).textTheme.labelSmall
-          ?.copyWith(color: colors.onPrimary, fontWeight: FontWeight.bold),
-      textAlign: TextAlign.center,
-    ),
-  );
-}
-
 /// Under a tile: episodes started and episodes not finished, with counts.
 /// Empty until the episodes are known, so all tiles keep one height.
 class TileCounts extends StatelessWidget {
-  const TileCounts({super.key, required this.counts, required this.colors});
-
-  final ListeningCounts? counts;
-  final ColorScheme colors;
+  const TileCounts({super.key, required this.colors, required this.counts});
 
   static const height = 22.0;
+
+  final ColorScheme colors;
+  final ListeningCounts? counts;
 
   @override
   Widget build(BuildContext context) {
@@ -151,73 +184,17 @@ class TileCounts extends StatelessWidget {
   }
 }
 
-class _Count extends StatelessWidget {
-  const _Count({required this.icon, required this.count, required this.color});
-
-  final IconData icon;
-  final int count;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: .min,
-    children: [
-      Icon(icon, color: color, size: 14),
-      const SizedBox(width: 2),
-      Text(
-        // Short, so the line fits narrow tiles: the tooltip has the number.
-        count > 9 ? '9+' : '$count',
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: color, fontWeight: FontWeight.bold),
-      ),
-    ],
-  );
-}
-
-/// Three bars that move while [playing]. One small animation, drawn apart
-/// from the rest of the screen. Still without animations.
-class EqualizerBars extends StatelessWidget {
-  const EqualizerBars({
-    super.key,
-    required this.color,
-    required this.playing,
-    required this.size,
-  });
-
-  final Color color;
-  final bool playing;
-  final double size;
-
-  /// One loop of the bars.
-  static const period = Duration(milliseconds: 1400);
-
-  @override
-  Widget build(BuildContext context) => Looping(
-    builder: (context, time) => RepaintBoundary(
-      child: CustomPaint(
-        key: const ValueKey('equalizer'),
-        painter: _BarsPainter(color: color, playing: playing, time: time),
-        size: Size.square(size),
-      ),
-    ),
-    // In pause, from the start: bars of different heights.
-    from: 0.2,
-    period: period,
-    running: playing,
-  );
-}
-
 class _BarsPainter extends CustomPainter {
   _BarsPainter({required this.color, required this.playing, required this.time})
     : super(repaint: time);
 
-  final Color color;
-  final bool playing;
-  final Animation<double> time;
-
   /// For each bar: how many ups and downs in a loop, and where it starts.
   /// Whole numbers of ups and downs: the loop has no jump.
   static const _waves = [(2, 0.0), (3, 0.35), (1, 0.7)];
+
+  final Color color;
+  final bool playing;
+  final Animation<double> time;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -241,4 +218,27 @@ class _BarsPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BarsPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.playing != playing;
+}
+
+class _Count extends StatelessWidget {
+  const _Count({required this.color, required this.count, required this.icon});
+
+  final Color color;
+  final int count;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: .min,
+    children: [
+      Icon(icon, color: color, size: 14),
+      const SizedBox(width: 2),
+      Text(
+        // Short, so the line fits narrow tiles: the tooltip has the number.
+        count > 9 ? '9+' : '$count',
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.bold),
+      ),
+    ],
+  );
 }

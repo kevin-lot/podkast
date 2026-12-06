@@ -39,8 +39,8 @@ class BodyTooLarge implements Exception {
 class TimeoutClient extends http.BaseClient {
   TimeoutClient(this._inner, {this.timeout = httpTimeout});
 
-  final http.Client _inner;
   final Duration timeout;
+  final http.Client _inner;
 
   @override
   void close() => _inner.close();

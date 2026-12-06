@@ -1,23 +1,5 @@
 import 'dart:convert';
 
-/// A part of an episode: from [start] to the start of the next chapter.
-class Chapter {
-  const Chapter({required this.start, required this.title});
-
-  final Duration start;
-  final String title;
-
-  @override
-  int get hashCode => Object.hash(start, title);
-
-  @override
-  bool operator ==(Object other) =>
-      other is Chapter && other.start == start && other.title == title;
-
-  @override
-  String toString() => 'Chapter($start, $title)';
-}
-
 /// The chapter that plays at [position]: the last one to start at or before
 /// it. Null before the first chapter, or without chapters.
 Chapter? chapterAt(List<Chapter> chapters, Duration position) {
@@ -62,4 +44,22 @@ List<Chapter> sortedChapters(Iterable<({Duration start, String title})> raw) {
     byStart.putIfAbsent(start, () => Chapter(start: start, title: trimmed));
   }
   return byStart.values.toList()..sort((a, b) => a.start.compareTo(b.start));
+}
+
+/// A part of an episode: from [start] to the start of the next chapter.
+class Chapter {
+  const Chapter({required this.start, required this.title});
+
+  final Duration start;
+  final String title;
+
+  @override
+  int get hashCode => Object.hash(start, title);
+
+  @override
+  String toString() => 'Chapter($start, $title)';
+
+  @override
+  bool operator ==(Object other) =>
+      other is Chapter && other.start == start && other.title == title;
 }

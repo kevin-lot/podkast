@@ -12,6 +12,9 @@ class CoverSeeds {
 
   CoverSeeds._stored(AppDatabase this._db, this._seeds);
 
+  final AppDatabase? _db;
+  final Map<String, int> _seeds;
+
   /// Every stored colour, in one query. Colours of covers not used any more go
   /// first, so the table does not grow for ever.
   static Future<CoverSeeds> load(AppDatabase db) async {
@@ -24,12 +27,6 @@ class CoverSeeds {
       for (final row in rows) row.artworkUrl: row.seed,
     });
   }
-
-  final AppDatabase? _db;
-  final Map<String, int> _seeds;
-
-  /// The colour of the cover at [artworkUrl], when read before.
-  int? operator [](Uri artworkUrl) => _seeds[artworkUrl.toString()];
 
   /// Keeps the colour of the cover at [artworkUrl].
   Future<void> save(Uri artworkUrl, int seed) async {
@@ -45,4 +42,7 @@ class CoverSeeds {
           ),
         );
   }
+
+  /// The colour of the cover at [artworkUrl], when read before.
+  int? operator [](Uri artworkUrl) => _seeds[artworkUrl.toString()];
 }

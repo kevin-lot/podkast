@@ -13,6 +13,9 @@ import 'player/player_screen.dart';
 class DownloadsScreen extends ConsumerWidget {
   const DownloadsScreen({super.key});
 
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const DownloadsScreen());
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final downloads = ref.watch(downloadsProvider);
@@ -64,9 +67,6 @@ class DownloadsScreen extends ConsumerWidget {
     );
   }
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const DownloadsScreen());
-
   Future<void> _deleteAll(
     BuildContext context,
     DownloadManager downloads,
@@ -101,10 +101,10 @@ class DownloadsScreen extends ConsumerWidget {
 }
 
 class _DownloadTile extends ConsumerWidget {
-  const _DownloadTile({required this.info, required this.downloads});
+  const _DownloadTile({required this.downloads, required this.info});
 
-  final DownloadInfo info;
   final DownloadManager downloads;
+  final DownloadInfo info;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -5,15 +5,16 @@ import 'package:just_audio/just_audio.dart';
 
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 
+const fastForwardInterval = Duration(seconds: 10);
+
 /// Skip intervals, shared by the in-app controls and the system ones.
 const rewindInterval = Duration(seconds: 10);
-const fastForwardInterval = Duration(seconds: 10);
 
 /// Creates the [AudioPlayer]. Its User-Agent lets hosts count Podkast in
 /// their statistics; it goes to the native player, without a proxy.
 AudioPlayer createAudioPlayer({
-  bool handleInterruptions = true,
   bool handleAudioSessionActivation = true,
+  bool handleInterruptions = true,
   AudioPipeline? pipeline,
 }) => AudioPlayer(
   audioPipeline: pipeline,

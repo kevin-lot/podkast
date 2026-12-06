@@ -13,13 +13,22 @@ class SubscriptionStore extends ChangeNotifier {
   SubscriptionStore(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
-  final AppDatabase _db;
-  final DateTime Function() _clock;
   final Map<Uri, Podcast> _byFeed = {};
+
+  final DateTime Function() _clock;
+  final AppDatabase _db;
+  StreamSubscription<List<Podcast>>? _details;
 
   /// Subscribed podcasts, by title.
   List<Podcast> get podcasts => _byFeed.values.toList()
     ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+
+  static bool _same(Podcast a, Podcast b) =>
+      a.title == b.title &&
+      a.author == b.author &&
+      a.artworkUrl == b.artworkUrl &&
+      a.id == b.id &&
+      a.itunesId == b.itunesId;
 
   @override
   void dispose() {
@@ -28,8 +37,6 @@ class SubscriptionStore extends ChangeNotifier {
   }
 
   bool isSubscribed(Uri feedUrl) => _byFeed.containsKey(feedUrl);
-
-  StreamSubscription<List<Podcast>>? _details;
 
   /// Loads subscriptions and drops feeds nobody follows. Then follows their
   /// [Podcasts] rows, so a new title or artwork shows at once.
@@ -96,13 +103,6 @@ class SubscriptionStore extends ChangeNotifier {
       _db.subscriptions,
     )..where((s) => s.feedUrl.equals(url))).go();
   }
-
-  static bool _same(Podcast a, Podcast b) =>
-      a.title == b.title &&
-      a.author == b.author &&
-      a.artworkUrl == b.artworkUrl &&
-      a.id == b.id &&
-      a.itunesId == b.itunesId;
 
   /// The subscribed podcasts, from their [Podcasts] rows.
   Selectable<Podcast> _subscribed() => (_db.select(_db.podcasts).join([

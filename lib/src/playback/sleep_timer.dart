@@ -1,40 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-/// A running sleep timer.
-@immutable
-class SleepTimerState {
-  const SleepTimerState({
-    required this.remaining,
-    this.endOfEpisode = false,
-    Duration? total,
-  }) : total = total ?? remaining;
-
-  /// Listening time left before pausing.
-  final Duration remaining;
-
-  /// Pauses when the current episode ends, instead of after a set time.
-  final bool endOfEpisode;
-
-  /// The listening time when it was set.
-  final Duration total;
-
-  /// From 1 when set to 0 when it pauses; 1 while the length is unknown
-  /// (end of an episode of unknown length).
-  double get left => total <= Duration.zero
-      ? 1
-      : (remaining.inMilliseconds / total.inMilliseconds).clamp(0, 1);
-
-  @override
-  bool operator ==(Object other) =>
-      other is SleepTimerState &&
-      other.remaining == remaining &&
-      other.endOfEpisode == endOfEpisode &&
-      other.total == total;
-
-  @override
-  int get hashCode => Object.hash(remaining, endOfEpisode, total);
-}
-
 /// Pauses after some listening time. "End of episode" uses the time left.
 /// Each [tick] syncs it, so seek and speed changes stay right.
 class SleepTimer extends ValueNotifier<SleepTimerState?> {
@@ -71,4 +36,39 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
     );
     return false;
   }
+}
+
+/// A running sleep timer.
+@immutable
+class SleepTimerState {
+  const SleepTimerState({
+    required this.remaining,
+    this.endOfEpisode = false,
+    Duration? total,
+  }) : total = total ?? remaining;
+
+  /// Pauses when the current episode ends, instead of after a set time.
+  final bool endOfEpisode;
+
+  /// Listening time left before pausing.
+  final Duration remaining;
+
+  /// The listening time when it was set.
+  final Duration total;
+
+  @override
+  int get hashCode => Object.hash(remaining, endOfEpisode, total);
+
+  /// From 1 when set to 0 when it pauses; 1 while the length is unknown
+  /// (end of an episode of unknown length).
+  double get left => total <= Duration.zero
+      ? 1
+      : (remaining.inMilliseconds / total.inMilliseconds).clamp(0, 1);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SleepTimerState &&
+      other.remaining == remaining &&
+      other.endOfEpisode == endOfEpisode &&
+      other.total == total;
 }

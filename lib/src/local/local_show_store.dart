@@ -21,9 +21,9 @@ class LocalShowStore {
     : _clock = clock ?? DateTime.now,
       _stored = StoredFeeds(_db);
 
+  final DateTime Function() _clock;
   final AppDatabase _db;
   final StoredFeeds _stored;
-  final DateTime Function() _clock;
 
   /// Deletes the stored shows in [inFeed]. With [keepInUse], the episodes of
   /// the queue or the player stay, with their show.

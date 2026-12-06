@@ -21,6 +21,26 @@ import 'services.dart';
 
 part 'state.g.dart';
 
+/// What the players show of Google Cast.
+typedef CastState = ({
+  bool isSupported,
+  List<CastTarget> targets,
+  CastTarget? castingTo,
+  bool isConnecting,
+  bool isPlaying,
+  Duration position,
+  Duration? duration,
+});
+
+/// What the podcast list and the settings show of the folder.
+typedef LocalFolderState = ({
+  String? folder,
+  LocalAccess access,
+  List<PodcastFeed>? shows,
+  bool isScanning,
+  bool folderMissing,
+});
+
 /// The save to the device of [podcast] in progress, or null. A snapshot:
 /// the job itself changes in place.
 @riverpod
@@ -130,45 +150,6 @@ LocalFolderState localFolder(Ref ref) {
 NowPlaying? nowPlaying(Ref ref) =>
     _value(ref, ref.watch(playbackProvider).nowPlaying);
 
-/// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
-@riverpod
-class PlayedEpisodes extends _$PlayedEpisodes {
-  @override
-  Set<String> build(Podcast podcast) {
-    final history = ref.watch(historyProvider);
-    _follow(ref, history);
-    return history.finishedGuidsOf(podcast);
-  }
-
-  @override
-  bool updateShouldNotify(Set<String> previous, Set<String> next) =>
-      !setEquals(previous, next);
-}
-
-/// Episode lists hide the played episodes: one choice for every podcast,
-/// kept across runs.
-@Riverpod(keepAlive: true)
-class HidePlayed extends _$HidePlayed {
-  static const _key = 'episodes.hidePlayed';
-
-  @override
-  bool build() {
-    _load();
-    return false;
-  }
-
-  Future<void> toggle() async {
-    state = !state;
-    await ref.read(settingsProvider).setBool(_key, state);
-  }
-
-  Future<void> _load() async {
-    final saved = await ref.read(settingsProvider).getBool(_key);
-    if (saved != null && ref.mounted) state = saved;
-  }
-}
-
 /// Where playback is, updated several times a second.
 @riverpod
 Duration playbackPosition(Ref ref) =>
@@ -198,15 +179,6 @@ List<Podcast> subscribedPodcasts(Ref ref) {
   return subscriptions.podcasts;
 }
 
-/// What the podcast list and the settings show of the folder.
-typedef LocalFolderState = ({
-  String? folder,
-  LocalAccess access,
-  List<PodcastFeed>? shows,
-  bool isScanning,
-  bool folderMissing,
-});
-
 /// The queue, in order.
 @riverpod
 List<NowPlaying> upNext(Ref ref) =>
@@ -220,23 +192,51 @@ void _follow(Ref ref, Listenable source) {
   ref.onDispose(() => source.removeListener(changed));
 }
 
-/// What the players show of Google Cast.
-typedef CastState = ({
-  bool isSupported,
-  List<CastTarget> targets,
-  CastTarget? castingTo,
-  bool isConnecting,
-  bool isPlaying,
-  Duration position,
-  Duration? duration,
-});
+T _value<T>(Ref ref, ValueListenable<T> source) {
+  _follow(ref, source);
+  return source.value;
+}
+
+/// Episode lists hide the played episodes: one choice for every podcast,
+/// kept across runs.
+@Riverpod(keepAlive: true)
+class HidePlayed extends _$HidePlayed {
+  static const _key = 'episodes.hidePlayed';
+
+  @override
+  bool build() {
+    _load();
+    return false;
+  }
+
+  Future<void> toggle() async {
+    state = !state;
+    await ref.read(settingsProvider).setBool(_key, state);
+  }
+
+  Future<void> _load() async {
+    final saved = await ref.read(settingsProvider).getBool(_key);
+    if (saved != null && ref.mounted) state = saved;
+  }
+}
+
+/// The guids of the finished episodes of [podcast], live. Only a different set
+/// notifies, else the page rebuilds every 5 s while playing.
+@riverpod
+class PlayedEpisodes extends _$PlayedEpisodes {
+  @override
+  Set<String> build(Podcast podcast) {
+    final history = ref.watch(historyProvider);
+    _follow(ref, history);
+    return history.finishedGuidsOf(podcast);
+  }
+
+  @override
+  bool updateShouldNotify(Set<String> previous, Set<String> next) =>
+      !setEquals(previous, next);
+}
 
 extension CastControl on CastState {
   /// Play and pause go to the Cast speaker: casting, or connecting to it.
   bool get onSpeaker => castingTo != null || isConnecting;
-}
-
-T _value<T>(Ref ref, ValueListenable<T> source) {
-  _follow(ref, source);
-  return source.value;
 }

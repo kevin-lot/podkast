@@ -9,30 +9,9 @@ import '../app_version.dart';
 import '../models/podcast.dart';
 import 'http_client.dart';
 
-/// Credentials for https://api.podcastindex.org. The user enters them in the
-/// settings (`PodcastIndexKeyStore`): no secret is in the app.
-class PodcastIndexCredentials {
-  const PodcastIndexCredentials({
-    required this.apiKey,
-    required this.apiSecret,
-  });
-
-  final String apiKey;
-  final String apiSecret;
-
-  bool get isConfigured => apiKey.isNotEmpty && apiSecret.isNotEmpty;
-}
-
-class PodcastIndexException implements Exception {
-  const PodcastIndexException(this.message, {this.statusCode});
-
-  final String message;
-  final int? statusCode;
-
-  @override
-  String toString() => statusCode == null
-      ? 'PodcastIndexException: $message'
-      : 'PodcastIndexException($statusCode): $message';
+/// Finds a podcast's Apple Podcasts id.
+abstract interface class ItunesIdLookup {
+  Future<int?> itunesIdFor(Podcast podcast);
 }
 
 /// Searches and browses a podcast directory.
@@ -47,11 +26,6 @@ class PartialResults extends UnmodifiableListView<Podcast> {
   PartialResults(super.source);
 }
 
-/// Finds a podcast's Apple Podcasts id.
-abstract interface class ItunesIdLookup {
-  Future<int?> itunesIdFor(Podcast podcast);
-}
-
 /// Minimal client for the Podcast Index API (v1.0).
 /// Docs: https://podcastindex-org.github.io/docs-api/
 class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
@@ -59,19 +33,45 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   /// enter or change them while the app runs.
   PodcastIndexClient({
     required this._credentials,
-    http.Client? httpClient,
     DateTime Function()? clock,
+    http.Client? httpClient,
   }) : _http = httpClient ?? newHttpClient(),
        _clock = clock ?? DateTime.now;
-
-  static final Uri _baseUrl = Uri.https('api.podcastindex.org', '/api/1.0/');
 
   /// Podcast hosts count downloads by it, and see the version.
   static const String userAgent = 'Podkast/$appVersion';
 
+  static final Uri _baseUrl = Uri.https('api.podcastindex.org', '/api/1.0/');
+
+  final DateTime Function() _clock;
   final PodcastIndexCredentials? Function() _credentials;
   final http.Client _http;
-  final DateTime Function() _clock;
+
+  /// Some shows have many feed URLs (Radio France). The same title, episode
+  /// count and last episode make one show; other copies stay, for the user.
+  @visibleForTesting
+  static List<Podcast> withoutCopies(List<Podcast> podcasts) {
+    final kept = <(String, int, DateTime), int>{};
+    final result = <Podcast>[];
+    for (final podcast in podcasts) {
+      final (count, last) = (podcast.episodeCount, podcast.lastEpisodeAt);
+      if (count == null || last == null) {
+        result.add(podcast);
+        continue;
+      }
+      final key = (podcast.title.trim().toLowerCase(), count, last);
+      final at = kept[key];
+      if (at == null) {
+        kept[key] = result.length;
+        result.add(podcast);
+        continue;
+      }
+      if (result[at].itunesId == null && podcast.itunesId != null) {
+        result[at] = result[at].foundAlsoAs(podcast);
+      }
+    }
+    return result;
+  }
 
   /// The Authorization is the lowercase hex SHA-1 of key, secret and time, so
   /// the secret itself is never sent.
@@ -120,32 +120,6 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
     return _feeds(body);
   }
 
-  /// Some shows have many feed URLs (Radio France). The same title, episode
-  /// count and last episode make one show; other copies stay, for the user.
-  @visibleForTesting
-  static List<Podcast> withoutCopies(List<Podcast> podcasts) {
-    final kept = <(String, int, DateTime), int>{};
-    final result = <Podcast>[];
-    for (final podcast in podcasts) {
-      final (count, last) = (podcast.episodeCount, podcast.lastEpisodeAt);
-      if (count == null || last == null) {
-        result.add(podcast);
-        continue;
-      }
-      final key = (podcast.title.trim().toLowerCase(), count, last);
-      final at = kept[key];
-      if (at == null) {
-        kept[key] = result.length;
-        result.add(podcast);
-        continue;
-      }
-      if (result[at].itunesId == null && podcast.itunesId != null) {
-        result[at] = result[at].foundAlsoAs(podcast);
-      }
-    }
-    return result;
-  }
-
   List<Podcast> _feeds(Map<String, dynamic> body) {
     final feeds = body['feeds'] as List<dynamic>? ?? const [];
     return withoutCopies([
@@ -188,4 +162,30 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
     }
     return decoded;
   }
+}
+
+/// Credentials for https://api.podcastindex.org. The user enters them in the
+/// settings (`PodcastIndexKeyStore`): no secret is in the app.
+class PodcastIndexCredentials {
+  const PodcastIndexCredentials({
+    required this.apiKey,
+    required this.apiSecret,
+  });
+
+  final String apiKey;
+  final String apiSecret;
+
+  bool get isConfigured => apiKey.isNotEmpty && apiSecret.isNotEmpty;
+}
+
+class PodcastIndexException implements Exception {
+  const PodcastIndexException(this.message, {this.statusCode});
+
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() => statusCode == null
+      ? 'PodcastIndexException: $message'
+      : 'PodcastIndexException($statusCode): $message';
 }

@@ -11,69 +11,21 @@ import 'package:http/http.dart' as http;
 import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 
-/// Fetches files one after the other, because some servers limit downloads
-/// (Ausha answers 429). A server that keeps refusing is left ([HostLimited]).
-class PoliteFetcher {
-  PoliteFetcher({
-    http.Client? httpClient,
-    this.maxWait = const Duration(minutes: 5),
-    this.pause = const Duration(seconds: 3),
-    this.retryDelays = const [
-      Duration(seconds: 30),
-      Duration(minutes: 1),
-      Duration(minutes: 2),
-    ],
-  }) : _http = httpClient ?? newHttpClient();
+/// The session was cancelled.
+class FetchCancelled implements Exception {
+  const FetchCancelled();
+}
 
-  final http.Client _http;
-  final Duration maxWait;
-  final Duration pause;
-  final List<Duration> retryDelays;
+/// The server answered [status], neither 200 nor busy (a missing file):
+/// not tried again.
+class FetchRefused implements Exception {
+  const FetchRefused(this.status, this.url);
 
-  /// A `Retry-After` header: seconds, or an HTTP date.
-  @visibleForTesting
-  static Duration? retryAfter(String? value, DateTime now) {
-    if (value == null) return null;
-    if (int.tryParse(value.trim()) case final seconds?) {
-      return Duration(seconds: seconds < 0 ? 0 : seconds);
-    }
-    try {
-      final wait = HttpDate.parse(value.trim()).difference(now);
-      return wait.isNegative ? Duration.zero : wait;
-    } on HttpException {
-      return null;
-    }
-  }
+  final int status;
+  final Uri url;
 
-  /// Starts a series of fetches; [onWait] tells when a busy server is
-  /// waited for (with when the next try goes), then `null` when it ends.
-  FetchSession session({void Function(DateTime? until)? onWait}) =>
-      FetchSession._(this, onWait);
-
-  Future<void> _fetch(Uri url, File to) async {
-    // A new request each time: from the feed's URL, the redirect gives a
-    // fresh link (signed links, as Ausha's, don't last).
-    final request = http.Request('GET', url)
-      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
-    final response = await _http.send(request);
-    final status = response.statusCode;
-    if (status == 429 || status >= 500) {
-      throw _Busy(
-        status,
-        'HTTP $status from ${url.host}',
-        retryAfter: retryAfter(response.headers['retry-after'], DateTime.now()),
-      );
-    }
-    // Not an IOException: a dropped connection is tried again, a missing
-    // file is not.
-    if (status != 200) throw FetchRefused(status, url);
-    final sink = to.openWrite();
-    try {
-      await sink.addStream(response.limitedTo(maxAudioBytes));
-    } finally {
-      await sink.close();
-    }
-  }
+  @override
+  String toString() => 'HTTP $status from $url';
 }
 
 /// A series of fetches of a [PoliteFetcher]: it paces them, remembers the
@@ -81,15 +33,16 @@ class PoliteFetcher {
 class FetchSession {
   FetchSession._(this._fetcher, this._onWait);
 
-  final PoliteFetcher _fetcher;
-  final void Function(DateTime? until)? _onWait;
-
   /// A fetch went already: the next one waits [PoliteFetcher.pause].
   bool _fetched = false;
 
   /// Servers that kept refusing (429): not asked again in this session.
   final _leftHosts = <String>{};
+
   bool _cancelled = false;
+
+  final PoliteFetcher _fetcher;
+  final void Function(DateTime? until)? _onWait;
 
   /// Ends a wait early, on cancel.
   Completer<void>? _wake;
@@ -165,23 +118,6 @@ class FetchSession {
   }
 }
 
-/// The session was cancelled.
-class FetchCancelled implements Exception {
-  const FetchCancelled();
-}
-
-/// The server answered [status], neither 200 nor busy (a missing file):
-/// not tried again.
-class FetchRefused implements Exception {
-  const FetchRefused(this.status, this.url);
-
-  final int status;
-  final Uri url;
-
-  @override
-  String toString() => 'HTTP $status from $url';
-}
-
 /// A server limiting downloads, given up on for this session: worth trying
 /// again later.
 class HostLimited implements Exception {
@@ -191,6 +127,71 @@ class HostLimited implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// Fetches files one after the other, because some servers limit downloads
+/// (Ausha answers 429). A server that keeps refusing is left ([HostLimited]).
+class PoliteFetcher {
+  PoliteFetcher({
+    http.Client? httpClient,
+    this.maxWait = const Duration(minutes: 5),
+    this.pause = const Duration(seconds: 3),
+    this.retryDelays = const [
+      Duration(seconds: 30),
+      Duration(minutes: 1),
+      Duration(minutes: 2),
+    ],
+  }) : _http = httpClient ?? newHttpClient();
+
+  final Duration maxWait;
+  final Duration pause;
+  final List<Duration> retryDelays;
+  final http.Client _http;
+
+  /// A `Retry-After` header: seconds, or an HTTP date.
+  @visibleForTesting
+  static Duration? retryAfter(String? value, DateTime now) {
+    if (value == null) return null;
+    if (int.tryParse(value.trim()) case final seconds?) {
+      return Duration(seconds: seconds < 0 ? 0 : seconds);
+    }
+    try {
+      final wait = HttpDate.parse(value.trim()).difference(now);
+      return wait.isNegative ? Duration.zero : wait;
+    } on HttpException {
+      return null;
+    }
+  }
+
+  /// Starts a series of fetches; [onWait] tells when a busy server is
+  /// waited for (with when the next try goes), then `null` when it ends.
+  FetchSession session({void Function(DateTime? until)? onWait}) =>
+      FetchSession._(this, onWait);
+
+  Future<void> _fetch(Uri url, File to) async {
+    // A new request each time: from the feed's URL, the redirect gives a
+    // fresh link (signed links, as Ausha's, don't last).
+    final request = http.Request('GET', url)
+      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
+    final response = await _http.send(request);
+    final status = response.statusCode;
+    if (status == 429 || status >= 500) {
+      throw _Busy(
+        status,
+        'HTTP $status from ${url.host}',
+        retryAfter: retryAfter(response.headers['retry-after'], DateTime.now()),
+      );
+    }
+    // Not an IOException: a dropped connection is tried again, a missing
+    // file is not.
+    if (status != 200) throw FetchRefused(status, url);
+    final sink = to.openWrite();
+    try {
+      await sink.addStream(response.limitedTo(maxAudioBytes));
+    } finally {
+      await sink.close();
+    }
+  }
 }
 
 /// A busy server (429, 5xx) or a dropped connection: worth trying again.
