@@ -45,7 +45,7 @@ void main() {
     expect(path, endsWith('.sqlite'));
   });
 
-  testWidgets('back up says it runs, and a second tap waits', (tester) async {
+  testWidgets('back up says it runs, and ignores a second tap', (tester) async {
     await pumpApp(tester, exportFolder: () async => download.path);
     await openSettings(tester);
 

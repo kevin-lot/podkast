@@ -264,14 +264,15 @@ Map<String, Object?> _readPreferences(Database copy) {
   return decoded;
 }
 
-/// The folder of another device may not exist here: this device's folder
-/// stays.
+/// A missing folder of another device gives way to this one. The default
+/// stays: without a permission, it can look missing.
 Map<String, Object?> _withLocalFolder(
   Map<String, Object?> restored,
   Map<String, Object?> current,
 ) {
   final folder = restored[localFolderKey];
-  if (folder is! String || Directory(folder).existsSync()) return restored;
+  if (folder is! String || folder == defaultPodcastsFolder()) return restored;
+  if (Directory(folder).existsSync()) return restored;
   return {
     for (final MapEntry(:key, :value) in restored.entries)
       if (key != localFolderKey) key: value,

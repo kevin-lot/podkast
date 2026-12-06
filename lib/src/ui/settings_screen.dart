@@ -184,6 +184,13 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
   } on BackupException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e.message)));
     return;
+  } on Object catch (e) {
+    // The check runs in an isolate, which can send back any error.
+    debugPrint('Backup check failed: $e');
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Can’t read this backup.')),
+    );
+    return;
   }
   if (!context.mounted) return;
   final sure = await showDialog<bool>(
@@ -209,7 +216,7 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
   if (sure != true) return;
   try {
     await backups.stageRestore(path);
-  } on Exception catch (e) {
+  } on Object catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Restore failed: $e')));
     return;
   }
