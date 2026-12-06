@@ -127,12 +127,13 @@ Future<void> main() async {
     credentials: () => podcastIndexKey.credentials,
   );
   // Apple ranks by popularity, Podcast Index knows more shows: both.
-  final cachedDirectory = CachedPodcastDirectory(
-    MergedDirectory(apple: ItunesSearchClient(), index: podcastIndex),
-  );
-  final directory = FeedUrlDirectory(
-    TypeaheadDirectory(cachedDirectory),
-    http: newHttpClient(),
+  final directory = TypeaheadDirectory(
+    CachedPodcastDirectory(
+      FeedUrlDirectory(
+        MergedDirectory(apple: ItunesSearchClient(), index: podcastIndex),
+        http: newHttpClient(),
+      ),
+    ),
   );
   runApp(
     ProviderScope(

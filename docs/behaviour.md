@@ -50,6 +50,10 @@ address:
 - An address without a scheme (`site.fr/rss`) can also be a name. So the
   search also asks the directories. The show of the address comes first.
   When the address fails, only the directory results show.
+- Without a scheme, a term is an address only with a path or with two dots
+  in its host. So a name such as `mr.robot` sends no request to a host.
+- Relative feed links resolve on the address after the redirects.
+- Answers go through the same 10-minute cache as the directories.
 
 ## Feeds (`FeedRepository`, `uniqueEpisodes`)
 

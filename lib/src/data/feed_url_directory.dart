@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 
@@ -42,7 +43,8 @@ class FeedUrlDirectory implements PodcastDirectory {
       _inner.search(term, max: max),
     ).wait;
     if (found == null) return listed;
-    return [found, ...listed.where((p) => p.feedUrl != found.feedUrl)];
+    final results = [found, ...listed.where((p) => p.feedUrl != found.feedUrl)];
+    return listed is PartialResults ? PartialResults(results) : results;
   }
 
   @override
@@ -53,9 +55,14 @@ class FeedUrlDirectory implements PodcastDirectory {
   static Uri? webAddress(String term) {
     final text = term.trim();
     if (text.contains(RegExp(r'\s'))) return null;
-    final url = Uri.tryParse(text.contains('://') ? text : 'https://$text');
+    final hasScheme = text.contains('://');
+    final url = Uri.tryParse(hasScheme ? text : 'https://$text');
     if (url == null || !{'http', 'https'}.contains(url.scheme)) return null;
     if (!RegExp(r'\.[a-z]{2,}$').hasMatch(url.host)) return null;
+    if (hasScheme) return url;
+    // "mr.robot" is a name: without a path, a host needs two dots.
+    final hasPath = url.path.length > 1;
+    if (!hasPath && '.'.allMatches(url.host).length < 2) return null;
     return url;
   }
 
@@ -68,7 +75,12 @@ class FeedUrlDirectory implements PodcastDirectory {
   Future<({String body, Uri url})> _get(Uri url) async {
     final request = http.Request('GET', url)
       ..headers['User-Agent'] = PodcastIndexClient.userAgent;
-    final response = await _http.send(request);
+    final http.StreamedResponse response;
+    try {
+      response = await _http.send(request);
+    } on Exception catch (e) {
+      throw _unreachable(e);
+    }
     if (response.statusCode != 200) {
       await response.stream.listen(null).cancel();
       throw FeedException(
@@ -81,9 +93,15 @@ class FeedUrlDirectory implements PodcastDirectory {
       bytes = await response.bytesUpTo(maxFeedBytes);
     } on BodyTooLarge {
       throw const FeedException('This address sends too much data.');
+    } on Exception catch (e) {
+      throw _unreachable(e);
     }
     final body = utf8.decode(bytes, allowMalformed: true);
-    return (body: body, url: response.request?.url ?? url);
+    final finalUrl = switch (response) {
+      http.BaseResponseWithUrl(:final url) => url,
+      _ => url,
+    };
+    return (body: body, url: finalUrl);
   }
 
   static Future<Podcast> _parse(String body, Uri feedUrl) async {
@@ -109,12 +127,17 @@ class FeedUrlDirectory implements PodcastDirectory {
     try {
       return await _parse(page.body, url);
     } on FeedException {
-      final feeds = announcedFeeds(page.body, page.url);
-      if (feeds.isEmpty) {
-        throw const FeedException('No podcast feed at this address.');
-      }
-      final feed = await _get(feeds.first);
-      return _parse(feed.body, feeds.first);
+      // Not a feed: maybe a web page that announces one.
+    }
+    final feeds = announcedFeeds(page.body, page.url);
+    if (feeds.isEmpty) {
+      throw const FeedException('No podcast feed at this address.');
+    }
+    final feed = await _get(feeds.first);
+    try {
+      return await _parse(feed.body, feeds.first);
+    } on FeedException {
+      throw const FeedException('The podcast feed of this address is broken.');
     }
   }
 
@@ -132,5 +155,11 @@ class FeedUrlDirectory implements PodcastDirectory {
       return null;
     }
     return attributes['href'];
+  }
+
+  /// A network failure, in words for the user. The details go to the log.
+  static FeedException _unreachable(Exception error) {
+    debugPrint('Feed address failed: $error');
+    return const FeedException('Could not reach this address.');
   }
 }

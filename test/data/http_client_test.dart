@@ -33,6 +33,21 @@ void main() {
       expect(body.hasListener, isFalse);
     });
 
+    test('keeps the address after the redirects', () async {
+      final moved = Uri.parse('https://cdn.example.com/a.mp3');
+      final redirected = TimeoutClient(_Redirected(moved), timeout: timeout);
+      final direct = TimeoutClient(
+        _serving(Stream.value([1])),
+        timeout: timeout,
+      );
+
+      final response = await redirected.send(http.Request('GET', _url));
+      final same = await direct.send(http.Request('GET', _url));
+
+      expect((response as http.BaseResponseWithUrl).url, moved);
+      expect((same as http.BaseResponseWithUrl).url, _url);
+    });
+
     test('a server that keeps sending is not stopped', () async {
       Stream<List<int>> slow() async* {
         for (var i = 0; i < 4; i++) {
@@ -103,3 +118,14 @@ http.Client _serving(Stream<List<int>> body, {int? contentLength}) =>
       (request, _) async =>
           http.StreamedResponse(body, 200, contentLength: contentLength),
     );
+
+/// Answers like a server reached after a redirect to [url].
+class _Redirected extends http.BaseClient {
+  _Redirected(this.url);
+
+  final Uri url;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
+      StreamedResponseWithUrl(Stream.value([1]), 200, url: url);
+}

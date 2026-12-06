@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/feed_url_directory.dart';
+import 'package:podkast/src/data/http_client.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/models/podcast.dart';
@@ -45,6 +46,16 @@ void main() {
         FeedUrlDirectory.webAddress('relire-tintin.lepodcast.fr'),
         Uri.parse('https://relire-tintin.lepodcast.fr'),
       );
+      expect(
+        FeedUrlDirectory.webAddress('a.fr/rss'),
+        Uri.parse('https://a.fr/rss'),
+      );
+    });
+
+    test('without a scheme, a name with one dot is not an address', () {
+      for (final term in ['mr.robot', 'relire-tintin.le', 'a.fr/']) {
+        expect(FeedUrlDirectory.webAddress(term), isNull, reason: term);
+      }
     });
 
     test('ignores words, other schemes and hosts without a domain', () {
@@ -91,6 +102,64 @@ void main() {
     expect(results.single.feedUrl, Uri.parse('https://a.fr/rss?a=1&b=2'));
   });
 
+  test(
+    'a page that redirects announces feeds relative to its new address',
+    () async {
+      final client = _Client((request) async {
+        final url = request.url.toString();
+        if (url == 'https://a.fr/show') {
+          return StreamedResponseWithUrl(
+            Stream.value(_page.codeUnits),
+            200,
+            url: Uri.parse('https://cdn.fr/shows/x/'),
+          );
+        }
+        if (url == 'https://cdn.fr/rss?a=1&b=2') {
+          return http.StreamedResponse(Stream.value(_feed.codeUnits), 200);
+        }
+        return http.StreamedResponse(const Stream.empty(), 404);
+      });
+      final results = await FeedUrlDirectory(
+        _Directory(const []),
+        http: client,
+      ).search('https://a.fr/show');
+
+      expect(results.single.feedUrl, Uri.parse('https://cdn.fr/rss?a=1&b=2'));
+    },
+  );
+
+  test('a network failure or a broken feed tells it simply', () async {
+    final offline = FeedUrlDirectory(
+      _Directory(const []),
+      http: MockClient((_) => throw http.ClientException('offline')),
+    );
+    final broken = directory({
+      'https://a.fr/': _page,
+      'https://a.fr/rss?a=1&b=2': '<rss>',
+    });
+
+    await expectLater(
+      offline.search('https://a.fr/'),
+      throwsA(
+        isA<FeedException>().having(
+          (e) => e.message,
+          'message',
+          'Could not reach this address.',
+        ),
+      ),
+    );
+    await expectLater(
+      broken.search('https://a.fr/'),
+      throwsA(
+        isA<FeedException>().having(
+          (e) => e.message,
+          'message',
+          'The podcast feed of this address is broken.',
+        ),
+      ),
+    );
+  });
+
   test('an address without a feed tells why', () async {
     expect(
       directory({'https://a.fr/': '<html></html>'}).search('https://a.fr/'),
@@ -111,10 +180,20 @@ void main() {
   test('without a scheme, the show comes first, then the directory', () async {
     final found = await directory({'https://a.fr/rss': _feed})
         .search('a.fr/rss');
-    final notFound = await directory({}).search('dr.house');
+    final notFound = await directory({}).search('a.fr/rss');
 
     expect(found.map((p) => p.title), ['Relire Tintin', 'Listed']);
     expect(notFound.map((p) => p.title), ['Listed']);
+  });
+
+  test('partial directory results stay partial', () async {
+    final results = await FeedUrlDirectory(
+      _Directory(PartialResults([listed])),
+      http: MockClient((_) async => http.Response(_feed, 200)),
+    ).search('a.fr/rss');
+
+    expect(results, isA<PartialResults>());
+    expect(results.map((p) => p.title), ['Relire Tintin', 'Listed']);
   });
 
   test('other terms go to the directory, without a request', () async {
@@ -136,4 +215,15 @@ class _Directory implements PodcastDirectory {
 
   @override
   Future<List<Podcast>> trending({int max = 30}) async => results;
+}
+
+/// A client that sends its responses as they are: MockClient drops their URL.
+class _Client extends http.BaseClient {
+  _Client(this.answer);
+
+  final Future<http.StreamedResponse> Function(http.BaseRequest) answer;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      answer(request);
 }

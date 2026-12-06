@@ -4,6 +4,7 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/data/rss_feed.dart' show FeedException;
 import 'package:podkast/src/models/podcast.dart';
 
 import '../support/app_harness.dart';
@@ -32,6 +33,20 @@ void main() {
     expect(directory.searches, ['nothing', 'dart']);
     expect(find.text('Null safety deep dive'), findsOneWidget);
     expect(find.text('20 Nov 2026 · 42 min'), findsOneWidget);
+  });
+
+  testWidgets('a failed address tells why', (tester) async {
+    final directory = FakeDirectory(
+      error: const FeedException('Could not load this address (404).'),
+    );
+    await pumpApp(tester, directory: directory);
+    await openFindPodcasts(tester);
+    expect(find.text('Search podcasts, or paste an address'), findsOneWidget);
+
+    await tester.enterText(find.byType(SearchBar), 'https://a.fr/rss');
+    await waitForSearch(tester);
+
+    expect(find.text('Could not load this address (404).'), findsOneWidget);
   });
 
   testWidgets('search results tell copies apart: episodes, last episode, '
