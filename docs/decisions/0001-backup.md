@@ -42,7 +42,8 @@ uninstall.
 4. At the next start, the app puts the file in place of the database.
    Then it writes the choices. Drift upgrades an older schema.
    - When the podcasts folder of the backup does not exist here, the
-     folder of this device stays.
+     folder of this device stays. The default `Podcasts/` folder always
+     stays: without a permission, it can look missing.
    - The app deletes the downloaded files that no row lists.
 5. If this step fails, the app deletes the copy and keeps the current
    data. Any error counts, so a bad file cannot stop each start.
