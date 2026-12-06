@@ -59,8 +59,8 @@ The agent job cannot push: the code of the new package versions
 the branch and opens the pull request.
 
 Start it by hand: *Actions → Update the Dart and Flutter packages → Run
-workflow*. Its schedule is paused (see below). After a change to the `.md`
-file, compile it with the `gh aw` extension, and commit the two files:
+workflow*. Its schedule is paused. After a change to the `.md` file,
+compile it with the `gh aw` extension, and commit the two files:
 
 ```bash
 gh extension install github/gh-aw
@@ -91,8 +91,8 @@ id = "GHSA-xxxx-xxxx-xxxx"
 reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
 ```
 
-The schedule of the dependency agent is paused: start it by hand. Its pull
-requests do not start the CI: start it by hand on the pull request.
+The pull requests of the dependency agent do not start the CI: start the CI
+by hand on the pull request.
 
 ## Changing the database schema
 

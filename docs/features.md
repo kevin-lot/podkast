@@ -139,7 +139,8 @@ FLAC, WAV).
   and leaves the queue.
 
 Copy files with USB ("File transfer"),
-`adb push ~/Podcasts/. /sdcard/Podcasts/`, [LocalSend](https://localsend.org) or [Syncthing](https://syncthing.net).
+`adb push ~/Podcasts/. /sdcard/Podcasts/`,
+[LocalSend](https://localsend.org) or [Syncthing](https://syncthing.net).
 
 ## Roadmap
 
