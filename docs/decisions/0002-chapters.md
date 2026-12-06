@@ -2,7 +2,7 @@
 
 - Date: 2026-12-06
 - Status: accepted
-- Pull request: to come
+- Pull request: [#10](https://github.com/kevin-lot/podkast/pull/10)
 
 ## Context
 
