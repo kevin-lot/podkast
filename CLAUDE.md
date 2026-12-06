@@ -30,8 +30,6 @@ show. Read the file before changing its subject; update it with the code.
 - `docs/notifications.md`: the Android notification channels, their
   importance, and why.
 - `docs/releases.md`: versions from git tags, build numbers, releases.
-- `docs/security-audit.md`: the security audit, its findings and their
-  fixes.
 
 ## Rules
 
@@ -59,12 +57,15 @@ show. Read the file before changing its subject; update it with the code.
 
 ## Memory
 
-The memory of this project is in `.memory/`, at the root of the main checkout. Git ignores it.
+The memory of this project is in `.memory/`, at the root of the main
+checkout. Git ignores it.
 
 @.memory/MEMORY.md
 
-- Write each memory about this project in `.memory/`, not in the memory of the session.
-- In a worktree, use the `.memory/` of the main checkout: `$(git rev-parse --git-common-dir)/..`.
+- Write each memory about this project in `.memory/`, not in the memory of
+  the session.
+- In a worktree, use the `.memory/` of the main checkout:
+  `$(git rev-parse --git-common-dir)/..`.
 - Do not write a memory about this project in the memory of another project.
 
 ## Conventions

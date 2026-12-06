@@ -46,7 +46,7 @@ On Linux, building needs libsecret (`libsecret-devel` on Fedora,
 Fedora, `libmpv2` on Debian or Ubuntu).
 
 The tasks under `local:` run only on your computer: they need the phone or
-the signing key of your computer. The CI runs only `mise run check` and
+files that only your computer has. The CI runs only `mise run check` and
 `mise run audit` ([docs/development.md](docs/development.md)).
 
 Build and install on an Android phone:
@@ -76,5 +76,4 @@ uninstalls the app and all its data. The tasks set the build number from git
 - [Development: checks, dependencies, schema](docs/development.md)
 - [Features](docs/features.md)
 - [Notifications](docs/notifications.md)
-- [Security audit](docs/security-audit.md)
 - [Versions and releases](docs/releases.md)

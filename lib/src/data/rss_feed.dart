@@ -326,7 +326,7 @@ const _zones = {
 };
 
 /// An `http` or `https` URL, else null. A feed must not point the player at a
-/// local file or another protocol (docs/security-audit.md).
+/// local file or another protocol.
 Uri? _uri(String? value) {
   final trimmed = value?.trim();
   if (trimmed == null || trimmed.isEmpty) return null;
