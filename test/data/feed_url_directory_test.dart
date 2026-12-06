@@ -15,10 +15,6 @@ const _feed = '''<?xml version="1.0" encoding="UTF-8"?>
     <enclosure url="https://a.fr/1.mp3" type="audio/mpeg" length="1"/></item>
 </channel></rss>''';
 
-const _page = '''<html><head>
-<LINK href="/rss?a=1&amp;b=2" rel="alternate" type="application/rss+xml" title="Feed" />
-</head><body>Relire Tintin</body></html>''';
-
 void main() {
   final listed = Podcast(
     feedUrl: Uri.parse('https://listed.fr/feed'),
@@ -83,18 +79,6 @@ void main() {
     });
   });
 
-  test('announcedFeeds keeps the RSS alternates, resolved on the page', () {
-    expect(
-      FeedUrlDirectory.announcedFeeds(
-        '$_page<link rel="stylesheet" href="a.css">'
-        "<link rel='alternate' type='application/atom+xml' href='/atom'>"
-        '<link rel="alternate" type="application/rss+xml" href="feed://a/rss">',
-        Uri.parse('https://relire-tintin.lepodcast.fr/'),
-      ),
-      [Uri.parse('https://relire-tintin.lepodcast.fr/rss?a=1&b=2')],
-    );
-  });
-
   test('a feed address gives its show, with its episodes', () async {
     final results = await directory({'https://a.fr/rss': _feed})
         .search('https://a.fr/rss');
@@ -137,50 +121,11 @@ void main() {
     });
   });
 
-  test('a web page gives the show of the feed it announces', () async {
-    final results = await directory({
-      'https://a.fr/': _page,
-      'https://a.fr/rss?a=1&b=2': _feed,
-    }).search('https://a.fr/');
-
-    expect(results.single.feedUrl, Uri.parse('https://a.fr/rss?a=1&b=2'));
-  });
-
-  test(
-    'a page that redirects announces feeds relative to its new address',
-    () async {
-      final client = _Client((request) async {
-        final url = request.url.toString();
-        if (url == 'https://a.fr/show') {
-          return StreamedResponseWithUrl(
-            Stream.value(_page.codeUnits),
-            200,
-            url: Uri.parse('https://cdn.fr/shows/x/'),
-          );
-        }
-        if (url == 'https://cdn.fr/rss?a=1&b=2') {
-          return http.StreamedResponse(Stream.value(_feed.codeUnits), 200);
-        }
-        return http.StreamedResponse(const Stream.empty(), 404);
-      });
-      final results = await FeedUrlDirectory(
-        _Directory(const []),
-        http: client,
-      ).search('https://a.fr/show');
-
-      expect(results.single.feedUrl, Uri.parse('https://cdn.fr/rss?a=1&b=2'));
-    },
-  );
-
-  test('a network failure or a broken feed tells it simply', () async {
+  test('a network failure tells it simply', () async {
     final offline = FeedUrlDirectory(
       _Directory(const []),
       http: MockClient((_) => throw http.ClientException('offline')),
     );
-    final broken = directory({
-      'https://a.fr/': _page,
-      'https://a.fr/rss?a=1&b=2': '<rss>',
-    });
 
     await expectLater(
       offline.search('https://a.fr/'),
@@ -189,16 +134,6 @@ void main() {
           (e) => e.message,
           'message',
           'Could not reach this address.',
-        ),
-      ),
-    );
-    await expectLater(
-      broken.search('https://a.fr/'),
-      throwsA(
-        isA<FeedException>().having(
-          (e) => e.message,
-          'message',
-          'The podcast feed of this address is broken.',
         ),
       ),
     );

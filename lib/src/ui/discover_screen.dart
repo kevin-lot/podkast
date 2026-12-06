@@ -45,7 +45,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: SearchBar(
                 controller: _searchController,
-                hintText: 'Search podcasts, or paste an address',
+                hintText: 'Search podcasts, or paste a feed address',
                 leading: const Icon(Icons.search),
                 onChanged: _onQueryChanged,
                 onSubmitted: (value) {

@@ -44,21 +44,20 @@ Some shows are in no directory. `FeedUrlDirectory` finds them by their
 address:
 
 - A search that is one web address reads that address, and asks no
-  directory. The address of a feed gives its show.
-- A web page gives the show of the first RSS feed that it announces, in a
-  `<link rel="alternate" type="application/rss+xml">` tag.
+  directory. The address of a feed gives its show. A web page is not a
+  feed: its RSS links are not followed.
 - An address without a scheme (`site.fr/rss`) can also be a name. So the
   search also asks the directories. The show of the address comes first.
   When the address fails, only the directory results show.
 - Without a scheme, a term is an address only with a path or with two dots
   in its host. So a name such as `mr.robot` sends no request to a host.
-- Relative feed links resolve on the address after the redirects.
 - The show keeps the address that was asked, because a redirect can be
   temporary. A directory result with the address after the redirects is
   the same show, so it does not show.
 - A Unicode domain becomes its punycode form (`xn--`).
 - Answers go through the same 10-minute cache as the directories. A network
-  failure or a server error (5xx) is not kept.
+  failure, a server error (5xx) or a request to wait (408, 429) is not
+  kept.
 
 ## Feeds (`FeedRepository`, `uniqueEpisodes`)
 

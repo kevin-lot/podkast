@@ -41,7 +41,10 @@ void main() {
     );
     await pumpApp(tester, directory: directory);
     await openFindPodcasts(tester);
-    expect(find.text('Search podcasts, or paste an address'), findsOneWidget);
+    expect(
+      find.text('Search podcasts, or paste a feed address'),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byType(SearchBar), 'https://a.fr/rss');
     await waitForSearch(tester);

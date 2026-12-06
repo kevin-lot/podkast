@@ -11,17 +11,11 @@ import 'podcast_index_client.dart';
 import 'punycode.dart';
 import 'rss_feed.dart';
 
-/// A name, then a value in double quotes, in single quotes or alone.
-final _attribute = RegExp(
-  r'''([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))''',
-);
-final _linkTag = RegExp(r'<link\b[^>]*>', caseSensitive: false);
-
 /// A show, and the address of its feed after the redirects.
 typedef _Found = ({Podcast show, Uri finalUrl});
 
-/// Search by address: a feed, or the web page of a show, gives that show.
-/// It finds the shows that no directory lists. Other terms go to [_inner].
+/// Search by address: the address of a feed gives its show. It finds the
+/// shows that no directory lists. Other terms go to [_inner].
 class FeedUrlDirectory implements PodcastDirectory {
   FeedUrlDirectory(this._inner, {required this._http});
 
@@ -31,15 +25,6 @@ class FeedUrlDirectory implements PodcastDirectory {
 
   final PodcastDirectory _inner;
   final http.Client _http;
-
-  /// The RSS feeds that the HTML [page] at [pageUrl] announces.
-  @visibleForTesting
-  static List<Uri> announcedFeeds(String page, Uri pageUrl) => [
-    for (final tag in _linkTag.allMatches(page))
-      if (_rssHref(_attributes(tag[0]!)) case final String href)
-        if (_resolve(pageUrl, href) case final url?)
-          if (_isWeb(url)) url,
-  ];
 
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
@@ -98,12 +83,6 @@ class FeedUrlDirectory implements PodcastDirectory {
     if (!hasPath && '.'.allMatches(url.host).length < 2) return null;
     return url;
   }
-
-  /// The attributes of an HTML [tag], with lowercase names.
-  static Map<String, String> _attributes(String tag) => {
-    for (final match in _attribute.allMatches(tag))
-      match[1]!.toLowerCase(): match[2] ?? match[3] ?? match[4] ?? '',
-  };
 
   Future<({String body, Uri url})> _get(Uri url) async {
     final request = http.Request('GET', url)
@@ -165,41 +144,15 @@ class FeedUrlDirectory implements PodcastDirectory {
     );
   }
 
-  /// The show of the feed at [url], or of the first feed that the page
-  /// announces. It keeps the asked address: a redirect can be temporary.
+  /// The show of the feed at [url]. It keeps the asked address: a redirect
+  /// can be temporary.
   Future<_Found> _podcastAt(Uri url) async {
-    final page = await _get(url);
+    final feed = await _get(url);
     try {
-      return (show: await _parse(page.body, url), finalUrl: page.url);
+      return (show: await _parse(feed.body, url), finalUrl: feed.url);
     } on FeedException {
-      // Not a feed: maybe a web page that announces one.
-    }
-    final feeds = announcedFeeds(page.body, page.url);
-    if (feeds.isEmpty) {
       throw const FeedException('No podcast feed at this address.');
     }
-    final feed = await _get(feeds.first);
-    try {
-      return (show: await _parse(feed.body, feeds.first), finalUrl: feed.url);
-    } on FeedException {
-      throw const FeedException('The podcast feed of this address is broken.');
-    }
-  }
-
-  static Uri? _resolve(Uri pageUrl, String href) {
-    final url = Uri.tryParse(href.trim().replaceAll('&amp;', '&'));
-    if (url == null) return null;
-    return pageUrl.resolveUri(url);
-  }
-
-  /// The href of a `<link rel="alternate" type="application/rss+xml">`.
-  static String? _rssHref(Map<String, String> attributes) {
-    final rel = (attributes['rel'] ?? '').toLowerCase().split(' ');
-    final type = (attributes['type'] ?? '').toLowerCase().trim();
-    if (!rel.contains('alternate') || type != 'application/rss+xml') {
-      return null;
-    }
-    return attributes['href'];
   }
 
   /// A network failure, in words for the user. The details go to the log.

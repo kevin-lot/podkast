@@ -13,8 +13,7 @@ What Podkast does, screen by screen.
   results first in each group. A show found by both is listed once.
 - Each result shows its episode count, last episode date and feed host, and
   which directory found it. Exact copies of a feed are listed once.
-- Paste the address of a feed or of a podcast's web page to find a show
-  that no directory lists.
+- Paste the address of a feed to find a show that no directory lists.
 - Search starts 700 ms after the last key, with 3 letters or more. The last
   word can be half typed. Answers are cached for 10 minutes.
 
