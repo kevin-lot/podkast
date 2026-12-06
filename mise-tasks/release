@@ -6,13 +6,20 @@ set -euo pipefail
 # is pushed. The APK is built here, signed with this computer's key: the
 # phone accepts it as an update. Release notes: the commits since the
 # previous tag.
+# Gives VERSION and BUILD_NUMBER.
+# shellcheck source=mise-tasks/lib/version.sh
+source "$(dirname "$0")/lib/version.sh"
+# Gives build_release_apk and RELEASE_APK_PATH.
+# shellcheck source=mise-tasks/lib/build.sh
+source "$(dirname "$0")/lib/build.sh"
 OUTPUT_PATH="build/app/outputs/flutter-apk"
 
-# Builds the release APK and copies it to <apk_path>.
+# Builds the release APK and copies it to <apk_path>. It does not install it:
+# the phone is often not connected.
 build_apk() {
   local apk_path=$1
-  mise run apk
-  cp "${OUTPUT_PATH}/app-release.apk" "${apk_path}"
+  build_release_apk
+  cp "${RELEASE_APK_PATH}" "${apk_path}"
 }
 
 # Creates the GitHub release of <tag>, with the APK and the notes.

@@ -12,10 +12,24 @@ installed_build() {
     | sed --quiet --regexp-extended 's/.*versionCode=([0-9]+).*/\1/p' | head --lines=1
 }
 
-# Prints the serial of the one connected phone, or nothing.
+# Prints the serial of the one ready phone. Else it prints nothing, and the
+# reason on stderr.
 phone_serial() {
+  local count serials
   if ! command -v adb >/dev/null; then
+    echo "No adb: not installed" >&2
     return
   fi
-  adb get-serialno 2>/dev/null | grep --invert-match --line-regexp 'unknown' || true
+  # An unauthorized or offline phone is not ready: its state is not "device".
+  serials=$(adb devices | awk '$2 == "device" { print $1 }')
+  count=$(grep --count . <<<"${serials}" || true)
+  if ((count == 0)); then
+    echo "No phone connected: not installed" >&2
+    return
+  fi
+  if ((count > 1)); then
+    echo "More than one phone connected: not installed" >&2
+    return
+  fi
+  echo "${serials}"
 }

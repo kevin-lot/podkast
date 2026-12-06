@@ -34,7 +34,8 @@ mise run release
 ```
 
 `mise run release` builds the APK on this computer, so it is signed with the
-same key as the app on the phone and installs as an update. It creates the
+same key as the app on the phone and installs as an update. It does not
+install the APK: run `mise run apk` for that. It creates the
 GitHub release `v1.2.3` with `podkast-1.2.3.apk` and the list of commits
 since the previous tag. Use a minor version (`1.3.0`) for features, a patch
 version (`1.2.4`) for fixes.
