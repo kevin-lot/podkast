@@ -41,8 +41,9 @@ show. Read the file before changing its subject; update it with the code.
 - Build the APK with `mise run local:deploy-apk` only: it sets the version
   from git.
 - On the phone, use `mise run local:deploy-apk` or
-  `mise run local:run-profile`. Never run `flutter run` or `flutter install` directly: a lower build number makes
-  flutter uninstall the app, and its data is lost.
+  `mise run local:run-profile`. Never run `flutter run` or
+  `flutter install` directly: a lower build number makes flutter uninstall
+  the app, and its data is lost.
 - No secret in the app or the repository: the user enters the Podcast
   Index key in the settings (`PodcastIndexKeyStore`). The old
   `podcast_index.json` may still be on the computer: never print it, never

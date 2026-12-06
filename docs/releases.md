@@ -1,9 +1,10 @@
 # Versions and releases
 
 `mise run local:deploy-apk` builds for 64-bit ARM phones only (almost all
-phones today): the APK is 24 MB instead of 66 MB. It sets the version from git. When one
-phone is connected, it installs the APK as an update. It does not install
-an older build over a newer one.
+phones today): the APK is 24 MB instead of 66 MB. It sets the version from
+git. When one phone is ready, it installs the APK as an update. It does not
+install an older build over a newer one. A phone is ready when it is the
+only one connected and it allows USB debugging.
 
 The version comes from git tags, written in no file:
 
@@ -36,6 +37,6 @@ mise run local:create-release
 `mise run local:create-release` builds the APK on this computer, so it is
 signed with the same key as the app on the phone and installs as an update.
 It does not install the APK: run `mise run local:deploy-apk` for that. It
-creates the GitHub release `v1.2.3` with `podkast-1.2.3.apk` and the list of commits
-since the previous tag. Use a minor version (`1.3.0`) for features, a patch
-version (`1.2.4`) for fixes.
+creates the GitHub release `v1.2.3` with `podkast-1.2.3.apk` and the list of
+commits since the previous tag. Use a minor version (`1.3.0`) for features,
+a patch version (`1.2.4`) for fixes.

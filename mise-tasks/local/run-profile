@@ -10,7 +10,7 @@ set -euo pipefail
 # Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/lib/version.sh
 source "$(dirname "$0")/../lib/version.sh"
-# Gives installed_build.
+# Gives installed_build and phone_serial.
 # shellcheck source=mise-tasks/lib/phone.sh
 source "$(dirname "$0")/../lib/phone.sh"
 APK_PATH="build/app/outputs/flutter-apk/app-profile.apk"
@@ -44,7 +44,10 @@ run_on_phone() {
 
 main() {
   local serial
-  serial=$(adb get-serialno)
+  serial=$(phone_serial)
+  if [[ -z "${serial}" ]]; then
+    exit 1
+  fi
   require_no_downgrade "${serial}"
   build_profile_apk
   run_on_phone "${serial}" "$@"

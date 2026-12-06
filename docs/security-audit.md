@@ -164,7 +164,8 @@ Podkast has the pinned actions (f32f6e9) and actionlint (b845952).
   code can:
   - read the token in `.git/config`, push to `main`, or push a tag
     `v1.x.y`. The user then builds the APK from it
-    (`mise run local:deploy-apk`, `mise run local:create-release`), and installs it on the phone;
+    (`mise run local:deploy-apk`, `mise run local:create-release`), and
+    installs it on the phone;
   - read `ANTHROPIC_API_KEY` in the environment and send it out (not
     confirmed: it depends on what reaches the child processes).
 

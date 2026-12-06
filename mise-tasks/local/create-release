@@ -6,6 +6,7 @@ set -euo pipefail
 # is pushed. The APK is built here, signed with this computer's key: the
 # phone accepts it as an update. Release notes: the commits since the
 # previous tag.
+
 # Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/lib/version.sh
 source "$(dirname "$0")/../lib/version.sh"

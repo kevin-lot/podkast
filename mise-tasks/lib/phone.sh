@@ -17,18 +17,18 @@ installed_build() {
 phone_serial() {
   local count serials
   if ! command -v adb >/dev/null; then
-    echo "No adb: not installed" >&2
+    echo "No adb on this computer" >&2
     return
   fi
   # An unauthorized or offline phone is not ready: its state is not "device".
   serials=$(adb devices | awk '$2 == "device" { print $1 }')
   count=$(grep --count . <<<"${serials}" || true)
   if ((count == 0)); then
-    echo "No phone connected: not installed" >&2
+    echo "No phone connected, or debugging not allowed" >&2
     return
   fi
   if ((count > 1)); then
-    echo "More than one phone connected: not installed" >&2
+    echo "More than one phone connected" >&2
     return
   fi
   echo "${serials}"

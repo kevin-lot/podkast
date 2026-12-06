@@ -18,6 +18,7 @@ install_on_phone() {
   local installed serial
   serial=$(phone_serial)
   if [[ -z "${serial}" ]]; then
+    echo "Not installed: the APK is only built" >&2
     return
   fi
   installed=$(installed_build "${serial}")
