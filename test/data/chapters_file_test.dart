@@ -1,0 +1,76 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:podkast/src/data/chapters_file.dart';
+import 'package:podkast/src/data/http_client.dart';
+import 'package:podkast/src/models/chapter.dart';
+
+final _url = Uri.parse('https://example.com/chapters.json');
+
+void main() {
+  test('parseChaptersFile keeps the chapters of the table of contents', () {
+    const json = '''
+{
+  "version": "1.2.0",
+  "chapters": [
+    {"startTime": 62.5, "title": "Second"},
+    {"startTime": 0, "title": "First", "img": "https://example.com/1.jpg"},
+    {"startTime": 30, "title": "Image only", "toc": false},
+    {"startTime": 90},
+    {"startTime": "120", "title": "Text start"},
+    {"startTime": -1, "title": "Before"},
+    {"startTime": 1e30, "title": "Far"},
+    "not a chapter"
+  ]
+}''';
+    expect(parseChaptersFile(json), const [
+      Chapter(start: Duration.zero, title: 'First'),
+      Chapter(start: Duration(milliseconds: 62500), title: 'Second'),
+    ]);
+  });
+
+  test('parseChaptersFile: garbage gives no chapters', () {
+    for (final garbage in ['', '{', '[]', '{"chapters": 3}', 'null']) {
+      expect(parseChaptersFile(garbage), isEmpty, reason: garbage);
+    }
+  });
+
+  group('ChaptersFileClient', () {
+    test('downloads and parses', () async {
+      final client = ChaptersFileClient(
+        httpClient: MockClient(
+          (_) async => http.Response(
+            '{"chapters": [{"startTime": 0, "title": "Café"}]}',
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          ),
+        ),
+      );
+      expect(await client.fetchChapters(_url), const [
+        Chapter(start: Duration.zero, title: 'Café'),
+      ]);
+    });
+
+    test('reports HTTP errors', () async {
+      final client = ChaptersFileClient(
+        httpClient: MockClient((_) async => http.Response('', 404)),
+      );
+      await expectLater(
+        client.fetchChapters(_url),
+        throwsA(isA<http.ClientException>()),
+      );
+    });
+
+    test('refuses a file too large', () async {
+      final client = ChaptersFileClient(
+        httpClient: MockClient(
+          (_) async => http.Response('x' * (maxChaptersFileBytes + 1), 200),
+        ),
+      );
+      await expectLater(
+        client.fetchChapters(_url),
+        throwsA(isA<BodyTooLarge>()),
+      );
+    });
+  });
+}

@@ -11,6 +11,7 @@ a store.
 - Plays the audio files of a folder on the device as podcasts too.
 - Downloads, a queue that goes on with the screen off, a sleep timer.
 - Speed and volume boost for each podcast, and Google Cast on Android.
+- Chapters, from the feed or from the MP3 file.
 - Progress saved every 5 seconds, a full backup, OPML import and export.
 
 All the features: [docs/features.md](docs/features.md).

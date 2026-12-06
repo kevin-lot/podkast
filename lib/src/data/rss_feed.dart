@@ -5,14 +5,23 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
+import '../models/chapter.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import 'episode_identity.dart';
 import 'http_client.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
 
-const _itunesNs = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
 const _contentNs = 'http://purl.org/rss/1.0/modules/content/';
+const _itunesNs = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
+
+/// The Podcasting 2.0 namespace: its official URI, and the old one that
+/// some feeds still use.
+const _podcastNs = {
+  'https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md',
+  'https://podcastindex.org/namespace/1.0',
+};
+const _podloveNs = 'http://podlove.org/simple-chapters';
 
 /// A parsed RSS feed: the show metadata and its episodes, newest first.
 class PodcastFeed {
@@ -141,6 +150,26 @@ Duration? parseItunesDuration(String? value) {
   return Duration(seconds: seconds);
 }
 
+/// Parses a Normal Play Time, the start of a Podlove chapter: `HH:MM:SS`,
+/// `MM:SS` or `SS`, each with optional `.mmm`. Null for garbage.
+Duration? parseNormalPlayTime(String? value) {
+  if (value == null) return null;
+  final parts = value.trim().split(':');
+  if (parts.length > 3) return null;
+  final seconds = num.tryParse(parts.last);
+  if (seconds == null || !seconds.isFinite || seconds < 0) return null;
+  // Hours and minutes, in minutes.
+  var whole = 0;
+  for (final part in parts.take(parts.length - 1)) {
+    final n = int.tryParse(part);
+    if (n == null || n < 0) return null;
+    whole = whole * 60 + n;
+  }
+  final ms = ((whole * 60 + seconds) * 1000).round();
+  if (ms > _maxDuration.inMilliseconds) return null;
+  return Duration(milliseconds: ms);
+}
+
 /// Parses an RFC 822 `<pubDate>` to UTC. Falls back to ISO 8601, because
 /// some feeds use it against the spec.
 DateTime? parseRfc822Date(String? value) {
@@ -199,6 +228,17 @@ PodcastFeed parseRssFeed(String xml, {required Uri feedUrl}) {
   return PodcastFeed(episodes: episodes, podcast: podcast);
 }
 
+/// The Podcasting 2.0 chapters file of [item], when it is JSON.
+Uri? _chaptersUrl(XmlElement item) {
+  for (final element in item.findElements('chapters', namespaceUri: '*')) {
+    if (!_podcastNs.contains(element.namespaceUri)) continue;
+    final type = element.getAttribute('type') ?? '';
+    if (!type.contains('json')) continue;
+    return _uri(element.getAttribute('url'));
+  }
+  return null;
+}
+
 XmlElement? _itunes(XmlElement parent, String name) =>
     parent.findElements(name, namespaceUri: _itunesNs).firstOrNull;
 
@@ -221,6 +261,8 @@ Episode? _parseEpisode(XmlElement item, {Uri? fallbackImage}) {
   final publishedAt = parseRfc822Date(_text(item, 'pubDate'));
   return Episode(
     audioUrl: audioUrl,
+    chapters: _podloveChapters(item),
+    chaptersUrl: _chaptersUrl(item),
     description:
         _text(item, 'encoded', namespace: _contentNs) ??
         _text(item, 'description') ??
@@ -239,6 +281,21 @@ Episode? _parseEpisode(XmlElement item, {Uri? fallbackImage}) {
     sizeInBytes: int.tryParse(enclosure?.getAttribute('length') ?? ''),
     title: _text(item, 'title') ?? 'Untitled episode',
   );
+}
+
+List<Chapter> _podloveChapters(XmlElement item) {
+  final list = item
+      .findElements('chapters', namespaceUri: _podloveNs)
+      .firstOrNull;
+  if (list == null) return const [];
+  return sortedChapters([
+    for (final chapter in list.findElements(
+      'chapter',
+      namespaceUri: _podloveNs,
+    ))
+      if (parseNormalPlayTime(chapter.getAttribute('start')) case final start?)
+        (start: start, title: chapter.getAttribute('title') ?? ''),
+  ]);
 }
 
 /// The longest duration kept: more is a broken feed.

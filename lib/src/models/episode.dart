@@ -1,3 +1,5 @@
+import 'chapter.dart';
+
 /// The key of an episode across tables (progress, downloads, episodes):
 /// its feed and its identifier within the feed.
 String episodeKey(Uri feedUrl, String guid) => '$feedUrl#$guid';
@@ -15,6 +17,8 @@ class Episode {
     this.duration,
     this.imageUrl,
     this.link,
+    this.chapters = const [],
+    this.chaptersUrl,
   });
 
   /// Identifier within the feed: the `<guid>`, else a computed `h1:` one
@@ -29,6 +33,13 @@ class Episode {
   final Duration? duration;
   final Uri? imageUrl;
   final Uri? link;
+
+  /// Inline in the feed (Podlove Simple Chapters), in the order of their
+  /// start.
+  final List<Chapter> chapters;
+
+  /// The Podcasting 2.0 chapters file (JSON), read when the episode plays.
+  final Uri? chaptersUrl;
 
   /// For storage (database rows).
   Map<String, Object?> toJson() => {
@@ -81,6 +92,8 @@ class Episode {
   /// The same episode under another identifier (see `uniqueEpisodes`).
   Episode withGuid(String guid) => Episode(
     audioUrl: audioUrl,
+    chapters: chapters,
+    chaptersUrl: chaptersUrl,
     description: description,
     duration: duration,
     guid: guid,

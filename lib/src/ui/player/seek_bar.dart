@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../playback/playback.dart';
-import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../motion.dart';
+import 'controls.dart';
 
 /// The position in the episode: drag to seek (the speaker's, while
 /// casting), elapsed and remaining time under it.
@@ -57,10 +57,7 @@ class _SeekBarState extends ConsumerState<SeekBar> {
                 ? null
                 : (value) async {
                     final to = Duration(milliseconds: value.round());
-                    final caster = ref.read(casterProvider);
-                    await (caster.isCasting
-                        ? caster.seekTo(to)
-                        : playback.seek(to));
+                    await seekTo(ref, playback, to);
                     if (mounted) setState(() => _dragMs = null);
                   },
             onChanged: totalMs == 0

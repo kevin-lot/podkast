@@ -56,6 +56,11 @@ What Podkast does, screen by screen.
 - Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB, Android only)
   are kept for each podcast.
 - Sleep timer: 5, 10, 15 minutes, or the end of the episode.
+- Chapters: the full player shows the title of the chapter that plays,
+  over the seek bar. Tap it for the list of chapters, and tap a chapter to
+  play from its start, also on a Cast speaker. Chapters come from the
+  feed (Podcasting 2.0 chapters file, Podlove Simple Chapters) or from
+  the MP3 file (ID3 chapters), for downloaded and local episodes.
 - Google Cast (Android only): plays the episode on a speaker, from the same
   position. Progress and the queue carry on while casting.
 - Progress is saved every 5 seconds and on pause. Episodes resume where you
@@ -81,6 +86,8 @@ What Podkast does, screen by screen.
   At the end of a download, the ring gives way to a check that pops in.
 - In the full player, the artwork is a little smaller in pause and springs
   back when it plays. The thumb of the seek bar glides on ±10 s.
+- The chapter line unfolds over the seek bar when the chapters come. At
+  each new chapter, its title rises into place as the old one fades.
 - Between screens, the new one fades in from the right (Android 14's
   transition, on Linux too). The back gesture of Android shows the screen
   below as you swipe.
