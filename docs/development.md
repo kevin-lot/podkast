@@ -51,8 +51,8 @@ Workflows) updates the Dart and Flutter packages with Claude (Sonnet 5.5,
 low effort). It runs `flutter pub upgrade`, then each major version one by
 one, with `mise run check` after each. It adds its commits to its open pull
 request (branch `deps/github-agentic-workflow`), or opens one; nothing when
-all is up to date. Read the pull request like any other: the CI runs on it.
-Flutter itself is not updated: change it in `mise.toml`.
+all is up to date. Its pull requests do not start the CI: start the CI by
+hand on the pull request, then read it like any other. Flutter itself is not updated: change it in `mise.toml`.
 
 The agent job cannot push: the code of the new package versions
 (`build_runner`, the tests) runs without write access. A separate job pushes
@@ -90,9 +90,6 @@ When an advisory has no fix, or does not touch Podkast, accept it in
 id = "GHSA-xxxx-xxxx-xxxx"
 reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
 ```
-
-The pull requests of the dependency agent do not start the CI: start the CI
-by hand on the pull request.
 
 ## Changing the database schema
 
