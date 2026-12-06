@@ -65,6 +65,13 @@ void main() {
     expect(parseId3Chapters(tag).map((c) => c.title), ['Titled']);
   });
 
+  test('a version 2.4 tag with a plain frame size, as some writers do', () {
+    // 200 bytes: plain 00 00 00 C8, not a syncsafe size.
+    final cover = _frame('APIC', List.filled(200, 0x01));
+    final tag = _tag(4, [cover, _chap('a', 0, 'After the cover')]);
+    expect(parseId3Chapters(tag).map((c) => c.title), ['After the cover']);
+  });
+
   test('an unsynchronised version 2.3 tag', () {
     // 0xFF in the start time: written as FF 00.
     final chap = _chap('a', 0xFF00, 'Late');
@@ -113,7 +120,7 @@ List<int> _ctoc(
   for (final entry in entries) ...[...latin1.encode(entry), 0],
 ]);
 
-/// The same frame layout in both versions, below 128 bytes.
+/// A plain size: the same as a syncsafe size below 128 bytes.
 List<int> _frame(String id, List<int> data) => [
   ...latin1.encode(id),
   ..._u32(data.length),

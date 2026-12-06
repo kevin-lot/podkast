@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import '../models/chapter.dart';
@@ -14,24 +15,10 @@ const _maxTagBytes = 64 * 1024 * 1024;
 /// The chapters of [file]. Empty when it has no ID3v2.3 or v2.4 tag, or
 /// no chapters, or cannot be read.
 Future<List<Chapter>> id3Chapters(File file) async {
-  final RandomAccessFile raf;
-  try {
-    raf = await file.open();
-  } on FileSystemException {
-    return const [];
-  }
-  try {
-    final header = await raf.read(10);
-    final size = _tagSize(header);
-    if (size == null) return const [];
-    return parseId3Chapters(
-      Uint8List.fromList([...header, ...await raf.read(size)]),
-    );
-  } on FileSystemException {
-    return const [];
-  } finally {
-    await raf.close();
-  }
+  final tag = await _readTag(file);
+  if (tag == null) return const [];
+  // A tag with a cover has some MB: not on the isolate of the UI.
+  return Isolate.run(() => parseId3Chapters(tag));
 }
 
 /// The chapters of an ID3v2 tag, header included. When a top-level `CTOC`
@@ -92,6 +79,18 @@ int? _extendedHeaderSize(Uint8List body, int version) {
   return 4 + ByteData.sublistView(body).getUint32(0);
 }
 
+/// The size of the frame at [at]. Some writers put a plain size in a
+/// version 2.4 tag: it wins when only it ends on a frame boundary.
+int _frameSize(Uint8List body, int at, int version) {
+  final plain = ByteData.sublistView(body).getUint32(at + 4);
+  if (version != 4) return plain;
+  final syncsafe = _syncsafe(body, at + 4);
+  if (syncsafe == plain || _isBoundary(body, at + 10 + syncsafe)) {
+    return syncsafe;
+  }
+  return _isBoundary(body, at + 10 + plain) ? plain : syncsafe;
+}
+
 /// The frames from [start], with their data unsynchronised and without
 /// their extra bytes. Compressed and encrypted frames are left out.
 List<({Uint8List data, String id})> _frames(
@@ -103,9 +102,7 @@ List<({Uint8List data, String id})> _frames(
   var at = start;
   while (at + 10 <= body.length && body[at] != 0) {
     final id = latin1.decode(body.sublist(at, at + 4));
-    final size = version == 4
-        ? _syncsafe(body, at + 4)
-        : ByteData.sublistView(body).getUint32(at + 4);
+    final size = _frameSize(body, at, version);
     final flags = body[at + 9];
     final dataStart = at + 10;
     at = dataStart + size;
@@ -123,6 +120,19 @@ List<({Uint8List data, String id})> _frames(
   return frames;
 }
 
+/// Whether a frame can end at [at]: the end of the tag, the padding, or
+/// the id of the next frame.
+bool _isBoundary(Uint8List body, int at) {
+  if (at == body.length) return true;
+  if (at > body.length) return false;
+  // Padding: zeros up to the end of the tag.
+  if (body[at] == 0) return body.skip(at).every((byte) => byte == 0);
+  if (at + 4 > body.length) return false;
+  return body
+      .sublist(at, at + 4)
+      .every((c) => c >= 0x30 && c <= 0x39 || c >= 0x41 && c <= 0x5A);
+}
+
 /// The chapter elements that [toc] lists, in order, through nested tables.
 /// [seen] stops a loop of tables.
 List<String> _listed(_Toc toc, Map<String, _Toc> tocs, Set<String> seen) {
@@ -134,6 +144,28 @@ List<String> _listed(_Toc toc, Map<String, _Toc> tocs, Set<String> seen) {
       else
         entry,
   ];
+}
+
+/// The ID3v2 tag at the start of [file], header included, in one buffer.
+Future<Uint8List?> _readTag(File file) async {
+  final RandomAccessFile raf;
+  try {
+    raf = await file.open();
+  } on FileSystemException {
+    return null;
+  }
+  try {
+    final header = await raf.read(10);
+    final size = _tagSize(header);
+    if (size == null) return null;
+    final tag = Uint8List(10 + size)..setRange(0, 10, header);
+    final read = await raf.readInto(tag, 10);
+    return read == size ? tag : null;
+  } on FileSystemException {
+    return null;
+  } finally {
+    await raf.close();
+  }
 }
 
 /// Undoes the unsynchronisation: `FF 00` was `FF`.

@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +14,7 @@ import '../support/fakes.dart';
 const _inFeed = [Chapter(start: Duration.zero, title: 'Podlove')];
 const _inFile = [Chapter(start: Duration.zero, title: 'ID3')];
 const _inJson = [Chapter(start: Duration.zero, title: 'JSON')];
+const _newInFeed = [Chapter(start: Duration.zero, title: 'New Podlove')];
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -66,11 +67,25 @@ void main() {
     expect(network.asked, hasLength(2));
   });
 
-  test('an empty chapters file: the feed chapters', () async {
+  test('an empty chapters file: the feed chapters, and a new try at the '
+      'next play', () async {
     network.chapters = const [];
     expect(await chapters().load(item), _inFeed);
     expect(await chapters().load(item), _inFeed);
-    expect(network.asked, hasLength(1));
+    expect(network.asked, hasLength(2));
+  });
+
+  test('the stored row wins over the episode in the player', () async {
+    await db
+        .update(db.episodes)
+        .write(
+          EpisodesCompanion(
+            chapters: Value(encodeChapters(_newInFeed)),
+            chaptersUrl: const Value(null),
+          ),
+        );
+    expect(await chapters().load(item), _newInFeed);
+    expect(network.asked, isEmpty);
   });
 
   test('downloaded: the chapters of the file first', () async {

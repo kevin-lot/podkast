@@ -96,9 +96,14 @@ A streamed episode never uses source 1. A local file has only source 1.
 
 - The chapters file is downloaded when the episode plays, not when the
   feed is read. Its chapters stay in `Episodes.fetchedChapters`: the file
-  is downloaded once. A failed download is not kept: the next play tries
-  again.
+  is downloaded once. A failed download or an empty file is not kept: the
+  next play tries again.
 - When the feed gives another chapters file URL, the kept chapters go.
+- A read of the feed that changes the chapters of the episode in the
+  player shows the new chapters at once.
+- The ID3 tag is read in one buffer, and parsed off the UI isolate. Some
+  writers put plain frame sizes in an ID3v2.4 tag, not syncsafe sizes:
+  the size that ends on a frame boundary wins.
 - A chapter with `"toc": false` only changes the image: it is not shown.
 - With a top-level ID3 `CTOC` frame, only the chapters that it lists show,
   also through nested tables.
