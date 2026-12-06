@@ -38,6 +38,15 @@ void main() {
     expect(inner.queries, ['tout']);
   });
 
+  test('a failed search keeps its error, for the screen', () async {
+    inner.error = const PodcastIndexException('down', statusCode: 401);
+
+    await expectLater(
+      directory.search('tout est'),
+      throwsA(isA<PodcastIndexException>()),
+    );
+  });
+
   test('asks for the query and for it without the last word', () async {
     await directory.search('tout est nu');
     expect(inner.queries, unorderedEquals(['tout est nu', 'tout est']));
@@ -57,9 +66,13 @@ final _catalog = [
 class _WholeWordDirectory implements PodcastDirectory {
   final queries = <String>[];
 
+  /// What every search throws, when set.
+  Object? error;
+
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     queries.add(term);
+    if (error case final error?) throw error;
     final wanted = _words(term);
     return _catalog
         .where(
