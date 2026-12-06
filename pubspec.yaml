@@ -5,7 +5,7 @@ description: "A podcast application"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
 # The version comes from the last git tag v<version>, the build number from
-# the commit count: `mise run local:deploy-apk` passes them (--build-name,
+# the commit count: the `local:` build tasks pass them (--build-name,
 # --build-number). This one is only for builds without it.
 version: 0.0.0+1
 
