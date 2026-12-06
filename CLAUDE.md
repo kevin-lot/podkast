@@ -39,7 +39,8 @@ show. Read the file before changing its subject; update it with the code.
   Flutter, change it there, then run `mise lock --platform linux-x64`: the
   CI installs only the versions of `mise.lock`.
 - Build the APK with `mise run local:deploy-apk` only: it sets the version
-  from git.
+  from git. It also installs the APK on the phone when one is ready: run it
+  only when the user asks for an install.
 - On the phone, use `mise run local:deploy-apk` or
   `mise run local:run-profile`. Never run `flutter run` or
   `flutter install` directly: a lower build number makes flutter uninstall
