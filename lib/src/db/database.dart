@@ -67,7 +67,7 @@ class Podcasts extends Table {
 }
 
 /// The episodes of the [Podcasts], merged from each read of their feed.
-/// See the README, "Episodes in the database".
+/// See docs/architecture.md, "How data is kept".
 @DataClassName('EpisodeRow')
 @TableIndex(columns: {#feedUrl, #publishedAt}, name: 'episodes_by_feed')
 class Episodes extends Table {
@@ -247,7 +247,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// To change it: edit the tables, bump this, run `dart run drift_dev
-  /// make-migrations`, then write the step. History: spec/behaviour.md.
+  /// make-migrations`, then write the step. History: docs/behaviour.md.
   @override
   int get schemaVersion => 10;
 

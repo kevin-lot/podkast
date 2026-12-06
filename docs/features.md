@@ -1,0 +1,132 @@
+# Features
+
+What Podkast does, screen by screen.
+
+## Find podcasts
+
+- Search with [Podcast Index](https://podcastindex.org) and Apple's
+  [iTunes Search API](https://performance-partners.apple.com/search-api)
+  (French catalog). Trending shows come from Podcast Index.
+- Podcast Index needs your own free key: enter it in the settings. Without
+  it, search uses Apple only, and Trending asks for the key.
+- Results from both are merged: titles with the typed text first, Apple's
+  results first in each group. A show found by both is listed once.
+- Each result shows its episode count, last episode date and feed host, and
+  which directory found it. Exact copies of a feed are listed once.
+- Search starts 700 ms after the last key, with 3 letters or more. The last
+  word can be half typed. Answers are cached for 10 minutes.
+
+## Podcasts
+
+- One grid with the subscriptions and the shows of the podcasts folder,
+  sorted by title. Under each tile: episodes in progress and episodes left.
+  A badge counts the new episodes: those that came since the podcast's page
+  was last open, not started.
+- "Latest episodes" (top bar): the 100 latest episodes of all
+  subscriptions, newest first.
+- A podcast's colours come from its cover.
+- The page of a podcast shows its episodes at once from the database, then
+  reads the feed again in the background. Offline, an "Offline" banner shows.
+- Under the header: the feed server and the audio server (the one that keeps
+  the files), past tracking redirects such as Podtrac.
+- A listening summary: played / total, time left, episodes offline,
+  publishing rhythm. The Apple rating, read from the Apple Podcasts page.
+- "Hide played" hides the played episodes, for every podcast.
+- A podcast opened from "Find podcasts" is read only: no play, queue or
+  download.
+
+## Episodes
+
+- Long press to select episodes. A long press during a selection selects
+  every episode from the one touched last. Then download, mark as played or
+  unplayed. Above 9 episodes, the app asks first.
+- Downloads go to the app's storage, 3 at a time. The app checks free space
+  first. They go on with the screen off: on Android, a "Downloading"
+  notification shows while they run.
+- The queue ("Up next"): play next, reorder by drag, remove. When an episode
+  ends, the next one starts, also with the screen off. In the last 10
+  minutes of an episode, the next one is fetched (unless downloaded): it
+  starts without the network. Only the playing and the next episode are
+  kept in the app's cache.
+
+## Player
+
+- Mini player at the bottom, full player as a sheet (tap or drag the mini
+  player up).
+- Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB, Android only)
+  are kept for each podcast.
+- Sleep timer: 5, 10, 15 minutes, or the end of the episode.
+- Google Cast (Android only): plays the episode on a speaker, from the same
+  position. Progress and the queue carry on while casting.
+- Progress is saved every 5 seconds and on pause. Episodes resume where you
+  stopped. The last 50 000 episodes keep their progress.
+
+## Motion
+
+- The artwork of a podcast flies from its tile in the grid to the top of
+  its page, and back.
+- Drag the mini player up: the full player follows the finger, its
+  artwork growing under the handle. Let go past 40 % of the screen, or flick, and it opens;
+  else it goes back down.
+- The colours of a podcast fade in when its page opens, and from one
+  podcast to the next in the player.
+- When a screen opens, the tiles of the grid and the episodes come in one
+  after the other (the first ten). Later ones, and those scrolled to, show
+  at once.
+- In "Up next", an episode added unfolds into its place; one removed folds
+  away.
+- A long press on an episode: the selection bar comes down over the bar of
+  the page, and each check pops in.
+- The rings of progress (listening, downloading) glide to their new value.
+  At the end of a download, the ring gives way to a check that pops in.
+- In the full player, the artwork is a little smaller in pause and springs
+  back when it plays. The thumb of the seek bar glides on ±10 s.
+- Between screens, the new one fades in from the right (Android 14's
+  transition, on Linux too). The back gesture of Android shows the screen
+  below as you swipe.
+- With the Android setting "Remove animations", nothing moves: each screen
+  shows its end state at once.
+
+## Settings
+
+- Downloads: the list, the space used, delete.
+- The Podcast Index key and secret (free at
+  <https://api.podcastindex.org/signup>). They stay on the device,
+  encrypted with a key of the Android Keystore (the keyring on Linux), and
+  are not in the app: anyone with the APK could read them there.
+- Export the subscriptions as an OPML file in `Download/`, or import an OPML
+  file from any podcast app.
+- The podcasts folder.
+
+## Save to computer (Linux only)
+
+The save icon on a podcast page copies every episode into the podcasts
+folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`, with `cover.jpg`. Use it
+when a podcast is over, to keep it if its server goes away. Saving again
+adds only the missing episodes. It waits 3 s between files and tries again
+when a server says it is busy (HTTP 429).
+
+## Local podcasts
+
+Podkast also plays audio files on the device (MP3, M4A, AAC, Ogg, Opus,
+FLAC, WAV).
+
+- Folder: `Podcasts/` on the phone, `~/Podcasts` on Linux. Change it in
+  the settings.
+- Each subfolder is a podcast. Files in the root are "Local files".
+- Title, artist and cover come from the tags, else from the file name. A
+  `cover.jpg` (or `folder`, `artwork`, `front`) in the folder is the show
+  cover. On Android 13+, use covers in the tags: the audio permission does
+  not cover images.
+- MP3 durations are read from the frame headers, like ffprobe.
+- The folder is scanned at start, on return to the app and on a pull. Only
+  new or changed files are read again. A deleted file loses its progress
+  and leaves the queue.
+
+Copy files with USB ("File transfer"), `adb push ~/Podcasts/. /sdcard/Podcasts/`,
+[LocalSend](https://localsend.org) or [Syncthing](https://syncthing.net).
+
+## Roadmap
+
+- Search in episode titles
+- Recent searches in Find podcasts

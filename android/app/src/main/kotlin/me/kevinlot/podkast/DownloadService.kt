@@ -95,7 +95,7 @@ class DownloadService : Service() {
     }
 
     /// DEFAULT, not LOW: a LOW ("silent") notification is hidden on the
-    /// lock screen. No sound and no vibration. See spec/notifications.md.
+    /// lock screen. No sound and no vibration. See docs/notifications.md.
     private fun createChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(

@@ -1,8 +1,8 @@
 # Podkast: notes for Claude
 
-Commands live in the README, the one reference: "Setup" (tools, build,
-install on the phone) and "Development" (code generation, checks, schema
-changes). Don't copy them here.
+Commands live in two places, the one reference for each: the README "Setup"
+(tools, build, install on the phone) and `docs/development.md` (code
+generation, checks, dependencies, schema changes). Don't copy them here.
 
 ## Scope
 
@@ -14,16 +14,20 @@ changes). Don't copy them here.
 - A Play Store release for a few people is not decided: ask before you
   plan for it or for other platforms.
 
-## Specs
+## Docs
 
-`spec/` keeps the explanations and the decisions that the code does not
+`docs/` keeps the explanations and the decisions that the code does not
 show. Read the file before changing its subject; update it with the code.
 
-- `spec/behaviour.md`: the rules of some features (Cast, search, feeds,
+- `docs/architecture.md`: the layers, the folders, and how data is kept.
+- `docs/behaviour.md`: the rules of some features (Cast, search, feeds,
   schema history, device folder, playback service), too long for a comment.
-- `spec/notifications.md`: the Android notification channels, their
+- `docs/development.md`: checks, dependencies, database schema changes.
+- `docs/features.md`: what the app does, screen by screen.
+- `docs/notifications.md`: the Android notification channels, their
   importance, and why.
-- `spec/security-audit.md`: the security audit, its findings and their
+- `docs/releases.md`: versions from git tags, build numbers, releases.
+- `docs/security-audit.md`: the security audit, its findings and their
   fixes.
 
 ## Rules
@@ -39,7 +43,7 @@ show. Read the file before changing its subject; update it with the code.
   `podcast_index.json` may still be on the computer: never print it, never
   commit it.
 - Releases: a tag `v<version>` (minor for features, patch for fixes), then
-  `mise run release` (README, "Versions and releases"). Tag, push and
+  `mise run release` (`docs/releases.md`). Tag, push and
   release only when the user asks.
 - `dependencies-github-agentic-workflow.md` is the source of its
   `.lock.yml`: change the `.md`, then run

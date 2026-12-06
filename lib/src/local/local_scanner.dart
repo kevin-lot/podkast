@@ -32,7 +32,7 @@ const _imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
 const looseFilesTitle = 'Local files';
 
 /// Turns a folder of audio files into podcasts and episodes. Layout and
-/// rules: spec/behaviour.md.
+/// rules: docs/behaviour.md.
 class LocalScanner {
   const LocalScanner({required this.artworkCachePath, this.savedCoversPath});
 

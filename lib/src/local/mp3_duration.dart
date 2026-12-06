@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 /// The duration of an MP3 file, from its frame headers. The estimate of
-/// `audio_metadata_reader` is wrong for some LAME files (spec/behaviour.md).
+/// `audio_metadata_reader` is wrong for some LAME files (docs/behaviour.md).
 Duration? mp3Duration(File file) {
   final RandomAccessFile raf;
   try {
