@@ -10,6 +10,8 @@ import 'src/cast/cast_sync.dart';
 import 'src/cast/google_caster.dart';
 import 'src/data/cached_directory.dart';
 import 'src/data/chapters_file.dart';
+import 'src/data/feed_url_directory.dart';
+import 'src/data/http_client.dart';
 import 'src/data/itunes_search_client.dart';
 import 'src/data/merged_directory.dart';
 import 'src/data/podcast_index_client.dart';
@@ -128,7 +130,10 @@ Future<void> main() async {
   final cachedDirectory = CachedPodcastDirectory(
     MergedDirectory(apple: ItunesSearchClient(), index: podcastIndex),
   );
-  final directory = TypeaheadDirectory(cachedDirectory);
+  final directory = FeedUrlDirectory(
+    TypeaheadDirectory(cachedDirectory),
+    http: newHttpClient(),
+  );
   runApp(
     ProviderScope(
       overrides: [

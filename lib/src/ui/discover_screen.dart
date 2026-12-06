@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/podcast_index_client.dart';
+import '../data/rss_feed.dart' show FeedException;
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
 import 'artwork.dart';
@@ -44,7 +45,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: SearchBar(
                 controller: _searchController,
-                hintText: 'Search podcasts (3+ letters)',
+                hintText: 'Search podcasts, or paste an address',
                 leading: const Icon(Icons.search),
                 onChanged: _onQueryChanged,
                 onSubmitted: (value) {
@@ -82,6 +83,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   }
 
   String _errorText(Object error) => switch (error) {
+    FeedException(:final message) => message,
     PodcastIndexException(statusCode: null, :final message) => message,
     PodcastIndexException(statusCode: 401) =>
       'Podcast Index rejected the API credentials.',

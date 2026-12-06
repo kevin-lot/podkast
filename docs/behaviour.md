@@ -16,7 +16,7 @@ as if it plays on the phone:
   episode plays on the same speaker. With nothing queued, or a file on the
   phone next (it cannot be cast), casting ends.
 
-## Search (`MergedDirectory`, `TypeaheadDirectory`)
+## Search (`MergedDirectory`, `TypeaheadDirectory`, `FeedUrlDirectory`)
 
 Apple ranks by popularity. Podcast Index knows more podcasts, and gives
 the feed id and the description. The search asks both:
@@ -39,6 +39,17 @@ So, for many words, the search also runs without the last word. It keeps
 the results with a title or author word that starts with the last word,
 and merges both lists. Results with the typed text come first. Put a
 cache under it: the shorter query repeats while the last word grows.
+
+Some shows are in no directory. `FeedUrlDirectory` finds them by their
+address:
+
+- A search that is one web address reads that address, and asks no
+  directory. The address of a feed gives its show.
+- A web page gives the show of the first RSS feed that it announces, in a
+  `<link rel="alternate" type="application/rss+xml">` tag.
+- An address without a scheme (`site.fr/rss`) can also be a name. So the
+  search also asks the directories. The show of the address comes first.
+  When the address fails, only the directory results show.
 
 ## Feeds (`FeedRepository`, `uniqueEpisodes`)
 
