@@ -8,6 +8,52 @@ part of 'services.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Ends the app: a restore applies at the next start.
+
+@ProviderFor(appExit)
+final appExitProvider = AppExitProvider._();
+
+/// Ends the app: a restore applies at the next start.
+
+final class AppExitProvider
+    extends $FunctionalProvider<AppExit, AppExit, AppExit>
+    with $Provider<AppExit> {
+  /// Ends the app: a restore applies at the next start.
+  AppExitProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'appExitProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$appExitHash();
+
+  @$internal
+  @override
+  $ProviderElement<AppExit> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AppExit create(Ref ref) {
+    return appExit(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AppExit value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AppExit>(value),
+    );
+  }
+}
+
+String _$appExitHash() => r'073fa09c948b4a8b245e104cfda39ea6fdcc20c6';
+
 /// Saves whole podcasts into the device folder.
 
 @ProviderFor(archive)
@@ -53,6 +99,52 @@ final class ArchiveProvider
 }
 
 String _$archiveHash() => r'2babad0097e58d17114815f1d34e51ae61eeaeb0';
+
+/// The backup of all the data, and its restore.
+
+@ProviderFor(backups)
+final backupsProvider = BackupsProvider._();
+
+/// The backup of all the data, and its restore.
+
+final class BackupsProvider
+    extends $FunctionalProvider<Backups, Backups, Backups>
+    with $Provider<Backups> {
+  /// The backup of all the data, and its restore.
+  BackupsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'backupsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backupsHash();
+
+  @$internal
+  @override
+  $ProviderElement<Backups> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Backups create(Ref ref) {
+    return backups(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Backups value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Backups>(value),
+    );
+  }
+}
+
+String _$backupsHash() => r'181f1211d16991b378787e31864f7972b1e672b2';
 
 /// Google Cast (a [NoCaster] where unavailable).
 
@@ -418,6 +510,52 @@ final class FeedsProvider
 }
 
 String _$feedsHash() => r'aaf7062f9476fa7a385140645a21b1611825a897';
+
+/// Picks a file; `null` when cancelled. The system picker, but tests.
+
+@ProviderFor(filePathPicker)
+final filePathPickerProvider = FilePathPickerProvider._();
+
+/// Picks a file; `null` when cancelled. The system picker, but tests.
+
+final class FilePathPickerProvider
+    extends $FunctionalProvider<FilePathPicker, FilePathPicker, FilePathPicker>
+    with $Provider<FilePathPicker> {
+  /// Picks a file; `null` when cancelled. The system picker, but tests.
+  FilePathPickerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'filePathPickerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$filePathPickerHash();
+
+  @$internal
+  @override
+  $ProviderElement<FilePathPicker> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FilePathPicker create(Ref ref) {
+    return filePathPicker(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FilePathPicker value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FilePathPicker>(value),
+    );
+  }
+}
+
+String _$filePathPickerHash() => r'22d706239849ac95186ec27053f41ad41715ed21';
 
 @ProviderFor(folderPicker)
 final folderPickerProvider = FolderPickerProvider._();

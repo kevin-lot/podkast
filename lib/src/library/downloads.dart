@@ -156,6 +156,20 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
+  /// Deletes the files that no download row points to. After a restore, the
+  /// newer downloads have a file but no row.
+  Future<void> deleteUnlisted() async {
+    final directory = Directory(_directory);
+    if (!await directory.exists()) return;
+    final rows = await _db.select(_db.downloads).get();
+    final kept = {
+      for (final row in rows) ...[row.filePath, '${row.filePath}.part'],
+    };
+    await for (final entity in directory.list()) {
+      if (entity is File && !kept.contains(entity.path)) await entity.delete();
+    }
+  }
+
   @override
   void dispose() {
     for (final transfer in _transfers.values) {

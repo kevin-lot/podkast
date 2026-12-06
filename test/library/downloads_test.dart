@@ -266,6 +266,32 @@ void main() {
     expect(downloads.all.single.episode.guid, 'c');
     expect(dir.listSync().whereType<File>(), hasLength(1));
   });
+
+  test('deleteUnlisted deletes the files with no row', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final dir = Directory.systemTemp.createTempSync('podkast_unlisted_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final listed = File('${dir.path}/listed.mp3')..writeAsStringSync('a');
+    final part = File('${dir.path}/listed.mp3.part')..writeAsStringSync('a');
+    final unlisted = File('${dir.path}/unlisted.mp3')..writeAsStringSync('b');
+    await db
+        .into(db.downloads)
+        .insert(
+          DownloadsCompanion.insert(
+            createdAt: DateTime.utc(2026),
+            episodeKey: 'key',
+            filePath: listed.path,
+            status: DownloadStatus.done,
+          ),
+        );
+
+    await DownloadManager(db: db, directory: dir.path).deleteUnlisted();
+
+    expect(listed.existsSync(), isTrue);
+    expect(part.existsSync(), isTrue);
+    expect(unlisted.existsSync(), isFalse);
+  });
 }
 
 /// Records what the download service is told.

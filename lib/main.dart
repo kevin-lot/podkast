@@ -16,6 +16,7 @@ import 'src/data/podcast_index_client.dart';
 import 'src/data/rss_feed.dart';
 import 'src/data/typeahead_directory.dart';
 import 'src/db/database.dart';
+import 'src/library/backup.dart';
 import 'src/library/cover_seeds.dart';
 import 'src/library/download_keep_alive.dart';
 import 'src/library/downloads.dart';
@@ -45,8 +46,11 @@ import 'src/ui/root_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final db = AppDatabase.open();
   final support = await getApplicationSupportDirectory();
+  final settings = SharedPreferencesSettings();
+  // The restore chosen in the settings, before anything reads the data.
+  final restored = await applyPendingRestore(support.path, settings);
+  final db = AppDatabase.open();
 
   final history = ListeningHistory(DatabaseProgressStore(db));
   final subscriptions = SubscriptionStore(db);
@@ -66,8 +70,10 @@ Future<void> main() async {
       subscriptions.load(),
     ]),
   ).wait;
+  // The backup has no audio files: the newer ones have no row any more.
+  if (restored) await downloads.deleteUnlisted();
 
-  final sounds = PodcastSoundStore(SharedPreferencesSettings());
+  final sounds = PodcastSoundStore(settings);
   await sounds.load();
   final cache = await getApplicationCacheDirectory();
   // Downloaded episodes play from their file, so they work offline.
@@ -131,6 +137,9 @@ Future<void> main() async {
         podcastIndexKeyProvider.overrideWithValue(podcastIndexKey),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
+        backupsProvider.overrideWithValue(
+          Backups(db: db, settings: settings, supportFolder: support.path),
+        ),
         archiveProvider.overrideWithValue(
           PodcastArchive(
             coversDirectory: '${support.path}/covers',

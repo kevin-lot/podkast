@@ -21,7 +21,7 @@ lib/
   src/models/          Podcast, Episode
   src/data/            Podcast Index, Apple search, RSS, episode identity
   src/db/              SQLite schema, migrations, migration data imports
-  src/library/         Feeds, subscriptions, downloads, OPML, settings
+  src/library/         Feeds, subscriptions, downloads, OPML, backup, settings
   src/local/           The podcasts folder: scan, tags, MP3 durations
   src/playback/        Player, queue, progress, sleep timer, speed and boost
   src/cast/            Google Cast
@@ -57,3 +57,12 @@ All data is in SQLite (drift), in `podkast.sqlite` in the app's data folder
   first seen after it are new.
 - `shared_preferences` keeps small choices: the folder, "Hide played", the
   speed and boost of each podcast.
+
+## Backup and restore
+
+The backup is one SQLite file: a copy of `podkast.sqlite` made with
+`VACUUM INTO`, and a table `podkast_backup` for the format and the
+`shared_preferences` choices. Secrets stay out. A restore copies the file
+to the support folder. The next start puts it in place of the database,
+before anything opens it. Drift then upgrades an older schema. The
+decision: [0001](decisions/0001-backup.md).
