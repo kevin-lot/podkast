@@ -17,8 +17,8 @@ All the features: [docs/features.md](docs/features.md).
 
 ## Setup
 
-1. Get the plugin that checks the coding rules (`tool/hardening`, a git
-   submodule). Its repository is private: git needs SSH access to it.
+1. Get the plugin that checks the coding rules (`tools/hardening`, a
+   git submodule). Its repository is private: git needs SSH access to it.
 
    ```bash
    git submodule update --init

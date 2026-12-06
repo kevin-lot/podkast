@@ -8,17 +8,18 @@
 # The following line activates a set of recommended lints for Flutter apps,
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
-
 plugins:
-  # The rules of ~/Documents/dev/CLAUDE.md (tool/hardening, a git submodule).
+  # The rules of Hardening (tools/hardening, a git submodule). mise run hardening:update
+  # writes this entry: add a rule turned off under diagnostics, with its reason.
   hardening:
-    path: tool/hardening/dart
+    path: tools/hardening/tools/dart
     diagnostics:
+      no_else: true
       short_comments: true
       sorted_arguments: true
+      sorted_functions: true
   # Riverpod's own checks (missing ProviderScope, provider dependencies...).
   riverpod_lint: ^3.2.0
-
 analyzer:
   exclude:
     - android/**
@@ -26,10 +27,9 @@ analyzer:
     - ios/**
     - linux/**
     - macos/**
-    - tool/**
     - web/**
     - windows/**
-
+    - tools/hardening/**
 linter:
   # On top of flutter_lints. Sorted.
   rules:

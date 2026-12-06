@@ -1,3 +1,5 @@
+@tools/hardening/rules/index.md
+
 # Podkast: notes for Claude
 
 Commands live in two places, the one reference for each: the README "Setup"
