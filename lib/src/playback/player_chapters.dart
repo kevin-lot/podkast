@@ -46,6 +46,10 @@ class PlayerChapters {
   /// Changes of the feed chapters of [_current].
   StreamSubscription<(String?, String?)>? _feedChanges;
 
+  /// Downloads of chapters files in flight, by episode key and URL: a load
+  /// that starts meanwhile shares them.
+  final _inFlight = <(String, Uri), Future<List<Chapter>>>{};
+
   /// The number of the last load: only its result shows.
   var _lastLoad = 0;
 
@@ -98,6 +102,17 @@ class PlayerChapters {
         when row?.chaptersUrl == '$url') {
       return decodeChapters(stored);
     }
+    final key = episodeKey(item.podcast.feedUrl, item.episode.guid);
+    // A block body: `remove` returns this very future, and `whenComplete`
+    // would wait for it, forever.
+    return _inFlight[(key, url)] ??= _download(item, key, url).whenComplete(() {
+      _inFlight.remove((key, url));
+    });
+  }
+
+  /// Downloads the chapters file at [url], and stores its chapters in the
+  /// row of [key].
+  Future<List<Chapter>> _download(NowPlaying item, String key, Uri url) async {
     final List<Chapter> chapters;
     try {
       chapters = await _fetcher.fetchChapters(url);
@@ -106,7 +121,6 @@ class PlayerChapters {
       return const [];
     }
     if (chapters.isEmpty) return chapters;
-    final key = episodeKey(item.podcast.feedUrl, item.episode.guid);
     // Only while the feed still gives this file.
     await (_db.update(_db.episodes)..where(
           (e) => e.episodeKey.equals(key) & e.chaptersUrl.equals('$url'),

@@ -60,6 +60,23 @@ void main() {
     expect(filesRead, isEmpty);
   });
 
+  test('two loads during one download share it', () async {
+    final server = Completer<void>();
+    network.slow = server.future;
+    final store = chapters();
+    final first = store.load(item);
+    final second = store.load(item);
+    await pumpEventQueue();
+    server.complete();
+    expect(await first, _inJson);
+    expect(await second, _inJson);
+    expect(network.asked, hasLength(1));
+
+    // Done: the next load reads the stored chapters.
+    expect(await store.load(item), _inJson);
+    expect(network.asked, hasLength(1));
+  });
+
   test('the chapters file fails: the feed chapters, and a new try at the '
       'next play', () async {
     network.offline = true;

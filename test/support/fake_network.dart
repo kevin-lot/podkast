@@ -24,9 +24,13 @@ class FakeChaptersFetcher implements ChaptersFileFetcher {
   /// Fails like a phone offline.
   bool offline = false;
 
+  /// While set, each download waits for it: a slow server.
+  Future<void>? slow;
+
   @override
   Future<List<Chapter>> fetchChapters(Uri url) async {
     asked.add(url);
+    await slow;
     if (offline) throw const SocketException('offline');
     return chapters;
   }
