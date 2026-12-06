@@ -18,7 +18,10 @@ const backupFormat = 1;
 
 /// The file of [AppDatabase.open], in the app's support folder.
 const _databaseName = 'podkast.sqlite';
+const _damaged = BackupException('This backup is damaged.');
 const _metaTable = 'podkast_backup';
+const _notBackup = BackupException('Not a Podkast backup.');
+const _partName = 'backup.part.sqlite';
 const _pendingName = 'restore-pending.sqlite';
 
 /// A file that this version of Podkast cannot restore. [message] is for the
@@ -51,30 +54,18 @@ class Backups {
   /// Writes `podkast-backup-<yyyy-mm-dd>.sqlite` in [folder]: the database
   /// and the small choices. The Podcast Index key stays out: it is a secret.
   Future<File> export(String folder, {DateTime? now}) async {
-    final file = File(
-      '$folder/${exportName('backup', 'sqlite', now ?? DateTime.now())}',
-    );
-    await file.parent.create(recursive: true);
-    // VACUUM INTO refuses a file that exists.
-    if (await file.exists()) await file.delete();
-    await _db.customStatement('VACUUM INTO ?', [file.path]);
-    final preferences = await _settings.getAll();
-    final copy = sqlite3.open(file.path);
+    // Built in the app's folder: Download never gets a half-written file.
+    final part = File('$_supportFolder/$_partName');
     try {
-      copy.execute(
-        'CREATE TABLE $_metaTable (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-      );
-      final insert = copy.prepare(
-        'INSERT INTO $_metaTable (key, value) VALUES (?, ?)',
-      );
-      insert
-        ..execute(['format', '$backupFormat'])
-        ..execute(['preferences', jsonEncode(preferences)])
-        ..close();
+      // VACUUM INTO refuses a file that exists.
+      if (await part.exists()) await part.delete();
+      await _db.customStatement('VACUUM INTO ?', [part.path]);
+      _addMeta(part.path, await _settings.getAll());
+      await Directory(folder).create(recursive: true);
+      return await _copyToFreeName(part, folder, now ?? DateTime.now());
     } finally {
-      copy.close();
+      if (await part.exists()) await part.delete();
     }
-    return file;
   }
 
   /// Checks the backup at [path], then copies it for [applyPendingRestore].
@@ -111,11 +102,26 @@ Future<bool> applyPendingRestore(
     await pending.rename('$supportFolder/$_databaseName');
     await settings.replaceAll(preferences);
     return true;
-  } on Exception catch (e) {
+  } on Object catch (e) {
     // A bad file must not stop every start: the data stays as it was.
     debugPrint('Restore failed: $e');
     if (await pending.exists()) await pending.delete();
     return false;
+  }
+}
+
+void _addMeta(String path, Map<String, Object?> preferences) {
+  final copy = sqlite3.open(path);
+  try {
+    copy.execute(
+      'CREATE TABLE $_metaTable (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
+    copy.prepare('INSERT INTO $_metaTable (key, value) VALUES (?, ?)')
+      ..execute(['format', '$backupFormat'])
+      ..execute(['preferences', jsonEncode(preferences)])
+      ..close();
+  } finally {
+    copy.close();
   }
 }
 
@@ -124,39 +130,80 @@ void _check(String path, int schemaVersion) {
   try {
     copy = sqlite3.open(path, mode: OpenMode.readOnly);
   } on SqliteException {
-    throw const BackupException('Not a Podkast backup.');
+    throw _notBackup;
   }
   try {
-    final format = _readFormat(copy);
-    if (format == null) throw const BackupException('Not a Podkast backup.');
+    final format = int.tryParse(_readMeta(copy, 'format') ?? '');
+    if (format == null) throw _notBackup;
     if (format > backupFormat || copy.userVersion > schemaVersion) {
       throw const BackupException(
         'This backup comes from a newer Podkast. Update the app first.',
       );
     }
+    if (copy.select('PRAGMA quick_check').first.values.first != 'ok') {
+      throw _damaged;
+    }
+    _readPreferences(copy);
+  } on SqliteException {
+    throw _damaged;
   } finally {
     copy.close();
   }
 }
 
-int? _readFormat(Database copy) {
+/// Scoped storage hides the files of a previous install, and refuses to
+/// replace them. So a name that fails gives way to the next one.
+Future<File> _copyToFreeName(File part, String folder, DateTime at) async {
+  final name = exportName('backup', 'sqlite', at);
+  FileSystemException? last;
+  for (var n = 1; n <= 20; n++) {
+    final suffix = n == 1 ? '' : '-$n';
+    final target = File(
+      '$folder/${name.replaceFirst('.sqlite', '$suffix.sqlite')}',
+    );
+    if (await target.exists()) continue;
+    try {
+      return await part.copy(target.path);
+    } on FileSystemException catch (e) {
+      last = e;
+    }
+  }
+  throw last ?? FileSystemException('No free name for the backup', folder);
+}
+
+bool _isPreference(Object? value) => switch (value) {
+  bool() || num() || String() => true,
+  List<Object?>() => value.every((item) => item is String),
+  _ => false,
+};
+
+/// The value of [key] in the table of a backup. Null when the file is not
+/// a backup.
+String? _readMeta(Database copy, String key) {
   try {
     final rows = copy.select('SELECT value FROM $_metaTable WHERE key = ?', [
-      'format',
+      key,
     ]);
     if (rows.isEmpty) return null;
-    return int.tryParse(rows.first['value'] as String);
+    final value = rows.first['value'];
+    return value is String ? value : null;
   } on SqliteException {
-    // Not a database, or a database without the table of a backup.
     return null;
   }
 }
 
+/// Throws a [BackupException] when the choices are not the types that
+/// `shared_preferences` keeps.
 Map<String, Object?> _readPreferences(Database copy) {
-  final rows = copy.select('SELECT value FROM $_metaTable WHERE key = ?', [
-    'preferences',
-  ]);
-  if (rows.isEmpty) return const {};
-  return (jsonDecode(rows.first['value'] as String) as Map)
-      .cast<String, Object?>();
+  final text = _readMeta(copy, 'preferences');
+  if (text == null) return const {};
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    throw _damaged;
+  }
+  if (decoded is! Map<String, Object?>) throw _damaged;
+  if (!decoded.values.every(_isPreference)) throw _damaged;
+  return decoded;
 }

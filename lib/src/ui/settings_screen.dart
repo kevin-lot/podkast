@@ -205,7 +205,12 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
     messenger.showSnackBar(SnackBar(content: Text('Restore failed: $e')));
     return;
   }
-  await ref.read(playbackProvider).stop();
+  try {
+    await ref.read(playbackProvider).stop();
+  } on Object catch (e) {
+    // The restore waits for the next start: the app must close anyway.
+    debugPrint('Stop before restore failed: $e');
+  }
   await ref.read(appExitProvider)();
 }
 

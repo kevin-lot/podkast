@@ -7,6 +7,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/models/podcast.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../support/fake_storage.dart';
@@ -57,10 +58,16 @@ void main() {
     );
   });
 
-  test('a second export on the same day replaces the file', () async {
+  test('a second export on the same day takes the next name', () async {
+    final first = await export();
+    final second = await export();
+    expect(first.path, endsWith('/podkast-backup-2026-12-06.sqlite'));
+    expect(second.path, endsWith('/podkast-backup-2026-12-06-2.sqlite'));
+  });
+
+  test('export leaves no file in the app folder', () async {
     await export();
-    await export();
-    expect(Directory('${folder.path}/Download').listSync(), hasLength(1));
+    expect(Directory(support).listSync(), isEmpty);
   });
 
   test('a restore at the next start brings back the data', () async {
@@ -91,6 +98,17 @@ void main() {
   test('without a staged backup, the start changes nothing', () async {
     expect(await applyPendingRestore(support, settings), isFalse);
     expect(await settings.getAll(), {'episodes.hidePlayed': true});
+  });
+
+  test('staged choices of a wrong type are dropped at the start', () async {
+    final file = await export();
+    _setPreferences(file.path, '[]');
+    await File(file.path).copy('$support/restore-pending.sqlite');
+
+    expect(await applyPendingRestore(support, settings), isFalse);
+
+    expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
+    expect(File('$support/podkast.sqlite').existsSync(), isFalse);
   });
 
   test('a bad staged file is dropped, and the data stays', () async {
@@ -155,6 +173,40 @@ void main() {
       );
     });
 
+    for (final (name, preferences) in [
+      ('not JSON', '{'),
+      ('not an object', '[]'),
+      ('a list of numbers', '{"list": [1]}'),
+      ('a nested object', '{"map": {}}'),
+    ]) {
+      test('refuses choices that are $name', () async {
+        final file = await export();
+        _setPreferences(file.path, preferences);
+        expect(
+          () => backupsOf(db).check(file.path),
+          throwsA(_message('This backup is damaged.')),
+        );
+      });
+    }
+
+    test('refuses a damaged database', () async {
+      for (var i = 0; i < 200; i++) {
+        await SubscriptionStore(db).subscribe(
+          Podcast(feedUrl: Uri.parse('https://e.com/$i'), title: 'Show $i'),
+        );
+      }
+      final file = await export();
+      final bytes = file.readAsBytesSync();
+      // Page 2 belongs to a table of the app, not to the table of the backup.
+      final pageSize = bytes[16] << 8 | bytes[17];
+      bytes.fillRange(pageSize, pageSize * 2, 0x55);
+      file.writeAsBytesSync(bytes);
+      expect(
+        () => backupsOf(db).check(file.path),
+        throwsA(_message('This backup is damaged.')),
+      );
+    });
+
     test('a refused file is not staged', () async {
       final file = File('${folder.path}/notes.txt')..writeAsStringSync('hi');
       await expectLater(
@@ -168,3 +220,9 @@ void main() {
 
 Matcher _message(Object matcher) =>
     isA<BackupException>().having((e) => e.message, 'message', matcher);
+
+void _setPreferences(String path, String json) => sqlite3.open(path)
+  ..execute("UPDATE podkast_backup SET value = ? WHERE key = 'preferences'", [
+    json,
+  ])
+  ..close();

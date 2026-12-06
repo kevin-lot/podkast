@@ -2,7 +2,7 @@
 
 - Date: 2026-12-06
 - Status: proposed
-- Pull request: to come
+- Pull request: [#11](https://github.com/kevin-lot/podkast/pull/11)
 
 ## Context
 
@@ -18,6 +18,10 @@ uninstall.
 - One SQLite file, `podkast-backup-<yyyy-mm-dd>.sqlite`, in `Download/`.
 - `VACUUM INTO` copies the open database. The copy is consistent, also
   while the player saves progress.
+- The app builds the file in its own folder, then copies it to
+  `Download/`. Thus `Download/` never gets a half-written file.
+- When the name is not free, the app adds `-2`, `-3`. Android does not let
+  a new install replace a file of the old install.
 - A table `podkast_backup` keeps the format of the file and the choices of
   `shared_preferences`, as JSON.
 - The Podcast Index key stays out. It is a secret, and the file is in a
@@ -28,14 +32,15 @@ uninstall.
 ### The restore
 
 1. The app checks the file. It refuses a file that is not a backup. It
-   refuses a newer format or a newer database schema.
+   refuses a newer format or a newer database schema. It refuses a damaged
+   file: `PRAGMA quick_check` fails, or the choices have a wrong type.
 2. The user confirms.
 3. The app copies the file to its support folder. Then the player stops,
    and the app closes.
 4. At the next start, the app puts the file in place of the database.
    Then it writes the choices. Drift upgrades an older schema.
 5. If this step fails, the app deletes the copy and keeps the current
-   data.
+   data. Any error counts, so a bad file cannot stop each start.
 
 ## Other options
 

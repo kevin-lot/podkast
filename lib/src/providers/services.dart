@@ -127,10 +127,10 @@ SubscriptionStore subscriptions(Ref ref) => _notOverridden('subscriptions');
 TextFilePicker textFilePicker(Ref ref) =>
     () async => (await openFile())?.readAsString();
 
+typedef AppExit = Future<void> Function();
+
 /// Where exports go: the Download folder, which any app may write to.
 typedef ExportFolder = Future<String> Function();
-
-typedef AppExit = Future<void> Function();
 
 typedef FilePathPicker = Future<String?> Function();
 

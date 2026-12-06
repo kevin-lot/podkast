@@ -244,7 +244,7 @@ final class CurrentChapterProvider
   }
 }
 
-String _$currentChapterHash() => r'48b0be85f3f03868ba144510749e9d32db4240e0';
+String _$currentChapterHash() => r'469d4d0fc355f5b06051fc1edf4389b01916fd4f';
 
 /// The speed and boost of the podcast in the player, or null.
 

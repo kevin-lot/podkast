@@ -112,7 +112,9 @@ Future<TestApp> pumpApp(
   FakeDirectory? directory,
   ListeningHistory? history,
   LocalLibrary Function(AppDatabase db)? library,
+  FilePathPicker? pickFile,
   FolderPicker? pickFolder,
+  AppExit? exitApp,
   ExportFolder? exportFolder,
   TextFilePicker? pickTextFile,
   FakeFeedFetcher? feedFetcher,
@@ -123,8 +125,6 @@ Future<TestApp> pumpApp(
   Future<void> Function(ListeningHistory history)? seedProgress,
   StorageSpace? storage,
   PodcastIndexKeyStore? podcastIndexKey,
-  AppExit? exitApp,
-  FilePathPicker? pickFile,
 }) async {
   final db = memoryDatabase();
   addTearDown(db.close);
