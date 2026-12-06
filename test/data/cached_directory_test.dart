@@ -44,15 +44,6 @@ void main() {
     expect(inner.searches, 2);
   });
 
-  test('keeps the case of an address, which has a path', () async {
-    final inner = _CountingDirectory();
-    final directory = CachedPodcastDirectory(inner);
-
-    await directory.search('https://a.fr/Show.xml');
-    await directory.search('https://a.fr/show.xml');
-    expect(inner.searches, 2);
-  });
-
   test('does not cache partial results: one source missing', () async {
     final inner = _CountingDirectory()..partial = true;
     final directory = CachedPodcastDirectory(inner);

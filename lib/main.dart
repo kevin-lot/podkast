@@ -10,8 +10,6 @@ import 'src/cast/cast_sync.dart';
 import 'src/cast/google_caster.dart';
 import 'src/data/cached_directory.dart';
 import 'src/data/chapters_file.dart';
-import 'src/data/feed_url_directory.dart';
-import 'src/data/http_client.dart';
 import 'src/data/itunes_search_client.dart';
 import 'src/data/merged_directory.dart';
 import 'src/data/podcast_index_client.dart';
@@ -127,14 +125,10 @@ Future<void> main() async {
     credentials: () => podcastIndexKey.credentials,
   );
   // Apple ranks by popularity, Podcast Index knows more shows: both.
-  final directory = TypeaheadDirectory(
-    CachedPodcastDirectory(
-      FeedUrlDirectory(
-        MergedDirectory(apple: ItunesSearchClient(), index: podcastIndex),
-        http: newHttpClient(),
-      ),
-    ),
+  final cachedDirectory = CachedPodcastDirectory(
+    MergedDirectory(apple: ItunesSearchClient(), index: podcastIndex),
   );
+  final directory = TypeaheadDirectory(cachedDirectory);
   runApp(
     ProviderScope(
       overrides: [

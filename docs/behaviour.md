@@ -16,7 +16,7 @@ as if it plays on the phone:
   episode plays on the same speaker. With nothing queued, or a file on the
   phone next (it cannot be cast), casting ends.
 
-## Search (`MergedDirectory`, `TypeaheadDirectory`, `FeedUrlDirectory`)
+## Search (`MergedDirectory`, `TypeaheadDirectory`)
 
 Apple ranks by popularity. Podcast Index knows more podcasts, and gives
 the feed id and the description. The search asks both:
@@ -39,25 +39,6 @@ So, for many words, the search also runs without the last word. It keeps
 the results with a title or author word that starts with the last word,
 and merges both lists. Results with the typed text come first. Put a
 cache under it: the shorter query repeats while the last word grows.
-
-Some shows are in no directory. `FeedUrlDirectory` finds them by their
-address:
-
-- A search that is one web address reads that address, and asks no
-  directory. The address of a feed gives its show. A web page is not a
-  feed: its RSS links are not followed.
-- An address without a scheme (`site.fr/rss`) can also be a name. So the
-  search also asks the directories. The show of the address comes first.
-  When the address fails, only the directory results show.
-- Without a scheme, a term is an address only with a path or with two dots
-  in its host. So a name such as `mr.robot` sends no request to a host.
-- The show keeps the address that was asked, because a redirect can be
-  temporary. A directory result with the address after the redirects is
-  the same show, so it does not show.
-- A Unicode domain becomes its punycode form (`xn--`).
-- Answers go through the same 10-minute cache as the directories. A network
-  failure, a server error (5xx) or a request to wait (408, 429) is not
-  kept.
 
 ## Feeds (`FeedRepository`, `uniqueEpisodes`)
 

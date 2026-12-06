@@ -37,10 +37,7 @@ class FakeChaptersFetcher implements ChaptersFileFetcher {
 }
 
 class FakeDirectory implements PodcastDirectory {
-  FakeDirectory({this.error, this.results});
-
-  /// What every search throws, when set.
-  final Object? error;
+  FakeDirectory({this.results});
 
   /// What every search finds; by default, [dartPodcast] for "dart".
   final List<Podcast>? results;
@@ -54,7 +51,6 @@ class FakeDirectory implements PodcastDirectory {
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     searches.add(term);
-    if (error case final error?) throw error;
     if (results case final results?) return results;
     return term.contains('dart') ? [dartPodcast] : const [];
   }

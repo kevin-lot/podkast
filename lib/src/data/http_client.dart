@@ -34,26 +34,6 @@ class BodyTooLarge implements Exception {
   String toString() => 'BodyTooLarge: more than $maxBytes bytes from $url';
 }
 
-/// A response with the address after the redirects. The class of the http
-/// package that does this is not public.
-class StreamedResponseWithUrl extends http.StreamedResponse
-    implements http.BaseResponseWithUrl {
-  StreamedResponseWithUrl(
-    super.stream,
-    super.statusCode, {
-    required this.url,
-    super.contentLength,
-    super.headers,
-    super.isRedirect,
-    super.persistentConnection,
-    super.reasonPhrase,
-    super.request,
-  });
-
-  @override
-  final Uri url;
-}
-
 /// Stops a request when the server is silent for [timeout]. Else a silent
 /// server blocks a refresh or a download for ever.
 class TimeoutClient extends http.BaseClient {
@@ -78,7 +58,7 @@ class TimeoutClient extends http.BaseClient {
         sink.close();
       },
     );
-    return StreamedResponseWithUrl(
+    return http.StreamedResponse(
       body,
       response.statusCode,
       contentLength: encoding == 'identity' ? response.contentLength : null,
@@ -87,11 +67,6 @@ class TimeoutClient extends http.BaseClient {
       persistentConnection: response.persistentConnection,
       reasonPhrase: response.reasonPhrase,
       request: response.request,
-      // The address after the redirects: relative links resolve on it.
-      url: switch (response) {
-        http.BaseResponseWithUrl(:final url) => url,
-        _ => request.url,
-      },
     );
   }
 }
