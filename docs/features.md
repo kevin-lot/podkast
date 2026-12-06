@@ -101,6 +101,9 @@ What Podkast does, screen by screen.
   and the choices. It does not keep the audio files or the Podcast Index
   key. A restore replaces all the data on the device. Podkast closes:
   open it again to finish. A backup from a newer Podkast is refused.
+  When the podcasts folder of the backup does not exist on this device,
+  the folder of this device stays. Downloaded files that the backup does
+  not list are deleted.
 - Downloads: the list, the space used, delete.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>). They stay on the device,

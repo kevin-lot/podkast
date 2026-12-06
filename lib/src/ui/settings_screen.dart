@@ -91,18 +91,26 @@ class SettingsScreen extends ConsumerWidget {
       MaterialPageRoute(builder: (_) => const SettingsScreen());
 }
 
+/// A second tap while a backup runs would only write a copy of it.
 Future<void> _backUp(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
+  final backups = ref.read(backupsProvider);
+  if (backups.exporting) return;
+  messenger.showSnackBar(const SnackBar(content: Text('Backing up…')));
+  SnackBar result;
   try {
     final folder = await ref.read(exportFolderProvider)();
-    final file = await ref.read(backupsProvider).export(folder);
+    final file = await backups.export(folder);
     final name = file.uri.pathSegments.last;
-    messenger.showSnackBar(
-      SnackBar(content: Text('Backed up to ${folderName(folder)}/$name.')),
+    result = SnackBar(
+      content: Text('Backed up to ${folderName(folder)}/$name.'),
     );
   } on Exception catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Backup failed: $e')));
+    result = SnackBar(content: Text('Backup failed: $e'));
   }
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(result);
 }
 
 Future<void> _export(BuildContext context, WidgetRef ref) async {
@@ -172,7 +180,7 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
   final path = await ref.read(filePathPickerProvider)();
   if (path == null) return;
   try {
-    backups.check(path);
+    await backups.check(path);
   } on BackupException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e.message)));
     return;

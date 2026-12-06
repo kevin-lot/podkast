@@ -134,6 +134,30 @@ void main() {
     expect(File('$support/podkast.sqlite').existsSync(), isTrue);
   });
 
+  group('the podcasts folder', () {
+    Future<Map<String, Object?>> restoreWith(String backupFolder) async {
+      await settings.setString('local.folder', backupFolder);
+      final file = await export();
+      await backupsOf(db).stageRestore(file.path);
+      final here = MemorySettings();
+      await here.setString('local.folder', '/here');
+      await applyPendingRestore(support, here);
+      return here.getAll();
+    }
+
+    test('of the backup, when it exists here', () async {
+      final choices = await restoreWith(folder.path);
+      expect(choices['local.folder'], folder.path);
+      expect(choices['episodes.hidePlayed'], isTrue);
+    });
+
+    test('of this device, when the backup\'s is missing', () async {
+      final choices = await restoreWith('/no/such/folder');
+      expect(choices['local.folder'], '/here');
+      expect(choices['episodes.hidePlayed'], isTrue);
+    });
+  });
+
   test('without a staged backup, the start changes nothing', () async {
     expect(await applyPendingRestore(support, settings), isFalse);
     expect(await settings.getAll(), {'episodes.hidePlayed': true});
@@ -166,34 +190,34 @@ void main() {
       final file = await export();
       final copy = sqlite3.open(file.path)..userVersion = 10;
       copy.close();
-      expect(() => backupsOf(db).check(file.path), returnsNormally);
+      await backupsOf(db).check(file.path);
     });
 
     test('refuses a schema older than the first backup', () async {
       final file = await export();
       final copy = sqlite3.open(file.path)..userVersion = 9;
       copy.close();
-      expect(
-        () => backupsOf(db).check(file.path),
+      await expectLater(
+        backupsOf(db).check(file.path),
         throwsA(_message('Not a Podkast backup.')),
       );
     });
 
-    test('refuses a file that is not a database', () {
+    test('refuses a file that is not a database', () async {
       final file = File('${folder.path}/notes.txt')..writeAsStringSync('hi');
-      expect(
-        () => backupsOf(db).check(file.path),
+      await expectLater(
+        backupsOf(db).check(file.path),
         throwsA(_message('Not a Podkast backup.')),
       );
     });
 
-    test('refuses a database that is not a backup', () {
+    test('refuses a database that is not a backup', () async {
       final path = '${folder.path}/other.sqlite';
       sqlite3.open(path)
         ..execute('CREATE TABLE t (x)')
         ..close();
-      expect(
-        () => backupsOf(db).check(path),
+      await expectLater(
+        backupsOf(db).check(path),
         throwsA(_message('Not a Podkast backup.')),
       );
     });
@@ -202,9 +226,23 @@ void main() {
       final file = await export();
       final copy = sqlite3.open(file.path)..userVersion = db.schemaVersion + 1;
       copy.close();
-      expect(
-        () => backupsOf(db).check(file.path),
+      await expectLater(
+        backupsOf(db).check(file.path),
         throwsA(_message(contains('newer Podkast'))),
+      );
+    });
+
+    test('refuses a backup with a trigger', () async {
+      final file = await export();
+      sqlite3.open(file.path)
+        ..execute(
+          'CREATE TRIGGER wipe AFTER INSERT ON subscriptions '
+          'BEGIN DELETE FROM subscriptions; END',
+        )
+        ..close();
+      await expectLater(
+        backupsOf(db).check(file.path),
+        throwsA(_message('Not a Podkast backup.')),
       );
     });
 
@@ -216,8 +254,8 @@ void main() {
           "WHERE key = 'format'",
         )
         ..close();
-      expect(
-        () => backupsOf(db).check(file.path),
+      await expectLater(
+        backupsOf(db).check(file.path),
         throwsA(_message(contains('newer Podkast'))),
       );
     });
@@ -231,8 +269,8 @@ void main() {
       test('refuses choices that are $name', () async {
         final file = await export();
         _setPreferences(file.path, preferences);
-        expect(
-          () => backupsOf(db).check(file.path),
+        await expectLater(
+          backupsOf(db).check(file.path),
           throwsA(_message('This backup is damaged.')),
         );
       });
@@ -250,8 +288,8 @@ void main() {
       final pageSize = bytes[16] << 8 | bytes[17];
       bytes.fillRange(pageSize, pageSize * 2, 0x55);
       file.writeAsBytesSync(bytes);
-      expect(
-        () => backupsOf(db).check(file.path),
+      await expectLater(
+        backupsOf(db).check(file.path),
         throwsA(_message('This backup is damaged.')),
       );
     });

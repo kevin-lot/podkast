@@ -4,11 +4,13 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../db/database.dart';
+import '../local/folder_preference.dart';
 import 'export_name.dart';
 import 'settings.dart';
 
@@ -55,24 +57,36 @@ class Backups {
 
   /// The end of the last export: exports share one temp file, so they wait.
   Future<void> _last = Future.value();
+
+  /// The exports that run or wait.
+  int _running = 0;
   final Settings _settings;
   final String _supportFolder;
 
   /// Throws a [BackupException] when this version cannot restore the backup
-  /// at [path].
-  void check(String path) => _check(path, _db.schemaVersion);
+  /// at [path]. In an isolate: the check reads the whole file.
+  Future<void> check(String path) {
+    final schemaVersion = _db.schemaVersion;
+    return Isolate.run(() => _check(path, schemaVersion));
+  }
 
   /// Writes `podkast-backup-<yyyy-mm-dd>.sqlite` in [folder]: the database
   /// and the small choices. The Podcast Index key stays out: it is a secret.
   Future<File> export(String folder, {DateTime? now}) {
-    final done = _last.then((_) => _export(folder, now ?? DateTime.now()));
+    _running++;
+    final done = _last
+        .then((_) => _export(folder, now ?? DateTime.now()))
+        .whenComplete(() => _running--);
     _last = done.then<void>((_) {}, onError: (_) {});
     return done;
   }
 
+  /// Whether an export runs or waits.
+  bool get exporting => _running > 0;
+
   /// Checks the backup at [path], then copies it for [applyPendingRestore].
   Future<void> stageRestore(String path) async {
-    check(path);
+    await check(path);
     final pending = '$_supportFolder/$_pendingName';
     // A copy cut short must not look like a backup at the next start.
     final part = await File(path).copy('$pending.part');
@@ -124,7 +138,8 @@ Future<bool> applyPendingRestore(
     return false;
   }
   try {
-    await settings.replaceAll(preferences);
+    final current = await settings.getAll();
+    await settings.replaceAll(_withLocalFolder(preferences, current));
   } on Object catch (e) {
     // The data is back: only some small choices are lost.
     debugPrint('Restore: the data is back, but not the choices: $e');
@@ -166,6 +181,11 @@ void _check(String path, int schemaVersion) {
     if (copy.select('PRAGMA quick_check').first.values.first != 'ok') {
       throw _damaged;
     }
+    // Podkast has none: they would run inside the app after the restore.
+    final foreign = copy.select(
+      "SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view')",
+    );
+    if (foreign.isNotEmpty) throw _notBackup;
     _readPreferences(copy);
   } on SqliteException {
     throw _damaged;
@@ -242,4 +262,19 @@ Map<String, Object?> _readPreferences(Database copy) {
   if (decoded is! Map<String, Object?>) throw _damaged;
   if (!decoded.values.every(_isPreference)) throw _damaged;
   return decoded;
+}
+
+/// The folder of another device may not exist here: this device's folder
+/// stays.
+Map<String, Object?> _withLocalFolder(
+  Map<String, Object?> restored,
+  Map<String, Object?> current,
+) {
+  final folder = restored[localFolderKey];
+  if (folder is! String || Directory(folder).existsSync()) return restored;
+  return {
+    for (final MapEntry(:key, :value) in restored.entries)
+      if (key != localFolderKey) key: value,
+    localFolderKey: ?current[localFolderKey],
+  };
 }

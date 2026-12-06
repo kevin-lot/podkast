@@ -45,6 +45,24 @@ void main() {
     expect(path, endsWith('.sqlite'));
   });
 
+  testWidgets('back up says it runs, and a second tap waits', (tester) async {
+    await pumpApp(tester, exportFolder: () async => download.path);
+    await openSettings(tester);
+
+    await tester.tap(find.text('Back up'));
+    await tester.pump();
+    expect(find.text('Backing up…'), findsOneWidget);
+    await tester.tap(find.text('Back up'));
+    final saved = find.textContaining('Backed up to');
+    await settleIo(tester, saved);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+
+    expect(saved, findsOneWidget);
+    expect(download.listSync(), hasLength(1));
+  });
+
   testWidgets('restore asks, then stops the player and closes', (tester) async {
     late String path;
     var exited = false;
@@ -57,7 +75,7 @@ void main() {
     path = await backUp(tester);
 
     await tester.tap(find.text('Restore a backup'));
-    await tester.pumpAndSettle();
+    await settleIo(tester, find.text('Restore this backup?'));
     expect(find.text('Restore this backup?'), findsOneWidget);
     await tester.tap(find.text('Restore'));
     final pending = File('${app.supportFolder}/restore-pending.sqlite');
@@ -85,7 +103,7 @@ void main() {
     path = await backUp(tester);
 
     await tester.tap(find.text('Restore a backup'));
-    await tester.pumpAndSettle();
+    await settleIo(tester, find.text('Cancel'));
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
@@ -103,7 +121,7 @@ void main() {
     await openSettings(tester);
 
     await tester.tap(find.text('Restore a backup'));
-    await tester.pumpAndSettle();
+    await settleIo(tester, find.text('Not a Podkast backup.'));
 
     expect(find.text('Not a Podkast backup.'), findsOneWidget);
     expect(find.text('Restore this backup?'), findsNothing);

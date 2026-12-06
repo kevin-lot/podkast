@@ -33,12 +33,17 @@ uninstall.
 
 1. The app checks the file. It refuses a file that is not a backup. It
    refuses a newer format or a newer database schema. It refuses a damaged
-   file: `PRAGMA quick_check` fails, or the choices have a wrong type.
+   file: `PRAGMA quick_check` fails, or the choices have a wrong type. It
+   refuses a trigger or a view: Podkast has none, and they would run in
+   the app. The check runs in an isolate, so the screen does not stop.
 2. The user confirms.
 3. The app copies the file to its support folder. Then the player stops,
    and the app closes.
 4. At the next start, the app puts the file in place of the database.
    Then it writes the choices. Drift upgrades an older schema.
+   - When the podcasts folder of the backup does not exist here, the
+     folder of this device stays.
+   - The app deletes the downloaded files that no row lists.
 5. If this step fails, the app deletes the copy and keeps the current
    data. Any error counts, so a bad file cannot stop each start.
 

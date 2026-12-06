@@ -49,7 +49,7 @@ Future<void> main() async {
   final support = await getApplicationSupportDirectory();
   final settings = SharedPreferencesSettings();
   // The restore chosen in the settings, before anything reads the data.
-  await applyPendingRestore(support.path, settings);
+  final restored = await applyPendingRestore(support.path, settings);
   final db = AppDatabase.open();
 
   final history = ListeningHistory(DatabaseProgressStore(db));
@@ -70,6 +70,8 @@ Future<void> main() async {
       subscriptions.load(),
     ]),
   ).wait;
+  // The backup has no audio files: the newer ones have no row any more.
+  if (restored) await downloads.deleteUnlisted();
 
   final sounds = PodcastSoundStore(settings);
   await sounds.load();
