@@ -11,6 +11,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../cast/caster.dart';
 import '../data/episode_source.dart';
 import '../data/podcast_index_client.dart';
+import '../library/backup.dart';
 import '../library/cover_seeds.dart';
 import '../library/downloads.dart';
 import '../library/feed_repository.dart';
@@ -27,9 +28,18 @@ import '../ratings/apple_ratings.dart';
 
 part 'services.g.dart';
 
+/// Ends the app: a restore applies at the next start.
+@Riverpod(keepAlive: true)
+AppExit appExit(Ref ref) =>
+    () async => exit(0);
+
 /// Saves whole podcasts into the device folder.
 @Riverpod(keepAlive: true)
 PodcastArchive archive(Ref ref) => _notOverridden('archive');
+
+/// The backup of all the data, and its restore.
+@Riverpod(keepAlive: true)
+Backups backups(Ref ref) => _notOverridden('backups');
 
 /// Google Cast (a [NoCaster] where unavailable).
 @Riverpod(keepAlive: true)
@@ -64,6 +74,11 @@ ExportFolder exportFolder(Ref ref) => () async {
 /// Online feeds, stored in the database.
 @Riverpod(keepAlive: true)
 FeedRepository feeds(Ref ref) => _notOverridden('feeds');
+
+/// Picks a file; `null` when cancelled. The system picker, but tests.
+@Riverpod(keepAlive: true)
+FilePathPicker filePathPicker(Ref ref) =>
+    () async => (await openFile())?.path;
 
 @Riverpod(keepAlive: true)
 FolderPicker folderPicker(Ref ref) =>
@@ -109,6 +124,10 @@ TextFilePicker textFilePicker(Ref ref) =>
 
 /// Where exports go: the Download folder, which any app may write to.
 typedef ExportFolder = Future<String> Function();
+
+typedef AppExit = Future<void> Function();
+
+typedef FilePathPicker = Future<String?> Function();
 
 @Riverpod(keepAlive: true)
 TrendingStore trending(Ref ref) => _notOverridden('trending');

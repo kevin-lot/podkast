@@ -1,5 +1,5 @@
 /// The settings, opened from the logo: downloads, the Podcast Index key,
-/// the subscriptions as OPML, and the podcasts folder.
+/// the subscriptions as OPML, the backup, and the podcasts folder.
 library;
 
 import 'dart:io' show FileSystemException;
@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_version.dart';
+import '../library/backup.dart';
 import '../library/subscriptions_transfer.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
@@ -54,6 +55,19 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text('From an OPML file of any podcast app'),
             title: const Text('Import subscriptions'),
           ),
+          const _Section('Backup'),
+          ListTile(
+            leading: const Icon(Icons.save_outlined),
+            onTap: () => _backUp(context, ref),
+            subtitle: const Text('All your data in one file in Download'),
+            title: const Text('Back up'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.restore),
+            onTap: () => _restore(context, ref),
+            subtitle: const Text('Replaces all the data on this device'),
+            title: const Text('Restore a backup'),
+          ),
           const _Section('On this device'),
           ListTile(
             leading: const Icon(Icons.folder_open),
@@ -75,6 +89,20 @@ class SettingsScreen extends ConsumerWidget {
 
   static Route<void> route() =>
       MaterialPageRoute(builder: (_) => const SettingsScreen());
+}
+
+Future<void> _backUp(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final folder = await ref.read(exportFolderProvider)();
+    final file = await ref.read(backupsProvider).export(folder);
+    final name = file.uri.pathSegments.last;
+    messenger.showSnackBar(
+      SnackBar(content: Text('Backed up to ${folderName(folder)}/$name.')),
+    );
+  } on Exception catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Backup failed: $e')));
+  }
 }
 
 Future<void> _export(BuildContext context, WidgetRef ref) async {
@@ -136,6 +164,50 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
 }
 
 String _podcasts(int n) => n == 1 ? '1 podcast' : '$n podcasts';
+
+/// Checks the file before the question: a bad file never closes the app.
+Future<void> _restore(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final backups = ref.read(backupsProvider);
+  final path = await ref.read(filePathPickerProvider)();
+  if (path == null) return;
+  try {
+    backups.check(path);
+  } on BackupException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    return;
+  }
+  if (!context.mounted) return;
+  final sure = await showDialog<bool>(
+    builder: (context) => AlertDialog(
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Restore'),
+        ),
+      ],
+      content: const Text(
+        'It replaces all the data on this device. Podkast closes: open it '
+        'again to finish.',
+      ),
+      title: const Text('Restore this backup?'),
+    ),
+    context: context,
+  );
+  if (sure != true) return;
+  try {
+    await backups.stageRestore(path);
+  } on Exception catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Restore failed: $e')));
+    return;
+  }
+  await ref.read(playbackProvider).stop();
+  await ref.read(appExitProvider)();
+}
 
 class _Section extends StatelessWidget {
   const _Section(this.title);

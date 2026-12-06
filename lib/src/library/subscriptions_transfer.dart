@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../models/podcast.dart';
+import 'export_name.dart';
 import 'feed_repository.dart';
 import 'opml.dart';
 import 'subscriptions.dart';
@@ -20,11 +21,7 @@ Future<File> exportSubscriptions(
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
-  final day =
-      '${at.year.toString().padLeft(4, '0')}-'
-      '${at.month.toString().padLeft(2, '0')}-'
-      '${at.day.toString().padLeft(2, '0')}';
-  final file = File('$folder/podkast-subscriptions-$day.opml');
+  final file = File('$folder/${exportName('subscriptions', 'opml', at)}');
   await file.parent.create(recursive: true);
   return file.writeAsString(writeOpml(subscriptions.podcasts, now: at));
 }

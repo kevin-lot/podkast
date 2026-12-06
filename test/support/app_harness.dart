@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/main.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/podcast_archive.dart';
@@ -32,16 +33,24 @@ import 'fakes.dart';
 /// The app under test: its player (a fake) and the stores tests inspect.
 class TestApp {
   const TestApp({
-    required this.playback,
-    required this.subscriptions,
-    required this.downloads,
     required this.archive,
+    required this.db,
+    required this.downloads,
+    required this.playback,
+    required this.settings,
+    required this.subscriptions,
+    required this.supportFolder,
   });
 
-  final FakePlayback playback;
-  final SubscriptionStore subscriptions;
-  final DownloadManager downloads;
   final PodcastArchive archive;
+  final AppDatabase db;
+  final DownloadManager downloads;
+  final FakePlayback playback;
+  final MemorySettings settings;
+  final SubscriptionStore subscriptions;
+
+  /// Where a restore waits for the next start.
+  final String supportFolder;
 }
 
 /// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
@@ -112,6 +121,8 @@ Future<TestApp> pumpApp(
   Future<void> Function(ListeningHistory history)? seedProgress,
   StorageSpace? storage,
   PodcastIndexKeyStore? podcastIndexKey,
+  AppExit? exitApp,
+  FilePathPicker? pickFile,
 }) async {
   final db = memoryDatabase();
   addTearDown(db.close);
@@ -144,6 +155,9 @@ Future<TestApp> pumpApp(
     tempDirectory: '${downloadDir.path}/archive',
   );
   final podcastDirectory = directory ?? FakeDirectory();
+  final settings = MemorySettings();
+  final supportFolder = '${downloadDir.path}/support';
+  Directory(supportFolder).createSync();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -171,7 +185,13 @@ Future<TestApp> pumpApp(
           TrendingStore(db: db, directory: podcastDirectory),
         ),
         storageSpaceProvider.overrideWithValue(storage ?? FakeStorageSpace()),
-        settingsProvider.overrideWithValue(MemorySettings()),
+        settingsProvider.overrideWithValue(settings),
+        backupsProvider.overrideWithValue(
+          Backups(db: db, settings: settings, supportFolder: supportFolder),
+        ),
+        appExitProvider.overrideWithValue(exitApp ?? () async {}),
+        if (pickFile != null)
+          filePathPickerProvider.overrideWithValue(pickFile),
         if (pickFolder != null)
           folderPickerProvider.overrideWithValue(pickFolder),
         if (exportFolder != null)
@@ -186,9 +206,12 @@ Future<TestApp> pumpApp(
   await tester.pumpAndSettle();
   return TestApp(
     archive: archive,
+    db: db,
     downloads: downloads,
     playback: playback,
+    settings: settings,
     subscriptions: subscriptions,
+    supportFolder: supportFolder,
   );
 }
 
