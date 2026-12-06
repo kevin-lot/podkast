@@ -16,12 +16,12 @@ import 'player_actions.dart';
 class CastButton extends ConsumerWidget {
   const CastButton({
     super.key,
-    required this.playback,
     required this.nowPlaying,
+    required this.playback,
   });
 
-  final Playback playback;
   final NowPlaying nowPlaying;
+  final Playback playback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

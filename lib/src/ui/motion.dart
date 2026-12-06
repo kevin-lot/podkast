@@ -9,11 +9,105 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The new screen fades in from the right, as on Android 14; predictive back
+/// stays. Linux gets the same, because its default zooms.
+const pageTransitions = PageTransitionsTheme(
+  builders: {
+    TargetPlatform.android: ReducibleTransitions(
+      PredictiveBackPageTransitionsBuilder(),
+    ),
+    TargetPlatform.linux: ReducibleTransitions(
+      FadeForwardsPageTransitionsBuilder(),
+    ),
+  },
+);
+
 /// Honours the system "remove animations" setting.
 Duration motionDuration(BuildContext context, Duration duration) =>
     MediaQuery.maybeDisableAnimationsOf(context) ?? false
     ? Duration.zero
     : duration;
+
+/// The artwork of [feedUrl] flies from its tile to its page's header and back.
+/// Without animations, it stays in place.
+class ArtworkHero extends StatelessWidget {
+  const ArtworkHero({super.key, required this.child, required this.feedUrl});
+
+  final Widget child;
+  final Uri feedUrl;
+
+  /// One tag for each podcast: a route shows each podcast's artwork once.
+  static Object tagOf(Uri feedUrl) => ('artwork', feedUrl);
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return Hero(tag: tagOf(feedUrl), child: child);
+  }
+}
+
+/// Item [index] fades in and rises, [step] after the one before, in the
+/// window of its [EntranceStagger]. Else it shows at once.
+class Entrance extends StatefulWidget {
+  const Entrance({super.key, required this.child, required this.index});
+
+  static const duration = Duration(milliseconds: 450);
+
+  /// The items after it come with it: a long list does not keep the last
+  /// ones waiting.
+  static const maxSteps = 10;
+
+  static const step = Duration(milliseconds: 70);
+
+  final Widget child;
+  final int index;
+
+  @override
+  State<Entrance> createState() => _EntranceState();
+}
+
+/// Lets the [Entrance] items come in one after another, in the first [window]
+/// only. Items scrolled to or added later show at once.
+class EntranceStagger extends StatefulWidget {
+  const EntranceStagger({
+    super.key,
+    required this.child,
+    this.replaysOnResume = false,
+    this.shuffle,
+  });
+
+  static const window = Duration(milliseconds: 1000);
+
+  final Widget child;
+  final bool replaysOnResume;
+  final math.Random? shuffle;
+
+  @override
+  State<EntranceStagger> createState() => _EntranceStaggerState();
+}
+
+/// Runs the animation of [builder] in a loop of [period] while [running];
+/// it stays where it is otherwise. Still without animations.
+class Looping extends StatefulWidget {
+  const Looping({
+    super.key,
+    required this.builder,
+    required this.period,
+    required this.running,
+    this.from = 0,
+  });
+
+  /// Draws a frame of the loop, from 0 to 1.
+  final Widget Function(BuildContext context, Animation<double> time) builder;
+
+  /// Where the loop starts, and rests before it runs.
+  final double from;
+  final Duration period;
+  final bool running;
+
+  @override
+  State<Looping> createState() => _LoopingState();
+}
 
 /// An [IconButton] whose icon nudges in [direction] (a quick turn and
 /// back, with a squeeze) when pressed: the ±10 s buttons.
@@ -21,96 +115,116 @@ class NudgeIconButton extends StatefulWidget {
   const NudgeIconButton({
     super.key,
     required this.icon,
-    required this.tooltip,
     required this.onPressed,
-    this.iconSize,
+    required this.tooltip,
     this.direction = AxisDirection.right,
+    this.iconSize,
   });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final double? iconSize;
 
   /// [AxisDirection.left]: counter-clockwise (back), else clockwise.
   final AxisDirection direction;
+
+  final IconData icon;
+  final double? iconSize;
+  final VoidCallback? onPressed;
+  final String tooltip;
 
   @override
   State<NudgeIconButton> createState() => _NudgeIconButtonState();
 }
 
-class _NudgeIconButtonState extends State<NudgeIconButton>
-    with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    duration: const Duration(milliseconds: 320),
-    vsync: this,
+/// [child] grows in with a small bounce when it first shows. An
+/// [AnimatedSwitcher] does not animate its first child.
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child});
+
+  static const duration = Duration(milliseconds: 350);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    builder: (context, scale, child) =>
+        Transform.scale(scale: scale, child: child),
+    curve: Curves.easeOutBack,
+    duration: motionDuration(context, duration),
+    tween: Tween(begin: 0, end: 1),
+    child: child,
   );
+}
 
-  /// Out to an eighth of a turn, then back.
-  late final _turns = TweenSequence([
-    TweenSequenceItem(
-      tween: Tween(
-        begin: 0.0,
-        end: 0.125,
-      ).chain(CurveTween(curve: Curves.easeOut)),
-      weight: 40,
-    ),
-    TweenSequenceItem(
-      tween: Tween(
-        begin: 0.125,
-        end: 0.0,
-      ).chain(CurveTween(curve: Curves.easeOutBack)),
-      weight: 60,
-    ),
-  ]).animate(_controller);
+/// [inner]'s transitions, none when the system removes animations.
+class ReducibleTransitions extends PageTransitionsBuilder {
+  const ReducibleTransitions(this.inner);
 
-  late final _scale = TweenSequence([
-    TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.85), weight: 40),
-    TweenSequenceItem(tween: Tween(begin: 0.85, end: 1.0), weight: 60),
-  ]).animate(_controller);
+  final PageTransitionsBuilder inner;
 
   @override
-  Widget build(BuildContext context) {
-    final sign = widget.direction == AxisDirection.left ? -1.0 : 1.0;
-    return IconButton(
-      icon: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) => Transform.rotate(
-          angle: sign * _turns.value * 2 * math.pi,
-          child: Transform.scale(scale: _scale.value, child: child),
-        ),
-        child: Icon(widget.icon),
-      ),
-      iconSize: widget.iconSize,
-      onPressed: widget.onPressed == null ? null : _pressed,
-      tooltip: widget.tooltip,
-    );
+  DelegatedTransitionBuilder? get delegatedTransition {
+    final delegated = inner.delegatedTransition;
+    if (delegated == null) return null;
+    return (context, animation, secondaryAnimation, allowSnapshotting, child) {
+      if (_reduced(context)) return child;
+      return delegated(
+        context,
+        animation,
+        secondaryAnimation,
+        allowSnapshotting,
+        child,
+      );
+    };
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
 
-  void _pressed() {
-    _controller.duration = motionDuration(
+  @override
+  Duration get transitionDuration => inner.transitionDuration;
+
+  static bool _reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (_reduced(context)) return child;
+    return inner.buildTransitions(
+      route,
       context,
-      const Duration(milliseconds: 320),
+      animation,
+      secondaryAnimation,
+      child,
     );
-    _controller.forward(from: 0);
-    widget.onPressed?.call();
   }
+}
+
+/// [child] sinks under the finger, then springs back with a bounce. It only
+/// listens: the tap goes to the button.
+class Squish extends StatefulWidget {
+  const Squish({super.key, required this.child});
+
+  /// How far it sinks: 1 is its full size.
+  static const pressed = 0.85;
+
+  final Widget child;
+
+  @override
+  State<Squish> createState() => _SquishState();
 }
 
 /// [icon] that swaps with a quick scale and fade when it changes: play and
 /// pause.
 class SwapIcon extends StatelessWidget {
-  const SwapIcon(this.icon, {super.key, this.size, this.color});
+  const SwapIcon(this.icon, {super.key, this.color, this.size});
 
+  final Color? color;
   final IconData icon;
   final double? size;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
@@ -125,42 +239,35 @@ class SwapIcon extends StatelessWidget {
   );
 }
 
-/// The artwork of [feedUrl] flies from its tile to its page's header and back.
-/// Without animations, it stays in place.
-class ArtworkHero extends StatelessWidget {
-  const ArtworkHero({super.key, required this.feedUrl, required this.child});
+/// An app bar that gives way to another: the new one comes down as the old
+/// one fades. The bars need distinct keys.
+class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const SwitchingAppBar({super.key, required this.child});
 
-  final Uri feedUrl;
-  final Widget child;
+  static const duration = Duration(milliseconds: 320);
 
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
-    return Hero(tag: tagOf(feedUrl), child: child);
-  }
-
-  /// One tag for each podcast: a route shows each podcast's artwork once.
-  static Object tagOf(Uri feedUrl) => ('artwork', feedUrl);
-}
-
-/// Lets the [Entrance] items come in one after another, in the first [window]
-/// only. Items scrolled to or added later show at once.
-class EntranceStagger extends StatefulWidget {
-  const EntranceStagger({
-    super.key,
-    this.replaysOnResume = false,
-    this.shuffle,
-    required this.child,
-  });
-
-  final bool replaysOnResume;
-  final math.Random? shuffle;
-  final Widget child;
-
-  static const window = Duration(milliseconds: 1000);
+  final PreferredSizeWidget child;
 
   @override
-  State<EntranceStagger> createState() => _EntranceStaggerState();
+  Size get preferredSize => child.preferredSize;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: motionDuration(context, duration),
+    switchInCurve: Curves.easeOutCubic,
+    switchOutCurve: Curves.easeInCubic,
+    transitionBuilder: (child, animation) => FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, -1),
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
+      ),
+    ),
+    child: child,
+  );
 }
 
 class _EntranceStaggerState extends State<EntranceStagger> {
@@ -198,62 +305,6 @@ class _EntranceStaggerState extends State<EntranceStagger> {
     _stagger.replay();
     _closeLater();
   }
-}
-
-/// Whether the items still come in one after the other, and when. It
-/// tells the items on screen when they must come in again.
-class _Stagger extends ChangeNotifier {
-  _Stagger(this._shuffle);
-
-  final math.Random? _shuffle;
-  final _steps = <int, int>{};
-  var open = true;
-
-  /// The items come in again, in a new random order.
-  void replay() {
-    _steps.clear();
-    open = true;
-    notifyListeners();
-  }
-
-  /// How many [Entrance.step]s the item [index] waits: its place, or a
-  /// random one (the same at each rebuild).
-  int stepsOf(int index) {
-    final shuffle = _shuffle;
-    if (shuffle == null) return math.min(index, Entrance.maxSteps);
-    return _steps.putIfAbsent(
-      index,
-      () => shuffle.nextInt(Entrance.maxSteps + 1),
-    );
-  }
-}
-
-class _StaggerScope extends InheritedWidget {
-  const _StaggerScope({required this.stagger, required super.child});
-
-  final _Stagger stagger;
-
-  @override
-  bool updateShouldNotify(_StaggerScope oldWidget) => false;
-}
-
-/// Item [index] fades in and rises, [step] after the one before, in the
-/// window of its [EntranceStagger]. Else it shows at once.
-class Entrance extends StatefulWidget {
-  const Entrance({super.key, required this.index, required this.child});
-
-  final int index;
-  final Widget child;
-
-  static const step = Duration(milliseconds: 70);
-  static const duration = Duration(milliseconds: 450);
-
-  /// The items after it come with it: a long list does not keep the last
-  /// ones waiting.
-  static const maxSteps = 10;
-
-  @override
-  State<Entrance> createState() => _EntranceState();
 }
 
 class _EntranceState extends State<Entrance>
@@ -316,29 +367,6 @@ class _EntranceState extends State<Entrance>
   }
 }
 
-/// Runs the animation of [builder] in a loop of [period] while [running];
-/// it stays where it is otherwise. Still without animations.
-class Looping extends StatefulWidget {
-  const Looping({
-    super.key,
-    required this.builder,
-    this.from = 0,
-    required this.period,
-    required this.running,
-  });
-
-  /// Draws a frame of the loop, from 0 to 1.
-  final Widget Function(BuildContext context, Animation<double> time) builder;
-
-  /// Where the loop starts, and rests before it runs.
-  final double from;
-  final Duration period;
-  final bool running;
-
-  @override
-  State<Looping> createState() => _LoopingState();
-}
-
 class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   late final _time = AnimationController(
     duration: widget.period,
@@ -380,27 +408,71 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   }
 }
 
-/// [child] sinks under the finger, then springs back with a bounce. It only
-/// listens: the tap goes to the button.
-class Squish extends StatefulWidget {
-  const Squish({super.key, required this.child});
+class _NudgeIconButtonState extends State<NudgeIconButton>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    duration: const Duration(milliseconds: 320),
+    vsync: this,
+  );
 
-  final Widget child;
+  late final _scale = TweenSequence([
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.85), weight: 40),
+    TweenSequenceItem(tween: Tween(begin: 0.85, end: 1.0), weight: 60),
+  ]).animate(_controller);
 
-  /// How far it sinks: 1 is its full size.
-  static const pressed = 0.85;
+  /// Out to an eighth of a turn, then back.
+  late final _turns = TweenSequence([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 0.0,
+        end: 0.125,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 40,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 0.125,
+        end: 0.0,
+      ).chain(CurveTween(curve: Curves.easeOutBack)),
+      weight: 60,
+    ),
+  ]).animate(_controller);
 
   @override
-  State<Squish> createState() => _SquishState();
+  Widget build(BuildContext context) {
+    final sign = widget.direction == AxisDirection.left ? -1.0 : 1.0;
+    return IconButton(
+      icon: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) => Transform.rotate(
+          angle: sign * _turns.value * 2 * math.pi,
+          child: Transform.scale(scale: _scale.value, child: child),
+        ),
+        child: Icon(widget.icon),
+      ),
+      iconSize: widget.iconSize,
+      onPressed: widget.onPressed == null ? null : _pressed,
+      tooltip: widget.tooltip,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _pressed() {
+    _controller.duration = motionDuration(
+      context,
+      const Duration(milliseconds: 320),
+    );
+    _controller.forward(from: 0);
+    widget.onPressed?.call();
+  }
 }
 
 class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
-  /// The finger down, until it lifts or turns into a drag.
-  int? _pointer;
-
-  /// 0 at rest, 1 pressed; below 0 while it bounces back.
-  late final _press = AnimationController.unbounded(vsync: this);
-
   /// Soft: it goes past its size once or twice before it settles.
   static const _spring = SpringDescription(
     damping: 12,
@@ -408,13 +480,21 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
     stiffness: 500,
   );
 
-  Offset _start = Offset.zero;
-
   /// The push of a quick tap: it sinks most of the way, then bounces back.
   static const _tapVelocity = 20.0;
 
+  /// 0 at rest, 1 pressed; below 0 while it bounces back.
+  late final _press = AnimationController.unbounded(vsync: this);
+
+  Offset _start = Offset.zero;
+
+  /// The finger down, until it lifts or turns into a drag.
+  int? _pointer;
+
   /// Waits as a tap does: a drag that starts on [child] never sinks it.
   Timer? _wait;
+
+  bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
   Widget build(BuildContext context) => Listener(
@@ -470,8 +550,6 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
     _press.animateWith(SpringSimulation(_spring, _press.value, 0, velocity));
   }
 
-  bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
   void _up(PointerUpEvent event) {
     if (event.pointer != _pointer) return;
     // Lifted before it sank: a quick tap still gets its bounce.
@@ -480,116 +558,40 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
   }
 }
 
-/// An app bar that gives way to another: the new one comes down as the old
-/// one fades. The bars need distinct keys.
-class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const SwitchingAppBar({super.key, required this.child});
+/// Whether the items still come in one after the other, and when. It
+/// tells the items on screen when they must come in again.
+class _Stagger extends ChangeNotifier {
+  _Stagger(this._shuffle);
 
-  final PreferredSizeWidget child;
+  final _steps = <int, int>{};
+  var open = true;
 
-  static const duration = Duration(milliseconds: 320);
+  final math.Random? _shuffle;
 
-  @override
-  Size get preferredSize => child.preferredSize;
+  /// The items come in again, in a new random order.
+  void replay() {
+    _steps.clear();
+    open = true;
+    notifyListeners();
+  }
 
-  @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: motionDuration(context, duration),
-    switchInCurve: Curves.easeOutCubic,
-    switchOutCurve: Curves.easeInCubic,
-    transitionBuilder: (child, animation) => FadeTransition(
-      opacity: animation,
-      child: SlideTransition(
-        position: Tween(
-          begin: const Offset(0, -1),
-          end: Offset.zero,
-        ).animate(animation),
-        child: child,
-      ),
-    ),
-    child: child,
-  );
-}
-
-/// The new screen fades in from the right, as on Android 14; predictive back
-/// stays. Linux gets the same, because its default zooms.
-const pageTransitions = PageTransitionsTheme(
-  builders: {
-    TargetPlatform.android: ReducibleTransitions(
-      PredictiveBackPageTransitionsBuilder(),
-    ),
-    TargetPlatform.linux: ReducibleTransitions(
-      FadeForwardsPageTransitionsBuilder(),
-    ),
-  },
-);
-
-/// [inner]'s transitions, none when the system removes animations.
-class ReducibleTransitions extends PageTransitionsBuilder {
-  const ReducibleTransitions(this.inner);
-
-  final PageTransitionsBuilder inner;
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    if (_reduced(context)) return child;
-    return inner.buildTransitions(
-      route,
-      context,
-      animation,
-      secondaryAnimation,
-      child,
+  /// How many [Entrance.step]s the item [index] waits: its place, or a
+  /// random one (the same at each rebuild).
+  int stepsOf(int index) {
+    final shuffle = _shuffle;
+    if (shuffle == null) return math.min(index, Entrance.maxSteps);
+    return _steps.putIfAbsent(
+      index,
+      () => shuffle.nextInt(Entrance.maxSteps + 1),
     );
   }
-
-  @override
-  DelegatedTransitionBuilder? get delegatedTransition {
-    final delegated = inner.delegatedTransition;
-    if (delegated == null) return null;
-    return (context, animation, secondaryAnimation, allowSnapshotting, child) {
-      if (_reduced(context)) return child;
-      return delegated(
-        context,
-        animation,
-        secondaryAnimation,
-        allowSnapshotting,
-        child,
-      );
-    };
-  }
-
-  @override
-  Duration get transitionDuration => inner.transitionDuration;
-
-  @override
-  Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
-
-  static bool _reduced(BuildContext context) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 }
 
-/// [child] grows in with a small bounce when it first shows. An
-/// [AnimatedSwitcher] does not animate its first child.
-class PopIn extends StatelessWidget {
-  const PopIn({super.key, required this.child});
+class _StaggerScope extends InheritedWidget {
+  const _StaggerScope({required super.child, required this.stagger});
 
-  final Widget child;
-
-  static const duration = Duration(milliseconds: 350);
+  final _Stagger stagger;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    builder: (context, scale, child) =>
-        Transform.scale(scale: scale, child: child),
-    curve: Curves.easeOutBack,
-    duration: motionDuration(context, duration),
-    tween: Tween(begin: 0, end: 1),
-    child: child,
-  );
+  bool updateShouldNotify(_StaggerScope oldWidget) => false;
 }

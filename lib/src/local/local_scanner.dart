@@ -24,60 +24,19 @@ const audioMimeTypes = {
   '.wav': 'audio/wav',
 };
 
-/// Image files used as a show's cover, in order of preference.
-const _coverNames = ['cover', 'folder', 'artwork', 'front'];
-const _imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
-
 /// Title of the show grouping files placed directly in the root folder.
 const looseFilesTitle = 'Local files';
 
-/// Turns a folder of audio files into podcasts and episodes. Layout and
-/// rules: docs/behaviour.md.
-class LocalScanner {
-  const LocalScanner({required this.artworkCachePath, this.savedCoversPath});
+/// Image files used as a show's cover, in order of preference.
+const _coverNames = ['cover', 'folder', 'artwork', 'front'];
 
-  /// Where embedded cover images are extracted so they can be displayed.
-  final String artworkCachePath;
+const _imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
 
-  /// Where covers of saved podcasts are kept when their folder refuses
-  /// images (see [savedCoverFile]).
-  final String? savedCoversPath;
-
-  /// Scans every show under [rootPath], sorted by title. Runs in a background
-  /// isolate, because tag parsing reads files.
-  Future<List<ScannedShow>> scanAll(
-    String rootPath, {
-    KnownFiles known = const {},
-  }) {
-    final (cache, covers) = (artworkCachePath, savedCoversPath);
-    return Isolate.run(
-      () => scanAllSync(
-        rootPath,
-        artworkCachePath: cache,
-        known: known,
-        savedCoversPath: covers,
-      ),
-    );
-  }
-
-  /// Scans the single show stored in [showPath] under [rootPath].
-  Future<ScannedShow> scanShow(
-    String rootPath,
-    String showPath, {
-    KnownFiles known = const {},
-  }) {
-    final (cache, covers) = (artworkCachePath, savedCoversPath);
-    return Isolate.run(
-      () => scanShowSync(
-        Directory(showPath),
-        artworkCachePath: cache,
-        isRoot: _normalize(showPath) == _normalize(rootPath),
-        known: known,
-        savedCoversPath: covers,
-      ),
-    );
-  }
-}
+/// `2026-11-25 - Title`: how saved podcasts name their files (see
+/// `PodcastArchive`), the date when tags have none.
+final _datedName = RegExp(
+  r'^(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2}) - (?<title>.+)$',
+);
 
 /// Compares strings with embedded numbers by value: `ep2` < `ep10`.
 int compareNatural(String a, String b) {
@@ -103,8 +62,8 @@ File savedCoverFile(String coversPath, String folderPath) => File(
 List<ScannedShow> scanAllSync(
   String rootPath, {
   required String artworkCachePath,
-  String? savedCoversPath,
   KnownFiles known = const {},
+  String? savedCoversPath,
 }) {
   final root = Directory(_normalize(rootPath));
   if (!root.existsSync()) throw LocalFolderMissing(root.path);
@@ -134,9 +93,9 @@ List<ScannedShow> scanAllSync(
 ScannedShow scanShowSync(
   Directory directory, {
   required String artworkCachePath,
-  String? savedCoversPath,
   bool isRoot = false,
   KnownFiles known = const {},
+  String? savedCoversPath,
 }) {
   final dir = Directory(_normalize(directory.path));
   if (!dir.existsSync()) throw LocalFolderMissing(dir.path);
@@ -187,12 +146,6 @@ DateTime? _dateOf(RegExpMatch? dated) {
   if (m < 1 || m > 12 || d < 1 || d > 31) return null;
   return DateTime(y, m, d);
 }
-
-/// `2026-11-25 - Title`: how saved podcasts name their files (see
-/// `PodcastArchive`), the date when tags have none.
-final _datedName = RegExp(
-  r'^(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2}) - (?<title>.+)$',
-);
 
 /// Deletes the extracted covers no file uses, else the cache only grows.
 /// Covers written since [before] stay: a show scan may have just written them.
@@ -363,4 +316,52 @@ Uri? _savedCover(String? coversPath, String folderPath) {
 String _withoutExtension(String name) {
   final dot = name.lastIndexOf('.');
   return dot <= 0 ? name : name.substring(0, dot);
+}
+
+/// Turns a folder of audio files into podcasts and episodes. Layout and
+/// rules: docs/behaviour.md.
+class LocalScanner {
+  const LocalScanner({required this.artworkCachePath, this.savedCoversPath});
+
+  /// Where embedded cover images are extracted so they can be displayed.
+  final String artworkCachePath;
+
+  /// Where covers of saved podcasts are kept when their folder refuses
+  /// images (see [savedCoverFile]).
+  final String? savedCoversPath;
+
+  /// Scans every show under [rootPath], sorted by title. Runs in a background
+  /// isolate, because tag parsing reads files.
+  Future<List<ScannedShow>> scanAll(
+    String rootPath, {
+    KnownFiles known = const {},
+  }) {
+    final (cache, covers) = (artworkCachePath, savedCoversPath);
+    return Isolate.run(
+      () => scanAllSync(
+        rootPath,
+        artworkCachePath: cache,
+        known: known,
+        savedCoversPath: covers,
+      ),
+    );
+  }
+
+  /// Scans the single show stored in [showPath] under [rootPath].
+  Future<ScannedShow> scanShow(
+    String rootPath,
+    String showPath, {
+    KnownFiles known = const {},
+  }) {
+    final (cache, covers) = (artworkCachePath, savedCoversPath);
+    return Isolate.run(
+      () => scanShowSync(
+        Directory(showPath),
+        artworkCachePath: cache,
+        isRoot: _normalize(showPath) == _normalize(rootPath),
+        known: known,
+        savedCoversPath: covers,
+      ),
+    );
+  }
 }

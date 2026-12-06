@@ -5,24 +5,80 @@ import 'package:material_ui/material_ui.dart';
 
 import 'artwork_cache.dart';
 
+/// The image behind a cover URL: a file on the device (folder images and
+/// extracted tag art), or an online cover, cached on disk.
+ImageProvider artworkImage(Uri url) => url.isScheme('file')
+    ? FileImage(File(url.toFilePath()))
+    : CachedNetworkImageProvider(
+        url.toString(),
+        cacheManager: ArtworkCacheManager.instance,
+      );
+
 /// Square podcast artwork with rounded corners. Without an image, shows
 /// [fallbackTitle] on a colour, else a podcast icon.
 class Artwork extends StatefulWidget {
   const Artwork({
     super.key,
     required this.url,
-    this.size = 56,
     this.fallbackTitle,
+    this.size = 56,
   });
-
-  final Uri? url;
-  final double size;
 
   /// Shown in place of a missing image, e.g. in podcast tiles.
   final String? fallbackTitle;
 
+  final double size;
+  final Uri? url;
+
   @override
   State<Artwork> createState() => _ArtworkState();
+}
+
+/// A podcast's title on a coloured square, for podcasts without artwork. The
+/// title sets the colour, so it is always the same.
+class TitleArtwork extends StatelessWidget {
+  const TitleArtwork({super.key, required this.size, required this.title});
+
+  final double size;
+  final String title;
+
+  /// The square's colour for [title].
+  static Color colorOf(String title) =>
+      HSLColor.fromAHSL(1, hueOf(title), 0.45, 0.40).toColor();
+
+  /// Stable across runs (unlike `String.hashCode`, which isn't guaranteed).
+  static double hueOf(String text) {
+    var hash = 0;
+    for (final unit in text.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    return (hash % 360).toDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final background = colorOf(title);
+    return ColoredBox(
+      color: background,
+      child: Padding(
+        padding: EdgeInsets.all(size * 0.1),
+        child: Center(
+          child: Text(
+            title,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: (size * 0.13).clamp(9.0, 22.0),
+              fontWeight: FontWeight.w600,
+              height: 1.15,
+            ),
+            textAlign: .center,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ArtworkState extends State<Artwork> {
@@ -90,59 +146,3 @@ class _ArtworkState extends State<Artwork> {
     if (oldWidget.url != widget.url) _shown = false;
   }
 }
-
-/// A podcast's title on a coloured square, for podcasts without artwork. The
-/// title sets the colour, so it is always the same.
-class TitleArtwork extends StatelessWidget {
-  const TitleArtwork({super.key, required this.title, required this.size});
-
-  final String title;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final background = colorOf(title);
-    return ColoredBox(
-      color: background,
-      child: Padding(
-        padding: EdgeInsets.all(size * 0.1),
-        child: Center(
-          child: Text(
-            title,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: (size * 0.13).clamp(9.0, 22.0),
-              fontWeight: FontWeight.w600,
-              height: 1.15,
-            ),
-            textAlign: .center,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// The square's colour for [title].
-  static Color colorOf(String title) =>
-      HSLColor.fromAHSL(1, hueOf(title), 0.45, 0.40).toColor();
-
-  /// Stable across runs (unlike `String.hashCode`, which isn't guaranteed).
-  static double hueOf(String text) {
-    var hash = 0;
-    for (final unit in text.codeUnits) {
-      hash = (hash * 31 + unit) & 0x7fffffff;
-    }
-    return (hash % 360).toDouble();
-  }
-}
-
-/// The image behind a cover URL: a file on the device (folder images and
-/// extracted tag art), or an online cover, cached on disk.
-ImageProvider artworkImage(Uri url) => url.isScheme('file')
-    ? FileImage(File(url.toFilePath()))
-    : CachedNetworkImageProvider(
-        url.toString(),
-        cacheManager: ArtworkCacheManager.instance,
-      );

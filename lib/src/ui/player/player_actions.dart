@@ -18,41 +18,6 @@ import 'queue_screen.dart';
 /// Besides 1×, which "Turn off" goes back to.
 const _speeds = [0.8, 0.9, 1.1, 1.2, 1.3];
 
-/// The playback speed, and a menu to change it; kept for the podcast
-/// playing.
-class SpeedButton extends ConsumerWidget {
-  const SpeedButton({super.key, required this.playback});
-
-  final Playback playback;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(playbackStatusProvider);
-    return PopupMenuButton<double>(
-      borderRadius: LabelledIcon.inkRadius,
-      initialValue: status.speed,
-      itemBuilder: (_) => [
-        for (final speed in _speeds)
-          PopupMenuItem(value: speed, child: Text(_label(speed))),
-        if (status.speed != 1.0)
-          const PopupMenuItem(value: 1.0, child: Text('Turn off')),
-      ],
-      onSelected: playback.setSpeed,
-      tooltip: 'Playback speed',
-      // Like the other actions: "Speed", or the speed when it's not 1×.
-      child: LabelledIcon(
-        active: status.speed != 1.0,
-        icon: SpeedIcon(speed: status.speed),
-        label: status.speed == 1.0 ? 'Speed' : _label(status.speed),
-      ),
-    );
-  }
-
-  /// `1×`, `1.25×`, `0.8×`.
-  static String _label(double speed) =>
-      '${speed.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
-}
-
 /// The gain boost of the podcast playing, for quiet ones: a menu of
 /// [boostLevels]. Kept for that podcast. Android only.
 class BoostButton extends ConsumerWidget {
@@ -83,13 +48,86 @@ class BoostButton extends ConsumerWidget {
   }
 }
 
+/// An action of the full player: its icon over its label. It sinks under
+/// the finger (see [Squish]).
+class LabelledIcon extends StatelessWidget {
+  const LabelledIcon({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.active = false,
+    this.enabled = true,
+  });
+
+  /// The shape of the ink of every action, menu or not.
+  static const inkRadius = BorderRadius.all(Radius.circular(12));
+
+  final bool active;
+
+  /// Off: dimmed, and still under the finger, as a Material button off.
+  final bool enabled;
+
+  /// An [Icon], or an icon of action_icons.dart: it takes its colour from
+  /// [active].
+  final Widget icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? Theme.of(context).colorScheme.primary : null;
+    final style = Theme.of(context).textTheme.labelMedium
+        ?.copyWith(color: color);
+    final content = Padding(
+      // Five side by side fit the landscape player's column.
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: IconTheme.merge(
+        data: IconThemeData(color: color),
+        child: Column(
+          mainAxisSize: .min,
+          children: [
+            icon,
+            const SizedBox(height: 4),
+            Text(label, style: style),
+          ],
+        ),
+      ),
+    );
+    if (!enabled) return Opacity(opacity: 0.38, child: content);
+    return Squish(child: content);
+  }
+}
+
+/// Opens the "up next" queue, showing how many episodes wait in it.
+class QueueButton extends ConsumerWidget {
+  const QueueButton({super.key, required this.playback});
+
+  final Playback playback;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final queue = ref.watch(upNextProvider);
+    return InkWell(
+      borderRadius: LabelledIcon.inkRadius,
+      onTap: () => Navigator.of(context).push(QueueScreen.route(context)),
+      child: Tooltip(
+        message: 'Up next',
+        child: LabelledIcon(
+          active: queue.isNotEmpty,
+          icon: QueueIcon(running: queue.isNotEmpty),
+          label: queue.isEmpty ? 'Up next' : 'Up next (${queue.length})',
+        ),
+      ),
+    );
+  }
+}
+
 /// Sleep timer: shows the time left, and a menu to set or cancel it.
 class SleepTimerButton extends ConsumerWidget {
   const SleepTimerButton({super.key, required this.playback});
 
-  final Playback playback;
-
   static const _presets = [5, 10, 15];
+
+  final Playback playback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -136,75 +174,37 @@ class SleepTimerButton extends ConsumerWidget {
   }
 }
 
-/// Opens the "up next" queue, showing how many episodes wait in it.
-class QueueButton extends ConsumerWidget {
-  const QueueButton({super.key, required this.playback});
+/// The playback speed, and a menu to change it; kept for the podcast
+/// playing.
+class SpeedButton extends ConsumerWidget {
+  const SpeedButton({super.key, required this.playback});
 
   final Playback playback;
 
+  /// `1×`, `1.25×`, `0.8×`.
+  static String _label(double speed) =>
+      '${speed.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final queue = ref.watch(upNextProvider);
-    return InkWell(
+    final status = ref.watch(playbackStatusProvider);
+    return PopupMenuButton<double>(
       borderRadius: LabelledIcon.inkRadius,
-      onTap: () => Navigator.of(context).push(QueueScreen.route(context)),
-      child: Tooltip(
-        message: 'Up next',
-        child: LabelledIcon(
-          active: queue.isNotEmpty,
-          icon: QueueIcon(running: queue.isNotEmpty),
-          label: queue.isEmpty ? 'Up next' : 'Up next (${queue.length})',
-        ),
+      initialValue: status.speed,
+      itemBuilder: (_) => [
+        for (final speed in _speeds)
+          PopupMenuItem(value: speed, child: Text(_label(speed))),
+        if (status.speed != 1.0)
+          const PopupMenuItem(value: 1.0, child: Text('Turn off')),
+      ],
+      onSelected: playback.setSpeed,
+      tooltip: 'Playback speed',
+      // Like the other actions: "Speed", or the speed when it's not 1×.
+      child: LabelledIcon(
+        active: status.speed != 1.0,
+        icon: SpeedIcon(speed: status.speed),
+        label: status.speed == 1.0 ? 'Speed' : _label(status.speed),
       ),
     );
-  }
-}
-
-/// An action of the full player: its icon over its label. It sinks under
-/// the finger (see [Squish]).
-class LabelledIcon extends StatelessWidget {
-  const LabelledIcon({
-    super.key,
-    this.active = false,
-    this.enabled = true,
-    required this.icon,
-    required this.label,
-  });
-
-  /// The shape of the ink of every action, menu or not.
-  static const inkRadius = BorderRadius.all(Radius.circular(12));
-
-  final bool active;
-
-  /// Off: dimmed, and still under the finger, as a Material button off.
-  final bool enabled;
-
-  /// An [Icon], or an icon of action_icons.dart: it takes its colour from
-  /// [active].
-  final Widget icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? Theme.of(context).colorScheme.primary : null;
-    final style = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(color: color);
-    final content = Padding(
-      // Five side by side fit the landscape player's column.
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: IconTheme.merge(
-        data: IconThemeData(color: color),
-        child: Column(
-          mainAxisSize: .min,
-          children: [
-            icon,
-            const SizedBox(height: 4),
-            Text(label, style: style),
-          ],
-        ),
-      ),
-    );
-    if (!enabled) return Opacity(opacity: 0.38, child: content);
-    return Squish(child: content);
   }
 }

@@ -4,70 +4,69 @@ import 'package:flutter/foundation.dart';
 
 import '../playback/playback.dart';
 
-/// A speaker (or TV) that can play an episode: Google Cast devices.
-@immutable
-class CastTarget {
-  const CastTarget({required this.id, required this.name, this.model});
-
-  final String id;
-  final String name;
-  final String? model;
-
-  @override
-  bool operator ==(Object other) => other is CastTarget && other.id == id;
-
-  @override
-  int get hashCode => id.hashCode;
-}
+/// Whether [item] can be cast: online episodes only.
+bool canCast(NowPlaying item) => !item.episode.audioUrl.isScheme('file');
 
 /// Sends the current episode to a Cast speaker and controls it there. The
 /// speaker fetches the audio, so files on the phone cannot be cast.
 abstract class Caster extends ChangeNotifier implements RemoteVolume {
-  /// False where casting isn't available (Linux): no Cast button at all.
-  bool get isSupported;
-
-  /// Speakers found on the network while [startDiscovery] runs.
-  List<CastTarget> get targets;
+  final _finished = StreamController<NowPlaying>.broadcast();
 
   /// The speaker playing, if casting.
   CastTarget? get castingTo;
-  bool get isCasting => castingTo != null;
+
+  Duration? get duration;
 
   /// Connecting to a speaker and loading the episode there.
   bool get isConnecting;
 
   bool get isPlaying;
-  Duration get position;
-  Duration? get duration;
+
+  /// False where casting isn't available (Linux): no Cast button at all.
+  bool get isSupported;
 
   /// The episode on the speaker, while casting.
   NowPlaying? get item;
+
+  Duration get position;
+
+  /// Speakers found on the network while [startDiscovery] runs.
+  List<CastTarget> get targets;
 
   /// The speaker's volume, from 0 to 1; null when unknown.
   @override
   double? get volume;
 
+  /// Each episode that played to its end on the speaker.
+  Stream<NowPlaying> get finished => _finished.stream;
+
+  bool get isCasting => castingTo != null;
+
   /// Plays [item] on [target] from [from]; throws if the speaker can't be
   /// reached or doesn't take the episode.
   Future<void> cast(CastTarget target, NowPlaying item, Duration from);
 
-  /// Each episode that played to its end on the speaker.
-  Stream<NowPlaying> get finished => _finished.stream;
-  final _finished = StreamController<NowPlaying>.broadcast();
+  Future<void> pause();
+
+  Future<void> play();
+
+  Future<void> seekTo(Duration position);
+
+  @override
+  Future<void> setVolume(double volume);
+
+  Future<void> startDiscovery();
+
+  /// Ends casting; returns where the speaker was, to resume on the phone.
+  Future<Duration> stopCasting();
+
+  Future<void> stopDiscovery();
 
   @override
   void dispose() {
     unawaited(_finished.close());
     super.dispose();
   }
-
-  Future<void> pause();
-
-  Future<void> play();
-
-  /// For implementations: [item] ended on the speaker.
-  @protected
-  void reportFinished(NowPlaying item) => _finished.add(item);
 
   Future<void> seekBy(Duration offset) {
     var target = position + offset;
@@ -77,54 +76,77 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
     return seekTo(target);
   }
 
-  Future<void> seekTo(Duration position);
-  @override
-  Future<void> setVolume(double volume);
-  Future<void> startDiscovery();
-
-  /// Ends casting; returns where the speaker was, to resume on the phone.
-  Future<Duration> stopCasting();
-
-  Future<void> stopDiscovery();
+  /// For implementations: [item] ended on the speaker.
+  @protected
+  void reportFinished(NowPlaying item) => _finished.add(item);
 }
 
-/// Whether [item] can be cast: online episodes only.
-bool canCast(NowPlaying item) => !item.episode.audioUrl.isScheme('file');
+/// A speaker (or TV) that can play an episode: Google Cast devices.
+@immutable
+class CastTarget {
+  const CastTarget({required this.id, required this.name, this.model});
+
+  final String id;
+  final String? model;
+  final String name;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  bool operator ==(Object other) => other is CastTarget && other.id == id;
+}
 
 /// No casting (Linux): the Cast button is hidden.
 class NoCaster extends Caster {
   @override
-  bool get isSupported => false;
-  @override
-  List<CastTarget> get targets => const [];
-  @override
   CastTarget? get castingTo => null;
-  @override
-  bool get isConnecting => false;
-  @override
-  bool get isPlaying => false;
-  @override
-  Duration get position => Duration.zero;
+
   @override
   Duration? get duration => null;
+
+  @override
+  bool get isConnecting => false;
+
+  @override
+  bool get isPlaying => false;
+
+  @override
+  bool get isSupported => false;
+
   @override
   NowPlaying? get item => null;
+
+  @override
+  Duration get position => Duration.zero;
+
+  @override
+  List<CastTarget> get targets => const [];
+
   @override
   double? get volume => null;
+
   @override
   Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {}
+
   @override
   Future<void> pause() async {}
+
   @override
   Future<void> play() async {}
+
   @override
   Future<void> seekTo(Duration position) async {}
+
   @override
   Future<void> setVolume(double volume) async {}
+
   @override
   Future<void> startDiscovery() async {}
+
   @override
   Future<Duration> stopCasting() async => Duration.zero;
+
   @override
   Future<void> stopDiscovery() async {}
 }

@@ -9,13 +9,13 @@ enum PlayerDock {
   /// Landscape: a column on the left, full height, next to each screen.
   side;
 
-  /// Below this width, landscape keeps the bottom bar (too narrow for a
-  /// side column and content side by side).
-  static const minSideWidth = 600.0;
-
   /// Clearly landscape: a phone on its side is about 2.2; a nearly square
   /// window keeps the bottom bar.
   static const minSideAspectRatio = 1.5;
+
+  /// Below this width, landscape keeps the bottom bar (too narrow for a
+  /// side column and content side by side).
+  static const minSideWidth = 600.0;
 
   /// Width of the side column.
   static const sideWidth = 280.0;

@@ -3,6 +3,11 @@ library;
 
 import '../models/episode.dart';
 
+final _audioExtension = RegExp(
+  r'\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4)$',
+  caseSensitive: false,
+);
+
 /// The host of [audioUrl], without `www.`. Measurement redirects (podtrac,
 /// chtbl) carry the real host in their path: it is read there.
 String audioHost(Uri audioUrl) {
@@ -37,11 +42,6 @@ List<({String host, int episodes})> audioHosts(Iterable<Episode> episodes) {
     ..sort((a, b) => b.value.compareTo(a.value));
   return [for (final e in sorted) (host: e.key, episodes: e.value)];
 }
-
-final _audioExtension = RegExp(
-  r'\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4)$',
-  caseSensitive: false,
-);
 
 /// `media.example.com`, not `redirect.mp3` nor `track`.
 bool _isHostName(String segment) =>

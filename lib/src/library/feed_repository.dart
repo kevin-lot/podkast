@@ -22,16 +22,17 @@ class FeedRepository implements EpisodeSource {
     required this._db,
     required this._fetcher,
     DateTime Function()? clock,
+    this.concurrency = 4,
     this.openMaxAge = const Duration(hours: 1),
     this.startMaxAge = const Duration(hours: 6),
-    this.concurrency = 4,
   }) : _clock = clock ?? DateTime.now,
        _stored = StoredFeeds(_db);
 
-  final AppDatabase _db;
-  final StoredFeeds _stored;
-  final FeedFetcher _fetcher;
-  final DateTime Function() _clock;
+  /// Refreshes in flight, shared by concurrent callers.
+  final _inFlight = <Uri, Future<void>>{};
+
+  /// Feeds downloaded at once by [refreshStale].
+  final int concurrency;
 
   /// Opening a podcast's page refreshes it when older than this.
   final Duration openMaxAge;
@@ -39,11 +40,31 @@ class FeedRepository implements EpisodeSource {
   /// Starting or resuming the app refreshes subscriptions older than this.
   final Duration startMaxAge;
 
-  /// Feeds downloaded at once by [refreshStale].
-  final int concurrency;
+  final DateTime Function() _clock;
+  final AppDatabase _db;
+  final FeedFetcher _fetcher;
+  final StoredFeeds _stored;
 
-  /// Refreshes in flight, shared by concurrent callers.
-  final _inFlight = <Uri, Future<void>>{};
+  /// What the feed says about the episode, place in the feed aside.
+  static bool _sameContent(EpisodeRow before, EpisodesCompanion after) =>
+      before.title == after.title.value &&
+      before.audioUrl == after.audioUrl.value &&
+      before.chapters == after.chapters.value &&
+      before.chaptersUrl == after.chaptersUrl.value &&
+      before.mimeType == after.mimeType.value &&
+      before.sizeInBytes == after.sizeInBytes.value &&
+      before.description == after.description.value &&
+      _sameSecond(before.publishedAt, after.publishedAt.value) &&
+      before.durationMs == after.durationMs.value &&
+      before.imageUrl == after.imageUrl.value &&
+      before.link == after.link.value;
+
+  /// Dates are stored to the second.
+  static bool _sameSecond(DateTime? a, DateTime? b) =>
+      _seconds(a) == _seconds(b);
+
+  static int? _seconds(DateTime? date) =>
+      date == null ? null : date.millisecondsSinceEpoch ~/ 1000;
 
   /// Forgets a feed and its episodes (unsubscribed, or browsed only).
   Future<void> forget(Uri feedUrl) => forgetAll([feedUrl]);
@@ -295,25 +316,4 @@ class FeedRepository implements EpisodeSource {
 
     await Future.wait([for (var i = 0; i < concurrency; i++) worker()]);
   }
-
-  /// What the feed says about the episode, place in the feed aside.
-  static bool _sameContent(EpisodeRow before, EpisodesCompanion after) =>
-      before.title == after.title.value &&
-      before.audioUrl == after.audioUrl.value &&
-      before.chapters == after.chapters.value &&
-      before.chaptersUrl == after.chaptersUrl.value &&
-      before.mimeType == after.mimeType.value &&
-      before.sizeInBytes == after.sizeInBytes.value &&
-      before.description == after.description.value &&
-      _sameSecond(before.publishedAt, after.publishedAt.value) &&
-      before.durationMs == after.durationMs.value &&
-      before.imageUrl == after.imageUrl.value &&
-      before.link == after.link.value;
-
-  /// Dates are stored to the second.
-  static bool _sameSecond(DateTime? a, DateTime? b) =>
-      _seconds(a) == _seconds(b);
-
-  static int? _seconds(DateTime? date) =>
-      date == null ? null : date.millisecondsSinceEpoch ~/ 1000;
 }

@@ -13,9 +13,9 @@ import '../motion.dart';
 class BoostIcon extends StatelessWidget {
   const BoostIcon({super.key, required this.level});
 
-  final int level;
-
   static const period = Duration(milliseconds: 1600);
+
+  final int level;
 
   @override
   Widget build(BuildContext context) {
@@ -37,43 +37,6 @@ class BoostIcon extends StatelessWidget {
   }
 }
 
-class _WavesPainter extends CustomPainter {
-  _WavesPainter({required this.color, required this.level, required this.time})
-    : super(repaint: time);
-
-  final Color color;
-  final int level;
-  final Animation<double> time;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // In the 24 px grid of the icon, right of the speaker.
-    final scale = size.width / 24;
-    final center = Offset(15, 12) * scale;
-    final paint = Paint()
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2 * scale
-      ..style = PaintingStyle.stroke;
-    for (var i = 0; i < level; i++) {
-      // A pulse that goes out from the speaker, wave after wave.
-      final pulse = math.max(0.0, math.sin(2 * math.pi * (time.value - i / 5)));
-      paint.color = color.withValues(alpha: color.a * (0.35 + 0.65 * pulse));
-      final radius = (3.5 + 3 * i) * scale;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        -0.9,
-        1.8,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WavesPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.level != level;
-}
-
 /// Cast while it connects: the waves of the icon light up one after
 /// another, as a signal that goes out.
 class CastConnectingIcon extends StatelessWidget {
@@ -92,6 +55,103 @@ class CastConnectingIcon extends StatelessWidget {
         size: Size.square(size),
       ),
       period: period,
+      running: true,
+    );
+  }
+}
+
+/// "Up next": while episodes wait, the lines go up as on a conveyor belt
+/// and the note sways.
+class QueueIcon extends StatelessWidget {
+  const QueueIcon({super.key, required this.running});
+
+  static const period = Duration(milliseconds: 1800);
+
+  final bool running;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final size = theme.size ?? 24;
+    return Looping(
+      builder: (context, time) => CustomPaint(
+        key: const ValueKey('queue-icon'),
+        painter: _QueuePainter(color: theme.color ?? Colors.black, time: time),
+        size: Size.square(size),
+      ),
+      period: period,
+      running: running,
+    );
+  }
+}
+
+/// The sleep timer while it runs: small "z" rise from [child] and fade,
+/// one after another.
+class SleepZs extends StatelessWidget {
+  const SleepZs({super.key, required this.child, required this.running});
+
+  static const period = Duration(milliseconds: 2400);
+
+  final Widget child;
+  final bool running;
+
+  @override
+  Widget build(BuildContext context) => Looping(
+    builder: (context, time) => CustomPaint(
+      foregroundPainter: running
+          ? _ZsPainter(
+              color: IconTheme.of(context).color ?? Colors.black,
+              time: time,
+            )
+          : null,
+      key: const ValueKey('sleep-zs'),
+      child: child,
+    ),
+    period: period,
+    running: running,
+  );
+}
+
+/// The speed: wind blows across the gauge while it is not 1×, without
+/// end. More streaks, and faster, at a higher speed. Still at 1×.
+class SpeedIcon extends StatelessWidget {
+  const SpeedIcon({super.key, required this.speed});
+
+  /// One pass of the wind at 1×; shorter when faster.
+  static const period = Duration(milliseconds: 1400);
+
+  final double speed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (speed == 1.0) return const Icon(Icons.speed);
+    final color = IconTheme.of(context).color ?? Colors.black;
+    return Looping(
+      builder: (context, time) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.speed),
+          // Wider than the icon: the wind comes from beside it.
+          Positioned(
+            bottom: 0,
+            left: -16,
+            right: -16,
+            top: 0,
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: const ValueKey('speed-wind'),
+                painter: _WindPainter(
+                  color: color,
+                  // 2 streaks at 0.8×, 7 at 1.3×.
+                  lines: ((speed - 0.6) * 10).round().clamp(2, 7),
+                  time: time,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      period: period * (1 / speed),
       running: true,
     );
   }
@@ -142,40 +202,15 @@ class _CastPainter extends CustomPainter {
   bool shouldRepaint(_CastPainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// "Up next": while episodes wait, the lines go up as on a conveyor belt
-/// and the note sways.
-class QueueIcon extends StatelessWidget {
-  const QueueIcon({super.key, required this.running});
-
-  final bool running;
-
-  static const period = Duration(milliseconds: 1800);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = IconTheme.of(context);
-    final size = theme.size ?? 24;
-    return Looping(
-      builder: (context, time) => CustomPaint(
-        key: const ValueKey('queue-icon'),
-        painter: _QueuePainter(color: theme.color ?? Colors.black, time: time),
-        size: Size.square(size),
-      ),
-      period: period,
-      running: running,
-    );
-  }
-}
-
 class _QueuePainter extends CustomPainter {
   _QueuePainter({required this.color, required this.time})
     : super(repaint: time);
 
-  final Color color;
-  final Animation<double> time;
-
   /// The space between two lines of the list.
   static const _gap = 4.0;
+
+  final Color color;
+  final Animation<double> time;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -206,115 +241,41 @@ class _QueuePainter extends CustomPainter {
   bool shouldRepaint(_QueuePainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// The sleep timer while it runs: small "z" rise from [child] and fade,
-/// one after another.
-class SleepZs extends StatelessWidget {
-  const SleepZs({super.key, required this.running, required this.child});
-
-  final bool running;
-  final Widget child;
-
-  static const period = Duration(milliseconds: 2400);
-
-  @override
-  Widget build(BuildContext context) => Looping(
-    builder: (context, time) => CustomPaint(
-      foregroundPainter: running
-          ? _ZsPainter(
-              color: IconTheme.of(context).color ?? Colors.black,
-              time: time,
-            )
-          : null,
-      key: const ValueKey('sleep-zs'),
-      child: child,
-    ),
-    period: period,
-    running: running,
-  );
-}
-
-class _ZsPainter extends CustomPainter {
-  _ZsPainter({required this.color, required this.time}) : super(repaint: time);
+class _WavesPainter extends CustomPainter {
+  _WavesPainter({required this.color, required this.level, required this.time})
+    : super(repaint: time);
 
   final Color color;
+  final int level;
   final Animation<double> time;
-
-  static const _count = 3;
 
   @override
   void paint(Canvas canvas, Size size) {
+    // In the 24 px grid of the icon, right of the speaker.
+    final scale = size.width / 24;
+    final center = Offset(15, 12) * scale;
     final paint = Paint()
       ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = 1.5
+      ..strokeWidth = 2 * scale
       ..style = PaintingStyle.stroke;
-    for (var i = 0; i < _count; i++) {
-      final p = (time.value + i / _count) % 1;
-      // From the top right of the icon, up and to the right, growing.
-      final at = Offset(
-        size.width * (0.7 + 0.45 * p),
-        size.height * (0.25 - 0.7 * p),
-      );
-      final z = 3 + 3 * p;
-      paint.color = color.withValues(alpha: color.a * math.sin(math.pi * p));
-      canvas.drawPath(
-        Path()
-          ..moveTo(at.dx, at.dy)
-          ..relativeLineTo(z, 0)
-          ..relativeLineTo(-z, z)
-          ..relativeLineTo(z, 0),
+    for (var i = 0; i < level; i++) {
+      // A pulse that goes out from the speaker, wave after wave.
+      final pulse = math.max(0.0, math.sin(2 * math.pi * (time.value - i / 5)));
+      paint.color = color.withValues(alpha: color.a * (0.35 + 0.65 * pulse));
+      final radius = (3.5 + 3 * i) * scale;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -0.9,
+        1.8,
+        false,
         paint,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_ZsPainter oldDelegate) => oldDelegate.color != color;
-}
-
-/// The speed: wind blows across the gauge while it is not 1×, without
-/// end. More streaks, and faster, at a higher speed. Still at 1×.
-class SpeedIcon extends StatelessWidget {
-  const SpeedIcon({super.key, required this.speed});
-
-  final double speed;
-
-  /// One pass of the wind at 1×; shorter when faster.
-  static const period = Duration(milliseconds: 1400);
-
-  @override
-  Widget build(BuildContext context) {
-    if (speed == 1.0) return const Icon(Icons.speed);
-    final color = IconTheme.of(context).color ?? Colors.black;
-    return Looping(
-      builder: (context, time) => Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(Icons.speed),
-          // Wider than the icon: the wind comes from beside it.
-          Positioned(
-            bottom: 0,
-            left: -16,
-            right: -16,
-            top: 0,
-            child: IgnorePointer(
-              child: CustomPaint(
-                key: const ValueKey('speed-wind'),
-                painter: _WindPainter(
-                  color: color,
-                  // 2 streaks at 0.8×, 7 at 1.3×.
-                  lines: ((speed - 0.6) * 10).round().clamp(2, 7),
-                  time: time,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      period: period * (1 / speed),
-      running: true,
-    );
-  }
+  bool shouldRepaint(_WavesPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.level != level;
 }
 
 class _WindPainter extends CustomPainter {
@@ -345,4 +306,43 @@ class _WindPainter extends CustomPainter {
   @override
   bool shouldRepaint(_WindPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.lines != lines;
+}
+
+class _ZsPainter extends CustomPainter {
+  _ZsPainter({required this.color, required this.time}) : super(repaint: time);
+
+  static const _count = 3;
+
+  final Color color;
+  final Animation<double> time;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+    for (var i = 0; i < _count; i++) {
+      final p = (time.value + i / _count) % 1;
+      // From the top right of the icon, up and to the right, growing.
+      final at = Offset(
+        size.width * (0.7 + 0.45 * p),
+        size.height * (0.25 - 0.7 * p),
+      );
+      final z = 3 + 3 * p;
+      paint.color = color.withValues(alpha: color.a * math.sin(math.pi * p));
+      canvas.drawPath(
+        Path()
+          ..moveTo(at.dx, at.dy)
+          ..relativeLineTo(z, 0)
+          ..relativeLineTo(-z, z)
+          ..relativeLineTo(z, 0),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ZsPainter oldDelegate) => oldDelegate.color != color;
 }

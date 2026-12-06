@@ -10,10 +10,10 @@ import '../search_result_details.dart' show feedHost;
 /// The feed's host and the audio hosts under a podcast's header. The audio
 /// host tells if the files can go away with a small server.
 class FeedSources extends StatelessWidget {
-  const FeedSources({super.key, required this.feedUrl, required this.episodes});
+  const FeedSources({super.key, required this.episodes, required this.feedUrl});
 
-  final Uri feedUrl;
   final List<Episode> episodes;
+  final Uri feedUrl;
 
   @override
   Widget build(BuildContext context) {

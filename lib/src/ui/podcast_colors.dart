@@ -111,17 +111,6 @@ int? _seedOf(WidgetRef ref, Podcast podcast) {
   };
 }
 
-/// The colours of listening, the same on a podcast's tile and in its
-/// episode list.
-extension ListeningColors on ColorScheme {
-  /// Episodes started, not finished.
-  Color get started => primary;
-
-  /// Episodes not finished at all: the same hue, softer (towards the
-  /// scheme's grey).
-  Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35)!;
-}
-
 /// Gives [child] the colours of the podcast in the player. The same widgets
 /// without one, so [child] keeps its state when the player empties.
 class NowPlayingColors extends ConsumerWidget {
@@ -139,12 +128,12 @@ class NowPlayingColors extends ConsumerWidget {
 /// Gives [child] [podcast]'s colours, with a fade over [fade] at a change.
 /// Without a podcast: the colours above it.
 class PodcastColors extends ConsumerWidget {
-  const PodcastColors({super.key, required this.podcast, required this.child});
-
-  final Podcast? podcast;
-  final Widget child;
+  const PodcastColors({super.key, required this.child, required this.podcast});
 
   static const fade = Duration(milliseconds: 400);
+
+  final Widget child;
+  final Podcast? podcast;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -158,4 +147,15 @@ class PodcastColors extends ConsumerWidget {
       child: child,
     );
   }
+}
+
+/// The colours of listening, the same on a podcast's tile and in its
+/// episode list.
+extension ListeningColors on ColorScheme {
+  /// Episodes started, not finished.
+  Color get started => primary;
+
+  /// Episodes not finished at all: the same hue, softer (towards the
+  /// scheme's grey).
+  Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35)!;
 }

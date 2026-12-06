@@ -9,24 +9,19 @@ import '../data/podcast_index_client.dart';
 import '../db/database.dart';
 import '../models/podcast.dart';
 
-/// A podcast's average rating on Apple Podcasts.
-@immutable
-class AppleRating {
-  const AppleRating({required this.average, required this.count});
-
-  /// Out of 5.
-  final double average;
-  final int count;
-
-  @override
-  bool operator ==(Object other) =>
-      other is AppleRating && other.average == average && other.count == count;
-
-  @override
-  int get hashCode => Object.hash(average, count);
-
-  @override
-  String toString() => 'AppleRating($average, $count)';
+/// The rating of [itunesId] in an Apple Podcasts page (other shows on the
+/// page have theirs too), or null.
+@visibleForTesting
+AppleRating? parseAppleRating(String html, int itunesId) {
+  final match = RegExp(
+    '"productId":"$itunesId","ratingAverage":([0-9.]+),'
+    '"totalNumberOfRatings":([0-9]+)',
+  ).firstMatch(html);
+  if (match == null) return null;
+  final average = double.tryParse(match[1]!);
+  final count = int.tryParse(match[2]!);
+  if (average == null || count == null || count == 0) return null;
+  return AppleRating(average: average, count: count);
 }
 
 /// Reads a podcast's rating from Apple.
@@ -38,13 +33,13 @@ abstract interface class AppleRatingSource {
 /// Apple has no ratings API: its public podcast page holds them. The format is
 /// not official: when it changes, no rating shows.
 class ApplePodcastsPage implements AppleRatingSource {
-  ApplePodcastsPage({http.Client? httpClient, this.country = 'fr'})
+  ApplePodcastsPage({this.country = 'fr', http.Client? httpClient})
     : _http = httpClient ?? newHttpClient();
-
-  final http.Client _http;
 
   /// The storefront: ratings differ from one country to the next.
   final String country;
+
+  final http.Client _http;
 
   @override
   Future<AppleRating?> ratingFor(int itunesId) async {
@@ -62,36 +57,51 @@ class ApplePodcastsPage implements AppleRatingSource {
   }
 }
 
-/// The rating of [itunesId] in an Apple Podcasts page (other shows on the
-/// page have theirs too), or null.
-@visibleForTesting
-AppleRating? parseAppleRating(String html, int itunesId) {
-  final match = RegExp(
-    '"productId":"$itunesId","ratingAverage":([0-9.]+),'
-    '"totalNumberOfRatings":([0-9]+)',
-  ).firstMatch(html);
-  if (match == null) return null;
-  final average = double.tryParse(match[1]!);
-  final count = int.tryParse(match[2]!);
-  if (average == null || count == null || count == 0) return null;
-  return AppleRating(average: average, count: count);
+/// A podcast's average rating on Apple Podcasts.
+@immutable
+class AppleRating {
+  const AppleRating({required this.average, required this.count});
+
+  /// Out of 5.
+  final double average;
+
+  final int count;
+
+  @override
+  int get hashCode => Object.hash(average, count);
+
+  @override
+  String toString() => 'AppleRating($average, $count)';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppleRating && other.average == average && other.count == count;
 }
 
 /// Apple ratings of online podcasts, cached in the database for [maxAge].
 class AppleRatings {
   AppleRatings({
     required this._db,
-    required this._source,
     required this._lookup,
+    required this._source,
     DateTime Function()? clock,
     this.maxAge = const Duration(days: 3),
   }) : _clock = clock ?? DateTime.now;
 
-  final AppDatabase _db;
-  final AppleRatingSource _source;
-  final ItunesIdLookup _lookup;
-  final DateTime Function() _clock;
   final Duration maxAge;
+  final DateTime Function() _clock;
+  final AppDatabase _db;
+  final ItunesIdLookup _lookup;
+  final AppleRatingSource _source;
+
+  static AppleRating? _ratingOf(AppleRatingRow row) =>
+      switch ((row.average, row.count)) {
+        (final average?, final count?) => AppleRating(
+          average: average,
+          count: count,
+        ),
+        _ => null,
+      };
 
   /// The rating of [podcast], or null (none, local podcast, offline with
   /// nothing cached).
@@ -130,13 +140,4 @@ class AppleRatings {
       return cached == null ? null : _ratingOf(cached);
     }
   }
-
-  static AppleRating? _ratingOf(AppleRatingRow row) =>
-      switch ((row.average, row.count)) {
-        (final average?, final count?) => AppleRating(
-          average: average,
-          count: count,
-        ),
-        _ => null,
-      };
 }

@@ -30,29 +30,46 @@ typedef EpisodeSelection = ({
   VoidCallback onRange,
 });
 
+/// The state of an episode's download. When it ends, the ring closes, then
+/// gives way to the check, which pops in with a bounce.
+class DownloadBadge extends StatefulWidget {
+  const DownloadBadge({super.key, required this.download});
+
+  final DownloadInfo download;
+
+  @override
+  State<DownloadBadge> createState() => _DownloadBadgeState();
+}
+
 class EpisodeTile extends ConsumerWidget {
   const EpisodeTile({
     super.key,
     required this.episode,
     required this.podcast,
     required this.readOnly,
-    this.selection,
     this.onLongPress,
+    this.selection,
     this.showPodcast = false,
   });
 
   final Episode episode;
+
+  /// Starts selecting, with this episode.
+  final VoidCallback? onLongPress;
+
   final Podcast podcast;
   final bool readOnly;
 
   /// Set while selecting: the play button and menu give way to a check.
   final EpisodeSelection? selection;
 
-  /// Starts selecting, with this episode.
-  final VoidCallback? onLongPress;
-
   /// In lists across podcasts: its podcast's artwork and title too.
   final bool showPodcast;
+
+  static InlineSpan _badge(Widget badge) => WidgetSpan(
+    alignment: PlaceholderAlignment.middle,
+    child: Padding(padding: const EdgeInsets.only(right: 6), child: badge),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -184,11 +201,6 @@ class EpisodeTile extends ConsumerWidget {
         : row;
   }
 
-  static InlineSpan _badge(Widget badge) => WidgetSpan(
-    alignment: PlaceholderAlignment.middle,
-    child: Padding(padding: const EdgeInsets.only(right: 6), child: badge),
-  );
-
   Duration? _remaining(EpisodeProgress progress) {
     final total = progress.duration ?? episode.duration;
     if (total == null) return null;
@@ -197,59 +209,21 @@ class EpisodeTile extends ConsumerWidget {
   }
 }
 
-/// Marks an episode waiting in the queue, with its place in line.
-class _QueuedBadge extends StatelessWidget {
-  const _QueuedBadge({required this.position});
-
-  final int position;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
-    return Tooltip(
-      message: 'In queue (#$position)',
-      child: Row(
-        mainAxisSize: .min,
-        children: [
-          Icon(Icons.queue_music, color: color, size: 16),
-          const SizedBox(width: 2),
-          Text(
-            '$position',
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: color),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The state of an episode's download. When it ends, the ring closes, then
-/// gives way to the check, which pops in with a bounce.
-class DownloadBadge extends StatefulWidget {
-  const DownloadBadge({super.key, required this.download});
-
-  final DownloadInfo download;
-
-  @override
-  State<DownloadBadge> createState() => _DownloadBadgeState();
-}
-
 class _DownloadBadgeState extends State<DownloadBadge>
     with SingleTickerProviderStateMixin {
-  /// The end of a download: the ring closes, then bursts out while the
-  /// check pops in. Not a fade: on a badge this small, a fade does not show.
-  late final _end = AnimationController(
-    duration: ProgressRing.glide + _burst,
-    vsync: this,
-  );
-
   static const _burst = Duration(milliseconds: 500);
 
   /// The part of [_end] where the ring closes, before the burst.
   static final _closes =
       ProgressRing.glide.inMilliseconds /
       (ProgressRing.glide + _burst).inMilliseconds;
+
+  /// The end of a download: the ring closes, then bursts out while the
+  /// check pops in. Not a fade: on a badge this small, a fade does not show.
+  late final _end = AnimationController(
+    duration: ProgressRing.glide + _burst,
+    vsync: this,
+  );
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -346,6 +320,33 @@ class _DownloadBadgeState extends State<DownloadBadge>
           semanticLabel: 'Downloading',
           size: 11,
         ),
+      ),
+    );
+  }
+}
+
+/// Marks an episode waiting in the queue, with its place in line.
+class _QueuedBadge extends StatelessWidget {
+  const _QueuedBadge({required this.position});
+
+  final int position;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Tooltip(
+      message: 'In queue (#$position)',
+      child: Row(
+        mainAxisSize: .min,
+        children: [
+          Icon(Icons.queue_music, color: color, size: 16),
+          const SizedBox(width: 2),
+          Text(
+            '$position',
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: color),
+          ),
+        ],
       ),
     );
   }

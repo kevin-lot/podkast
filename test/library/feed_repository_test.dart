@@ -440,15 +440,16 @@ class _GatedFetcher implements FeedFetcher {
   _GatedFetcher(
     this._inner,
     this._gate, {
-    required this.onStart,
     required this.onEnd,
+    required this.onStart,
   });
 
-  final FeedFetcher _inner;
-  final Future<void> _gate;
-  final void Function() onStart;
-  final void Function() onEnd;
   var started = 0;
+
+  final void Function() onEnd;
+  final void Function() onStart;
+  final Future<void> _gate;
+  final FeedFetcher _inner;
 
   @override
   Future<FeedFetch> fetchFeed(

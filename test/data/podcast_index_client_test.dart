@@ -77,10 +77,10 @@ void main() {
     final last = DateTime.utc(2026, 11, 25);
     Podcast feed(
       String url, {
-      String title = 'Les pieds sur terre',
       int? count = 91,
-      DateTime? lastEpisode,
       int? itunesId,
+      DateTime? lastEpisode,
+      String title = 'Les pieds sur terre',
     }) => Podcast(
       episodeCount: count,
       feedUrl: Uri.parse(url),

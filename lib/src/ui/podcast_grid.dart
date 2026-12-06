@@ -11,27 +11,19 @@ import 'motion.dart';
 import 'podcast_colors.dart';
 import 'podcast_tile_marks.dart';
 
-/// One podcast in a [PodcastGrid].
-class PodcastTileData {
-  const PodcastTileData({required this.podcast, required this.onTap});
-
-  final Podcast podcast;
-  final VoidCallback onTap;
-}
-
 /// Podcasts as a grid of artwork tiles without captions: at least 4 a row in
 /// portrait, 5 in landscape. The title is in the tooltip.
 class PodcastGrid extends StatelessWidget {
   const PodcastGrid({super.key, required this.tiles, this.physics});
 
-  final List<PodcastTileData> tiles;
-  final ScrollPhysics? physics;
-
+  static const _minColumnsLandscape = 5;
+  static const _minColumnsPortrait = 4;
   static const _padding = 12.0;
   static const _spacing = 12.0;
   static const _targetWidth = 110.0;
-  static const _minColumnsPortrait = 4;
-  static const _minColumnsLandscape = 5;
+
+  final ScrollPhysics? physics;
+  final List<PodcastTileData> tiles;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +63,14 @@ class PodcastGrid extends StatelessWidget {
       },
     );
   }
+}
+
+/// One podcast in a [PodcastGrid].
+class PodcastTileData {
+  const PodcastTileData({required this.onTap, required this.podcast});
+
+  final VoidCallback onTap;
+  final Podcast podcast;
 }
 
 class _PodcastTile extends ConsumerWidget {

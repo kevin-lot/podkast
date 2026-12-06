@@ -20,18 +20,19 @@ class NextPreloader {
   NextPreloader({required this.directory, http.Client? httpClient})
     : _http = httpClient ?? newHttpClient();
 
+  /// Episodes whose fetch failed: streamed, not fetched again.
+  final _failed = <NowPlaying>{};
+
   final String directory;
-  final http.Client _http;
+  Future<void>? _fetch;
 
   /// The episode being fetched, and its end.
   NowPlaying? _fetching;
-  Future<void>? _fetch;
+
+  final http.Client _http;
 
   /// Stops the fetch of [_fetching] at once: closes its connection.
   void Function()? _stop;
-
-  /// Episodes whose fetch failed: streamed, not fetched again.
-  final _failed = <NowPlaying>{};
 
   /// The episode being fetched, if any.
   NowPlaying? get fetching => _fetching;

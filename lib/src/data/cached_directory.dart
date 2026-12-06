@@ -8,14 +8,15 @@ import 'podcast_index_client.dart';
 class CachedPodcastDirectory implements PodcastDirectory {
   CachedPodcastDirectory(
     this._inner, {
-    this.ttl = const Duration(minutes: 10),
     DateTime Function()? clock,
+    this.ttl = const Duration(minutes: 10),
   }) : _clock = clock ?? DateTime.now;
 
-  final PodcastDirectory _inner;
+  final Map<String, (DateTime, Future<List<Podcast>>)> _entries = {};
+
   final Duration ttl;
   final DateTime Function() _clock;
-  final Map<String, (DateTime, Future<List<Podcast>>)> _entries = {};
+  final PodcastDirectory _inner;
 
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) => _cached(

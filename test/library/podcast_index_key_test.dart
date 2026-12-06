@@ -2,13 +2,6 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
 
-/// A storage whose reads fail: its Keystore key lost (a restore).
-class _BrokenStorage extends MemorySecretStorage {
-  @override
-  Future<String?> read(String name) async =>
-      throw PlatformException(code: 'decrypt');
-}
-
 void main() {
   test('kept in the storage: read again at the next start', () async {
     final storage = MemorySecretStorage();
@@ -48,4 +41,11 @@ void main() {
     await store.load();
     expect(store.credentials, isNull);
   });
+}
+
+/// A storage whose reads fail: its Keystore key lost (a restore).
+class _BrokenStorage extends MemorySecretStorage {
+  @override
+  Future<String?> read(String name) async =>
+      throw PlatformException(code: 'decrypt');
 }

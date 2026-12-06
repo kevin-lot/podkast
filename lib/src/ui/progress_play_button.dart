@@ -11,17 +11,18 @@ class ProgressPlayIcon extends StatelessWidget {
     super.key,
     required this.fraction,
     required this.icon,
-    this.size = 36,
     this.color,
+    this.size = 36,
   });
-
-  /// Listened share of the episode, from 0 to 1.
-  final double fraction;
-  final IconData icon;
-  final double size;
 
   /// The icon's; the scheme's primary by default.
   final Color? color;
+
+  /// Listened share of the episode, from 0 to 1.
+  final double fraction;
+
+  final IconData icon;
+  final double size;
 
   @override
   Widget build(BuildContext context) => ProgressRing(
@@ -42,19 +43,21 @@ class ProgressRing extends StatelessWidget {
     super.key,
     required this.fraction,
     required this.size,
-    this.strokeWidth = 3,
     this.child,
+    this.strokeWidth = 3,
   });
-
-  /// From 0 to 1.
-  final double fraction;
-  final double size;
-  final double strokeWidth;
-  final Widget? child;
 
   /// How long the ring takes to reach a new [fraction]: it glides, the
   /// steps of a download do not show.
   static const glide = Duration(milliseconds: 400);
+
+  final Widget? child;
+
+  /// From 0 to 1.
+  final double fraction;
+
+  final double size;
+  final double strokeWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -86,15 +89,15 @@ class ProgressRing extends StatelessWidget {
 class RingPainter extends CustomPainter {
   RingPainter({
     required this.fraction,
-    required this.track,
     required this.progress,
     required this.stroke,
+    required this.track,
   });
 
   final double fraction;
-  final Color track;
   final Color progress;
   final double stroke;
+  final Color track;
 
   @override
   void paint(Canvas canvas, Size size) {

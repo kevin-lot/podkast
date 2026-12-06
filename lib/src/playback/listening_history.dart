@@ -8,58 +8,11 @@ import '../models/podcast.dart';
 /// Within this much of the end, an episode counts as finished.
 const finishedThreshold = Duration(seconds: 10);
 
+/// How many episodes keep their progress, online and local together.
+const maxHistoryEntries = 50000;
+
 /// Below this, there's nothing worth resuming.
 const minResumePosition = Duration(seconds: 5);
-
-/// How far a listener got in one episode.
-@immutable
-class EpisodeProgress {
-  const EpisodeProgress({
-    required this.position,
-    required this.updatedAt,
-    this.duration,
-    this.completed = false,
-  });
-
-  final Duration position;
-  final Duration? duration;
-
-  /// Stored "finished": set at the end or in the last [finishedThreshold],
-  /// cleared when started again.
-  final bool completed;
-  final DateTime updatedAt;
-
-  bool get isFinished => completed;
-
-  /// Whether [position] is at the end of an episode lasting [duration].
-  static bool reachedEnd(Duration position, Duration? duration) =>
-      duration != null &&
-      duration > Duration.zero &&
-      position >= duration - finishedThreshold;
-
-  /// Fraction listened, between 0 and 1, when the duration is known.
-  double? get fraction {
-    if (isFinished) return 1;
-    final total = duration?.inMilliseconds ?? 0;
-    if (total == 0) return null;
-    return (position.inMilliseconds / total).clamp(0.0, 1.0);
-  }
-
-  /// Where to start playing again, or `null` to start from the beginning.
-  Duration? get resumePosition =>
-      isFinished || position < minResumePosition ? null : position;
-
-  @override
-  bool operator ==(Object other) =>
-      other is EpisodeProgress &&
-      other.position == position &&
-      other.duration == duration &&
-      other.completed == completed &&
-      other.updatedAt == updatedAt;
-
-  @override
-  int get hashCode => Object.hash(position, duration, completed, updatedAt);
-}
 
 /// Persists [EpisodeProgress] entries by key.
 abstract interface class ProgressStore {
@@ -77,6 +30,15 @@ class DatabaseProgressStore implements ProgressStore {
   DatabaseProgressStore(this._db);
 
   final AppDatabase _db;
+
+  static EpisodeProgressEntriesCompanion _row(String key, EpisodeProgress p) =>
+      EpisodeProgressEntriesCompanion.insert(
+        durationMs: Value(p.duration?.inMilliseconds),
+        episodeKey: key,
+        finished: Value(p.completed),
+        positionMs: p.position.inMilliseconds,
+        updatedAtMs: p.updatedAt.millisecondsSinceEpoch,
+      );
 
   @override
   Future<Map<String, EpisodeProgress>> loadAll() async {
@@ -120,15 +82,56 @@ class DatabaseProgressStore implements ProgressStore {
       for (final MapEntry(:key, :value) in entries.entries) _row(key, value),
     ]);
   });
+}
 
-  static EpisodeProgressEntriesCompanion _row(String key, EpisodeProgress p) =>
-      EpisodeProgressEntriesCompanion.insert(
-        durationMs: Value(p.duration?.inMilliseconds),
-        episodeKey: key,
-        finished: Value(p.completed),
-        positionMs: p.position.inMilliseconds,
-        updatedAtMs: p.updatedAt.millisecondsSinceEpoch,
-      );
+/// How far a listener got in one episode.
+@immutable
+class EpisodeProgress {
+  const EpisodeProgress({
+    required this.position,
+    required this.updatedAt,
+    this.completed = false,
+    this.duration,
+  });
+
+  /// Stored "finished": set at the end or in the last [finishedThreshold],
+  /// cleared when started again.
+  final bool completed;
+
+  final Duration? duration;
+  final Duration position;
+  final DateTime updatedAt;
+
+  /// Fraction listened, between 0 and 1, when the duration is known.
+  double? get fraction {
+    if (isFinished) return 1;
+    final total = duration?.inMilliseconds ?? 0;
+    if (total == 0) return null;
+    return (position.inMilliseconds / total).clamp(0.0, 1.0);
+  }
+
+  @override
+  int get hashCode => Object.hash(position, duration, completed, updatedAt);
+
+  bool get isFinished => completed;
+
+  /// Where to start playing again, or `null` to start from the beginning.
+  Duration? get resumePosition =>
+      isFinished || position < minResumePosition ? null : position;
+
+  /// Whether [position] is at the end of an episode lasting [duration].
+  static bool reachedEnd(Duration position, Duration? duration) =>
+      duration != null &&
+      duration > Duration.zero &&
+      position >= duration - finishedThreshold;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EpisodeProgress &&
+      other.position == position &&
+      other.duration == duration &&
+      other.completed == completed &&
+      other.updatedAt == updatedAt;
 }
 
 /// [ProgressStore] that keeps everything in memory (tests, previews).
@@ -154,9 +157,6 @@ class InMemoryProgressStore implements ProgressStore {
       this.entries.addAll(entries);
 }
 
-/// How many episodes keep their progress, online and local together.
-const maxHistoryEntries = 50000;
-
 /// Listening progress of each episode, in memory for synchronous reads. At
 /// most [maxEntries]: the oldest are forgotten.
 class ListeningHistory extends ChangeNotifier {
@@ -167,12 +167,23 @@ class ListeningHistory extends ChangeNotifier {
   }) : assert(maxEntries > 0),
        _clock = clock ?? DateTime.now;
 
-  final ProgressStore _store;
-  final DateTime Function() _clock;
-  final int maxEntries;
   final Map<String, EpisodeProgress> _entries = {};
 
+  final int maxEntries;
+  final DateTime Function() _clock;
+  final ProgressStore _store;
+
   int get length => _entries.length;
+
+  static String keyFor(Podcast podcast, Episode episode) =>
+      episodeKey(podcast.feedUrl, episode.guid);
+
+  /// Inverse of [keyFor]. The first `#` splits it. Feed URLs write `#` as
+  /// `%23`, or put it in a fragment, which feeds do not use.
+  static (String, String)? _splitKey(String key) {
+    final hash = key.indexOf('#');
+    return hash < 0 ? null : (key.substring(0, hash), key.substring(hash + 1));
+  }
 
   /// The episodes of [podcast] listened to the end, by guid.
   Set<String> finishedGuidsOf(Podcast podcast) {
@@ -200,9 +211,6 @@ class ListeningHistory extends ChangeNotifier {
     await _store.removeAll(stale);
     return stale.length;
   }
-
-  static String keyFor(Podcast podcast, Episode episode) =>
-      episodeKey(podcast.feedUrl, episode.guid);
 
   /// Loads saved progress. Call once at startup.
   Future<void> load() async {
@@ -259,8 +267,8 @@ class ListeningHistory extends ChangeNotifier {
     Podcast podcast,
     Episode episode, {
     required Duration position,
-    Duration? duration,
     bool completed = false,
+    Duration? duration,
   }) async {
     final key = keyFor(podcast, episode);
     final progress = _progress(
@@ -298,8 +306,8 @@ class ListeningHistory extends ChangeNotifier {
     String key,
     Episode episode, {
     required Duration position,
-    Duration? duration,
     bool completed = false,
+    Duration? duration,
   }) {
     final previous = _entries[key];
     final total = duration ?? previous?.duration ?? episode.duration;
@@ -340,12 +348,5 @@ class ListeningHistory extends ChangeNotifier {
     notifyListeners();
     await _store.saveAll(changed);
     await _evictOldest();
-  }
-
-  /// Inverse of [keyFor]. The first `#` splits it. Feed URLs write `#` as
-  /// `%23`, or put it in a fragment, which feeds do not use.
-  static (String, String)? _splitKey(String key) {
-    final hash = key.indexOf('#');
-    return hash < 0 ? null : (key.substring(0, hash), key.substring(hash + 1));
   }
 }

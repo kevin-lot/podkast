@@ -7,6 +7,40 @@ import '../providers/services.dart';
 import '../providers/state.dart';
 import 'formatting.dart';
 
+/// Asks before unsubscribing from a podcast that has [downloaded] episodes,
+/// which will be deleted.
+Future<bool> confirmUnsubscribe(
+  BuildContext context,
+  Podcast podcast,
+  List<DownloadInfo> downloaded,
+) async {
+  final count = downloaded.length;
+  final bytes = downloaded
+      .where((d) => d.isDone)
+      .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
+  final confirmed = await showDialog<bool>(
+    builder: (context) => AlertDialog(
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Unsubscribe and delete'),
+        ),
+      ],
+      content: Text(
+        'Its $count downloaded episode${count == 1 ? '' : 's'} '
+        '(${formatBytes(bytes)}) will be deleted from this device.',
+      ),
+      title: Text('Unsubscribe from ${podcast.title}?'),
+    ),
+    context: context,
+  );
+  return confirmed ?? false;
+}
+
 /// Subscribes to a podcast, or unsubscribes after confirmation. Shown on a
 /// podcast's page only.
 class SubscribeButton extends ConsumerWidget {
@@ -45,38 +79,4 @@ class SubscribeButton extends ConsumerWidget {
             onPressed: toggle,
           );
   }
-}
-
-/// Asks before unsubscribing from a podcast that has [downloaded] episodes,
-/// which will be deleted.
-Future<bool> confirmUnsubscribe(
-  BuildContext context,
-  Podcast podcast,
-  List<DownloadInfo> downloaded,
-) async {
-  final count = downloaded.length;
-  final bytes = downloaded
-      .where((d) => d.isDone)
-      .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
-  final confirmed = await showDialog<bool>(
-    builder: (context) => AlertDialog(
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Unsubscribe and delete'),
-        ),
-      ],
-      content: Text(
-        'Its $count downloaded episode${count == 1 ? '' : 's'} '
-        '(${formatBytes(bytes)}) will be deleted from this device.',
-      ),
-      title: Text('Unsubscribe from ${podcast.title}?'),
-    ),
-    context: context,
-  );
-  return confirmed ?? false;
 }

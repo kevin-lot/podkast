@@ -29,6 +29,20 @@ import '../ratings/apple_ratings.dart';
 
 part 'services.g.dart';
 
+typedef AppExit = Future<void> Function();
+
+/// Where exports go: the Download folder, which any app may write to.
+typedef ExportFolder = Future<String> Function();
+
+typedef FilePathPicker = Future<String?> Function();
+
+/// Picks a folder; `null` when cancelled. The system picker, but tests.
+typedef FolderPicker = Future<String?> Function({String? initialDirectory});
+
+/// Picks a file and reads it as text; `null` when cancelled. The system
+/// picker, but tests.
+typedef TextFilePicker = Future<String?> Function();
+
 /// Ends the app: a restore applies at the next start.
 @Riverpod(keepAlive: true)
 AppExit appExit(Ref ref) =>
@@ -117,9 +131,6 @@ Settings settings(Ref ref) => SharedPreferencesSettings();
 @Riverpod(keepAlive: true)
 StorageSpace storageSpace(Ref ref) => const DeviceStorageSpace();
 
-/// Picks a folder; `null` when cancelled. The system picker, but tests.
-typedef FolderPicker = Future<String?> Function({String? initialDirectory});
-
 @Riverpod(keepAlive: true)
 SubscriptionStore subscriptions(Ref ref) => _notOverridden('subscriptions');
 
@@ -127,19 +138,8 @@ SubscriptionStore subscriptions(Ref ref) => _notOverridden('subscriptions');
 TextFilePicker textFilePicker(Ref ref) =>
     () async => (await openFile())?.readAsString();
 
-typedef AppExit = Future<void> Function();
-
-/// Where exports go: the Download folder, which any app may write to.
-typedef ExportFolder = Future<String> Function();
-
-typedef FilePathPicker = Future<String?> Function();
-
 @Riverpod(keepAlive: true)
 TrendingStore trending(Ref ref) => _notOverridden('trending');
-
-/// Picks a file and reads it as text; `null` when cancelled. The system
-/// picker, but tests.
-typedef TextFilePicker = Future<String?> Function();
 
 Never _notOverridden(String name) =>
     throw UnimplementedError('$name: override it in the ProviderScope');

@@ -9,11 +9,12 @@ import 'playback.dart';
 /// Routes the volume keys and panel to a [RemoteVolume] while one is set.
 /// Android then shows and changes that volume, not the phone's.
 mixin RemoteVolumeRouting on BaseAudioHandler {
+  /// Steps of the system volume panel's slider for a remote volume.
+  static const _remoteSteps = 20;
+
   /// The volume the system controls: the phone's, or [_remote]'s.
   RemoteVolume? _remote;
 
-  /// Steps of the system volume panel's slider for a remote volume.
-  static const _remoteSteps = 20;
   int? _remoteStep;
 
   /// Whether a remote speaker plays (its volume is the system's).

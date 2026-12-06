@@ -8,6 +8,17 @@ import '../library/podcast_index_key.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 
+/// The form: the key and the secret (hidden), saved encrypted on the
+/// device.
+class PodcastIndexKeyDialog extends StatefulWidget {
+  const PodcastIndexKeyDialog({super.key, required this.store});
+
+  final PodcastIndexKeyStore store;
+
+  @override
+  State<PodcastIndexKeyDialog> createState() => _PodcastIndexKeyDialogState();
+}
+
 /// Whether a Podcast Index key is set; a tap opens the form to enter,
 /// change or remove it. The key is the user's own: it is not in the app.
 class PodcastIndexKeyTile extends ConsumerWidget {
@@ -33,25 +44,19 @@ class PodcastIndexKeyTile extends ConsumerWidget {
   }
 }
 
-/// The form: the key and the secret (hidden), saved encrypted on the
-/// device.
-class PodcastIndexKeyDialog extends StatefulWidget {
-  const PodcastIndexKeyDialog({super.key, required this.store});
-
-  final PodcastIndexKeyStore store;
-
-  @override
-  State<PodcastIndexKeyDialog> createState() => _PodcastIndexKeyDialogState();
-}
-
 class _PodcastIndexKeyDialogState extends State<PodcastIndexKeyDialog> {
   late final _key = TextEditingController(
     text: widget.store.credentials?.apiKey,
   );
+
   late final _secret = TextEditingController(
     text: widget.store.credentials?.apiSecret,
   );
+
   var _secretShown = false;
+
+  bool get _complete =>
+      _key.text.trim().isNotEmpty && _secret.text.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -106,9 +111,6 @@ class _PodcastIndexKeyDialogState extends State<PodcastIndexKeyDialog> {
     ),
     title: const Text('Podcast Index key'),
   );
-
-  bool get _complete =>
-      _key.text.trim().isNotEmpty && _secret.text.trim().isNotEmpty;
 
   @override
   void dispose() {

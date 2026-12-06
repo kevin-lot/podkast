@@ -40,19 +40,80 @@ class PodcastStatsCard extends ConsumerWidget {
       };
 }
 
-class _StatsView extends StatelessWidget {
-  const _StatsView({
-    required this.stats,
-    required this.hidePlayed,
-    required this.onTogglePlayed,
-  });
+/// A small icon and label, muted.
+class _Fact extends StatelessWidget {
+  const _Fact(this.icon, this.label);
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: .min,
+      children: [
+        Icon(icon, color: muted, size: 14),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
+        ),
+      ],
+    );
+  }
+}
+
+/// Played (solid), in progress (lighter), then the rest: one bar.
+class _ProgressStrip extends StatelessWidget {
+  const _ProgressStrip({required this.stats});
 
   final PodcastStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Widget part(int flex, Color color) => flex == 0
+        ? const SizedBox.shrink()
+        : Expanded(
+            flex: flex,
+            child: ColoredBox(color: color),
+          );
+    return Semantics(
+      label: '${stats.played} of ${stats.total} episodes played',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: SizedBox(
+          height: 6,
+          child: Row(
+            children: [
+              part(stats.played, colors.primary),
+              part(stats.started, colors.primary.withValues(alpha: 0.4)),
+              part(
+                stats.total - stats.played - stats.started,
+                colors.surfaceContainerHighest,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatsView extends StatelessWidget {
+  const _StatsView({
+    required this.hidePlayed,
+    required this.onTogglePlayed,
+    required this.stats,
+  });
 
   /// The list hides played episodes; [onTogglePlayed] shows them again, or
   /// hides them.
   final bool hidePlayed;
+
   final VoidCallback onTogglePlayed;
+  final PodcastStats stats;
 
   @override
   Widget build(BuildContext context) {
@@ -135,67 +196,6 @@ class _StatsView extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Played (solid), in progress (lighter), then the rest: one bar.
-class _ProgressStrip extends StatelessWidget {
-  const _ProgressStrip({required this.stats});
-
-  final PodcastStats stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    Widget part(int flex, Color color) => flex == 0
-        ? const SizedBox.shrink()
-        : Expanded(
-            flex: flex,
-            child: ColoredBox(color: color),
-          );
-    return Semantics(
-      label: '${stats.played} of ${stats.total} episodes played',
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(3),
-        child: SizedBox(
-          height: 6,
-          child: Row(
-            children: [
-              part(stats.played, colors.primary),
-              part(stats.started, colors.primary.withValues(alpha: 0.4)),
-              part(
-                stats.total - stats.played - stats.started,
-                colors.surfaceContainerHighest,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A small icon and label, muted.
-class _Fact extends StatelessWidget {
-  const _Fact(this.icon, this.label);
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(
-      mainAxisSize: .min,
-      children: [
-        Icon(icon, color: muted, size: 14),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
-        ),
-      ],
     );
   }
 }

@@ -23,50 +23,54 @@ export 'folder_preference.dart';
 class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   LocalLibrary({
     required this._db,
-    required this._scanner,
-    required this._permission,
     required this._folderPreference,
+    required this._permission,
+    required this._scanner,
+    DateTime Function()? clock,
     this._defaultFolder = defaultPodcastsFolder,
     this._history,
     this._onFilesGone,
-    DateTime Function()? clock,
   }) : _stored = StoredFeeds(_db),
        _rows = LocalShowStore(_db, clock: clock);
 
+  LocalAccess _access = LocalAccess.unknown;
+  bool _scanning = false;
+  bool _folderMissing = false;
+
+  /// Single-show scans in flight, shared by concurrent callers.
+  final _inFlight = <Uri, Future<void>>{};
+
   final AppDatabase _db;
-  final StoredFeeds _stored;
-  final LocalShowStore _rows;
-  final LocalScanner _scanner;
-  final AudioFilesPermission _permission;
-  final FolderPreference _folderPreference;
   final String Function() _defaultFolder;
+  String? _folder;
+  final FolderPreference _folderPreference;
 
   /// When set, progress saved for files that disappeared from the folder is
   /// forgotten after each successful scan.
   final ListeningHistory? _history;
 
+  AppLifecycleListener? _lifecycle;
+
   /// Told the audio files that disappeared from the folder (to drop them
   /// from the queue).
   final Future<void> Function(Set<Uri> audioUrls)? _onFilesGone;
 
-  String? _folder;
-  LocalAccess _access = LocalAccess.unknown;
+  final AudioFilesPermission _permission;
+  final LocalShowStore _rows;
+  final LocalScanner _scanner;
   List<PodcastFeed>? _shows;
-  bool _scanning = false;
-  bool _folderMissing = false;
-  AppLifecycleListener? _lifecycle;
+  final StoredFeeds _stored;
 
-  /// Single-show scans in flight, shared by concurrent callers.
-  final _inFlight = <Uri, Future<void>>{};
+  LocalAccess get access => _access;
 
   /// The scanned folder; `null` until [init] has run.
   String? get folder => _folder;
-  LocalAccess get access => _access;
+
+  bool get folderMissing => _folderMissing;
+  bool get isScanning => _scanning;
 
   /// The stored shows, `null` before the first scan of the folder.
   List<PodcastFeed>? get shows => _shows;
-  bool get isScanning => _scanning;
-  bool get folderMissing => _folderMissing;
 
   Future<void> changeFolder(String path) async {
     if (_folder case final old?) {
@@ -180,9 +184,9 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   /// Forgets the progress of files the scan did not find, and tells
   /// [_onFilesGone] those it had stored.
   Future<void> _forgetGone({
+    required List<ScannedShow> found,
     required bool Function(String feedUrl) inFeed,
     required KnownFiles known,
-    required List<ScannedShow> found,
   }) async {
     final present = {
       for (final show in found)

@@ -1,3 +1,6 @@
+// Drift makes the columns in the order of the getters: a sort changes the schema.
+// ignore_for_file: hardening/declaration_order
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';

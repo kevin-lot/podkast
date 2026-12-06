@@ -9,15 +9,52 @@ import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 
+LocalLibrary fakeLibrary({
+  required AppDatabase db,
+  MemoryFolderPreference? folder,
+  ListeningHistory? history,
+  Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
+  FakePermission? permission,
+  FakeScanner? scanner,
+}) => LocalLibrary(
+  db: db,
+  defaultFolder: () => '/music/Podcasts',
+  folderPreference: folder ?? MemoryFolderPreference(),
+  history: history,
+  onFilesGone: onFilesGone,
+  permission: permission ?? FakePermission(LocalAccess.granted),
+  scanner: scanner ?? FakeScanner(),
+);
+
+class FakePermission implements AudioFilesPermission {
+  FakePermission(this.status, {this.onRequest = LocalAccess.granted});
+
+  var requests = 0;
+  var settingsOpened = 0;
+
+  /// What the user answers to the system dialog.
+  LocalAccess onRequest;
+
+  LocalAccess status;
+
+  @override
+  Future<LocalAccess> check() async => status;
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
+
+  @override
+  Future<LocalAccess> request() async {
+    requests++;
+    return status = onRequest;
+  }
+}
+
 /// Returns canned shows instead of reading the disk.
 class FakeScanner extends LocalScanner {
-  FakeScanner({this.shows = const [], this.missing = const {}})
+  FakeScanner({this.missing = const {}, this.shows = const []})
     : super(artworkCachePath: '/unused');
 
-  List<PodcastFeed> shows;
-
-  /// Folders that don't exist.
-  Set<String> missing;
   final scanned = <String>[];
 
   /// The files each scan was told it knew, by path.
@@ -26,6 +63,11 @@ class FakeScanner extends LocalScanner {
   /// The files of every scan, size and modification time aside: [shows]'
   /// episodes, all unchanged since 1 January 2026 unless set here.
   final modified = <String, DateTime>{};
+
+  /// Folders that don't exist.
+  Set<String> missing;
+
+  List<PodcastFeed> shows;
 
   @override
   Future<List<ScannedShow>> scanAll(
@@ -82,29 +124,6 @@ class FakeScanner extends LocalScanner {
   }
 }
 
-class FakePermission implements AudioFilesPermission {
-  FakePermission(this.status, {this.onRequest = LocalAccess.granted});
-
-  LocalAccess status;
-
-  /// What the user answers to the system dialog.
-  LocalAccess onRequest;
-  var requests = 0;
-  var settingsOpened = 0;
-
-  @override
-  Future<LocalAccess> check() async => status;
-
-  @override
-  Future<void> openSettings() async => settingsOpened++;
-
-  @override
-  Future<LocalAccess> request() async {
-    requests++;
-    return status = onRequest;
-  }
-}
-
 class MemoryFolderPreference implements FolderPreference {
   MemoryFolderPreference([this.path]);
 
@@ -116,20 +135,3 @@ class MemoryFolderPreference implements FolderPreference {
   @override
   Future<void> save(String path) async => this.path = path;
 }
-
-LocalLibrary fakeLibrary({
-  required AppDatabase db,
-  FakeScanner? scanner,
-  FakePermission? permission,
-  MemoryFolderPreference? folder,
-  ListeningHistory? history,
-  Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
-}) => LocalLibrary(
-  db: db,
-  defaultFolder: () => '/music/Podcasts',
-  folderPreference: folder ?? MemoryFolderPreference(),
-  history: history,
-  onFilesGone: onFilesGone,
-  permission: permission ?? FakePermission(LocalAccess.granted),
-  scanner: scanner ?? FakeScanner(),
-);

@@ -17,80 +17,6 @@ import 'formatting.dart';
 import 'library_screen.dart';
 import 'podcast_index_key_tile.dart';
 
-class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
-    final done = all.where((d) => d.isDone).toList();
-    final folder = ref.watch(localFolderProvider).folder;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        children: [
-          const _Section('Online'),
-          ListTile(
-            leading: const Icon(Icons.download_for_offline_outlined),
-            onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
-            subtitle: Text(
-              done.isEmpty
-                  ? 'Nothing downloaded'
-                  : '${done.length} episode${done.length == 1 ? '' : 's'}'
-                        ' · ${formatBytes(bytesOnDisk)} on this device',
-            ),
-            title: const Text('Downloads'),
-          ),
-          const PodcastIndexKeyTile(),
-          const _Section('Subscriptions'),
-          ListTile(
-            leading: const Icon(Icons.upload_file),
-            onTap: () => _export(context, ref),
-            subtitle: const Text('An OPML file in Download, for any app'),
-            title: const Text('Export subscriptions'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.file_open_outlined),
-            onTap: () => _import(context, ref),
-            subtitle: const Text('From an OPML file of any podcast app'),
-            title: const Text('Import subscriptions'),
-          ),
-          const _Section('Backup'),
-          ListTile(
-            leading: const Icon(Icons.save_outlined),
-            onTap: () => _backUp(context, ref),
-            subtitle: const Text('All your data in one file in Download'),
-            title: const Text('Back up'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.restore),
-            onTap: () => _restore(context, ref),
-            subtitle: const Text('Replaces all the data on this device'),
-            title: const Text('Restore a backup'),
-          ),
-          const _Section('On this device'),
-          ListTile(
-            leading: const Icon(Icons.folder_open),
-            onTap: () => chooseFolder(context, ref),
-            subtitle: Text(folder ?? 'None'),
-            title: const Text('Podcasts folder'),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Podkast $appVersion',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const SettingsScreen());
-}
-
 /// A second tap while a backup runs would only write a copy of it.
 Future<void> _backUp(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
@@ -227,6 +153,80 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
     debugPrint('Stop before restore failed: $e');
   }
   await ref.read(appExitProvider)();
+}
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const SettingsScreen());
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
+    final done = all.where((d) => d.isDone).toList();
+    final folder = ref.watch(localFolderProvider).folder;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        children: [
+          const _Section('Online'),
+          ListTile(
+            leading: const Icon(Icons.download_for_offline_outlined),
+            onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
+            subtitle: Text(
+              done.isEmpty
+                  ? 'Nothing downloaded'
+                  : '${done.length} episode${done.length == 1 ? '' : 's'}'
+                        ' · ${formatBytes(bytesOnDisk)} on this device',
+            ),
+            title: const Text('Downloads'),
+          ),
+          const PodcastIndexKeyTile(),
+          const _Section('Subscriptions'),
+          ListTile(
+            leading: const Icon(Icons.upload_file),
+            onTap: () => _export(context, ref),
+            subtitle: const Text('An OPML file in Download, for any app'),
+            title: const Text('Export subscriptions'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.file_open_outlined),
+            onTap: () => _import(context, ref),
+            subtitle: const Text('From an OPML file of any podcast app'),
+            title: const Text('Import subscriptions'),
+          ),
+          const _Section('Backup'),
+          ListTile(
+            leading: const Icon(Icons.save_outlined),
+            onTap: () => _backUp(context, ref),
+            subtitle: const Text('All your data in one file in Download'),
+            title: const Text('Back up'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.restore),
+            onTap: () => _restore(context, ref),
+            subtitle: const Text('Replaces all the data on this device'),
+            title: const Text('Restore a backup'),
+          ),
+          const _Section('On this device'),
+          ListTile(
+            leading: const Icon(Icons.folder_open),
+            onTap: () => chooseFolder(context, ref),
+            subtitle: Text(folder ?? 'None'),
+            title: const Text('Podcasts folder'),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'Podkast $appVersion',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Section extends StatelessWidget {

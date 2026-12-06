@@ -5,42 +5,6 @@ import 'package:podkast/src/data/episode_identity.dart';
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/models/chapter.dart';
 
-final _feedUrl = Uri.parse('https://example.com/feed.xml');
-
-const _feed = '''
-<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0"
-     xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
-     xmlns:content="http://purl.org/rss/1.0/modules/content/">
-  <channel>
-    <title>Example Show</title>
-    <link>https://example.com</link>
-    <description>A show about examples &amp; tests.</description>
-    <itunes:author>Jane Doe</itunes:author>
-    <itunes:image href="https://example.com/show.jpg"/>
-    <item>
-      <title>Episode 1</title>
-      <guid isPermaLink="false">ep-1</guid>
-      <pubDate>Mon, 02 Nov 2026 08:00:00 +0100</pubDate>
-      <enclosure url="https://example.com/ep1.mp3" type="audio/mpeg" length="1234"/>
-      <itunes:duration>01:02:03</itunes:duration>
-      <description>Plain description</description>
-      <content:encoded><![CDATA[<p>Rich <b>notes</b></p>]]></content:encoded>
-    </item>
-    <item>
-      <title>Episode 2</title>
-      <pubDate>Tue, 24 Nov 2026 10:30:00 GMT</pubDate>
-      <enclosure url="https://example.com/ep2.mp3" type="audio/mpeg"/>
-      <itunes:duration>1800</itunes:duration>
-      <itunes:image href="https://example.com/ep2.jpg"/>
-    </item>
-    <item>
-      <title>Trailer without audio</title>
-    </item>
-  </channel>
-</rss>
-''';
-
 const _chapteredFeed = '''
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
@@ -79,6 +43,42 @@ const _chapteredFeed = '''
   </channel>
 </rss>
 ''';
+
+const _feed = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Example Show</title>
+    <link>https://example.com</link>
+    <description>A show about examples &amp; tests.</description>
+    <itunes:author>Jane Doe</itunes:author>
+    <itunes:image href="https://example.com/show.jpg"/>
+    <item>
+      <title>Episode 1</title>
+      <guid isPermaLink="false">ep-1</guid>
+      <pubDate>Mon, 02 Nov 2026 08:00:00 +0100</pubDate>
+      <enclosure url="https://example.com/ep1.mp3" type="audio/mpeg" length="1234"/>
+      <itunes:duration>01:02:03</itunes:duration>
+      <description>Plain description</description>
+      <content:encoded><![CDATA[<p>Rich <b>notes</b></p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Episode 2</title>
+      <pubDate>Tue, 24 Nov 2026 10:30:00 GMT</pubDate>
+      <enclosure url="https://example.com/ep2.mp3" type="audio/mpeg"/>
+      <itunes:duration>1800</itunes:duration>
+      <itunes:image href="https://example.com/ep2.jpg"/>
+    </item>
+    <item>
+      <title>Trailer without audio</title>
+    </item>
+  </channel>
+</rss>
+''';
+
+final _feedUrl = Uri.parse('https://example.com/feed.xml');
 
 void main() {
   group('chapters in a feed', () {
