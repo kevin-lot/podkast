@@ -16,13 +16,21 @@ import 'settings.dart';
 /// increases it.
 const backupFormat = 1;
 
+const _damaged = BackupException('This backup is damaged.');
+
 /// The file of [AppDatabase.open], in the app's support folder.
 const _databaseName = 'podkast.sqlite';
-const _damaged = BackupException('This backup is damaged.');
+
+/// The schema of the first Podkast with backups: an older file is no backup.
+const _firstSchema = 10;
 const _metaTable = 'podkast_backup';
 const _notBackup = BackupException('Not a Podkast backup.');
 const _partName = 'backup.part.sqlite';
 const _pendingName = 'restore-pending.sqlite';
+
+/// EPERM, EACCES and EEXIST: the name belongs to a file that the app cannot
+/// see or replace. The same numbers on Linux and Android.
+const _refusedName = {1, 13, 17};
 
 /// A file that this version of Podkast cannot restore. [message] is for the
 /// user.
@@ -44,6 +52,9 @@ class Backups {
   });
 
   final AppDatabase _db;
+
+  /// The end of the last export: exports share one temp file, so they wait.
+  Future<void> _last = Future.value();
   final Settings _settings;
   final String _supportFolder;
 
@@ -53,19 +64,10 @@ class Backups {
 
   /// Writes `podkast-backup-<yyyy-mm-dd>.sqlite` in [folder]: the database
   /// and the small choices. The Podcast Index key stays out: it is a secret.
-  Future<File> export(String folder, {DateTime? now}) async {
-    // Built in the app's folder: Download never gets a half-written file.
-    final part = File('$_supportFolder/$_partName');
-    try {
-      // VACUUM INTO refuses a file that exists.
-      if (await part.exists()) await part.delete();
-      await _db.customStatement('VACUUM INTO ?', [part.path]);
-      _addMeta(part.path, await _settings.getAll());
-      await Directory(folder).create(recursive: true);
-      return await _copyToFreeName(part, folder, now ?? DateTime.now());
-    } finally {
-      if (await part.exists()) await part.delete();
-    }
+  Future<File> export(String folder, {DateTime? now}) {
+    final done = _last.then((_) => _export(folder, now ?? DateTime.now()));
+    _last = done.then<void>((_) {}, onError: (_) {});
+    return done;
   }
 
   /// Checks the backup at [path], then copies it for [applyPendingRestore].
@@ -75,6 +77,21 @@ class Backups {
     // A copy cut short must not look like a backup at the next start.
     final part = await File(path).copy('$pending.part');
     await part.rename(pending);
+  }
+
+  Future<File> _export(String folder, DateTime now) async {
+    // Built in the app's folder: Download never gets a half-written file.
+    final part = File('$_supportFolder/$_partName');
+    try {
+      // VACUUM INTO refuses a file that exists.
+      if (await part.exists()) await part.delete();
+      await _db.customStatement('VACUUM INTO ?', [part.path]);
+      _addMeta(part.path, await _settings.getAll());
+      await Directory(folder).create(recursive: true);
+      return await _copyToFreeName(part, folder, now);
+    } finally {
+      if (await part.exists()) await part.delete();
+    }
   }
 }
 
@@ -86,9 +103,9 @@ Future<bool> applyPendingRestore(
 ) async {
   final pending = File('$supportFolder/$_pendingName');
   if (!await pending.exists()) return false;
+  final Map<String, Object?> preferences;
   try {
     final copy = sqlite3.open(pending.path);
-    final Map<String, Object?> preferences;
     try {
       preferences = _readPreferences(copy);
       copy.execute('DROP TABLE $_metaTable');
@@ -100,18 +117,24 @@ Future<bool> applyPendingRestore(
       if (await side.exists()) await side.delete();
     }
     await pending.rename('$supportFolder/$_databaseName');
-    await settings.replaceAll(preferences);
-    return true;
   } on Object catch (e) {
     // A bad file must not stop every start: the data stays as it was.
     debugPrint('Restore failed: $e');
     if (await pending.exists()) await pending.delete();
     return false;
   }
+  try {
+    await settings.replaceAll(preferences);
+  } on Object catch (e) {
+    // The data is back: only some small choices are lost.
+    debugPrint('Restore: the data is back, but not the choices: $e');
+  }
+  return true;
 }
 
 void _addMeta(String path, Map<String, Object?> preferences) {
-  final copy = sqlite3.open(path);
+  // A missing file must fail, not become an empty backup.
+  final copy = sqlite3.open(path, mode: OpenMode.readWrite);
   try {
     copy.execute(
       'CREATE TABLE $_metaTable (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
@@ -134,7 +157,7 @@ void _check(String path, int schemaVersion) {
   }
   try {
     final format = int.tryParse(_readMeta(copy, 'format') ?? '');
-    if (format == null) throw _notBackup;
+    if (format == null || copy.userVersion < _firstSchema) throw _notBackup;
     if (format > backupFormat || copy.userVersion > schemaVersion) {
       throw const BackupException(
         'This backup comes from a newer Podkast. Update the app first.',
@@ -165,10 +188,23 @@ Future<File> _copyToFreeName(File part, String folder, DateTime at) async {
     try {
       return await part.copy(target.path);
     } on FileSystemException catch (e) {
+      // A copy that stops on a full disk leaves part of the file.
+      await _deleteQuietly(target);
+      if (!_refusedName.contains(e.osError?.errorCode)) rethrow;
       last = e;
     }
   }
   throw last ?? FileSystemException('No free name for the backup', folder);
+}
+
+/// The file may belong to another install: then the delete fails, and that
+/// is right.
+Future<void> _deleteQuietly(File file) async {
+  try {
+    if (await file.exists()) await file.delete();
+  } on FileSystemException catch (e) {
+    debugPrint('Backup: cannot delete ${file.path}: $e');
+  }
 }
 
 bool _isPreference(Object? value) => switch (value) {

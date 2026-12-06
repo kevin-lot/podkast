@@ -65,6 +65,36 @@ void main() {
     expect(second.path, endsWith('/podkast-backup-2026-12-06-2.sqlite'));
   });
 
+  test('two exports at once both keep the data', () async {
+    final backups = backupsOf(db);
+    final files = await Future.wait([
+      backups.export('${folder.path}/Download'),
+      backups.export('${folder.path}/Download'),
+    ]);
+    for (final file in files) {
+      final copy = sqlite3.open(file.path);
+      addTearDown(copy.close);
+      expect(copy.select('SELECT * FROM subscriptions'), hasLength(1));
+    }
+  });
+
+  test('a copy that fails for another reason stops at once', () async {
+    // A folder in place of the file: the copy fails, but not on the name.
+    Directory('${folder.path}/Download/podkast-backup-2026-12-06.sqlite')
+        .createSync(recursive: true);
+    await expectLater(export(), throwsA(isA<FileSystemException>()));
+    expect(Directory('${folder.path}/Download').listSync(), hasLength(1));
+  });
+
+  test('every name refused: an error, and no file stays', () async {
+    final download = Directory('${folder.path}/Download')..createSync();
+    // Read only: each name is refused, and no file stays.
+    Process.runSync('chmod', ['a-w', download.path]);
+    addTearDown(() => Process.runSync('chmod', ['u+w', download.path]));
+    await expectLater(export(), throwsA(isA<FileSystemException>()));
+    expect(download.listSync(), isEmpty);
+  });
+
   test('export leaves no file in the app folder', () async {
     await export();
     expect(Directory(support).listSync(), isEmpty);
@@ -93,6 +123,15 @@ void main() {
         )
         .get();
     expect(tables, isEmpty);
+  });
+
+  test('the data comes back even when the choices fail', () async {
+    final file = await export();
+    await backupsOf(db).stageRestore(file.path);
+
+    expect(await applyPendingRestore(support, _FailingSettings()), isTrue);
+
+    expect(File('$support/podkast.sqlite').existsSync(), isTrue);
   });
 
   test('without a staged backup, the start changes nothing', () async {
@@ -125,9 +164,19 @@ void main() {
   group('check', () {
     test('accepts a backup of an older schema', () async {
       final file = await export();
-      final copy = sqlite3.open(file.path)..userVersion = 1;
+      final copy = sqlite3.open(file.path)..userVersion = 10;
       copy.close();
       expect(() => backupsOf(db).check(file.path), returnsNormally);
+    });
+
+    test('refuses a schema older than the first backup', () async {
+      final file = await export();
+      final copy = sqlite3.open(file.path)..userVersion = 9;
+      copy.close();
+      expect(
+        () => backupsOf(db).check(file.path),
+        throwsA(_message('Not a Podkast backup.')),
+      );
     });
 
     test('refuses a file that is not a database', () {
@@ -216,6 +265,13 @@ void main() {
       expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
     });
   });
+}
+
+/// Writing the choices fails: a full disk, for example.
+class _FailingSettings extends MemorySettings {
+  @override
+  Future<void> replaceAll(Map<String, Object?> values) =>
+      Future.error(const FileSystemException('full'));
 }
 
 Matcher _message(Object matcher) =>
