@@ -14,8 +14,7 @@ on:
   push:
     branches: [main]
 
-# Read only, whatever the default of the repository (docs/security-audit.md,
-# 7.4).
+# Read only, whatever the default of the repository.
 permissions:
   contents: read
 
