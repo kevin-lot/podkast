@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../models/podcast.dart';
 import 'http_client.dart';
 import 'podcast_index_client.dart';
+import 'punycode.dart';
 import 'rss_feed.dart';
 
 /// A name, then a value in double quotes, in single quotes or alone.
@@ -16,10 +17,17 @@ final _attribute = RegExp(
 );
 final _linkTag = RegExp(r'<link\b[^>]*>', caseSensitive: false);
 
+/// A show, and the address of its feed after the redirects.
+typedef _Found = ({Podcast show, Uri finalUrl});
+
 /// Search by address: a feed, or the web page of a show, gives that show.
 /// It finds the shows that no directory lists. Other terms go to [_inner].
 class FeedUrlDirectory implements PodcastDirectory {
   FeedUrlDirectory(this._inner, {required this._http});
+
+  static const _unreachableError = FeedException(
+    'Could not reach this address.',
+  );
 
   final PodcastDirectory _inner;
   final http.Client _http;
@@ -37,15 +45,27 @@ class FeedUrlDirectory implements PodcastDirectory {
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     final url = webAddress(term);
     if (url == null) return _inner.search(term, max: max);
-    if (term.contains('://')) return [await _podcastAt(url)];
+    if (term.contains('://')) return [(await _podcastAt(url)).show];
     // "dr.house" can be a name: search the directories too.
+    Object? failure;
     final (found, listed) = await (
-      _podcastAt(url).then<Podcast?>((p) => p, onError: (Object _) => null),
+      _podcastAt(url).then<_Found?>(
+        (found) => found,
+        onError: (Object error) {
+          failure = error;
+          return null;
+        },
+      ),
       _inner.search(term, max: max),
     ).wait;
-    // A failed address may work next time: the cache must not keep this.
-    if (found == null) return PartialResults(listed);
-    final results = [found, ...listed.where((p) => p.feedUrl != found.feedUrl)];
+    // A network failure may pass: the cache must ask again.
+    if (found == null && _isTransient(failure)) return PartialResults(listed);
+    if (found == null) return listed;
+    final same = {found.show.feedUrl, found.finalUrl};
+    final results = [
+      found.show,
+      ...listed.where((p) => !same.contains(p.feedUrl)),
+    ];
     return listed is PartialResults ? PartialResults(results) : results;
   }
 
@@ -58,8 +78,11 @@ class FeedUrlDirectory implements PodcastDirectory {
     final text = term.trim();
     if (text.contains(RegExp(r'\s'))) return null;
     final hasScheme = text.contains('://');
-    final url = Uri.tryParse(hasScheme ? text : 'https://$text');
-    if (url == null || !_isWeb(url)) return null;
+    final parsed = Uri.tryParse(hasScheme ? text : 'https://$text');
+    if (parsed == null || !_isWeb(parsed)) return null;
+    // Dart percent-encodes a Unicode host, but the network needs punycode.
+    final host = Uri.decodeComponent(parsed.host);
+    final url = parsed.replace(host: asciiHost(host));
     // With a scheme, an IP address or a local name with a dot is fine too.
     if (hasScheme) return url.host.contains('.') ? url : null;
     if (!RegExp(r'\.([a-z]{2,}|xn--[a-z0-9-]+)$').hasMatch(url.host)) {
@@ -109,6 +132,13 @@ class FeedUrlDirectory implements PodcastDirectory {
     return (body: body, url: finalUrl);
   }
 
+  /// A failure that can pass: the network, or the server for a moment.
+  static bool _isTransient(Object? error) => switch (error) {
+    FeedException(statusCode: final int code) => code >= 500,
+    FeedException() => identical(error, _unreachableError),
+    _ => true,
+  };
+
   /// An http or https [url] with a host: the client cannot fetch the others.
   static bool _isWeb(Uri url) =>
       {'http', 'https'}.contains(url.scheme) && url.host.isNotEmpty;
@@ -129,12 +159,12 @@ class FeedUrlDirectory implements PodcastDirectory {
     );
   }
 
-  /// The show of the feed at [url], or of the first feed that the page at
-  /// [url] announces.
-  Future<Podcast> _podcastAt(Uri url) async {
+  /// The show of the feed at [url], or of the first feed that the page
+  /// announces. It keeps the asked address: a redirect can be temporary.
+  Future<_Found> _podcastAt(Uri url) async {
     final page = await _get(url);
     try {
-      return await _parse(page.body, page.url);
+      return (show: await _parse(page.body, url), finalUrl: page.url);
     } on FeedException {
       // Not a feed: maybe a web page that announces one.
     }
@@ -144,7 +174,7 @@ class FeedUrlDirectory implements PodcastDirectory {
     }
     final feed = await _get(feeds.first);
     try {
-      return await _parse(feed.body, feed.url);
+      return (show: await _parse(feed.body, feeds.first), finalUrl: feed.url);
     } on FeedException {
       throw const FeedException('The podcast feed of this address is broken.');
     }
@@ -169,6 +199,6 @@ class FeedUrlDirectory implements PodcastDirectory {
   /// A network failure, in words for the user. The details go to the log.
   static FeedException _unreachable(Exception error) {
     debugPrint('Feed address failed: $error');
-    return const FeedException('Could not reach this address.');
+    return _unreachableError;
   }
 }

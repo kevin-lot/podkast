@@ -56,6 +56,8 @@ void main() {
       for (final (term, url) in [
         ('http://192.168.1.10/feed.xml', 'http://192.168.1.10/feed.xml'),
         ('xn--80ak6aa92e.xn--p1ai/rss', 'https://xn--80ak6aa92e.xn--p1ai/rss'),
+        ('https://пример.рф/rss', 'https://xn--e1afmkfd.xn--p1ai/rss'),
+        ('пример.рф/rss', 'https://xn--e1afmkfd.xn--p1ai/rss'),
       ]) {
         expect(FeedUrlDirectory.webAddress(term), Uri.parse(url), reason: term);
       }
@@ -103,23 +105,35 @@ void main() {
     expect(results.single.lastEpisodeAt, DateTime.utc(2026, 12, 6, 12, 34, 58));
   });
 
-  test('a feed that redirects keeps its new address', () async {
+  group('a feed that redirects', () {
     final client = _Client((request) async {
-      if (request.url.toString() != 'http://a.fr/rss') {
+      if (request.url.toString() != 'https://a.fr/rss') {
         return http.StreamedResponse(const Stream.empty(), 404);
       }
       return StreamedResponseWithUrl(
         Stream.value(_feed.codeUnits),
         200,
-        url: Uri.parse('https://a.fr/rss'),
+        url: listed.feedUrl,
       );
     });
-    final results = await FeedUrlDirectory(
-      _Directory(const []),
-      http: client,
-    ).search('http://a.fr/rss');
 
-    expect(results.single.feedUrl, Uri.parse('https://a.fr/rss'));
+    test('keeps the asked address: the redirect can be temporary', () async {
+      final results = await FeedUrlDirectory(
+        _Directory(const []),
+        http: client,
+      ).search('https://a.fr/rss');
+
+      expect(results.single.feedUrl, Uri.parse('https://a.fr/rss'));
+    });
+
+    test('hides the directory copy of its new address', () async {
+      final results = await FeedUrlDirectory(
+        _Directory([listed]),
+        http: client,
+      ).search('a.fr/rss');
+
+      expect(results.map((p) => p.title), ['Relire Tintin']);
+    });
   });
 
   test('a web page gives the show of the feed it announces', () async {
@@ -213,8 +227,23 @@ void main() {
 
     expect(found.map((p) => p.title), ['Relire Tintin', 'Listed']);
     expect(notFound.map((p) => p.title), ['Listed']);
-    // The address may work next time: the cache must ask again.
-    expect(notFound, isA<PartialResults>());
+    // A missing feed stays missing: the cache can keep it.
+    expect(notFound, isNot(isA<PartialResults>()));
+  });
+
+  test('without a scheme, a network failure is not kept', () async {
+    Future<List<Podcast>> search(http.Client client) =>
+        FeedUrlDirectory(_Directory([listed]), http: client).search('a.fr/rss');
+
+    final offline = await search(
+      MockClient((_) => throw http.ClientException('offline')),
+    );
+    final down = await search(MockClient((_) async => http.Response('', 503)));
+
+    for (final results in [offline, down]) {
+      expect(results, isA<PartialResults>());
+      expect(results.map((p) => p.title), ['Listed']);
+    }
   });
 
   test('partial directory results stay partial', () async {

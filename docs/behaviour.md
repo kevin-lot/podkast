@@ -53,7 +53,12 @@ address:
 - Without a scheme, a term is an address only with a path or with two dots
   in its host. So a name such as `mr.robot` sends no request to a host.
 - Relative feed links resolve on the address after the redirects.
-- Answers go through the same 10-minute cache as the directories.
+- The show keeps the address that was asked, because a redirect can be
+  temporary. A directory result with the address after the redirects is
+  the same show, so it does not show.
+- A Unicode domain becomes its punycode form (`xn--`).
+- Answers go through the same 10-minute cache as the directories. A network
+  failure or a server error (5xx) is not kept.
 
 ## Feeds (`FeedRepository`, `uniqueEpisodes`)
 
