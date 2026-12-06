@@ -89,6 +89,16 @@ class Episodes extends Table {
   TextColumn get imageUrl => text().nullable()();
   TextColumn get link => text().nullable()();
 
+  /// Podlove chapters of the feed, as `encodeChapters` writes them.
+  TextColumn get chapters => text().nullable()();
+
+  /// The Podcasting 2.0 chapters file of the feed.
+  TextColumn get chaptersUrl => text().nullable()();
+
+  /// The chapters of [chaptersUrl], once read: `encodeChapters`. Cleared
+  /// when the feed gives another URL.
+  TextColumn get fetchedChapters => text().nullable()();
+
   /// Place in the last read of the feed (0 = first): orders undated
   /// episodes.
   IntColumn get feedOrder => integer()();
@@ -249,11 +259,20 @@ class AppDatabase extends _$AppDatabase {
   /// To change it: edit the tables, bump this, run `dart run drift_dev
   /// make-migrations`, then write the step. History: docs/behaviour.md.
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: stepByStep(
+      from10To11: (m, schema) async {
+        await m.addColumn(schema.episodes, schema.episodes.chapters);
+        await m.addColumn(schema.episodes, schema.episodes.chaptersUrl);
+        await m.addColumn(schema.episodes, schema.episodes.fetchedChapters);
+        // Else a 304 keeps the rows without chapters: read each feed again.
+        await m.database.customStatement(
+          'UPDATE podcasts SET etag = NULL, last_modified = NULL',
+        );
+      },
       from3To4: (m, schema) async {
         await m.createTable(schema.appleRatings);
       },

@@ -598,6 +598,52 @@ final class PlaybackProvider
 
 String _$playbackHash() => r'c192ee3429fb532d099b9256744efc51dfbca85d';
 
+/// The chapters of the episode in the player.
+
+@ProviderFor(playerChapters)
+final playerChaptersProvider = PlayerChaptersProvider._();
+
+/// The chapters of the episode in the player.
+
+final class PlayerChaptersProvider
+    extends $FunctionalProvider<PlayerChapters, PlayerChapters, PlayerChapters>
+    with $Provider<PlayerChapters> {
+  /// The chapters of the episode in the player.
+  PlayerChaptersProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'playerChaptersProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$playerChaptersHash();
+
+  @$internal
+  @override
+  $ProviderElement<PlayerChapters> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PlayerChapters create(Ref ref) {
+    return playerChapters(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PlayerChapters value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PlayerChapters>(value),
+    );
+  }
+}
+
+String _$playerChaptersHash() => r'6d130f2de74b2203f77df12d9979d657701eb087';
+
 /// The user's Podcast Index key and secret (see the settings).
 
 @ProviderFor(podcastIndexKey)

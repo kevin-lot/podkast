@@ -154,6 +154,98 @@ final class CastStateProvider
 
 String _$castStateHash() => r'0dd891e5bf47523f0bfcfedc869196d44668947a';
 
+/// The chapters of the episode in the player, in order; empty without.
+
+@ProviderFor(chapters)
+final chaptersProvider = ChaptersProvider._();
+
+/// The chapters of the episode in the player, in order; empty without.
+
+final class ChaptersProvider
+    extends $FunctionalProvider<List<Chapter>, List<Chapter>, List<Chapter>>
+    with $Provider<List<Chapter>> {
+  /// The chapters of the episode in the player, in order; empty without.
+  ChaptersProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'chaptersProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$chaptersHash();
+
+  @$internal
+  @override
+  $ProviderElement<List<Chapter>> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  List<Chapter> create(Ref ref) {
+    return chapters(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<Chapter> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<Chapter>>(value),
+    );
+  }
+}
+
+String _$chaptersHash() => r'866ff1361b2b86a54f54fe98d733c595c6fb0d52';
+
+/// The chapter that plays now, on the phone or on the Cast speaker.
+
+@ProviderFor(currentChapter)
+final currentChapterProvider = CurrentChapterProvider._();
+
+/// The chapter that plays now, on the phone or on the Cast speaker.
+
+final class CurrentChapterProvider
+    extends $FunctionalProvider<Chapter?, Chapter?, Chapter?>
+    with $Provider<Chapter?> {
+  /// The chapter that plays now, on the phone or on the Cast speaker.
+  CurrentChapterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'currentChapterProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentChapterHash();
+
+  @$internal
+  @override
+  $ProviderElement<Chapter?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Chapter? create(Ref ref) {
+    return currentChapter(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Chapter? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Chapter?>(value),
+    );
+  }
+}
+
+String _$currentChapterHash() => r'48b0be85f3f03868ba144510749e9d32db4240e0';
+
 /// The speed and boost of the podcast in the player, or null.
 
 @ProviderFor(currentSound)

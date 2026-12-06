@@ -10,6 +10,7 @@ import '../data/podcast_index_client.dart';
 import '../data/rss_feed.dart';
 import '../library/downloads.dart';
 import '../local/local_library.dart';
+import '../models/chapter.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../playback/listening_history.dart';
@@ -52,6 +53,23 @@ CastState castState(Ref ref) {
     position: caster.position,
     duration: caster.duration,
   );
+}
+
+/// The chapters of the episode in the player, in order; empty without.
+@riverpod
+List<Chapter> chapters(Ref ref) =>
+    _value(ref, ref.watch(playerChaptersProvider).chapters);
+
+/// The chapter that plays now, on the phone or on the Cast speaker.
+@riverpod
+Chapter? currentChapter(Ref ref) {
+  final chapters = ref.watch(chaptersProvider);
+  if (chapters.isEmpty) return null;
+  final cast = ref.watch(castStateProvider);
+  final position = cast.castingTo == null
+      ? ref.watch(playbackPositionProvider)
+      : cast.position;
+  return chapterAt(chapters, position);
 }
 
 /// The speed and boost of the podcast in the player, or null.

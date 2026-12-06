@@ -8,6 +8,7 @@ import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 
@@ -48,6 +49,43 @@ void main() {
     expect(feed.episodes.first.duration, const Duration(minutes: 42));
     expect(feed.episodes.first.publishedAt, nullSafetyEpisode.publishedAt);
     expect(feed.cachedAt!.toUtc(), now);
+  });
+
+  test('stores the chapters of the feed; another chapters file clears the '
+      'chapters read from the old one', () async {
+    const chapters = [Chapter(start: Duration.zero, title: 'Intro')];
+    Episode withChapters(String url) => Episode(
+      audioUrl: nullSafetyEpisode.audioUrl,
+      chapters: chapters,
+      chaptersUrl: Uri.parse(url),
+      guid: nullSafetyEpisode.guid,
+      title: nullSafetyEpisode.title,
+    );
+    network.feed = PodcastFeed(
+      episodes: [withChapters('https://example.com/1.json')],
+      podcast: dartPodcast,
+    );
+    final repo = repository();
+    await repo.refresh(dartPodcast);
+    final stored = (await repo.read(dartPodcast.feedUrl))!.episodes.single;
+    expect(stored.chapters, chapters);
+    expect(stored.chaptersUrl, Uri.parse('https://example.com/1.json'));
+
+    await db
+        .update(db.episodes)
+        .write(const EpisodesCompanion(fetchedChapters: Value('[]')));
+    network.etag = '"v2"';
+    await repo.refresh(dartPodcast, force: true);
+    expect((await rows()).single.fetchedChapters, '[]');
+
+    network
+      ..etag = '"v3"'
+      ..feed = PodcastFeed(
+        episodes: [withChapters('https://example.com/2.json')],
+        podcast: dartPodcast,
+      );
+    await repo.refresh(dartPodcast, force: true);
+    expect((await rows()).single.fetchedChapters, isNull);
   });
 
   test('watch shows what is stored, then every change', () async {

@@ -23,6 +23,7 @@ import '../library/trending_store.dart';
 import '../local/local_library.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
+import '../playback/player_chapters.dart';
 import '../ratings/apple_ratings.dart';
 
 part 'services.g.dart';
@@ -80,6 +81,10 @@ LocalLibrary localLibrary(Ref ref) => _notOverridden('localLibrary');
 
 @Riverpod(keepAlive: true)
 Playback playback(Ref ref) => _notOverridden('playback');
+
+/// The chapters of the episode in the player.
+@Riverpod(keepAlive: true)
+PlayerChapters playerChapters(Ref ref) => _notOverridden('playerChapters');
 
 /// The user's Podcast Index key and secret (see the settings).
 @Riverpod(keepAlive: true)

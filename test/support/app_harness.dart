@@ -23,6 +23,7 @@ import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/library/trending_store.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/playback/listening_history.dart';
+import 'package:podkast/src/playback/player_chapters.dart';
 import 'package:podkast/src/providers/provider_scope.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
@@ -108,6 +109,7 @@ Future<TestApp> pumpApp(
   FakeFeedFetcher? feedFetcher,
   http.Client? downloadClient,
   Caster? caster,
+  FakeChaptersFetcher? chaptersFetcher,
   AppleRatingSource? ratingSource,
   Future<void> Function(ListeningHistory history)? seedProgress,
   StorageSpace? storage,
@@ -143,6 +145,13 @@ Future<TestApp> pumpApp(
     ),
     tempDirectory: '${downloadDir.path}/archive',
   );
+  final speaker = caster ?? NoCaster();
+  final chapters = PlayerChapters(
+    audioUriFor: (podcast, episode) =>
+        downloads.localFileFor(podcast, episode) ?? episode.audioUrl,
+    db: db,
+    fetcher: chaptersFetcher ?? FakeChaptersFetcher(),
+  )..follow(playback.nowPlaying, caster: speaker);
   final podcastDirectory = directory ?? FakeDirectory();
   await tester.pumpWidget(
     ProviderScope(
@@ -158,8 +167,9 @@ Future<TestApp> pumpApp(
           FeedRepository(db: db, fetcher: feedFetcher ?? FakeFeedFetcher()),
         ),
         localLibraryProvider.overrideWithValue(localLibrary),
+        playerChaptersProvider.overrideWithValue(chapters),
         directoryProvider.overrideWithValue(podcastDirectory),
-        casterProvider.overrideWithValue(caster ?? NoCaster()),
+        casterProvider.overrideWithValue(speaker),
         ratingsProvider.overrideWithValue(
           AppleRatings(
             db: db,

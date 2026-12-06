@@ -23,7 +23,8 @@ show. Read the file before changing its subject; update it with the code.
 
 - `docs/architecture.md`: the layers, the folders, and how data is kept.
 - `docs/behaviour.md`: the rules of some features (Cast, search, feeds,
-  schema history, device folder, playback service), too long for a comment.
+  schema history, chapters, device folder, playback service), too long for
+  a comment.
 - `docs/development.md`: checks, dependencies, database schema changes.
 - `docs/features.md`: what the app does, screen by screen.
 - `docs/notifications.md`: the Android notification channels, their

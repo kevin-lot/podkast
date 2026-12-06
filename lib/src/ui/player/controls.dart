@@ -22,6 +22,12 @@ Future<void> seekBy(WidgetRef ref, Playback playback, Duration by) {
   return caster.isCasting ? caster.seekBy(by) : playback.seekBy(by);
 }
 
+/// Seeks to [position] wherever the episode plays, as [seekBy].
+Future<void> seekTo(WidgetRef ref, Playback playback, Duration position) {
+  final caster = ref.read(casterProvider);
+  return caster.isCasting ? caster.seekTo(position) : playback.seek(position);
+}
+
 /// Plays or pauses wherever the episode plays: on the Cast speaker while
 /// casting, else on the phone. Nothing while the episode loads.
 Future<void> togglePlay(WidgetRef ref, Playback playback) async {

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 
 import 'generated/schema.dart';
+import 'generated/schema_v10.dart' as v10;
+import 'generated/schema_v11.dart' as v11;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
@@ -369,6 +371,53 @@ void main() {
           (await newDb.select(newDb.subscriptions).get()).map((s) => s.feedUrl),
           unorderedEquals([stored, missing]),
         );
+      },
+    );
+  });
+
+  test('10 to 11: episodes keep their data, without chapters; each feed '
+      'is read whole again', () async {
+    const feed = 'https://example.com/dart.xml';
+    await verifier.testWithDataIntegrity(
+      createItems: (batch, oldDb) {
+        batch
+          ..insert(
+            oldDb.podcasts,
+            const v10.PodcastsData(
+              etag: '"v1"',
+              feedUrl: feed,
+              lastModified: 'Thu, 26 Nov 2026',
+              title: 'Dart Weekly',
+            ),
+          )
+          ..insert(
+            oldDb.episodes,
+            const v10.EpisodesData(
+              audioUrl: 'https://example.com/1.mp3',
+              episodeKey: '$feed#1',
+              feedOrder: 0,
+              feedUrl: feed,
+              firstSeenAt: 1,
+              guid: '1',
+              title: 'Null safety deep dive',
+            ),
+          );
+      },
+      createNew: v11.DatabaseAtV11.new,
+      createOld: v10.DatabaseAtV10.new,
+      newVersion: 11,
+      oldVersion: 10,
+      openTestedDatabase: AppDatabase.new,
+      validateItems: (newDb) async {
+        final episode = await newDb.select(newDb.episodes).getSingle();
+        expect(episode.title, 'Null safety deep dive');
+        expect(episode.chapters, isNull);
+        expect(episode.chaptersUrl, isNull);
+        expect(episode.fetchedChapters, isNull);
+        final podcast = await newDb.select(newDb.podcasts).getSingle();
+        expect(podcast.title, 'Dart Weekly');
+        expect(podcast.etag, isNull);
+        expect(podcast.lastModified, isNull);
       },
     );
   });

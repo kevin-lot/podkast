@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 
 import '../data/rss_feed.dart';
 import '../db/database.dart';
+import '../models/chapter.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../playback/listening_history.dart' show minResumePosition;
@@ -22,6 +23,8 @@ class StoredFeeds {
 
   static Episode episodeOf(EpisodeRow row) => Episode(
     audioUrl: Uri.parse(row.audioUrl),
+    chapters: decodeChapters(row.chapters),
+    chaptersUrl: _uri(row.chaptersUrl),
     description: row.description,
     duration: switch (row.durationMs) {
       final ms? => Duration(milliseconds: ms),
@@ -132,6 +135,10 @@ class StoredFeeds {
     required DateTime firstSeenAt,
   }) => EpisodesCompanion.insert(
     audioUrl: episode.audioUrl.toString(),
+    chapters: Value(
+      episode.chapters.isEmpty ? null : encodeChapters(episode.chapters),
+    ),
+    chaptersUrl: Value(episode.chaptersUrl?.toString()),
     description: Value(episode.description),
     durationMs: Value(episode.duration?.inMilliseconds),
     episodeKey: episodeKey(feedUrl, episode.guid),

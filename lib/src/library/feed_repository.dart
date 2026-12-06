@@ -197,12 +197,16 @@ class FeedRepository implements EpisodeSource {
       for (final (order, episode) in feed.episodes.indexed) {
         final key = episodeKey(known.feedUrl, episode.guid);
         final before = existing.remove(key);
-        final row = StoredFeeds.rowOf(
+        var row = StoredFeeds.rowOf(
           known.feedUrl,
           episode,
           order,
           firstSeenAt: before?.firstSeenAt ?? now,
         );
+        // The chapters read from the old file do not match the new one.
+        if (before != null && before.chaptersUrl != row.chaptersUrl.value) {
+          row = row.copyWith(fetchedChapters: const Value(null));
+        }
         if (before == null ||
             before.removedAt != null ||
             !_sameContent(before, row)) {
@@ -296,6 +300,8 @@ class FeedRepository implements EpisodeSource {
   static bool _sameContent(EpisodeRow before, EpisodesCompanion after) =>
       before.title == after.title.value &&
       before.audioUrl == after.audioUrl.value &&
+      before.chapters == after.chapters.value &&
+      before.chaptersUrl == after.chaptersUrl.value &&
       before.mimeType == after.mimeType.value &&
       before.sizeInBytes == after.sizeInBytes.value &&
       before.description == after.description.value &&
