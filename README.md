@@ -45,8 +45,9 @@ On Linux, building needs libsecret (`libsecret-devel` on Fedora,
 `libsecret-1-dev` on Debian or Ubuntu). Audio needs libmpv (`mpv-libs` on
 Fedora, `libmpv2` on Debian or Ubuntu).
 
-The tasks under `local:` run only on this computer: they need the phone or
-the signing key. The CI runs the others.
+The tasks under `local:` run only on your computer: they need the phone or
+the signing key of your computer. The CI runs only `mise run check` and
+`mise run audit` ([docs/development.md](docs/development.md)).
 
 Build and install on an Android phone:
 
@@ -54,8 +55,9 @@ Build and install on an Android phone:
 mise run local:deploy-apk
 ```
 
-The task installs the APK as an update when one phone is connected, so the
-app keeps its data. Without a phone, it only builds.
+The task installs the APK as an update when one phone is ready, so the app
+keeps its data. Without one phone ready (none, more than one, or debugging
+not allowed), it only builds and tells why.
 
 To measure the app on the phone (profile mode, with DevTools):
 
