@@ -44,16 +44,6 @@ Future<int> coverSeed(Ref ref, Uri artworkUrl) async {
   }
 }
 
-/// A podcast's colour scheme from its [seed], readable for [brightness], with
-/// the seed kept close (`fidelity`).
-@Riverpod(keepAlive: true)
-ColorScheme seedColors(Ref ref, int seed, Brightness brightness) =>
-    ColorScheme.fromSeed(
-      brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      seedColor: Color(seed),
-    );
-
 /// [podcast]'s colours, from its cover's dominant colour. Without a readable
 /// cover, from the colour of its title tile ([TitleArtwork.colorOf]).
 ColorScheme podcastColors(
@@ -67,20 +57,19 @@ ColorScheme podcastColors(
   return ref.watch(seedColorsProvider(seed, theme.brightness));
 }
 
-/// [podcast]'s seed colour; null while its cover is read.
-int? _seedOf(WidgetRef ref, Podcast podcast) {
-  final fromTitle = TitleArtwork.colorOf(podcast.title).toARGB32();
-  final url = podcast.artworkUrl;
-  if (url == null) return fromTitle;
-  // Read, not watched: a new colour comes through coverSeedProvider.
-  final stored = ref.read(coverSeedsProvider)[url];
-  if (stored != null) return stored;
-  return switch (ref.watch(coverSeedProvider(url))) {
-    AsyncData(:final value) => value,
-    AsyncError() => fromTitle,
-    _ => null,
-  };
-}
+/// A podcast's colour scheme from its [seed], readable for [brightness], with
+/// the seed kept close (`fidelity`).
+@Riverpod(keepAlive: true)
+ColorScheme seedColors(Ref ref, int seed, Brightness brightness) =>
+    ColorScheme.fromSeed(
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      seedColor: Color(seed),
+    );
+
+/// The pixels come as AABBGGRR: AARRGGBB.
+int _argbFromAbgr(int abgr) =>
+    (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
 
 /// The image of [provider], decoded; at most 5 s.
 Future<ui.Image> _decode(ImageProvider provider) {
@@ -107,9 +96,20 @@ Future<ui.Image> _decode(ImageProvider provider) {
   );
 }
 
-/// The pixels come as AABBGGRR: AARRGGBB.
-int _argbFromAbgr(int abgr) =>
-    (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
+/// [podcast]'s seed colour; null while its cover is read.
+int? _seedOf(WidgetRef ref, Podcast podcast) {
+  final fromTitle = TitleArtwork.colorOf(podcast.title).toARGB32();
+  final url = podcast.artworkUrl;
+  if (url == null) return fromTitle;
+  // Read, not watched: a new colour comes through coverSeedProvider.
+  final stored = ref.read(coverSeedsProvider)[url];
+  if (stored != null) return stored;
+  return switch (ref.watch(coverSeedProvider(url))) {
+    AsyncData(:final value) => value,
+    AsyncError() => fromTitle,
+    _ => null,
+  };
+}
 
 /// The colours of listening, the same on a podcast's tile and in its
 /// episode list.

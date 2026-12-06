@@ -8,24 +8,40 @@ dart run build_runner build -d
 ```
 
 GitHub Actions checks the workflows (actionlint), the shell scripts
-(shellcheck, shfmt) and the format, then runs `flutter analyze` and the tests on
-every push (`.github/workflows/ci.yml`). Locally, the same checks:
+(shellcheck, shfmt) and the format, then runs `mise run hardening:check`
+(`flutter analyze`, ktlint and the repository rules) and the tests on every
+push (`.github/workflows/ci.yml`). Locally, the same checks:
 
 ```bash
 mise run check
 ```
 
-`flutter analyze` also checks the coding rules with the hardening plugin
-(`tool/hardening/README.md`): named arguments in alphabetical order, and
-comments of 1 or 2 lines. Its CI checkout uses the read-only deploy key
-`HARDENING_DEPLOY_KEY`. To sort the named arguments of all the files:
+`flutter analyze` also checks the coding rules with the plugin of
+Hardening (`tools/hardening`, a git submodule): for example the named
+arguments in alphabetical order, and comments of 1 or 2 lines. Its CI
+checkout uses the read-only deploy key `HARDENING_DEPLOY_KEY`.
+
+`mise run hardening:check` also checks the repository rules of Hardening
+(the lock of the tools, the Gradle checksum, the workflows). To apply its
+automatic fixes, to all the files or to some files:
 
 ```bash
-dart pub get --directory=tool/hardening/dart
+mise run hardening:fix
 ```
 
 ```bash
-dart tool/hardening/dart/bin/sort_arguments.dart lib test
+mise run hardening:fix -- lib/main.dart
+```
+
+After a change of Hardening, move the submodule and write the managed
+files, then lock the tools again:
+
+```bash
+mise run hardening:update
+```
+
+```bash
+mise lock --platform linux-x64
 ```
 
 ## Dependencies

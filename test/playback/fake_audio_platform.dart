@@ -13,16 +13,16 @@ class FakeJustAudioPlatform extends JustAudioPlatform {
   FakeAudioPlayerPlatform get player => players.single;
 
   @override
+  Future<DisposePlayerResponse> disposePlayer(
+    DisposePlayerRequest request,
+  ) async => DisposePlayerResponse();
+
+  @override
   Future<AudioPlayerPlatform> init(InitRequest request) async {
     final player = FakeAudioPlayerPlatform(request.id, duration);
     players.add(player);
     return player;
   }
-
-  @override
-  Future<DisposePlayerResponse> disposePlayer(
-    DisposePlayerRequest request,
-  ) async => DisposePlayerResponse();
 }
 
 class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
@@ -51,10 +51,65 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
     _emit(ProcessingStateMessage.completed);
   }
 
+  @override
+  Future<DisposeResponse> dispose(DisposeRequest request) async {
+    await _events.close();
+    return DisposeResponse();
+  }
+
   /// Simulates an error while playing (a connection lost): the native
   /// player stops, and reports the error in its event.
   void fail({int code = 0, String message = 'Source error'}) =>
       _emit(ProcessingStateMessage.idle, code: code, message: message);
+
+  @override
+  Future<LoadResponse> load(LoadRequest request) async {
+    final source = _uriSourceOf(request.audioSourceMessage);
+    loads.add((source.uri, request.initialPosition));
+    loadHeaders.add(source.headers);
+    _position = request.initialPosition ?? Duration.zero;
+    _emit(ProcessingStateMessage.ready);
+    return LoadResponse(duration: duration);
+  }
+
+  @override
+  Future<PauseResponse> pause(PauseRequest request) async => PauseResponse();
+
+  @override
+  Future<PlayResponse> play(PlayRequest request) async => PlayResponse();
+
+  @override
+  Future<SeekResponse> seek(SeekRequest request) async {
+    _position = request.position ?? Duration.zero;
+    _emit(
+      _state == ProcessingStateMessage.completed
+          ? ProcessingStateMessage.ready
+          : _state,
+    );
+    return SeekResponse();
+  }
+
+  @override
+  Future<SetAndroidAudioAttributesResponse> setAndroidAudioAttributes(
+    SetAndroidAudioAttributesRequest request,
+  ) async => SetAndroidAudioAttributesResponse();
+
+  @override
+  Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async =>
+      SetLoopModeResponse();
+
+  @override
+  Future<SetShuffleModeResponse> setShuffleMode(
+    SetShuffleModeRequest request,
+  ) async => SetShuffleModeResponse();
+
+  @override
+  Future<SetSpeedResponse> setSpeed(SetSpeedRequest request) async =>
+      SetSpeedResponse();
+
+  @override
+  Future<SetVolumeResponse> setVolume(SetVolumeRequest request) async =>
+      SetVolumeResponse();
 
   void _emit(ProcessingStateMessage state, {int? code, String? message}) {
     _state = state;
@@ -74,16 +129,6 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
     );
   }
 
-  @override
-  Future<LoadResponse> load(LoadRequest request) async {
-    final source = _uriSourceOf(request.audioSourceMessage);
-    loads.add((source.uri, request.initialPosition));
-    loadHeaders.add(source.headers);
-    _position = request.initialPosition ?? Duration.zero;
-    _emit(ProcessingStateMessage.ready);
-    return LoadResponse(duration: duration);
-  }
-
   static UriAudioSourceMessage _uriSourceOf(AudioSourceMessage message) =>
       switch (message) {
         UriAudioSourceMessage() => message,
@@ -92,49 +137,4 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
         ),
         _ => throw UnsupportedError('${message.runtimeType}'),
       };
-
-  @override
-  Future<PlayResponse> play(PlayRequest request) async => PlayResponse();
-
-  @override
-  Future<PauseResponse> pause(PauseRequest request) async => PauseResponse();
-
-  @override
-  Future<SeekResponse> seek(SeekRequest request) async {
-    _position = request.position ?? Duration.zero;
-    _emit(
-      _state == ProcessingStateMessage.completed
-          ? ProcessingStateMessage.ready
-          : _state,
-    );
-    return SeekResponse();
-  }
-
-  @override
-  Future<SetVolumeResponse> setVolume(SetVolumeRequest request) async =>
-      SetVolumeResponse();
-
-  @override
-  Future<SetSpeedResponse> setSpeed(SetSpeedRequest request) async =>
-      SetSpeedResponse();
-
-  @override
-  Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async =>
-      SetLoopModeResponse();
-
-  @override
-  Future<SetShuffleModeResponse> setShuffleMode(
-    SetShuffleModeRequest request,
-  ) async => SetShuffleModeResponse();
-
-  @override
-  Future<SetAndroidAudioAttributesResponse> setAndroidAudioAttributes(
-    SetAndroidAudioAttributesRequest request,
-  ) async => SetAndroidAudioAttributesResponse();
-
-  @override
-  Future<DisposeResponse> dispose(DisposeRequest request) async {
-    await _events.close();
-    return DisposeResponse();
-  }
 }

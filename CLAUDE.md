@@ -1,3 +1,5 @@
+@tools/hardening/rules/index.md
+
 # Podkast: notes for Claude
 
 Commands live in two places, the one reference for each: the README "Setup"
@@ -33,7 +35,8 @@ show. Read the file before changing its subject; update it with the code.
 ## Rules
 
 - Tool versions come from `mise.toml` only (local and CI): to upgrade
-  Flutter, change it there.
+  Flutter, change it there, then run `mise lock --platform linux-x64`: the
+  CI installs only the versions of `mise.lock`.
 - Build the APK with `mise run apk` only: it sets the version from git.
 - On the phone, use `mise run apk` or `mise run profile`. Never run
   `flutter run` or `flutter install` directly: a lower build number makes

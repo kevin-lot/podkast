@@ -2,9 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/episode_identity.dart';
 import 'package:podkast/src/models/episode.dart';
 
-Episode _episode(String guid, String audio) =>
-    Episode(audioUrl: Uri.parse(audio), guid: guid, title: guid);
-
 void main() {
   final date = DateTime.utc(2026, 11, 20, 12);
 
@@ -69,3 +66,6 @@ void main() {
     });
   });
 }
+
+Episode _episode(String guid, String audio) =>
+    Episode(audioUrl: Uri.parse(audio), guid: guid, title: guid);

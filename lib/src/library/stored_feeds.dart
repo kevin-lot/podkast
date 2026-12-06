@@ -20,6 +20,135 @@ class StoredFeeds {
 
   final AppDatabase _db;
 
+  static Episode episodeOf(EpisodeRow row) => Episode(
+    audioUrl: Uri.parse(row.audioUrl),
+    description: row.description,
+    duration: switch (row.durationMs) {
+      final ms? => Duration(milliseconds: ms),
+      null => null,
+    },
+    guid: row.guid,
+    imageUrl: _uri(row.imageUrl),
+    link: _uri(row.link),
+    mimeType: row.mimeType,
+    publishedAt: row.publishedAt?.toUtc(),
+    sizeInBytes: row.sizeInBytes,
+    title: row.title,
+  );
+
+  /// The stored episodes of [keys], with their podcasts, by key; keys
+  /// without a row are left out.
+  Future<Map<String, ({Podcast podcast, Episode episode})>> itemsOf(
+    Iterable<String> keys,
+  ) async {
+    final wanted = keys.toSet().toList();
+    if (wanted.isEmpty) return {};
+    final rows = await (_db.select(_db.episodes).join([
+      innerJoin(
+        _db.podcasts,
+        _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
+      ),
+    ])..where(_db.episodes.episodeKey.isIn(wanted))).get();
+    return {
+      for (final row in rows)
+        row.readTable(_db.episodes).episodeKey: (
+          podcast: podcastOf(row.readTable(_db.podcasts)),
+          episode: episodeOf(row.readTable(_db.episodes)),
+        ),
+    };
+  }
+
+  /// Stores [episode] of [podcast] unless it's stored already, before the
+  /// queue, the player or a download points at it.
+  Future<void> keep(Podcast podcast, Episode episode) async {
+    await keepPodcast(podcast);
+    await _db
+        .into(_db.episodes)
+        .insert(
+          rowOf(podcast.feedUrl, episode, 0, firstSeenAt: DateTime.now()),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  /// Stores [podcast] unless it's stored already; a stored one gets what
+  /// it lacks (ids from a directory, artwork), the feed's details win.
+  Future<void> keepPodcast(Podcast podcast) async {
+    final url = podcast.feedUrl.toString();
+    await _db
+        .into(_db.podcasts)
+        .insert(
+          PodcastsCompanion.insert(
+            artworkUrl: Value(podcast.artworkUrl?.toString()),
+            author: Value(podcast.author),
+            description: Value(podcast.description),
+            feedUrl: url,
+            itunesId: Value(podcast.itunesId),
+            link: Value(podcast.link?.toString()),
+            podcastIndexId: Value(podcast.id),
+            title: podcast.title,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    await _db.customUpdate(
+      'UPDATE podcasts SET '
+      'artwork_url = COALESCE(artwork_url, ?2), '
+      'link = COALESCE(link, ?3), '
+      'podcast_index_id = COALESCE(podcast_index_id, ?4), '
+      'itunes_id = COALESCE(itunes_id, ?5) '
+      'WHERE feed_url = ?1',
+      updates: {_db.podcasts},
+      variables: [
+        Variable<String>(url),
+        Variable<String>(podcast.artworkUrl?.toString()),
+        Variable<String>(podcast.link?.toString()),
+        Variable<int>(podcast.id),
+        Variable<int>(podcast.itunesId),
+      ],
+    );
+  }
+
+  static Podcast podcastOf(PodcastRow row) => Podcast(
+    artworkUrl: _uri(row.artworkUrl),
+    author: row.author,
+    description: row.description,
+    feedUrl: Uri.parse(row.feedUrl),
+    id: row.podcastIndexId,
+    itunesId: row.itunesId,
+    link: _uri(row.link),
+    title: row.title,
+  );
+
+  /// The stored feed, or null when never stored.
+  Future<PodcastFeed?> read(Uri feedUrl) async {
+    final row = await _row(feedUrl.toString());
+    return row == null ? null : _feedOf(row);
+  }
+
+  /// The row of [episode], [order]th in its feed.
+  static EpisodesCompanion rowOf(
+    Uri feedUrl,
+    Episode episode,
+    int order, {
+    required DateTime firstSeenAt,
+  }) => EpisodesCompanion.insert(
+    audioUrl: episode.audioUrl.toString(),
+    description: Value(episode.description),
+    durationMs: Value(episode.duration?.inMilliseconds),
+    episodeKey: episodeKey(feedUrl, episode.guid),
+    feedOrder: order,
+    feedUrl: feedUrl.toString(),
+    firstSeenAt: firstSeenAt,
+    guid: episode.guid,
+    imageUrl: Value(episode.imageUrl?.toString()),
+    link: Value(episode.link?.toString()),
+    mimeType: Value(episode.mimeType),
+    publishedAt: Value(episode.publishedAt),
+    // Back in the feed (or still there): not removed.
+    removedAt: const Value(null),
+    sizeInBytes: Value(episode.sizeInBytes),
+    title: episode.title,
+  );
+
   /// The stored feed, on every change; null while never stored. The tables are
   /// watched whole: an online feed reads again only when its row changed.
   Stream<PodcastFeed?> watch(Uri feedUrl) {
@@ -43,34 +172,77 @@ class StoredFeeds {
         .map((read) => read.feed);
   }
 
-  /// The stored feed, or null when never stored.
-  Future<PodcastFeed?> read(Uri feedUrl) async {
-    final row = await _row(feedUrl.toString());
-    return row == null ? null : _feedOf(row);
-  }
+  /// The episode keys that the queue, the player and downloads point at. Their
+  /// rows stay, even when gone from the feed.
+  static const inUseKeysSql =
+      'SELECT episode_key FROM downloads '
+      'UNION SELECT episode_key FROM queue_items '
+      'UNION SELECT episode_key FROM current_episode';
 
-  Future<PodcastRow?> _row(String url) => (_db.select(
-    _db.podcasts,
-  )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
+  /// For each stored podcast, live: episodes started, not finished, and new
+  /// (first seen after [Podcasts.seenAt], not started).
+  Stream<Map<Uri, ListeningCounts>> watchCounts() => _db
+      .customSelect(
+        'SELECT e.feed_url AS feed, '
+        'COALESCE(SUM(p.finished = 0 AND p.position_ms >= ?1), 0) '
+        '  AS started, '
+        'SUM(COALESCE(p.finished, 0) = 0) AS unplayed, '
+        'COALESCE(SUM(s.seen_at IS NOT NULL AND e.first_seen_at > s.seen_at '
+        '  AND e.removed_at IS NULL AND COALESCE(p.finished, 0) = 0 '
+        '  AND COALESCE(p.position_ms, 0) < ?1), 0) AS fresh '
+        'FROM episodes e '
+        'JOIN podcasts s ON s.feed_url = e.feed_url '
+        'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
+        'GROUP BY e.feed_url',
+        readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.podcasts},
+        variables: [Variable<int>(minResumePosition.inMilliseconds)],
+      )
+      .watch()
+      .map(
+        (rows) => {
+          for (final row in rows)
+            Uri.parse(row.read<String>('feed')): (
+              started: row.read<int>('started'),
+              unplayed: row.read<int>('unplayed'),
+              fresh: row.read<int>('fresh'),
+            ),
+        },
+      );
 
-  Future<PodcastFeed> _feedOf(PodcastRow row) async {
-    final episodes =
-        await (_db.select(_db.episodes)
-              ..where((e) => e.feedUrl.equals(row.feedUrl))
-              ..orderBy([
-                // Newest first, undated ones last, in feed order.
-                (e) => OrderingTerm(
-                  expression: e.publishedAt,
-                  mode: OrderingMode.desc,
-                  nulls: NullsOrder.last,
-                ),
-                (e) => OrderingTerm(expression: e.feedOrder),
-              ]))
-            .get();
-    return PodcastFeed(
-      cachedAt: row.fetchedAt,
-      episodes: [for (final e in episodes) episodeOf(e)],
-      podcast: podcastOf(row),
+  /// The latest episodes of the subscriptions, newest first, live: the
+  /// "Latest episodes" list. Episodes gone from their feed are left out.
+  Stream<List<({Podcast podcast, Episode episode})>> watchLatest({
+    int limit = 100,
+  }) {
+    final subscribed = _db.selectOnly(_db.subscriptions)
+      ..addColumns([_db.subscriptions.feedUrl]);
+    final query =
+        _db.select(_db.episodes).join([
+            innerJoin(
+              _db.podcasts,
+              _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
+            ),
+          ])
+          ..where(
+            _db.episodes.feedUrl.isInQuery(subscribed) &
+                _db.episodes.removedAt.isNull() &
+                _db.episodes.publishedAt.isNotNull(),
+          )
+          ..orderBy([
+            OrderingTerm(
+              expression: _db.episodes.publishedAt,
+              mode: OrderingMode.desc,
+            ),
+          ])
+          ..limit(limit);
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          (
+            podcast: podcastOf(row.readTable(_db.podcasts)),
+            episode: episodeOf(row.readTable(_db.episodes)),
+          ),
+      ],
     );
   }
 
@@ -144,202 +316,30 @@ class StoredFeeds {
     return seconds == null ? null : Duration(seconds: seconds);
   }
 
-  /// For each stored podcast, live: episodes started, not finished, and new
-  /// (first seen after [Podcasts.seenAt], not started).
-  Stream<Map<Uri, ListeningCounts>> watchCounts() => _db
-      .customSelect(
-        'SELECT e.feed_url AS feed, '
-        'COALESCE(SUM(p.finished = 0 AND p.position_ms >= ?1), 0) '
-        '  AS started, '
-        'SUM(COALESCE(p.finished, 0) = 0) AS unplayed, '
-        'COALESCE(SUM(s.seen_at IS NOT NULL AND e.first_seen_at > s.seen_at '
-        '  AND e.removed_at IS NULL AND COALESCE(p.finished, 0) = 0 '
-        '  AND COALESCE(p.position_ms, 0) < ?1), 0) AS fresh '
-        'FROM episodes e '
-        'JOIN podcasts s ON s.feed_url = e.feed_url '
-        'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
-        'GROUP BY e.feed_url',
-        readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.podcasts},
-        variables: [Variable<int>(minResumePosition.inMilliseconds)],
-      )
-      .watch()
-      .map(
-        (rows) => {
-          for (final row in rows)
-            Uri.parse(row.read<String>('feed')): (
-              started: row.read<int>('started'),
-              unplayed: row.read<int>('unplayed'),
-              fresh: row.read<int>('fresh'),
-            ),
-        },
-      );
-
-  /// The latest episodes of the subscriptions, newest first, live: the
-  /// "Latest episodes" list. Episodes gone from their feed are left out.
-  Stream<List<({Podcast podcast, Episode episode})>> watchLatest({
-    int limit = 100,
-  }) {
-    final subscribed = _db.selectOnly(_db.subscriptions)
-      ..addColumns([_db.subscriptions.feedUrl]);
-    final query =
-        _db.select(_db.episodes).join([
-            innerJoin(
-              _db.podcasts,
-              _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
-            ),
-          ])
-          ..where(
-            _db.episodes.feedUrl.isInQuery(subscribed) &
-                _db.episodes.removedAt.isNull() &
-                _db.episodes.publishedAt.isNotNull(),
-          )
-          ..orderBy([
-            OrderingTerm(
-              expression: _db.episodes.publishedAt,
-              mode: OrderingMode.desc,
-            ),
-          ])
-          ..limit(limit);
-    return query.watch().map(
-      (rows) => [
-        for (final row in rows)
-          (
-            podcast: podcastOf(row.readTable(_db.podcasts)),
-            episode: episodeOf(row.readTable(_db.episodes)),
-          ),
-      ],
+  Future<PodcastFeed> _feedOf(PodcastRow row) async {
+    final episodes =
+        await (_db.select(_db.episodes)
+              ..where((e) => e.feedUrl.equals(row.feedUrl))
+              ..orderBy([
+                // Newest first, undated ones last, in feed order.
+                (e) => OrderingTerm(
+                  expression: e.publishedAt,
+                  mode: OrderingMode.desc,
+                  nulls: NullsOrder.last,
+                ),
+                (e) => OrderingTerm(expression: e.feedOrder),
+              ]))
+            .get();
+    return PodcastFeed(
+      cachedAt: row.fetchedAt,
+      episodes: [for (final e in episodes) episodeOf(e)],
+      podcast: podcastOf(row),
     );
   }
 
-  /// The episode keys that the queue, the player and downloads point at. Their
-  /// rows stay, even when gone from the feed.
-  static const inUseKeysSql =
-      'SELECT episode_key FROM downloads '
-      'UNION SELECT episode_key FROM queue_items '
-      'UNION SELECT episode_key FROM current_episode';
-
-  /// The stored episodes of [keys], with their podcasts, by key; keys
-  /// without a row are left out.
-  Future<Map<String, ({Podcast podcast, Episode episode})>> itemsOf(
-    Iterable<String> keys,
-  ) async {
-    final wanted = keys.toSet().toList();
-    if (wanted.isEmpty) return {};
-    final rows = await (_db.select(_db.episodes).join([
-      innerJoin(
-        _db.podcasts,
-        _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
-      ),
-    ])..where(_db.episodes.episodeKey.isIn(wanted))).get();
-    return {
-      for (final row in rows)
-        row.readTable(_db.episodes).episodeKey: (
-          podcast: podcastOf(row.readTable(_db.podcasts)),
-          episode: episodeOf(row.readTable(_db.episodes)),
-        ),
-    };
-  }
-
-  /// Stores [episode] of [podcast] unless it's stored already, before the
-  /// queue, the player or a download points at it.
-  Future<void> keep(Podcast podcast, Episode episode) async {
-    await keepPodcast(podcast);
-    await _db
-        .into(_db.episodes)
-        .insert(
-          rowOf(podcast.feedUrl, episode, 0, firstSeenAt: DateTime.now()),
-          mode: InsertMode.insertOrIgnore,
-        );
-  }
-
-  /// Stores [podcast] unless it's stored already; a stored one gets what
-  /// it lacks (ids from a directory, artwork), the feed's details win.
-  Future<void> keepPodcast(Podcast podcast) async {
-    final url = podcast.feedUrl.toString();
-    await _db
-        .into(_db.podcasts)
-        .insert(
-          PodcastsCompanion.insert(
-            artworkUrl: Value(podcast.artworkUrl?.toString()),
-            author: Value(podcast.author),
-            description: Value(podcast.description),
-            feedUrl: url,
-            itunesId: Value(podcast.itunesId),
-            link: Value(podcast.link?.toString()),
-            podcastIndexId: Value(podcast.id),
-            title: podcast.title,
-          ),
-          mode: InsertMode.insertOrIgnore,
-        );
-    await _db.customUpdate(
-      'UPDATE podcasts SET '
-      'artwork_url = COALESCE(artwork_url, ?2), '
-      'link = COALESCE(link, ?3), '
-      'podcast_index_id = COALESCE(podcast_index_id, ?4), '
-      'itunes_id = COALESCE(itunes_id, ?5) '
-      'WHERE feed_url = ?1',
-      updates: {_db.podcasts},
-      variables: [
-        Variable<String>(url),
-        Variable<String>(podcast.artworkUrl?.toString()),
-        Variable<String>(podcast.link?.toString()),
-        Variable<int>(podcast.id),
-        Variable<int>(podcast.itunesId),
-      ],
-    );
-  }
-
-  /// The row of [episode], [order]th in its feed.
-  static EpisodesCompanion rowOf(
-    Uri feedUrl,
-    Episode episode,
-    int order, {
-    required DateTime firstSeenAt,
-  }) => EpisodesCompanion.insert(
-    audioUrl: episode.audioUrl.toString(),
-    description: Value(episode.description),
-    durationMs: Value(episode.duration?.inMilliseconds),
-    episodeKey: episodeKey(feedUrl, episode.guid),
-    feedOrder: order,
-    feedUrl: feedUrl.toString(),
-    firstSeenAt: firstSeenAt,
-    guid: episode.guid,
-    imageUrl: Value(episode.imageUrl?.toString()),
-    link: Value(episode.link?.toString()),
-    mimeType: Value(episode.mimeType),
-    publishedAt: Value(episode.publishedAt),
-    // Back in the feed (or still there): not removed.
-    removedAt: const Value(null),
-    sizeInBytes: Value(episode.sizeInBytes),
-    title: episode.title,
-  );
-
-  static Podcast podcastOf(PodcastRow row) => Podcast(
-    artworkUrl: _uri(row.artworkUrl),
-    author: row.author,
-    description: row.description,
-    feedUrl: Uri.parse(row.feedUrl),
-    id: row.podcastIndexId,
-    itunesId: row.itunesId,
-    link: _uri(row.link),
-    title: row.title,
-  );
-
-  static Episode episodeOf(EpisodeRow row) => Episode(
-    audioUrl: Uri.parse(row.audioUrl),
-    description: row.description,
-    duration: switch (row.durationMs) {
-      final ms? => Duration(milliseconds: ms),
-      null => null,
-    },
-    guid: row.guid,
-    imageUrl: _uri(row.imageUrl),
-    link: _uri(row.link),
-    mimeType: row.mimeType,
-    publishedAt: row.publishedAt?.toUtc(),
-    sizeInBytes: row.sizeInBytes,
-    title: row.title,
-  );
+  Future<PodcastRow?> _row(String url) => (_db.select(
+    _db.podcasts,
+  )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
 
   static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
 }

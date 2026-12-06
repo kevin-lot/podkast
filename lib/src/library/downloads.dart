@@ -128,17 +128,21 @@ class DownloadManager extends ChangeNotifier {
   /// Where the files are saved.
   String get directory => _directory;
 
-  DownloadInfo? infoFor(Podcast podcast, Episode episode) =>
-      _byKey[ListeningHistory.keyFor(podcast, episode)];
+  /// Stops a download in progress and forgets it.
+  Future<void> cancel(Podcast podcast, Episode episode) async {
+    final key = ListeningHistory.keyFor(podcast, episode);
+    _transfers[key]?.cancelled = true;
+    await _forget(key);
+  }
 
   /// Every download (done, in progress or failed), most recent first.
   List<DownloadInfo> get all =>
       _byKey.values.toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  /// The downloads of one podcast.
-  List<DownloadInfo> forPodcast(Uri feedUrl) =>
-      all.where((d) => d.podcast.feedUrl == feedUrl).toList();
+  /// Deletes a downloaded (or failed) episode's file and record.
+  Future<void> delete(Podcast podcast, Episode episode) =>
+      cancel(podcast, episode);
 
   /// Bytes used on disk by finished downloads.
   int get totalBytesOnDisk => _byKey.values
@@ -152,46 +156,14 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  /// The downloaded file to play instead of streaming, if complete.
-  Uri? localFileFor(Podcast podcast, Episode episode) {
-    final info = infoFor(podcast, episode);
-    return info != null && info.isDone ? Uri.file(info.filePath) : null;
-  }
-
-  /// Loads downloads; ones cut short by the app closing become failed, and
-  /// finished ones whose file disappeared are forgotten.
-  Future<void> load() async {
-    final rows = await _db.select(_db.downloads).get();
-    final items = await _stored.itemsOf(rows.map((r) => r.episodeKey));
-    _byKey.clear();
-    for (final row in rows) {
-      final item = items[row.episodeKey];
-      if (item == null) {
-        // Never removed while downloaded: left alone, not shown.
-        debugPrint('Downloads: no episode for ${row.episodeKey}');
-        continue;
-      }
-      var status = row.status;
-      if (status == DownloadStatus.downloading) {
-        status = DownloadStatus.failed;
-        await _deleteIfExists('${row.filePath}.part');
-        await _setStatus(row.episodeKey, status);
-      } else if (status == DownloadStatus.done &&
-          !File(row.filePath).existsSync()) {
-        await _deleteRow(row.episodeKey);
-        continue;
-      }
-      _byKey[row.episodeKey] = DownloadInfo(
-        createdAt: row.createdAt,
-        episode: item.episode,
-        filePath: row.filePath,
-        podcast: item.podcast,
-        receivedBytes: row.receivedBytes,
-        status: status,
-        totalBytes: row.totalBytes,
-      );
+  @override
+  void dispose() {
+    for (final transfer in _transfers.values) {
+      transfer.cancelled = true;
     }
-    notifyListeners();
+    if (_heldFor > 0) unawaited(_keepAlive.release());
+    _http.close();
+    super.dispose();
   }
 
   /// Starts (or retries) downloading [episode]. Completes when it ends.
@@ -298,12 +270,53 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  /// Tells [_keepAlive] how many downloads run or wait, when it changed.
-  void _updateKeepAlive() {
-    final count = _transfers.length;
-    if (count == _heldFor) return;
-    _heldFor = count;
-    unawaited(count == 0 ? _keepAlive.release() : _keepAlive.hold(count));
+  /// The downloads of one podcast.
+  List<DownloadInfo> forPodcast(Uri feedUrl) =>
+      all.where((d) => d.podcast.feedUrl == feedUrl).toList();
+
+  DownloadInfo? infoFor(Podcast podcast, Episode episode) =>
+      _byKey[ListeningHistory.keyFor(podcast, episode)];
+
+  /// Loads downloads; ones cut short by the app closing become failed, and
+  /// finished ones whose file disappeared are forgotten.
+  Future<void> load() async {
+    final rows = await _db.select(_db.downloads).get();
+    final items = await _stored.itemsOf(rows.map((r) => r.episodeKey));
+    _byKey.clear();
+    for (final row in rows) {
+      final item = items[row.episodeKey];
+      if (item == null) {
+        // Never removed while downloaded: left alone, not shown.
+        debugPrint('Downloads: no episode for ${row.episodeKey}');
+        continue;
+      }
+      var status = row.status;
+      if (status == DownloadStatus.done && !File(row.filePath).existsSync()) {
+        await _deleteRow(row.episodeKey);
+        continue;
+      }
+      if (status == DownloadStatus.downloading) {
+        status = DownloadStatus.failed;
+        await _deleteIfExists('${row.filePath}.part');
+        await _setStatus(row.episodeKey, status);
+      }
+      _byKey[row.episodeKey] = DownloadInfo(
+        createdAt: row.createdAt,
+        episode: item.episode,
+        filePath: row.filePath,
+        podcast: item.podcast,
+        receivedBytes: row.receivedBytes,
+        status: status,
+        totalBytes: row.totalBytes,
+      );
+    }
+    notifyListeners();
+  }
+
+  /// The downloaded file to play instead of streaming, if complete.
+  Uri? localFileFor(Podcast podcast, Episode episode) {
+    final info = infoFor(podcast, episode);
+    return info != null && info.isDone ? Uri.file(info.filePath) : null;
   }
 
   Future<void> _acquire() async {
@@ -316,25 +329,21 @@ class DownloadManager extends ChangeNotifier {
     await turn.future;
   }
 
-  /// Hands the slot to the next waiting download, or frees it.
-  void _release() {
-    if (_waiting.isNotEmpty) {
-      _waiting.removeFirst().complete();
-    } else {
-      _running--;
-    }
+  static Future<void> _deleteIfExists(String path) async {
+    final file = File(path);
+    if (await file.exists()) await file.delete();
   }
 
-  /// Stops a download in progress and forgets it.
-  Future<void> cancel(Podcast podcast, Episode episode) async {
-    final key = ListeningHistory.keyFor(podcast, episode);
-    _transfers[key]?.cancelled = true;
-    await _forget(key);
-  }
+  Future<void> _deleteRow(String key) =>
+      (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key))).go();
 
-  /// Deletes a downloaded (or failed) episode's file and record.
-  Future<void> delete(Podcast podcast, Episode episode) =>
-      cancel(podcast, episode);
+  /// Unique, filesystem-safe name; keeps the audio extension for players.
+  static String _fileName(String key, Episode episode) {
+    final hash = sha1.convert(utf8.encode(key)).toString();
+    final segment = episode.audioUrl.pathSegments.lastOrNull ?? '';
+    final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
+    return '$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
+  }
 
   Future<void> _forget(String key) async {
     final info = _byKey.remove(key);
@@ -346,35 +355,26 @@ class DownloadManager extends ChangeNotifier {
     await _deleteRow(key);
   }
 
+  /// Hands the slot to the next waiting download, or frees it.
+  void _release() {
+    if (_waiting.isEmpty) {
+      _running--;
+      return;
+    }
+    _waiting.removeFirst().complete();
+  }
+
   Future<void> _setStatus(String key, DownloadStatus status) =>
       (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key))).write(
         DownloadsCompanion(status: Value(status)),
       );
 
-  Future<void> _deleteRow(String key) =>
-      (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key))).go();
-
-  static Future<void> _deleteIfExists(String path) async {
-    final file = File(path);
-    if (await file.exists()) await file.delete();
-  }
-
-  /// Unique, filesystem-safe name; keeps the audio extension for players.
-  static String _fileName(String key, Episode episode) {
-    final hash = sha1.convert(utf8.encode(key)).toString();
-    final segment = episode.audioUrl.pathSegments.lastOrNull ?? '';
-    final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
-    return '$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
-  }
-
-  @override
-  void dispose() {
-    for (final transfer in _transfers.values) {
-      transfer.cancelled = true;
-    }
-    if (_heldFor > 0) unawaited(_keepAlive.release());
-    _http.close();
-    super.dispose();
+  /// Tells [_keepAlive] how many downloads run or wait, when it changed.
+  void _updateKeepAlive() {
+    final count = _transfers.length;
+    if (count == _heldFor) return;
+    _heldFor = count;
+    unawaited(count == 0 ? _keepAlive.release() : _keepAlive.hold(count));
   }
 }
 

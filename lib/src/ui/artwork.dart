@@ -31,12 +31,6 @@ class _ArtworkState extends State<Artwork> {
   var _shown = false;
 
   @override
-  void didUpdateWidget(Artwork oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) _shown = false;
-  }
-
-  @override
   Widget build(BuildContext context) {
     final Artwork(:size, :fallbackTitle) = widget;
     final colors = Theme.of(context).colorScheme;
@@ -89,6 +83,12 @@ class _ArtworkState extends State<Artwork> {
       ),
     );
   }
+
+  @override
+  void didUpdateWidget(Artwork oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) _shown = false;
+  }
 }
 
 /// A podcast's title on a coloured square, for podcasts without artwork. The
@@ -98,19 +98,6 @@ class TitleArtwork extends StatelessWidget {
 
   final String title;
   final double size;
-
-  /// Stable across runs (unlike `String.hashCode`, which isn't guaranteed).
-  static double hueOf(String text) {
-    var hash = 0;
-    for (final unit in text.codeUnits) {
-      hash = (hash * 31 + unit) & 0x7fffffff;
-    }
-    return (hash % 360).toDouble();
-  }
-
-  /// The square's colour for [title].
-  static Color colorOf(String title) =>
-      HSLColor.fromAHSL(1, hueOf(title), 0.45, 0.40).toColor();
 
   @override
   Widget build(BuildContext context) {
@@ -135,6 +122,19 @@ class TitleArtwork extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// The square's colour for [title].
+  static Color colorOf(String title) =>
+      HSLColor.fromAHSL(1, hueOf(title), 0.45, 0.40).toColor();
+
+  /// Stable across runs (unlike `String.hashCode`, which isn't guaranteed).
+  static double hueOf(String text) {
+    var hash = 0;
+    for (final unit in text.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    return (hash % 360).toDouble();
   }
 }
 

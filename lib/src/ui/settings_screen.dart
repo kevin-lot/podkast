@@ -19,9 +19,6 @@ import 'podcast_index_key_tile.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const SettingsScreen());
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
@@ -75,6 +72,9 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const SettingsScreen());
 }
 
 Future<void> _export(BuildContext context, WidgetRef ref) async {

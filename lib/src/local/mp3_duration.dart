@@ -61,25 +61,6 @@ Duration? _duration(RandomAccessFile raf) {
   return _microseconds(audioBytes * 8 / bitrate);
 }
 
-Duration _microseconds(double seconds) =>
-    Duration(microseconds: (seconds * Duration.microsecondsPerSecond).round());
-
-int _id3v2Size(RandomAccessFile raf) {
-  raf.setPositionSync(0);
-  final h = raf.readSync(10);
-  if (h.length < 10 || h[0] != 0x49 || h[1] != 0x44 || h[2] != 0x33) return 0;
-  final size = (h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9];
-  final hasFooter = h[5] & 0x10 != 0;
-  return 10 + size + (hasFooter ? 10 : 0);
-}
-
-bool _hasId3v1(RandomAccessFile raf, int length) {
-  if (length < 128) return false;
-  raf.setPositionSync(length - 128);
-  final t = raf.readSync(3);
-  return t.length == 3 && t[0] == 0x54 && t[1] == 0x41 && t[2] == 0x47;
-}
-
 /// First valid frame header at or after [start], confirmed by a second
 /// header right after it (random bytes often look like a sync word).
 (int, _FrameHeader)? _findFrame(Uint8List bytes, int start) {
@@ -96,12 +77,11 @@ bool _hasId3v1(RandomAccessFile raf, int length) {
   return null;
 }
 
-bool _matches(Uint8List b, int at, String tag) {
-  if (at < 0 || at + tag.length > b.length) return false;
-  for (var i = 0; i < tag.length; i++) {
-    if (b[at + i] != tag.codeUnitAt(i)) return false;
-  }
-  return true;
+bool _hasId3v1(RandomAccessFile raf, int length) {
+  if (length < 128) return false;
+  raf.setPositionSync(length - 128);
+  final t = raf.readSync(3);
+  return t.length == 3 && t[0] == 0x54 && t[1] == 0x41 && t[2] == 0x47;
 }
 
 bool _hasTag(Uint8List b, int at) =>
@@ -109,10 +89,13 @@ bool _hasTag(Uint8List b, int at) =>
 
 bool _hasVbri(Uint8List b, int at) => _matches(b, at, 'VBRI');
 
-int? _xingFrameCount(Uint8List b, int at) {
-  if (!_hasTag(b, at) || at + 12 > b.length) return null;
-  final flags = _uint32(b, at + 4);
-  return flags & 0x1 != 0 ? _uint32(b, at + 8) : null;
+int _id3v2Size(RandomAccessFile raf) {
+  raf.setPositionSync(0);
+  final h = raf.readSync(10);
+  if (h.length < 10 || h[0] != 0x49 || h[1] != 0x44 || h[2] != 0x33) return 0;
+  final size = (h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9];
+  final hasFooter = h[5] & 0x10 != 0;
+  return 10 + size + (hasFooter ? 10 : 0);
 }
 
 /// Encoder delay and padding from the LAME extension of a Xing/Info header,
@@ -138,13 +121,30 @@ int _lameGapSamples(Uint8List b, int at) {
   return delay + padding;
 }
 
+bool _matches(Uint8List b, int at, String tag) {
+  if (at < 0 || at + tag.length > b.length) return false;
+  for (var i = 0; i < tag.length; i++) {
+    if (b[at + i] != tag.codeUnitAt(i)) return false;
+  }
+  return true;
+}
+
+Duration _microseconds(double seconds) =>
+    Duration(microseconds: (seconds * Duration.microsecondsPerSecond).round());
+
+int _uint32(Uint8List b, int at) =>
+    (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
+
 int? _vbriFrameCount(Uint8List b, int at) {
   if (!_hasVbri(b, at) || at + 18 > b.length) return null;
   return _uint32(b, at + 14);
 }
 
-int _uint32(Uint8List b, int at) =>
-    (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
+int? _xingFrameCount(Uint8List b, int at) {
+  if (!_hasTag(b, at) || at + 12 > b.length) return null;
+  final flags = _uint32(b, at + 4);
+  return flags & 0x1 != 0 ? _uint32(b, at + 8) : null;
+}
 
 enum _Version { mpeg1, mpeg2, mpeg25 }
 

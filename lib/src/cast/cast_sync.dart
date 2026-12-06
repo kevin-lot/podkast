@@ -26,14 +26,14 @@ class CastSync {
   Duration? _saved;
   bool _wasPlaying = false;
 
-  void start() {
-    _caster.addListener(_onChange);
-    _finished = _caster.finished.listen(_onFinished);
-  }
-
   void dispose() {
     _caster.removeListener(_onChange);
     unawaited(_finished?.cancel());
+  }
+
+  void start() {
+    _caster.addListener(_onChange);
+    _finished = _caster.finished.listen(_onFinished);
   }
 
   void _onChange() {

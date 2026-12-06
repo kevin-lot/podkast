@@ -43,23 +43,6 @@ class FeedCacheImporter {
     return imported;
   }
 
-  /// Podcast Index and Apple ids known from the subscriptions.
-  Future<Map<String, (int?, int?)>> _podcastIds() async {
-    final rows = await _db
-        .customSelect('SELECT feed_url, podcast_json FROM subscriptions')
-        .get();
-    return {
-      for (final row in rows)
-        row.read<String>('feed_url'): switch (jsonDecode(
-          row.read<String>('podcast_json'),
-        )) {
-          {'id': final int? id, 'itunesId': final int? itunes} => (id, itunes),
-          {'id': final int? id} => (id, null),
-          _ => (null, null),
-        },
-    };
-  }
-
   Future<void> _insert(
     String url,
     PodcastFeed feed,
@@ -112,5 +95,22 @@ class FeedCacheImporter {
             mode: InsertMode.insertOrReplace,
           );
     }
+  }
+
+  /// Podcast Index and Apple ids known from the subscriptions.
+  Future<Map<String, (int?, int?)>> _podcastIds() async {
+    final rows = await _db
+        .customSelect('SELECT feed_url, podcast_json FROM subscriptions')
+        .get();
+    return {
+      for (final row in rows)
+        row.read<String>('feed_url'): switch (jsonDecode(
+          row.read<String>('podcast_json'),
+        )) {
+          {'id': final int? id, 'itunesId': final int? itunes} => (id, itunes),
+          {'id': final int? id} => (id, null),
+          _ => (null, null),
+        },
+    };
   }
 }

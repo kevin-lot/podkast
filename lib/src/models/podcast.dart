@@ -75,6 +75,22 @@ class Podcast {
     );
   }
 
+  /// This podcast, also found as [other] by another directory: keeps its
+  /// details, takes [other]'s Apple id when it had none.
+  Podcast foundAlsoAs(Podcast other) => Podcast(
+    artworkUrl: artworkUrl,
+    author: author,
+    description: description,
+    episodeCount: episodeCount ?? other.episodeCount,
+    feedUrl: feedUrl,
+    foundBy: {...foundBy, ...other.foundBy},
+    id: id,
+    itunesId: itunesId ?? other.itunesId,
+    lastEpisodeAt: lastEpisodeAt ?? other.lastEpisodeAt,
+    link: link,
+    title: title,
+  );
+
   /// Builds a [Podcast] from an iTunes Search result, or null without a
   /// feed URL (Apple lists some shows it doesn't give the feed of).
   static Podcast? fromItunes(Map<String, dynamic> json) {
@@ -102,22 +118,6 @@ class Podcast {
       title: _nonEmpty(json['collectionName']) ?? 'Untitled podcast',
     );
   }
-
-  /// This podcast, also found as [other] by another directory: keeps its
-  /// details, takes [other]'s Apple id when it had none.
-  Podcast foundAlsoAs(Podcast other) => Podcast(
-    artworkUrl: artworkUrl,
-    author: author,
-    description: description,
-    episodeCount: episodeCount ?? other.episodeCount,
-    feedUrl: feedUrl,
-    foundBy: {...foundBy, ...other.foundBy},
-    id: id,
-    itunesId: itunesId ?? other.itunesId,
-    lastEpisodeAt: lastEpisodeAt ?? other.lastEpisodeAt,
-    link: link,
-    title: title,
-  );
 
   /// For storage (database rows).
   Map<String, Object?> toJson() => {

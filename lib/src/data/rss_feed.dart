@@ -76,6 +76,8 @@ class RssFeedClient implements FeedFetcher {
 
   final http.Client _http;
 
+  void close() => _http.close();
+
   @override
   Future<FeedFetch> fetchFeed(
     Uri feedUrl, {
@@ -120,8 +122,46 @@ class RssFeedClient implements FeedFetcher {
       lastModified: response.headers['last-modified'],
     );
   }
+}
 
-  void close() => _http.close();
+/// Parses `<itunes:duration>`: `HH:MM:SS`, `MM:SS` or plain seconds. Null
+/// for garbage, `NaN`, `Infinity` or more than [_maxDuration].
+Duration? parseItunesDuration(String? value) {
+  if (value == null) return null;
+  final parts = value.trim().split(':');
+  if (parts.length > 3) return null;
+  var seconds = 0;
+  for (final part in parts) {
+    final n = num.tryParse(part);
+    if (n == null || !n.isFinite || n < 0) return null;
+    if (n > _maxDuration.inSeconds) return null;
+    seconds = seconds * 60 + n.floor();
+  }
+  if (seconds > _maxDuration.inSeconds) return null;
+  return Duration(seconds: seconds);
+}
+
+/// Parses an RFC 822 `<pubDate>` to UTC. Falls back to ISO 8601, because
+/// some feeds use it against the spec.
+DateTime? parseRfc822Date(String? value) {
+  if (value == null) return null;
+  final match = _rfc822.firstMatch(value.trim());
+  if (match == null) return DateTime.tryParse(value.trim())?.toUtc();
+
+  final month = _months[match[2]!.toLowerCase()];
+  if (month == null) return null;
+  var year = int.parse(match[3]!);
+  if (year < 100) year += year < 70 ? 2000 : 1900;
+
+  final offset = _zoneOffset(match[7]);
+  return DateTime.utc(
+    year,
+    month,
+    int.parse(match[1]!),
+    int.parse(match[4]!),
+    int.parse(match[5]!),
+    int.parse(match[6] ?? '0'),
+  ).subtract(offset);
 }
 
 /// Parses an RSS 2.0 podcast feed (with iTunes extensions).
@@ -159,6 +199,20 @@ PodcastFeed parseRssFeed(String xml, {required Uri feedUrl}) {
   return PodcastFeed(episodes: episodes, podcast: podcast);
 }
 
+XmlElement? _itunes(XmlElement parent, String name) =>
+    parent.findElements(name, namespaceUri: _itunesNs).firstOrNull;
+
+String? _itunesText(XmlElement parent, String name) =>
+    _text(parent, name, namespace: _itunesNs);
+
+int _newestFirst(Episode a, Episode b) {
+  final da = a.publishedAt, db = b.publishedAt;
+  if (da == null && db == null) return 0;
+  if (da == null) return 1;
+  if (db == null) return -1;
+  return db.compareTo(da);
+}
+
 Episode? _parseEpisode(XmlElement item, {Uri? fallbackImage}) {
   final enclosure = item.getElement('enclosure');
   final audioUrl = _uri(enclosure?.getAttribute('url'));
@@ -187,19 +241,8 @@ Episode? _parseEpisode(XmlElement item, {Uri? fallbackImage}) {
   );
 }
 
-int _newestFirst(Episode a, Episode b) {
-  final da = a.publishedAt, db = b.publishedAt;
-  if (da == null && db == null) return 0;
-  if (da == null) return 1;
-  if (db == null) return -1;
-  return db.compareTo(da);
-}
-
-XmlElement? _itunes(XmlElement parent, String name) =>
-    parent.findElements(name, namespaceUri: _itunesNs).firstOrNull;
-
-String? _itunesText(XmlElement parent, String name) =>
-    _text(parent, name, namespace: _itunesNs);
+/// The longest duration kept: more is a broken feed.
+const _maxDuration = Duration(hours: 1000);
 
 String? _text(XmlElement parent, String name, {String? namespace}) {
   final element = namespace == null
@@ -207,38 +250,6 @@ String? _text(XmlElement parent, String name, {String? namespace}) {
       : parent.findElements(name, namespaceUri: namespace).firstOrNull;
   final text = element?.innerText.trim();
   return text == null || text.isEmpty ? null : text;
-}
-
-/// An `http` or `https` URL, else null. A feed must not point the player at a
-/// local file or another protocol (docs/security-audit.md).
-Uri? _uri(String? value) {
-  final trimmed = value?.trim();
-  if (trimmed == null || trimmed.isEmpty) return null;
-  final uri = Uri.tryParse(trimmed);
-  if (uri == null || !uri.isScheme('http') && !uri.isScheme('https')) {
-    return null;
-  }
-  return uri;
-}
-
-/// The longest duration kept: more is a broken feed.
-const _maxDuration = Duration(hours: 1000);
-
-/// Parses `<itunes:duration>`: `HH:MM:SS`, `MM:SS` or plain seconds. Null
-/// for garbage, `NaN`, `Infinity` or more than [_maxDuration].
-Duration? parseItunesDuration(String? value) {
-  if (value == null) return null;
-  final parts = value.trim().split(':');
-  if (parts.length > 3) return null;
-  var seconds = 0;
-  for (final part in parts) {
-    final n = num.tryParse(part);
-    if (n == null || !n.isFinite || n < 0) return null;
-    if (n > _maxDuration.inSeconds) return null;
-    seconds = seconds * 60 + n.floor();
-  }
-  if (seconds > _maxDuration.inSeconds) return null;
-  return Duration(seconds: seconds);
 }
 
 final _rfc822 = RegExp(
@@ -257,38 +268,27 @@ const _zones = {
   'MST': -7, 'MDT': -6, 'PST': -8, 'PDT': -7,
 };
 
-/// Parses an RFC 822 `<pubDate>` to UTC. Falls back to ISO 8601, because
-/// some feeds use it against the spec.
-DateTime? parseRfc822Date(String? value) {
-  if (value == null) return null;
-  final match = _rfc822.firstMatch(value.trim());
-  if (match == null) return DateTime.tryParse(value.trim())?.toUtc();
+/// An `http` or `https` URL, else null. A feed must not point the player at a
+/// local file or another protocol (docs/security-audit.md).
+Uri? _uri(String? value) {
+  final trimmed = value?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null || !uri.isScheme('http') && !uri.isScheme('https')) {
+    return null;
+  }
+  return uri;
+}
 
-  final month = _months[match[2]!.toLowerCase()];
-  if (month == null) return null;
-  var year = int.parse(match[3]!);
-  if (year < 100) year += year < 70 ? 2000 : 1900;
-
-  final zone = match[7];
-  Duration offset;
-  if (zone == null) {
-    offset = Duration.zero;
-  } else if (zone.startsWith('+') || zone.startsWith('-')) {
+/// The offset of an RFC 822 zone: `+hhmm`, `-hhmm`, or a name like `GMT`.
+Duration _zoneOffset(String? zone) {
+  if (zone == null) return Duration.zero;
+  if (zone.startsWith('+') || zone.startsWith('-')) {
     final sign = zone.startsWith('-') ? -1 : 1;
-    offset = Duration(
+    return Duration(
       hours: sign * int.parse(zone.substring(1, 3)),
       minutes: sign * int.parse(zone.substring(3, 5)),
     );
-  } else {
-    offset = Duration(hours: _zones[zone.toUpperCase()] ?? 0);
   }
-
-  return DateTime.utc(
-    year,
-    month,
-    int.parse(match[1]!),
-    int.parse(match[4]!),
-    int.parse(match[5]!),
-    int.parse(match[6] ?? '0'),
-  ).subtract(offset);
+  return Duration(hours: _zones[zone.toUpperCase()] ?? 0);
 }

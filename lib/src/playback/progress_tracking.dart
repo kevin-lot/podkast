@@ -46,6 +46,22 @@ mixin ProgressTracking on BaseAudioHandler {
   @protected
   void clearCompletion() => _completionRecorded = false;
 
+  /// Records the episode in the player as played to its end, once.
+  @protected
+  Future<void> recordCompletion() async {
+    final current = inPlayer;
+    if (current == null || _completionRecorded) return;
+    _completionRecorded = true;
+    final duration = timedPlayer.duration ?? knownDuration;
+    await history.record(
+      current.podcast,
+      current.episode,
+      completed: true,
+      duration: duration,
+      position: duration ?? timedPlayer.position,
+    );
+  }
+
   /// Records [episode] as started at [position]: lists fill their ring from
   /// it at once.
   @protected
@@ -61,16 +77,6 @@ mixin ProgressTracking on BaseAudioHandler {
       duration: timedPlayer.duration ?? episode.duration,
       position: position,
     );
-  }
-
-  /// Saves the position when the last save is 5 s old, while playing.
-  @protected
-  void saveProgressIfDue() {
-    final now = DateTime.now();
-    if (!timedPlayer.playing || now.difference(_lastSavedAt) < _saveInterval) {
-      return;
-    }
-    unawaited(saveProgress());
   }
 
   /// Persists the current episode's position, unless there's nothing
@@ -93,19 +99,13 @@ mixin ProgressTracking on BaseAudioHandler {
     );
   }
 
-  /// Records the episode in the player as played to its end, once.
+  /// Saves the position when the last save is 5 s old, while playing.
   @protected
-  Future<void> recordCompletion() async {
-    final current = inPlayer;
-    if (current == null || _completionRecorded) return;
-    _completionRecorded = true;
-    final duration = timedPlayer.duration ?? knownDuration;
-    await history.record(
-      current.podcast,
-      current.episode,
-      completed: true,
-      duration: duration,
-      position: duration ?? timedPlayer.position,
-    );
+  void saveProgressIfDue() {
+    final now = DateTime.now();
+    if (!timedPlayer.playing || now.difference(_lastSavedAt) < _saveInterval) {
+      return;
+    }
+    unawaited(saveProgress());
   }
 }

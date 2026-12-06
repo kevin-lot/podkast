@@ -14,32 +14,6 @@ class MergedDirectory implements PodcastDirectory {
   final PodcastDirectory _index;
   final PodcastSearch _apple;
 
-  @override
-  Future<List<Podcast>> trending({int max = 30}) => _index.trending(max: max);
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    final index = _settle(_index.search(term, max: max));
-    final apple = _settle(_apple.search(term, max: max));
-    final (fromIndex, fromApple) = await (index, apple).wait;
-    if (fromIndex.error case final error? when fromApple.error != null) {
-      debugPrint('Apple search failed: ${fromApple.error}');
-      Error.throwWithStackTrace(error, fromIndex.stackTrace!);
-    }
-    if (fromApple.error case final error?) {
-      debugPrint('Apple search failed: $error');
-    }
-    final merged = merge(apple: fromApple.podcasts, index: fromIndex.podcasts);
-    final typed = term.trim().toLowerCase();
-    bool matches(Podcast p) => p.title.toLowerCase().contains(typed);
-    final results = [
-      ...merged.where(matches),
-      ...merged.where((p) => !matches(p)),
-    ];
-    final partial = fromIndex.error != null || fromApple.error != null;
-    return partial ? PartialResults(results) : results;
-  }
-
   /// [apple]'s order, then the rest of [index]; duplicates once, with
   /// [index]'s details.
   @visibleForTesting
@@ -65,6 +39,32 @@ class MergedDirectory implements PodcastDirectory {
     }
     return merged;
   }
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    final index = _settle(_index.search(term, max: max));
+    final apple = _settle(_apple.search(term, max: max));
+    final (fromIndex, fromApple) = await (index, apple).wait;
+    if (fromIndex.error case final error? when fromApple.error != null) {
+      debugPrint('Apple search failed: ${fromApple.error}');
+      Error.throwWithStackTrace(error, fromIndex.stackTrace!);
+    }
+    if (fromApple.error case final error?) {
+      debugPrint('Apple search failed: $error');
+    }
+    final merged = merge(apple: fromApple.podcasts, index: fromIndex.podcasts);
+    final typed = term.trim().toLowerCase();
+    bool matches(Podcast p) => p.title.toLowerCase().contains(typed);
+    final results = [
+      ...merged.where(matches),
+      ...merged.where((p) => !matches(p)),
+    ];
+    final partial = fromIndex.error != null || fromApple.error != null;
+    return partial ? PartialResults(results) : results;
+  }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) => _index.trending(max: max);
 
   /// The same feed, whatever the scheme, case of the host or trailing slash.
   static String _feedKey(Uri url) {

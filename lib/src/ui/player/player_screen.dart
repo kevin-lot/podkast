@@ -29,6 +29,9 @@ class PlayerScreen extends ConsumerStatefulWidget {
   /// route: the mini player shows it so while it is dragged up.
   final Animation<double>? sheet;
 
+  @override
+  ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
+
   /// The sheet of the player; a [controller] moves it (see [slideUpRoute]).
   static Route<void> route(
     BuildContext context, {
@@ -38,9 +41,6 @@ class PlayerScreen extends ConsumerStatefulWidget {
     (_) => const NowPlayingColors(child: PlayerScreen()),
     controller: controller,
   );
-
-  @override
-  ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {

@@ -9,9 +9,6 @@ class TypeaheadDirectory implements PodcastDirectory {
   final PodcastDirectory _inner;
 
   @override
-  Future<List<Podcast>> trending({int max = 30}) => _inner.trending(max: max);
-
-  @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     final words = term.trim().split(RegExp(r'\s+'));
     // One word, or a trailing space: the last word is complete.
@@ -43,6 +40,9 @@ class TypeaheadDirectory implements PodcastDirectory {
     final rest = merged.where((p) => !_normalize(p.title).contains(typed));
     return [...first, ...rest].take(max).toList();
   }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) => _inner.trending(max: max);
 
   static String _normalize(String text) => text.toLowerCase().trim();
 

@@ -140,3 +140,11 @@ next queued episode.
 The player still says "playing" when an episode ends, and loading the next
 one keeps it so. On Android, the service then stays in the foreground with
 its wake lock. So the queue goes on with the screen off or locked.
+
+## Downloads in the background (`DownloadService`, `DownloadKeepAlive`)
+
+- Android 15 cuts the network of an app in the background, for example
+  when the screen is off. Without a foreground service, the downloads fail.
+- The downloads run in Dart (`DownloadManager`). The Android service only
+  shows "Downloading 3 episodes" and keeps the app in the foreground.
+- Dart starts and stops the service (`DownloadKeepAlive`).

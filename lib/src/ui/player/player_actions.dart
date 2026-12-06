@@ -25,10 +25,6 @@ class SpeedButton extends ConsumerWidget {
 
   final Playback playback;
 
-  /// `1×`, `1.25×`, `0.8×`.
-  static String _label(double speed) =>
-      '${speed.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(playbackStatusProvider);
@@ -51,6 +47,10 @@ class SpeedButton extends ConsumerWidget {
       ),
     );
   }
+
+  /// `1×`, `1.25×`, `0.8×`.
+  static String _label(double speed) =>
+      '${speed.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
 }
 
 /// The gain boost of the podcast playing, for quiet ones: a menu of

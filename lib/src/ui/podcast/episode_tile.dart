@@ -252,24 +252,6 @@ class _DownloadBadgeState extends State<DownloadBadge>
       (ProgressRing.glide + _burst).inMilliseconds;
 
   @override
-  void didUpdateWidget(DownloadBadge oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final ended =
-        oldWidget.download.status == DownloadStatus.downloading &&
-        widget.download.status == DownloadStatus.done;
-    if (!ended || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
-      return;
-    }
-    _end.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _end.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _end,
     builder: (context, _) {
@@ -308,12 +290,42 @@ class _DownloadBadgeState extends State<DownloadBadge>
     },
   );
 
+  @override
+  void didUpdateWidget(DownloadBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final ended =
+        oldWidget.download.status == DownloadStatus.downloading &&
+        widget.download.status == DownloadStatus.done;
+    if (!ended || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      return;
+    }
+    _end.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _end.dispose();
+    super.dispose();
+  }
+
   Widget _done(BuildContext context) => Icon(
     Icons.download_done,
     color: Theme.of(context).colorScheme.primary,
     semanticLabel: 'Downloaded',
     size: 16,
   );
+
+  /// The icon beside the ring, or in its place: none while downloading.
+  Widget? _icon(BuildContext context) => switch (widget.download.status) {
+    DownloadStatus.done => _done(context),
+    DownloadStatus.downloading => null,
+    DownloadStatus.failed => Icon(
+      Icons.error_outline,
+      color: Theme.of(context).colorScheme.error,
+      semanticLabel: 'Download failed',
+      size: 16,
+    ),
+  };
 
   /// The play button's ring, small: fills as the file arrives (the stock
   /// "downloading" icon has a dashed circle of its own).
@@ -337,16 +349,4 @@ class _DownloadBadgeState extends State<DownloadBadge>
       ),
     );
   }
-
-  /// The icon beside the ring, or in its place: none while downloading.
-  Widget? _icon(BuildContext context) => switch (widget.download.status) {
-    DownloadStatus.done => _done(context),
-    DownloadStatus.downloading => null,
-    DownloadStatus.failed => Icon(
-      Icons.error_outline,
-      color: Theme.of(context).colorScheme.error,
-      semanticLabel: 'Download failed',
-      size: 16,
-    ),
-  };
 }

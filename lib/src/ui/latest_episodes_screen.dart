@@ -17,9 +17,6 @@ import 'podcast_colors.dart';
 class LatestEpisodesScreen extends ConsumerWidget {
   const LatestEpisodesScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const LatestEpisodesScreen());
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final latest = ref.watch(latestEpisodesProvider);
@@ -61,4 +58,7 @@ class LatestEpisodesScreen extends ConsumerWidget {
       ),
     );
   }
+
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const LatestEpisodesScreen());
 }

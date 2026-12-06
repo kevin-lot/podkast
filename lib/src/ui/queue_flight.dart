@@ -38,24 +38,6 @@ class _FlightTargetState extends State<FlightTarget>
       .firstOrNull;
 
   @override
-  void initState() {
-    super.initState();
-    _all.add(this);
-  }
-
-  @override
-  void dispose() {
-    _all.remove(this);
-    _bump.dispose();
-    super.dispose();
-  }
-
-  /// Its place on the screen.
-  Rect? get rect => _rectOf(context);
-
-  void bump() => _bump.forward(from: 0);
-
-  @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _bump,
     builder: (context, child) => Transform.scale(
@@ -64,6 +46,24 @@ class _FlightTargetState extends State<FlightTarget>
     ),
     child: widget.child,
   );
+
+  void bump() => _bump.forward(from: 0);
+
+  /// Its place on the screen.
+  Rect? get rect => _rectOf(context);
+
+  @override
+  void dispose() {
+    _all.remove(this);
+    _bump.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _all.add(this);
+  }
 }
 
 /// Flies [artworkUrl] from [from] to the compact player. Nothing without
@@ -138,19 +138,6 @@ class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
   );
 
   @override
-  void initState() {
-    super.initState();
-    _controller.forward().whenComplete(widget.onLanded);
-  }
-
-  @override
-  void dispose() {
-    _curve.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => IgnorePointer(
     key: const ValueKey('queue-flight'),
     child: AnimatedBuilder(
@@ -180,4 +167,17 @@ class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
       ),
     ),
   );
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.forward().whenComplete(widget.onLanded);
+  }
 }

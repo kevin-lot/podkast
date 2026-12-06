@@ -8,6 +8,297 @@ part of 'feeds.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The Apple Podcasts rating of an online podcast, or null.
+
+@ProviderFor(appleRating)
+final appleRatingProvider = AppleRatingFamily._();
+
+/// The Apple Podcasts rating of an online podcast, or null.
+
+final class AppleRatingProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<AppleRating?>,
+          AppleRating?,
+          FutureOr<AppleRating?>
+        >
+    with $FutureModifier<AppleRating?>, $FutureProvider<AppleRating?> {
+  /// The Apple Podcasts rating of an online podcast, or null.
+  AppleRatingProvider._({
+    required AppleRatingFamily super.from,
+    required Podcast super.argument,
+  }) : super(
+         retry: null,
+         name: r'appleRatingProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$appleRatingHash();
+
+  @override
+  String toString() {
+    return r'appleRatingProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<AppleRating?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<AppleRating?> create(Ref ref) {
+    final argument = this.argument as Podcast;
+    return appleRating(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is AppleRatingProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$appleRatingHash() => r'8149ecf71fcb11816f1b0b168ff086fb135f99de';
+
+/// The Apple Podcasts rating of an online podcast, or null.
+
+final class AppleRatingFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<AppleRating?>, Podcast> {
+  AppleRatingFamily._()
+    : super(
+        retry: null,
+        name: r'appleRatingProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The Apple Podcasts rating of an online podcast, or null.
+
+  AppleRatingProvider call(Podcast podcast) =>
+      AppleRatingProvider._(argument: podcast, from: this);
+
+  @override
+  String toString() => r'appleRatingProvider';
+}
+
+/// The latest episodes of the subscriptions, newest first, live.
+
+@ProviderFor(latestEpisodes)
+final latestEpisodesProvider = LatestEpisodesProvider._();
+
+/// The latest episodes of the subscriptions, newest first, live.
+
+final class LatestEpisodesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<({Episode episode, Podcast podcast})>>,
+          List<({Episode episode, Podcast podcast})>,
+          Stream<List<({Episode episode, Podcast podcast})>>
+        >
+    with
+        $FutureModifier<List<({Episode episode, Podcast podcast})>>,
+        $StreamProvider<List<({Episode episode, Podcast podcast})>> {
+  /// The latest episodes of the subscriptions, newest first, live.
+  LatestEpisodesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'latestEpisodesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$latestEpisodesHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<({Episode episode, Podcast podcast})>>
+  $createElement($ProviderPointer pointer) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<({Episode episode, Podcast podcast})>> create(Ref ref) {
+    return latestEpisodes(ref);
+  }
+}
+
+String _$latestEpisodesHash() => r'5c244ebd60b39a2620e63b442b1c633957453f3d';
+
+/// Started and unplayed episodes, by podcast (online and on the device),
+/// live: the line under each tile.
+
+@ProviderFor(listeningCounts)
+final listeningCountsProvider = ListeningCountsProvider._();
+
+/// Started and unplayed episodes, by podcast (online and on the device),
+/// live: the line under each tile.
+
+final class ListeningCountsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<Uri, ListeningCounts>>,
+          Map<Uri, ListeningCounts>,
+          Stream<Map<Uri, ListeningCounts>>
+        >
+    with
+        $FutureModifier<Map<Uri, ListeningCounts>>,
+        $StreamProvider<Map<Uri, ListeningCounts>> {
+  /// Started and unplayed episodes, by podcast (online and on the device),
+  /// live: the line under each tile.
+  ListeningCountsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'listeningCountsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$listeningCountsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<Uri, ListeningCounts>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<Uri, ListeningCounts>> create(Ref ref) {
+    return listeningCounts(ref);
+  }
+}
+
+String _$listeningCountsHash() => r'048f106d320ab86a6f4d64f7673ff6ede3f079a3';
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+
+@ProviderFor(FeedRefresh)
+final feedRefreshProvider = FeedRefreshFamily._();
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+final class FeedRefreshProvider
+    extends $NotifierProvider<FeedRefresh, AsyncValue<void>?> {
+  /// The last refresh of a podcast's episodes: null before any, loading,
+  /// done, or failed (e.g. offline: what's shown may be old).
+  FeedRefreshProvider._({
+    required FeedRefreshFamily super.from,
+    required Podcast super.argument,
+  }) : super(
+         retry: null,
+         name: r'feedRefreshProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$feedRefreshHash();
+
+  @override
+  String toString() {
+    return r'feedRefreshProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  FeedRefresh create() => FeedRefresh();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AsyncValue<void>? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AsyncValue<void>?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is FeedRefreshProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$feedRefreshHash() => r'a88ca4939095c2a5f368a26fa82ee6f25d65f93f';
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+
+final class FeedRefreshFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          FeedRefresh,
+          AsyncValue<void>?,
+          AsyncValue<void>?,
+          AsyncValue<void>?,
+          Podcast
+        > {
+  FeedRefreshFamily._()
+    : super(
+        retry: null,
+        name: r'feedRefreshProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The last refresh of a podcast's episodes: null before any, loading,
+  /// done, or failed (e.g. offline: what's shown may be old).
+
+  FeedRefreshProvider call(Podcast podcast) =>
+      FeedRefreshProvider._(argument: podcast, from: this);
+
+  @override
+  String toString() => r'feedRefreshProvider';
+}
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+
+abstract class _$FeedRefresh extends $Notifier<AsyncValue<void>?> {
+  late final _$args = ref.$arg as Podcast;
+  Podcast get podcast => _$args;
+
+  AsyncValue<void>? build(Podcast podcast);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>?, AsyncValue<void>?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>?, AsyncValue<void>?>,
+              AsyncValue<void>?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
+}
+
 /// A podcast and its episodes, live. Null while never read.
 
 @ProviderFor(podcastFeed)
@@ -176,296 +467,6 @@ final class PodcastStatsFamily extends $Family
   String toString() => r'podcastStatsProvider';
 }
 
-/// Started and unplayed episodes, by podcast (online and on the device),
-/// live: the line under each tile.
-
-@ProviderFor(listeningCounts)
-final listeningCountsProvider = ListeningCountsProvider._();
-
-/// Started and unplayed episodes, by podcast (online and on the device),
-/// live: the line under each tile.
-
-final class ListeningCountsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<Map<Uri, ListeningCounts>>,
-          Map<Uri, ListeningCounts>,
-          Stream<Map<Uri, ListeningCounts>>
-        >
-    with
-        $FutureModifier<Map<Uri, ListeningCounts>>,
-        $StreamProvider<Map<Uri, ListeningCounts>> {
-  /// Started and unplayed episodes, by podcast (online and on the device),
-  /// live: the line under each tile.
-  ListeningCountsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'listeningCountsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$listeningCountsHash();
-
-  @$internal
-  @override
-  $StreamProviderElement<Map<Uri, ListeningCounts>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
-
-  @override
-  Stream<Map<Uri, ListeningCounts>> create(Ref ref) {
-    return listeningCounts(ref);
-  }
-}
-
-String _$listeningCountsHash() => r'048f106d320ab86a6f4d64f7673ff6ede3f079a3';
-
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-
-@ProviderFor(FeedRefresh)
-final feedRefreshProvider = FeedRefreshFamily._();
-
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-final class FeedRefreshProvider
-    extends $NotifierProvider<FeedRefresh, AsyncValue<void>?> {
-  /// The last refresh of a podcast's episodes: null before any, loading,
-  /// done, or failed (e.g. offline: what's shown may be old).
-  FeedRefreshProvider._({
-    required FeedRefreshFamily super.from,
-    required Podcast super.argument,
-  }) : super(
-         retry: null,
-         name: r'feedRefreshProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$feedRefreshHash();
-
-  @override
-  String toString() {
-    return r'feedRefreshProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  FeedRefresh create() => FeedRefresh();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(AsyncValue<void>? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<AsyncValue<void>?>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is FeedRefreshProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$feedRefreshHash() => r'a88ca4939095c2a5f368a26fa82ee6f25d65f93f';
-
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-
-final class FeedRefreshFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          FeedRefresh,
-          AsyncValue<void>?,
-          AsyncValue<void>?,
-          AsyncValue<void>?,
-          Podcast
-        > {
-  FeedRefreshFamily._()
-    : super(
-        retry: null,
-        name: r'feedRefreshProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// The last refresh of a podcast's episodes: null before any, loading,
-  /// done, or failed (e.g. offline: what's shown may be old).
-
-  FeedRefreshProvider call(Podcast podcast) =>
-      FeedRefreshProvider._(argument: podcast, from: this);
-
-  @override
-  String toString() => r'feedRefreshProvider';
-}
-
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-
-abstract class _$FeedRefresh extends $Notifier<AsyncValue<void>?> {
-  late final _$args = ref.$arg as Podcast;
-  Podcast get podcast => _$args;
-
-  AsyncValue<void>? build(Podcast podcast);
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<void>?, AsyncValue<void>?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<AsyncValue<void>?, AsyncValue<void>?>,
-              AsyncValue<void>?,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, () => build(_$args));
-  }
-}
-
-/// The Apple Podcasts rating of an online podcast, or null.
-
-@ProviderFor(appleRating)
-final appleRatingProvider = AppleRatingFamily._();
-
-/// The Apple Podcasts rating of an online podcast, or null.
-
-final class AppleRatingProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<AppleRating?>,
-          AppleRating?,
-          FutureOr<AppleRating?>
-        >
-    with $FutureModifier<AppleRating?>, $FutureProvider<AppleRating?> {
-  /// The Apple Podcasts rating of an online podcast, or null.
-  AppleRatingProvider._({
-    required AppleRatingFamily super.from,
-    required Podcast super.argument,
-  }) : super(
-         retry: null,
-         name: r'appleRatingProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$appleRatingHash();
-
-  @override
-  String toString() {
-    return r'appleRatingProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $FutureProviderElement<AppleRating?> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<AppleRating?> create(Ref ref) {
-    final argument = this.argument as Podcast;
-    return appleRating(ref, argument);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is AppleRatingProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$appleRatingHash() => r'8149ecf71fcb11816f1b0b168ff086fb135f99de';
-
-/// The Apple Podcasts rating of an online podcast, or null.
-
-final class AppleRatingFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<AppleRating?>, Podcast> {
-  AppleRatingFamily._()
-    : super(
-        retry: null,
-        name: r'appleRatingProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// The Apple Podcasts rating of an online podcast, or null.
-
-  AppleRatingProvider call(Podcast podcast) =>
-      AppleRatingProvider._(argument: podcast, from: this);
-
-  @override
-  String toString() => r'appleRatingProvider';
-}
-
-/// Podcast Index's "Trending", stored: live, null while never fetched.
-
-@ProviderFor(trendingPodcasts)
-final trendingPodcastsProvider = TrendingPodcastsProvider._();
-
-/// Podcast Index's "Trending", stored: live, null while never fetched.
-
-final class TrendingPodcastsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<Podcast>?>,
-          List<Podcast>?,
-          Stream<List<Podcast>?>
-        >
-    with $FutureModifier<List<Podcast>?>, $StreamProvider<List<Podcast>?> {
-  /// Podcast Index's "Trending", stored: live, null while never fetched.
-  TrendingPodcastsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'trendingPodcastsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$trendingPodcastsHash();
-
-  @$internal
-  @override
-  $StreamProviderElement<List<Podcast>?> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
-
-  @override
-  Stream<List<Podcast>?> create(Ref ref) {
-    return trendingPodcasts(ref);
-  }
-}
-
-String _$trendingPodcastsHash() => r'2be4774a4c99b6b53f4f8b4c820cc597dbdcfb7f';
-
 /// The last refresh of "Trending" (see [FeedRefresh]).
 
 @ProviderFor(TrendingRefresh)
@@ -608,47 +609,46 @@ final class SearchResultsFamily extends $Family
   String toString() => r'searchResultsProvider';
 }
 
-/// The latest episodes of the subscriptions, newest first, live.
+/// Podcast Index's "Trending", stored: live, null while never fetched.
 
-@ProviderFor(latestEpisodes)
-final latestEpisodesProvider = LatestEpisodesProvider._();
+@ProviderFor(trendingPodcasts)
+final trendingPodcastsProvider = TrendingPodcastsProvider._();
 
-/// The latest episodes of the subscriptions, newest first, live.
+/// Podcast Index's "Trending", stored: live, null while never fetched.
 
-final class LatestEpisodesProvider
+final class TrendingPodcastsProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<({Episode episode, Podcast podcast})>>,
-          List<({Episode episode, Podcast podcast})>,
-          Stream<List<({Episode episode, Podcast podcast})>>
+          AsyncValue<List<Podcast>?>,
+          List<Podcast>?,
+          Stream<List<Podcast>?>
         >
-    with
-        $FutureModifier<List<({Episode episode, Podcast podcast})>>,
-        $StreamProvider<List<({Episode episode, Podcast podcast})>> {
-  /// The latest episodes of the subscriptions, newest first, live.
-  LatestEpisodesProvider._()
+    with $FutureModifier<List<Podcast>?>, $StreamProvider<List<Podcast>?> {
+  /// Podcast Index's "Trending", stored: live, null while never fetched.
+  TrendingPodcastsProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'latestEpisodesProvider',
+        name: r'trendingPodcastsProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$latestEpisodesHash();
+  String debugGetCreateSourceHash() => _$trendingPodcastsHash();
 
   @$internal
   @override
-  $StreamProviderElement<List<({Episode episode, Podcast podcast})>>
-  $createElement($ProviderPointer pointer) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<Podcast>?> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
-  Stream<List<({Episode episode, Podcast podcast})>> create(Ref ref) {
-    return latestEpisodes(ref);
+  Stream<List<Podcast>?> create(Ref ref) {
+    return trendingPodcasts(ref);
   }
 }
 
-String _$latestEpisodesHash() => r'5c244ebd60b39a2620e63b442b1c633957453f3d';
+String _$trendingPodcastsHash() => r'2be4774a4c99b6b53f4f8b4c820cc597dbdcfb7f';

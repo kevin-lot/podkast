@@ -4,34 +4,6 @@ import 'package:podkast/src/data/merged_directory.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/models/podcast.dart';
 
-Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
-    Podcast(
-      description: id == null ? null : 'From Podcast Index',
-      feedUrl: Uri.parse(feed),
-      foundBy: {
-        id == null ? DirectorySource.apple : DirectorySource.podcastIndex,
-      },
-      id: id,
-      itunesId: itunesId,
-      title: title,
-    );
-
-class _Search implements PodcastDirectory, PodcastSearch {
-  _Search(this.results, {this.error});
-
-  final List<Podcast> results;
-  final Object? error;
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    if (error case final error?) throw error;
-    return results;
-  }
-
-  @override
-  Future<List<Podcast>> trending({int max = 30}) async => results;
-}
-
 void main() {
   final popular = _podcast('Popular', 'https://a.com/feed', itunesId: 1);
   final both = _podcast('Both', 'https://b.com/feed', itunesId: 2);
@@ -140,3 +112,31 @@ void main() {
     expect(found, hasLength(33));
   });
 }
+
+class _Search implements PodcastDirectory, PodcastSearch {
+  _Search(this.results, {this.error});
+
+  final List<Podcast> results;
+  final Object? error;
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    if (error case final error?) throw error;
+    return results;
+  }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async => results;
+}
+
+Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
+    Podcast(
+      description: id == null ? null : 'From Podcast Index',
+      feedUrl: Uri.parse(feed),
+      foundBy: {
+        id == null ? DirectorySource.apple : DirectorySource.podcastIndex,
+      },
+      id: id,
+      itunesId: itunesId,
+      title: title,
+    );

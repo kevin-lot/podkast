@@ -3,15 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/mp3_duration.dart';
 
-/// Files with a LAME header are exact to the sample; without one, the
-/// encoder's padding (up to one frame plus the delay) is included.
-Matcher _about(Duration expected, {int toleranceMs = 5}) =>
-    isA<Duration>().having(
-      (d) => (d - expected).inMilliseconds.abs(),
-      'distance from $expected in ms',
-      lessThanOrEqualTo(toleranceMs),
-    );
-
 void main() {
   const eight = Duration(seconds: 8);
   final cases = {
@@ -52,3 +43,12 @@ void main() {
     expect(mp3Duration(File('${temp.path}/missing.mp3')), isNull);
   });
 }
+
+/// Files with a LAME header are exact to the sample; without one, the
+/// encoder's padding (up to one frame plus the delay) is included.
+Matcher _about(Duration expected, {int toleranceMs = 5}) =>
+    isA<Duration>().having(
+      (d) => (d - expected).inMilliseconds.abs(),
+      'distance from $expected in ms',
+      lessThanOrEqualTo(toleranceMs),
+    );

@@ -73,21 +73,22 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   final http.Client _http;
   final DateTime Function() _clock;
 
-  /// Searches podcasts by title, author or owner.
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    final query = term.trim();
-    if (query.isEmpty) return const [];
-    final body = await _get('search/byterm', {'q': query, 'max': '$max'});
-    return _feeds(body);
+  /// The Authorization is the lowercase hex SHA-1 of key, secret and time, so
+  /// the secret itself is never sent.
+  Map<String, String> authHeaders(PodcastIndexCredentials credentials) {
+    final epoch = (_clock().millisecondsSinceEpoch ~/ 1000).toString();
+    final hash = sha1.convert(
+      utf8.encode(credentials.apiKey + credentials.apiSecret + epoch),
+    );
+    return {
+      'User-Agent': userAgent,
+      'X-Auth-Key': credentials.apiKey,
+      'X-Auth-Date': epoch,
+      'Authorization': hash.toString(),
+    };
   }
 
-  /// Podcasts currently trending in the index.
-  @override
-  Future<List<Podcast>> trending({int max = 30}) async {
-    final body = await _get('podcasts/trending', {'max': '$max'});
-    return _feeds(body);
-  }
+  void close() => _http.close();
 
   /// The Apple id Podcast Index has for [podcast] (by feed id, else by
   /// feed URL), for podcasts saved before ids were kept.
@@ -103,14 +104,20 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
     };
   }
 
-  void close() => _http.close();
+  /// Searches podcasts by title, author or owner.
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    final query = term.trim();
+    if (query.isEmpty) return const [];
+    final body = await _get('search/byterm', {'q': query, 'max': '$max'});
+    return _feeds(body);
+  }
 
-  List<Podcast> _feeds(Map<String, dynamic> body) {
-    final feeds = body['feeds'] as List<dynamic>? ?? const [];
-    return withoutCopies([
-      for (final feed in feeds.cast<Map<String, dynamic>>())
-        if (feed['url'] is String) Podcast.fromPodcastIndex(feed),
-    ]);
+  /// Podcasts currently trending in the index.
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async {
+    final body = await _get('podcasts/trending', {'max': '$max'});
+    return _feeds(body);
   }
 
   /// Some shows have many feed URLs (Radio France). The same title, episode
@@ -137,6 +144,14 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
       }
     }
     return result;
+  }
+
+  List<Podcast> _feeds(Map<String, dynamic> body) {
+    final feeds = body['feeds'] as List<dynamic>? ?? const [];
+    return withoutCopies([
+      for (final feed in feeds.cast<Map<String, dynamic>>())
+        if (feed['url'] is String) Podcast.fromPodcastIndex(feed),
+    ]);
   }
 
   Future<Map<String, dynamic>> _get(
@@ -172,20 +187,5 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
       );
     }
     return decoded;
-  }
-
-  /// The Authorization is the lowercase hex SHA-1 of key, secret and time, so
-  /// the secret itself is never sent.
-  Map<String, String> authHeaders(PodcastIndexCredentials credentials) {
-    final epoch = (_clock().millisecondsSinceEpoch ~/ 1000).toString();
-    final hash = sha1.convert(
-      utf8.encode(credentials.apiKey + credentials.apiSecret + epoch),
-    );
-    return {
-      'User-Agent': userAgent,
-      'X-Auth-Key': credentials.apiKey,
-      'X-Auth-Date': epoch,
-      'Authorization': hash.toString(),
-    };
   }
 }

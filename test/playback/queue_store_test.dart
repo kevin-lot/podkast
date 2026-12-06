@@ -9,21 +9,6 @@ import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 
-NowPlaying _item(String id) => NowPlaying(
-  episode: Episode(
-    audioUrl: Uri.parse('https://example.com/$id.mp3'),
-    duration: const Duration(minutes: 42),
-    guid: id,
-    publishedAt: DateTime.utc(2026, 11, 20),
-    title: 'Episode $id',
-  ),
-  podcast: Podcast(
-    artworkUrl: Uri.parse('https://example.com/art.jpg'),
-    feedUrl: Uri.parse('https://example.com/feed.xml'),
-    title: 'Show',
-  ),
-);
-
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -98,3 +83,18 @@ void main() {
     });
   });
 }
+
+NowPlaying _item(String id) => NowPlaying(
+  episode: Episode(
+    audioUrl: Uri.parse('https://example.com/$id.mp3'),
+    duration: const Duration(minutes: 42),
+    guid: id,
+    publishedAt: DateTime.utc(2026, 11, 20),
+    title: 'Episode $id',
+  ),
+  podcast: Podcast(
+    artworkUrl: Uri.parse('https://example.com/art.jpg'),
+    feedUrl: Uri.parse('https://example.com/feed.xml'),
+    title: 'Show',
+  ),
+);

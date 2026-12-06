@@ -69,32 +69,6 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     );
   }
 
-  /// Runs [action] ([what] it does, for the question), then ends selecting
-  /// and says what was done.
-  Future<void> _run(
-    BuildContext context,
-    WidgetRef ref,
-    String what,
-    _Action action,
-  ) async {
-    final episodes = [
-      for (final e in inOrder)
-        if (selected.contains(e)) e,
-    ];
-    if (episodes.length > askAbove &&
-        !await _confirm(context, what, episodes.length)) {
-      return; // Declined: the selection stays, to change it.
-    }
-    if (!context.mounted) return;
-    final message = await action(context, ref, episodes);
-    if (!context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    onDone();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   static Future<bool> _confirm(
     BuildContext context,
     String what,
@@ -119,6 +93,9 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
         context: context,
       ) ??
       false;
+
+  static String _count(int episodes) =>
+      episodes == 1 ? '1 episode' : '$episodes episodes';
 
   Future<String> _download(
     BuildContext context,
@@ -162,8 +139,31 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     return '${_count(episodes.length)} marked as unplayed';
   }
 
-  static String _count(int episodes) =>
-      episodes == 1 ? '1 episode' : '$episodes episodes';
+  /// Runs [action] ([what] it does, for the question), then ends selecting
+  /// and says what was done.
+  Future<void> _run(
+    BuildContext context,
+    WidgetRef ref,
+    String what,
+    _Action action,
+  ) async {
+    final episodes = [
+      for (final e in inOrder)
+        if (selected.contains(e)) e,
+    ];
+    if (episodes.length > askAbove &&
+        !await _confirm(context, what, episodes.length)) {
+      return; // Declined: the selection stays, to change it.
+    }
+    if (!context.mounted) return;
+    final message = await action(context, ref, episodes);
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    onDone();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 }
 
 typedef _Action = Future<String> Function(

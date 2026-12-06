@@ -25,6 +25,59 @@ class LocalShowStore {
   final StoredFeeds _stored;
   final DateTime Function() _clock;
 
+  /// Deletes the stored shows in [inFeed]. With [keepInUse], the episodes of
+  /// the queue or the player stay, with their show.
+  Future<void> delete(
+    bool Function(String feedUrl) inFeed, {
+    bool keepInUse = false,
+  }) async {
+    final urls = [
+      for (final url in await _localFeedUrls())
+        if (inFeed(url)) url,
+    ];
+    if (urls.isEmpty) return;
+    await (_db.delete(_db.localFiles)..where((f) => f.feedUrl.isIn(urls))).go();
+    final marks = List.filled(urls.length, '?').join(', ');
+    final variables = [for (final url in urls) Variable<String>(url)];
+    final unlessInUse = keepInUse
+        ? ' AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})'
+        : '';
+    await _db.customUpdate(
+      'DELETE FROM episodes WHERE feed_url IN ($marks)$unlessInUse',
+      updateKind: UpdateKind.delete,
+      updates: {_db.episodes},
+      variables: variables,
+    );
+    await _db.customUpdate(
+      'DELETE FROM podcasts WHERE feed_url IN ($marks) '
+      'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
+      updateKind: UpdateKind.delete,
+      updates: {_db.podcasts},
+      variables: variables,
+    );
+  }
+
+  /// What the previous scans read, for the shows matching [inFeed].
+  Future<KnownFiles> knownFiles(bool Function(String feedUrl) inFeed) async {
+    final rows = await _db.select(_db.localFiles).join([
+      innerJoin(
+        _db.episodes,
+        _db.episodes.episodeKey.equalsExp(_db.localFiles.episodeKey),
+      ),
+    ]).get();
+    return {
+      for (final row in rows)
+        if (row.readTable(_db.localFiles) case final file
+            when inFeed(file.feedUrl))
+          row.readTable(_db.episodes).guid: ScannedFile(
+            artist: file.artist,
+            episode: StoredFeeds.episodeOf(row.readTable(_db.episodes)),
+            modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
+            sizeInBytes: file.sizeInBytes,
+          ),
+    };
+  }
+
   /// Writes [show] when it changed; returns whether it did.
   Future<bool> store(ScannedShow show) async {
     final feedUrl = show.podcast.feedUrl;
@@ -99,47 +152,6 @@ class LocalShowStore {
     return true;
   }
 
-  /// Deletes the stored shows in [inFeed]. With [keepInUse], the episodes of
-  /// the queue or the player stay, with their show.
-  Future<void> delete(
-    bool Function(String feedUrl) inFeed, {
-    bool keepInUse = false,
-  }) async {
-    final urls = [
-      for (final url in await _localFeedUrls())
-        if (inFeed(url)) url,
-    ];
-    if (urls.isEmpty) return;
-    await (_db.delete(_db.localFiles)..where((f) => f.feedUrl.isIn(urls))).go();
-    final marks = List.filled(urls.length, '?').join(', ');
-    final variables = [for (final url in urls) Variable<String>(url)];
-    final unlessInUse = keepInUse
-        ? ' AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})'
-        : '';
-    await _db.customUpdate(
-      'DELETE FROM episodes WHERE feed_url IN ($marks)$unlessInUse',
-      updateKind: UpdateKind.delete,
-      updates: {_db.episodes},
-      variables: variables,
-    );
-    await _db.customUpdate(
-      'DELETE FROM podcasts WHERE feed_url IN ($marks) '
-      'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
-      updateKind: UpdateKind.delete,
-      updates: {_db.podcasts},
-      variables: variables,
-    );
-  }
-
-  Future<List<String>> _localFeedUrls() async => [
-    for (final row
-        in await (_db.selectOnly(_db.podcasts)
-              ..addColumns([_db.podcasts.feedUrl])
-              ..where(_db.podcasts.feedUrl.like('file:%')))
-            .get())
-      row.read(_db.podcasts.feedUrl)!,
-  ];
-
   /// The stored shows of [folder], sorted by title.
   Future<List<PodcastFeed>> storedShows(String folder) async {
     final prefix = folderUrl(folder);
@@ -155,24 +167,12 @@ class LocalShowStore {
     return shows;
   }
 
-  /// What the previous scans read, for the shows matching [inFeed].
-  Future<KnownFiles> knownFiles(bool Function(String feedUrl) inFeed) async {
-    final rows = await _db.select(_db.localFiles).join([
-      innerJoin(
-        _db.episodes,
-        _db.episodes.episodeKey.equalsExp(_db.localFiles.episodeKey),
-      ),
-    ]).get();
-    return {
-      for (final row in rows)
-        if (row.readTable(_db.localFiles) case final file
-            when inFeed(file.feedUrl))
-          row.readTable(_db.episodes).guid: ScannedFile(
-            artist: file.artist,
-            episode: StoredFeeds.episodeOf(row.readTable(_db.episodes)),
-            modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
-            sizeInBytes: file.sizeInBytes,
-          ),
-    };
-  }
+  Future<List<String>> _localFeedUrls() async => [
+    for (final row
+        in await (_db.selectOnly(_db.podcasts)
+              ..addColumns([_db.podcasts.feedUrl])
+              ..where(_db.podcasts.feedUrl.like('file:%')))
+            .get())
+      row.read(_db.podcasts.feedUrl)!,
+  ];
 }

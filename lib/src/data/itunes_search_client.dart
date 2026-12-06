@@ -20,6 +20,8 @@ class ItunesSearchClient implements PodcastSearch {
   /// The storefront searched: rankings differ from one country to the next.
   final String country;
 
+  void close() => _http.close();
+
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     final query = term.trim();
@@ -50,6 +52,4 @@ class ItunesSearchClient implements PodcastSearch {
         ?Podcast.fromItunes(result),
     ];
   }
-
-  void close() => _http.close();
 }

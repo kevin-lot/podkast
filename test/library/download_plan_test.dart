@@ -2,14 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/library/download_plan.dart';
 import 'package:podkast/src/models/episode.dart';
 
-Episode _episode({int? size, Duration? duration}) => Episode(
-  audioUrl: Uri.parse('https://example.com/e.mp3'),
-  duration: duration,
-  guid: 'e',
-  sizeInBytes: size,
-  title: 'E',
-);
-
 void main() {
   const mb = 1000 * 1000;
   const reserve = DownloadPlan.reserve;
@@ -44,3 +36,11 @@ void main() {
     expect(plan.fits, isTrue);
   });
 }
+
+Episode _episode({int? size, Duration? duration}) => Episode(
+  audioUrl: Uri.parse('https://example.com/e.mp3'),
+  duration: duration,
+  guid: 'e',
+  sizeInBytes: size,
+  title: 'E',
+);

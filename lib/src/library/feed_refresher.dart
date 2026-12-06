@@ -18,10 +18,9 @@ class FeedRefresher {
   AppLifecycleListener? _lifecycle;
   Future<void>? _running;
 
-  /// Refreshes now, then on every return to the foreground.
-  void start() {
-    _lifecycle ??= AppLifecycleListener(onResume: refreshNow);
-    refreshNow();
+  void dispose() {
+    _lifecycle?.dispose();
+    _lifecycle = null;
   }
 
   /// The run in progress, or a new one.
@@ -31,8 +30,9 @@ class FeedRefresher {
         _running = null;
       });
 
-  void dispose() {
-    _lifecycle?.dispose();
-    _lifecycle = null;
+  /// Refreshes now, then on every return to the foreground.
+  void start() {
+    _lifecycle ??= AppLifecycleListener(onResume: refreshNow);
+    refreshNow();
   }
 }

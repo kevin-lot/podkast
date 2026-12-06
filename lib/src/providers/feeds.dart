@@ -13,15 +13,15 @@ import 'services.dart';
 
 part 'feeds.g.dart';
 
-/// A podcast and its episodes, live. Null while never read.
+/// The Apple Podcasts rating of an online podcast, or null.
 @riverpod
-Stream<PodcastFeed?> podcastFeed(Ref ref, Podcast podcast) =>
-    ref.watch(episodeSourceProvider(podcast.feedUrl)).watch(podcast);
+Future<AppleRating?> appleRating(Ref ref, Podcast podcast) =>
+    ref.watch(ratingsProvider).ratingFor(podcast);
 
-/// The listening summary of a podcast, live.
+/// The latest episodes of the subscriptions, newest first, live.
 @riverpod
-Stream<PodcastStats> podcastStats(Ref ref, Podcast podcast) =>
-    ref.watch(episodeSourceProvider(podcast.feedUrl)).watchStats(podcast);
+Stream<List<({Podcast podcast, Episode episode})>> latestEpisodes(Ref ref) =>
+    ref.watch(feedsProvider).watchLatest();
 
 /// Started and unplayed episodes, by podcast (online and on the device),
 /// live: the line under each tile.
@@ -47,15 +47,15 @@ class FeedRefresh extends _$FeedRefresh {
   }
 }
 
-/// The Apple Podcasts rating of an online podcast, or null.
+/// A podcast and its episodes, live. Null while never read.
 @riverpod
-Future<AppleRating?> appleRating(Ref ref, Podcast podcast) =>
-    ref.watch(ratingsProvider).ratingFor(podcast);
+Stream<PodcastFeed?> podcastFeed(Ref ref, Podcast podcast) =>
+    ref.watch(episodeSourceProvider(podcast.feedUrl)).watch(podcast);
 
-/// Podcast Index's "Trending", stored: live, null while never fetched.
+/// The listening summary of a podcast, live.
 @riverpod
-Stream<List<Podcast>?> trendingPodcasts(Ref ref) =>
-    ref.watch(trendingProvider).watch();
+Stream<PodcastStats> podcastStats(Ref ref, Podcast podcast) =>
+    ref.watch(episodeSourceProvider(podcast.feedUrl)).watchStats(podcast);
 
 /// The last refresh of "Trending" (see [FeedRefresh]).
 @riverpod
@@ -76,7 +76,7 @@ class TrendingRefresh extends _$TrendingRefresh {
 Future<List<Podcast>> searchResults(Ref ref, String query) =>
     ref.watch(directoryProvider).search(query);
 
-/// The latest episodes of the subscriptions, newest first, live.
+/// Podcast Index's "Trending", stored: live, null while never fetched.
 @riverpod
-Stream<List<({Podcast podcast, Episode episode})>> latestEpisodes(Ref ref) =>
-    ref.watch(feedsProvider).watchLatest();
+Stream<List<Podcast>?> trendingPodcasts(Ref ref) =>
+    ref.watch(trendingProvider).watch();

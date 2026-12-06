@@ -48,10 +48,6 @@ class JsonCopiesImporter {
     }
   }
 
-  /// Unreadable: its row stays without an episode, skipped on load.
-  static void _skip(Object error) =>
-      debugPrint('Migration 7: skipping a copy: $error');
-
   Future<void> _keep(Podcast podcast, Episode episode) async {
     final url = podcast.feedUrl.toString();
     await _db
@@ -94,4 +90,8 @@ class JsonCopiesImporter {
           mode: InsertMode.insertOrIgnore,
         );
   }
+
+  /// Unreadable: its row stays without an episode, skipped on load.
+  static void _skip(Object error) =>
+      debugPrint('Migration 7: skipping a copy: $error');
 }

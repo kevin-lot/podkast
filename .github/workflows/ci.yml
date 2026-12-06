@@ -32,6 +32,9 @@ jobs:
           persist-credentials: false
       # Only osv-scanner, at the version of mise.toml.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        env:
+          # Install only the files of mise.lock, with their checksums.
+          MISE_LOCKED: "1"
         with:
           install_args: osv-scanner
       - name: Audit
@@ -48,7 +51,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The analyzer plugin of the coding rules (tool/hardening). Its repository is private: a
+      # The analyzer plugin of the coding rules (tools/hardening). Its repository is private: a
       # read-only deploy key, deleted at the end of the step.
       - env:
           HARDENING_DEPLOY_KEY: ${{ secrets.HARDENING_DEPLOY_KEY }}
@@ -63,6 +66,9 @@ jobs:
       # after the job: the first `flutter` command builds the Flutter tool (about 40 s) inside
       # the SDK, so the cache keeps it built.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        env:
+          # Install only the files of mise.lock, with their checksums.
+          MISE_LOCKED: "1"
         with:
           cache_key_prefix: mise-built
           cache_save_post: true

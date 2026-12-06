@@ -45,65 +45,6 @@ class FeedRepository implements EpisodeSource {
   /// Refreshes in flight, shared by concurrent callers.
   final _inFlight = <Uri, Future<void>>{};
 
-  @override
-  Stream<PodcastFeed?> watch(Podcast podcast) => _stored.watch(podcast.feedUrl);
-
-  @override
-  Stream<PodcastStats> watchStats(Podcast podcast) =>
-      _stored.watchStats(podcast.feedUrl);
-
-  /// Started and unplayed episodes, by podcast: every stored podcast, the
-  /// device folder's included (see [StoredFeeds.watchCounts]).
-  Stream<Map<Uri, ListeningCounts>> watchCounts() => _stored.watchCounts();
-
-  /// The stored feed, or null when never read.
-  Future<PodcastFeed?> read(Uri feedUrl) => _stored.read(feedUrl);
-
-  @override
-  Future<void> refresh(Podcast podcast, {bool force = false}) async {
-    if (!force && !await _isStale(podcast.feedUrl, openMaxAge)) return;
-    return _refresh(podcast);
-  }
-
-  /// Refreshes those of [podcasts] older than [startMaxAge], [concurrency]
-  /// at a time. Failures are logged, not thrown: the others carry on.
-  Future<void> refreshStale(Iterable<Podcast> podcasts) async => _refreshEach([
-    for (final podcast in podcasts)
-      if (await _isStale(podcast.feedUrl, startMaxAge)) podcast,
-  ]);
-
-  /// Refreshes every one of [podcasts], whatever their age (a pull on the
-  /// podcast list), [concurrency] at a time. Failures are logged.
-  Future<void> refreshAll(Iterable<Podcast> podcasts) =>
-      _refreshEach(podcasts.toList());
-
-  Future<void> _refreshEach(List<Podcast> podcasts) async {
-    final pending = podcasts.iterator;
-    Future<void> worker() async {
-      while (pending.moveNext()) {
-        final podcast = pending.current;
-        try {
-          await _refresh(podcast);
-        } on Exception catch (e) {
-          debugPrint('Refresh of ${podcast.title} failed: $e');
-        }
-      }
-    }
-
-    await Future.wait([for (var i = 0; i < concurrency; i++) worker()]);
-  }
-
-  /// Its page is open: the episodes stored so far are no longer new.
-  Future<void> markSeen(Uri feedUrl) =>
-      (_db.update(_db.podcasts)
-            ..where((p) => p.feedUrl.equals(feedUrl.toString())))
-          .write(PodcastsCompanion(seenAt: Value(_clock())));
-
-  /// The latest episodes of the subscriptions (see
-  /// [StoredFeeds.watchLatest]).
-  Stream<List<({Podcast podcast, Episode episode})>> watchLatest() =>
-      _stored.watchLatest();
-
   /// Forgets a feed and its episodes (unsubscribed, or browsed only).
   Future<void> forget(Uri feedUrl) => forgetAll([feedUrl]);
 
@@ -131,30 +72,54 @@ class FeedRepository implements EpisodeSource {
     });
   }
 
+  /// Its page is open: the episodes stored so far are no longer new.
+  Future<void> markSeen(Uri feedUrl) =>
+      (_db.update(_db.podcasts)
+            ..where((p) => p.feedUrl.equals(feedUrl.toString())))
+          .write(PodcastsCompanion(seenAt: Value(_clock())));
+
+  /// The stored feed, or null when never read.
+  Future<PodcastFeed?> read(Uri feedUrl) => _stored.read(feedUrl);
+
+  @override
+  Future<void> refresh(Podcast podcast, {bool force = false}) async {
+    if (!force && !await _isStale(podcast.feedUrl, openMaxAge)) return;
+    return _refresh(podcast);
+  }
+
+  /// Refreshes every one of [podcasts], whatever their age (a pull on the
+  /// podcast list), [concurrency] at a time. Failures are logged.
+  Future<void> refreshAll(Iterable<Podcast> podcasts) =>
+      _refreshEach(podcasts.toList());
+
+  /// Refreshes those of [podcasts] older than [startMaxAge], [concurrency]
+  /// at a time. Failures are logged, not thrown: the others carry on.
+  Future<void> refreshStale(Iterable<Podcast> podcasts) async => _refreshEach([
+    for (final podcast in podcasts)
+      if (await _isStale(podcast.feedUrl, startMaxAge)) podcast,
+  ]);
+
   /// Every stored feed URL.
   Future<List<Uri>> storedFeeds() async => [
     for (final row in await _db.select(_db.podcasts).get())
       Uri.parse(row.feedUrl),
   ];
 
-  Future<bool> _isStale(Uri feedUrl, Duration maxAge) async {
-    final row =
-        await (_db.selectOnly(_db.podcasts)
-              ..addColumns([_db.podcasts.fetchedAt])
-              ..where(_db.podcasts.feedUrl.equals(feedUrl.toString())))
-            .getSingleOrNull();
-    final fetchedAt = row?.read(_db.podcasts.fetchedAt);
-    return fetchedAt == null || _clock().difference(fetchedAt) >= maxAge;
-  }
+  @override
+  Stream<PodcastFeed?> watch(Podcast podcast) => _stored.watch(podcast.feedUrl);
 
-  Future<void> _refresh(Podcast podcast) {
-    final url = podcast.feedUrl;
-    // A block body: `remove` returns this very future, and `whenComplete`
-    // would wait for it, forever.
-    return _inFlight[url] ??= _fetchAndMerge(podcast).whenComplete(() {
-      _inFlight.remove(url);
-    });
-  }
+  /// Started and unplayed episodes, by podcast: every stored podcast, the
+  /// device folder's included (see [StoredFeeds.watchCounts]).
+  Stream<Map<Uri, ListeningCounts>> watchCounts() => _stored.watchCounts();
+
+  /// The latest episodes of the subscriptions (see
+  /// [StoredFeeds.watchLatest]).
+  Stream<List<({Podcast podcast, Episode episode})>> watchLatest() =>
+      _stored.watchLatest();
+
+  @override
+  Stream<PodcastStats> watchStats(Podcast podcast) =>
+      _stored.watchStats(podcast.feedUrl);
 
   Future<void> _fetchAndMerge(Podcast known) async {
     final url = known.feedUrl.toString();
@@ -177,6 +142,38 @@ class FeedRepository implements EpisodeSource {
       case final FeedFetched fetched:
         await _merge(known, stored, fetched, now);
     }
+  }
+
+  /// Which of [keys] have listening progress, a download, or a place in
+  /// the queue or the player.
+  Future<Set<String>> _inUse(Iterable<String> keys) async {
+    final list = keys.toList();
+    final marks = List.filled(list.length, '?').join(', ');
+    final rows = await _db
+        .customSelect(
+          'SELECT k FROM (SELECT episode_key AS k FROM episode_progress '
+          'UNION ${StoredFeeds.inUseKeysSql}) '
+          'WHERE k IN ($marks)',
+          readsFrom: {
+            _db.episodeProgressEntries,
+            _db.downloads,
+            _db.queueItems,
+            _db.currentEpisode,
+          },
+          variables: [for (final key in list) Variable<String>(key)],
+        )
+        .get();
+    return {for (final row in rows) row.read<String>('k')};
+  }
+
+  Future<bool> _isStale(Uri feedUrl, Duration maxAge) async {
+    final row =
+        await (_db.selectOnly(_db.podcasts)
+              ..addColumns([_db.podcasts.fetchedAt])
+              ..where(_db.podcasts.feedUrl.equals(feedUrl.toString())))
+            .getSingleOrNull();
+    final fetchedAt = row?.read(_db.podcasts.fetchedAt);
+    return fetchedAt == null || _clock().difference(fetchedAt) >= maxAge;
   }
 
   Future<void> _merge(
@@ -270,26 +267,29 @@ class FeedRepository implements EpisodeSource {
     });
   }
 
-  /// Which of [keys] have listening progress, a download, or a place in
-  /// the queue or the player.
-  Future<Set<String>> _inUse(Iterable<String> keys) async {
-    final list = keys.toList();
-    final marks = List.filled(list.length, '?').join(', ');
-    final rows = await _db
-        .customSelect(
-          'SELECT k FROM (SELECT episode_key AS k FROM episode_progress '
-          'UNION ${StoredFeeds.inUseKeysSql}) '
-          'WHERE k IN ($marks)',
-          readsFrom: {
-            _db.episodeProgressEntries,
-            _db.downloads,
-            _db.queueItems,
-            _db.currentEpisode,
-          },
-          variables: [for (final key in list) Variable<String>(key)],
-        )
-        .get();
-    return {for (final row in rows) row.read<String>('k')};
+  Future<void> _refresh(Podcast podcast) {
+    final url = podcast.feedUrl;
+    // A block body: `remove` returns this very future, and `whenComplete`
+    // would wait for it, forever.
+    return _inFlight[url] ??= _fetchAndMerge(podcast).whenComplete(() {
+      _inFlight.remove(url);
+    });
+  }
+
+  Future<void> _refreshEach(List<Podcast> podcasts) async {
+    final pending = podcasts.iterator;
+    Future<void> worker() async {
+      while (pending.moveNext()) {
+        final podcast = pending.current;
+        try {
+          await _refresh(podcast);
+        } on Exception catch (e) {
+          debugPrint('Refresh of ${podcast.title} failed: $e');
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < concurrency; i++) worker()]);
   }
 
   /// What the feed says about the episode, place in the feed aside.

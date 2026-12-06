@@ -63,6 +63,26 @@ class NextPreloader {
     _fetch = _fetchFile(next, keep: keep);
   }
 
+  /// Deletes [file], which another fetch may have deleted first.
+  Future<void> _deleteIfThere(File file) async {
+    try {
+      await file.delete();
+    } on PathNotFoundException {
+      // Already gone.
+    }
+  }
+
+  /// Deletes every file but [keepPaths], with `.part` files of cut fetches. An
+  /// older fetch still running then fails to rename, and is not kept.
+  Future<void> _deleteOthers({required Set<String> keepPaths}) async {
+    final folder = Directory(directory);
+    if (!folder.existsSync()) return;
+    await for (final entry in folder.list()) {
+      if (entry is! File || keepPaths.contains(entry.path)) continue;
+      await _deleteIfThere(entry);
+    }
+  }
+
   Future<void> _fetchFile(NowPlaying next, {NowPlaying? keep}) async {
     final path = _pathOf(next);
     final part = File('$path.part');
@@ -115,33 +135,6 @@ class NextPreloader {
     }
   }
 
-  /// Stops the fetch in progress, if any.
-  void _stopFetch() {
-    final stop = _stop;
-    _stop = null;
-    stop?.call();
-  }
-
-  /// Deletes every file but [keepPaths], with `.part` files of cut fetches. An
-  /// older fetch still running then fails to rename, and is not kept.
-  Future<void> _deleteOthers({required Set<String> keepPaths}) async {
-    final folder = Directory(directory);
-    if (!folder.existsSync()) return;
-    await for (final entry in folder.list()) {
-      if (entry is! File || keepPaths.contains(entry.path)) continue;
-      await _deleteIfThere(entry);
-    }
-  }
-
-  /// Deletes [file], which another fetch may have deleted first.
-  Future<void> _deleteIfThere(File file) async {
-    try {
-      await file.delete();
-    } on PathNotFoundException {
-      // Already gone.
-    }
-  }
-
   /// One name per episode; the audio extension is kept for the players.
   String _pathOf(NowPlaying item) {
     final key = ListeningHistory.keyFor(item.podcast, item.episode);
@@ -149,5 +142,12 @@ class NextPreloader {
     final segment = item.episode.audioUrl.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
     return '$directory/$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
+  }
+
+  /// Stops the fetch in progress, if any.
+  void _stopFetch() {
+    final stop = _stop;
+    _stop = null;
+    stop?.call();
   }
 }

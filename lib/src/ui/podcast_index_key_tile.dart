@@ -54,26 +54,6 @@ class _PodcastIndexKeyDialogState extends State<PodcastIndexKeyDialog> {
   var _secretShown = false;
 
   @override
-  void dispose() {
-    _key.dispose();
-    _secret.dispose();
-    super.dispose();
-  }
-
-  bool get _complete =>
-      _key.text.trim().isNotEmpty && _secret.text.trim().isNotEmpty;
-
-  Future<void> _save() async {
-    await widget.store.save(apiKey: _key.text, apiSecret: _secret.text);
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  Future<void> _remove() async {
-    await widget.store.clear();
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  @override
   Widget build(BuildContext context) => AlertDialog(
     actions: [
       if (widget.store.credentials != null)
@@ -126,4 +106,24 @@ class _PodcastIndexKeyDialogState extends State<PodcastIndexKeyDialog> {
     ),
     title: const Text('Podcast Index key'),
   );
+
+  bool get _complete =>
+      _key.text.trim().isNotEmpty && _secret.text.trim().isNotEmpty;
+
+  @override
+  void dispose() {
+    _key.dispose();
+    _secret.dispose();
+    super.dispose();
+  }
+
+  Future<void> _remove() async {
+    await widget.store.clear();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _save() async {
+    await widget.store.save(apiKey: _key.text, apiSecret: _secret.text);
+    if (mounted) Navigator.of(context).pop();
+  }
 }

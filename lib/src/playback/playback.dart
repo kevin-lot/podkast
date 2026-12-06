@@ -107,63 +107,65 @@ abstract interface class Playback {
   /// Updated several times per second while playing.
   ValueListenable<Duration> get position;
 
+  /// Adds to the end of the queue (moving it there if already queued).
+  /// With nothing in the player, plays it instead.
+  Future<void> addToQueue(Episode episode, Podcast podcast);
+
+  void cancelSleepTimer();
+  Future<void> clearQueue();
+
+  /// Marks [episode] as played. In the player, it leaves as at its end: the
+  /// next queued one takes its place, or the player empties.
+  Future<void> markPlayed(Episode episode, Podcast podcast);
+
+  /// Moves the item at [from] so it ends up at index [to].
+  Future<void> moveInQueue(int from, int to);
+
+  Future<void> pause();
+
+  Future<void> play();
+
   /// Loads [episode] and starts playing it. The episode it replaces, unless
   /// finished, goes first in the queue; [episode] leaves the queue.
   Future<void> playEpisode(Episode episode, Podcast podcast);
 
-  Future<void> play();
-  Future<void> pause();
-  Future<void> seek(Duration position);
-
-  /// Seeks relative to the current position, clamped to the episode.
-  Future<void> seekBy(Duration offset);
-
-  /// The speed, kept for the podcast playing.
-  Future<void> setSpeed(double speed);
-
-  /// The gain boost in dB (see `boostLevels`), kept for the podcast
-  /// playing.
-  Future<void> setBoost(int db);
-  Future<void> stop();
-
   /// Episodes to play after the current one, in order.
   ValueListenable<List<NowPlaying>> get upNext;
 
-  /// Adds to the end of the queue (moving it there if already queued).
-  /// With nothing in the player, plays it instead.
-  Future<void> addToQueue(Episode episode, Podcast podcast);
+  /// Plays the queued episode at [index] now; the episode it replaces goes
+  /// first in the queue (unless it was finished), to resume after.
+  Future<void> playFromQueue(int index);
 
   /// Puts the episode first in the queue; with nothing in the player,
   /// plays it instead.
   Future<void> playNext(Episode episode, Podcast podcast);
   Future<void> removeFromQueue(int index);
 
-  /// Moves the item at [from] so it ends up at index [to].
-  Future<void> moveInQueue(int from, int to);
-  Future<void> clearQueue();
-
-  /// Plays the first queued episode now.
-  Future<void> skipToNext();
-
   /// Sends the volume keys and panel to [remote], a Cast speaker. Null: back to
   /// the phone.
   void routeVolumeTo(RemoteVolume? remote);
+  Future<void> seek(Duration position);
 
-  /// Marks [episode] as played. In the player, it leaves as at its end: the
-  /// next queued one takes its place, or the player empties.
-  Future<void> markPlayed(Episode episode, Podcast podcast);
+  /// Seeks relative to the current position, clamped to the episode.
+  Future<void> seekBy(Duration offset);
 
-  /// Plays the queued episode at [index] now; the episode it replaces goes
-  /// first in the queue (unless it was finished), to resume after.
-  Future<void> playFromQueue(int index);
-
-  /// The running sleep timer, if any.
-  ValueListenable<SleepTimerState?> get sleepTimer;
+  /// The gain boost in dB (see `boostLevels`), kept for the podcast
+  /// playing.
+  Future<void> setBoost(int db);
 
   /// Pauses after [duration] of listening.
   void setSleepTimer(Duration duration);
 
   /// Pauses when the current episode ends (and doesn't start the next).
   void setSleepTimerToEndOfEpisode();
-  void cancelSleepTimer();
+
+  /// The running sleep timer, if any.
+  ValueListenable<SleepTimerState?> get sleepTimer;
+
+  /// The speed, kept for the podcast playing.
+  Future<void> setSpeed(double speed);
+
+  /// Plays the first queued episode now.
+  Future<void> skipToNext();
+  Future<void> stop();
 }

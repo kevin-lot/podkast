@@ -6,8 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// On/off choices and small texts (JSON), by key.
 abstract interface class Settings {
   Future<bool?> getBool(String key);
-  Future<void> setBool(String key, bool value);
   Future<String?> getString(String key);
+  Future<void> setBool(String key, bool value);
   Future<void> setString(String key, String value);
 }
 
@@ -21,11 +21,11 @@ class SharedPreferencesSettings implements Settings {
   Future<bool?> getBool(String key) => _preferences.getBool(key);
 
   @override
-  Future<void> setBool(String key, bool value) =>
-      _preferences.setBool(key, value);
+  Future<String?> getString(String key) => _preferences.getString(key);
 
   @override
-  Future<String?> getString(String key) => _preferences.getString(key);
+  Future<void> setBool(String key, bool value) =>
+      _preferences.setBool(key, value);
 
   @override
   Future<void> setString(String key, String value) =>
@@ -40,10 +40,10 @@ class MemorySettings implements Settings {
   Future<bool?> getBool(String key) async => values[key] as bool?;
 
   @override
-  Future<void> setBool(String key, bool value) async => values[key] = value;
+  Future<String?> getString(String key) async => values[key] as String?;
 
   @override
-  Future<String?> getString(String key) async => values[key] as String?;
+  Future<void> setBool(String key, bool value) async => values[key] = value;
 
   @override
   Future<void> setString(String key, String value) async => values[key] = value;

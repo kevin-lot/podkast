@@ -50,65 +50,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   late final Future<void> Function() _markSeen;
 
   @override
-  void initState() {
-    super.initState();
-    final feeds = ref.read(feedsProvider);
-    final url = widget.podcast.feedUrl;
-    _markSeen = url.isScheme('file') ? () async {} : () => feeds.markSeen(url);
-    // Stale (or never read): read the feed again, in the background. After
-    // the first frame: a provider can't change while widgets build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _refresher.refresh(force: false);
-      unawaited(_markSeen());
-    });
-  }
-
-  @override
-  void dispose() {
-    // Episodes that arrived while the page was open were seen too.
-    unawaited(_markSeen());
-    super.dispose();
-  }
-
-  /// The selected episodes; null when not selecting.
-  Set<Episode>? _selection;
-
-  /// The episode touched last while selecting: where a range starts.
-  Episode? _anchor;
-
-  void _select(Episode episode) => setState(() {
-    _anchor = episode;
-    final selection = {...?_selection};
-    if (!selection.remove(episode)) selection.add(episode);
-    // Nothing left selected: back to the plain list.
-    _selection = selection.isEmpty ? null : selection;
-  });
-
-  /// Selects [listed] from the anchor to [episode], both included: the
-  /// episodes as shown, played ones left out while they're hidden.
-  void _selectRange(List<Episode> listed, Episode episode) => setState(() {
-    final from = listed.indexOf(_anchor ?? episode);
-    final to = listed.indexOf(episode);
-    _anchor = episode;
-    // The anchor no longer shown (played, now hidden): this one only.
-    final start = from < 0 ? to : from;
-    final (first, last) = start <= to ? (start, to) : (to, start);
-    _selection = {...?_selection, ...listed.sublist(first, last + 1)};
-  });
-
-  void _endSelection() => setState(() {
-    _selection = null;
-    _anchor = null;
-  });
-
-  /// After a failure with nothing to show: watch again, and refresh.
-  void _retry() {
-    ref.invalidate(podcastFeedProvider(widget.podcast));
-    _refresher.refresh();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final feedValue = ref.watch(podcastFeedProvider(widget.podcast));
     final refreshFailed =
@@ -168,55 +109,58 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           ),
           body: Builder(
             builder: (context) {
-              final Widget episodes;
-              if (feed == null && failed) {
-                episodes = SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: .min,
-                      children: [
-                        const Text('Could not load episodes.'),
-                        const SizedBox(height: 16),
-                        FilledButton.tonal(
-                          onPressed: _retry,
-                          child: const Text('Retry'),
-                        ),
-                      ],
+              Widget episodes() {
+                if (feed == null && failed) {
+                  return SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: .min,
+                        children: [
+                          const Text('Could not load episodes.'),
+                          const SizedBox(height: 16),
+                          FilledButton.tonal(
+                            onPressed: _retry,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              } else if (feed == null) {
-                // Never read yet: the first refresh is on its way.
-                episodes = const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              } else if (feed.episodes.isEmpty) {
-                episodes = const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: Text('No episodes yet.')),
-                );
-              } else if (items.isEmpty) {
-                episodes = SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: .min,
-                      children: [
-                        const Text('Every episode is played.'),
-                        TextButton(
-                          onPressed: ref
-                              .read(hidePlayedProvider.notifier)
-                              .toggle,
-                          child: Text('Show $playedCount played'),
-                        ),
-                      ],
+                  );
+                }
+                if (feed == null) {
+                  // Never read yet: the first refresh is on its way.
+                  return const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (feed.episodes.isEmpty) {
+                  return const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: Text('No episodes yet.')),
+                  );
+                }
+                if (items.isEmpty) {
+                  return SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: .min,
+                        children: [
+                          const Text('Every episode is played.'),
+                          TextButton(
+                            onPressed: ref
+                                .read(hidePlayedProvider.notifier)
+                                .toggle,
+                            child: Text('Show $playedCount played'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              } else {
-                episodes = SliverList.separated(
+                  );
+                }
+                return SliverList.separated(
                   itemBuilder: (_, i) => Entrance(
                     index: i,
                     child: EpisodeTile(
@@ -276,7 +220,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                           ),
                         if (widget.readOnly)
                           const SliverToBoxAdapter(child: _ReadOnlyHint()),
-                        episodes,
+                        episodes(),
                       ],
                     ),
                   ),
@@ -289,6 +233,65 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       ),
     );
   }
+
+  @override
+  void dispose() {
+    // Episodes that arrived while the page was open were seen too.
+    unawaited(_markSeen());
+    super.dispose();
+  }
+
+  /// The selected episodes; null when not selecting.
+  Set<Episode>? _selection;
+
+  /// The episode touched last while selecting: where a range starts.
+  Episode? _anchor;
+
+  @override
+  void initState() {
+    super.initState();
+    final feeds = ref.read(feedsProvider);
+    final url = widget.podcast.feedUrl;
+    _markSeen = url.isScheme('file') ? () async {} : () => feeds.markSeen(url);
+    // Stale (or never read): read the feed again, in the background. After
+    // the first frame: a provider can't change while widgets build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _refresher.refresh(force: false);
+      unawaited(_markSeen());
+    });
+  }
+
+  void _endSelection() => setState(() {
+    _selection = null;
+    _anchor = null;
+  });
+
+  /// After a failure with nothing to show: watch again, and refresh.
+  void _retry() {
+    ref.invalidate(podcastFeedProvider(widget.podcast));
+    _refresher.refresh();
+  }
+
+  void _select(Episode episode) => setState(() {
+    _anchor = episode;
+    final selection = {...?_selection};
+    if (!selection.remove(episode)) selection.add(episode);
+    // Nothing left selected: back to the plain list.
+    _selection = selection.isEmpty ? null : selection;
+  });
+
+  /// Selects [listed] from the anchor to [episode], both included: the
+  /// episodes as shown, played ones left out while they're hidden.
+  void _selectRange(List<Episode> listed, Episode episode) => setState(() {
+    final from = listed.indexOf(_anchor ?? episode);
+    final to = listed.indexOf(episode);
+    _anchor = episode;
+    // The anchor no longer shown (played, now hidden): this one only.
+    final start = from < 0 ? to : from;
+    final (first, last) = start <= to ? (start, to) : (to, start);
+    _selection = {...?_selection, ...listed.sublist(first, last + 1)};
+  });
 }
 
 /// The feed's details, completed with what the directory knew (artwork,

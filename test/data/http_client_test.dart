@@ -7,13 +7,6 @@ import 'package:podkast/src/data/http_client.dart';
 
 final _url = Uri.parse('https://example.com/a.mp3');
 
-/// Answers with [body], announcing [contentLength].
-http.Client _serving(Stream<List<int>> body, {int? contentLength}) =>
-    MockClient.streaming(
-      (request, _) async =>
-          http.StreamedResponse(body, 200, contentLength: contentLength),
-    );
-
 void main() {
   group('TimeoutClient', () {
     const timeout = Duration(milliseconds: 50);
@@ -103,3 +96,10 @@ void main() {
     });
   });
 }
+
+/// Answers with [body], announcing [contentLength].
+http.Client _serving(Stream<List<int>> body, {int? contentLength}) =>
+    MockClient.streaming(
+      (request, _) async =>
+          http.StreamedResponse(body, 200, contentLength: contentLength),
+    );

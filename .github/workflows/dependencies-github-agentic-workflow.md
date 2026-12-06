@@ -58,7 +58,7 @@ steps:
     run: |
       sudo apt-get --quiet=2 update
       sudo apt-get --quiet=2 install --yes libsqlite3-dev
-  # The plugin of the coding rules (tool/hardening), for `mise run check`. Its repository is
+  # The plugin of the coding rules (tools/hardening), for `mise run check`. Its repository is
   # private: a read-only deploy key, deleted at the end of the step, before the agent runs.
   - env:
       HARDENING_DEPLOY_KEY: ${{ secrets.HARDENING_DEPLOY_KEY }}
@@ -70,6 +70,9 @@ steps:
       printf '%s\n' "${HARDENING_DEPLOY_KEY}" > "${key_path}"
       GIT_SSH_COMMAND="ssh -i ${key_path} -o IdentitiesOnly=yes" git submodule update --depth=1 --init
   - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+    env:
+      # Install only the files of mise.lock, with their checksums.
+      MISE_LOCKED: "1"
     with:
       cache_key_prefix: mise-built
 timeout-minutes: 60

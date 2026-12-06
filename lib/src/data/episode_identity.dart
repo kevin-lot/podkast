@@ -16,6 +16,13 @@ const computedIdPrefix = 'h1:';
 /// some hosts change them on every fetch of the feed.
 const _trackingParameters = {'fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref'};
 
+String computedId(Uri audioUrl, DateTime? publishedAt) {
+  final source =
+      '${normalizeAudioUrl(audioUrl)}|'
+      '${publishedAt?.toUtc().toIso8601String() ?? ''}';
+  return '$computedIdPrefix${sha1.convert(utf8.encode(source))}';
+}
+
 /// The `<guid>`, else `h1:` and a SHA-1 of the audio URL and the date. Not
 /// the title: publishers fix typos in titles.
 String episodeIdFor({
@@ -26,13 +33,6 @@ String episodeIdFor({
   final given = guid?.trim();
   if (given != null && given.isNotEmpty) return given;
   return computedId(audioUrl, publishedAt);
-}
-
-String computedId(Uri audioUrl, DateTime? publishedAt) {
-  final source =
-      '${normalizeAudioUrl(audioUrl)}|'
-      '${publishedAt?.toUtc().toIso8601String() ?? ''}';
-  return '$computedIdPrefix${sha1.convert(utf8.encode(source))}';
 }
 
 /// Lower-case scheme and host, no fragment, no tracking parameters.

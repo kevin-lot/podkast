@@ -39,73 +39,6 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
   OverlayEntry? _preview;
 
   @override
-  void dispose() {
-    _removePreview();
-    _sheet?.dispose();
-    super.dispose();
-  }
-
-  /// A sheet on the navigator's ticker: it lives as long as the route.
-  AnimationController _newSheet() =>
-      BottomSheet.createAnimationController(Navigator.of(context))
-        ..duration = motionDuration(context, const Duration(milliseconds: 250))
-        ..reverseDuration = motionDuration(
-          context,
-          const Duration(milliseconds: 200),
-        );
-
-  /// Opens the player, from where the sheet is.
-  void _open() {
-    final sheet = _sheet ?? _newSheet();
-    _sheet = null;
-    Navigator.of(context).push(PlayerScreen.route(context, controller: sheet));
-  }
-
-  void _dragStarted(DragStartDetails _) {
-    final sheet = _sheet ??= _newSheet();
-    sheet.value = 0;
-    final preview = _preview = OverlayEntry(
-      builder: (_) => _SheetPreview(sheet: sheet),
-    );
-    Overlay.of(context).insert(preview);
-  }
-
-  void _dragMoved(DragUpdateDetails details) {
-    final sheet = _sheet;
-    if (_preview == null || sheet == null) return;
-    final height = MediaQuery.sizeOf(context).height;
-    sheet.value -= (details.primaryDelta ?? 0) / height;
-  }
-
-  Future<void> _dragEnded(DragEndDetails details) async {
-    final sheet = _sheet;
-    if (_preview == null || sheet == null) return;
-    final velocity = details.primaryVelocity ?? 0;
-    final open =
-        velocity < -_openVelocity ||
-        velocity <= _openVelocity && sheet.value > _openAt;
-    if (open) {
-      // The route goes on from this position.
-      _removePreview();
-      _open();
-      return;
-    }
-    await sheet.reverse();
-    _removePreview();
-  }
-
-  void _dragCancelled() {
-    _sheet?.value = 0;
-    _removePreview();
-  }
-
-  void _removePreview() {
-    _preview?.remove();
-    _preview?.dispose();
-    _preview = null;
-  }
-
-  @override
   Widget build(BuildContext context) {
     final playback = ref.watch(playbackProvider);
     final nowPlaying = ref.watch(nowPlayingProvider);
@@ -170,6 +103,73 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _removePreview();
+    _sheet?.dispose();
+    super.dispose();
+  }
+
+  void _dragCancelled() {
+    _sheet?.value = 0;
+    _removePreview();
+  }
+
+  Future<void> _dragEnded(DragEndDetails details) async {
+    final sheet = _sheet;
+    if (_preview == null || sheet == null) return;
+    final velocity = details.primaryVelocity ?? 0;
+    final open =
+        velocity < -_openVelocity ||
+        velocity <= _openVelocity && sheet.value > _openAt;
+    if (open) {
+      // The route goes on from this position.
+      _removePreview();
+      _open();
+      return;
+    }
+    await sheet.reverse();
+    _removePreview();
+  }
+
+  void _dragMoved(DragUpdateDetails details) {
+    final sheet = _sheet;
+    if (_preview == null || sheet == null) return;
+    final height = MediaQuery.sizeOf(context).height;
+    sheet.value -= (details.primaryDelta ?? 0) / height;
+  }
+
+  void _dragStarted(DragStartDetails _) {
+    final sheet = _sheet ??= _newSheet();
+    sheet.value = 0;
+    final preview = _preview = OverlayEntry(
+      builder: (_) => _SheetPreview(sheet: sheet),
+    );
+    Overlay.of(context).insert(preview);
+  }
+
+  /// A sheet on the navigator's ticker: it lives as long as the route.
+  AnimationController _newSheet() =>
+      BottomSheet.createAnimationController(Navigator.of(context))
+        ..duration = motionDuration(context, const Duration(milliseconds: 250))
+        ..reverseDuration = motionDuration(
+          context,
+          const Duration(milliseconds: 200),
+        );
+
+  /// Opens the player, from where the sheet is.
+  void _open() {
+    final sheet = _sheet ?? _newSheet();
+    _sheet = null;
+    Navigator.of(context).push(PlayerScreen.route(context, controller: sheet));
+  }
+
+  void _removePreview() {
+    _preview?.remove();
+    _preview?.dispose();
+    _preview = null;
   }
 }
 

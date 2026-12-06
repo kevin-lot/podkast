@@ -34,58 +34,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   String _query = '';
 
   @override
-  void initState() {
-    super.initState();
-    // Stale (or never fetched): fetch "Trending" again, after the first
-    // frame (a provider can't change while widgets build).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ref.read(trendingRefreshProvider.notifier).refresh(force: false);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _debounceTimer?.cancel();
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _onQueryChanged(String value) {
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(_debounce, () => _runQuery(value));
-  }
-
-  void _runQuery(String value) {
-    var query = value.trim();
-    // Too short: keep showing trending rather than searching.
-    if (query.length < minQueryLength) query = '';
-    if (query == _query) return;
-    setState(() => _query = query);
-  }
-
-  void _retry() {
-    if (_query.isEmpty) {
-      ref.read(trendingRefreshProvider.notifier).refresh();
-    } else {
-      ref.invalidate(searchResultsProvider(_query));
-    }
-  }
-
-  void _open(Podcast podcast) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PodcastScreen(
-          podcast: podcast,
-          // Browsing: episodes are listed for information only.
-          readOnly: true,
-        ),
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
@@ -114,41 +62,30 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     );
   }
 
-  Widget _trendingBody() {
-    final podcasts = ref.watch(trendingPodcastsProvider).value;
-    final refresh = ref.watch(trendingRefreshProvider);
-    if (podcasts == null) {
-      // Never fetched: the first refresh is on its way, or failed.
-      return switch (refresh) {
-        AsyncError(:final error) => _Message(
-          icon: Icons.cloud_off,
-          onRetry: _retry,
-          text: _errorText(error),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      };
-    }
-    if (podcasts.isEmpty) {
-      return const _Message(
-        icon: Icons.search_off,
-        text: 'Nothing trending right now.',
-      );
-    }
-    return _list('Trending', podcasts);
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    _searchController.dispose();
+    super.dispose();
   }
 
-  Widget _searchBody() => switch (ref.watch(searchResultsProvider(_query))) {
-    AsyncData(value: final podcasts) when podcasts.isEmpty => _Message(
-      icon: Icons.search_off,
-      text: 'No podcasts found for “$_query”.',
-    ),
-    AsyncData(value: final podcasts) => _list('Results', podcasts),
-    AsyncError(:final error) => _Message(
-      icon: Icons.cloud_off,
-      onRetry: _retry,
-      text: _errorText(error),
-    ),
-    _ => const Center(child: CircularProgressIndicator()),
+  @override
+  void initState() {
+    super.initState();
+    // Stale (or never fetched): fetch "Trending" again, after the first
+    // frame (a provider can't change while widgets build).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(trendingRefreshProvider.notifier).refresh(force: false);
+      }
+    });
+  }
+
+  String _errorText(Object error) => switch (error) {
+    PodcastIndexException(statusCode: null, :final message) => message,
+    PodcastIndexException(statusCode: 401) =>
+      'Podcast Index rejected the API credentials.',
+    _ => 'Could not reach the podcast directory.',
   };
 
   Widget _list(String title, List<Podcast> podcasts) => ListView.builder(
@@ -186,12 +123,75 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     itemCount: podcasts.length + 1,
   );
 
-  String _errorText(Object error) => switch (error) {
-    PodcastIndexException(statusCode: null, :final message) => message,
-    PodcastIndexException(statusCode: 401) =>
-      'Podcast Index rejected the API credentials.',
-    _ => 'Could not reach the podcast directory.',
+  void _onQueryChanged(String value) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(_debounce, () => _runQuery(value));
+  }
+
+  void _open(Podcast podcast) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PodcastScreen(
+          podcast: podcast,
+          // Browsing: episodes are listed for information only.
+          readOnly: true,
+        ),
+      ),
+    );
+  }
+
+  void _retry() {
+    if (_query.isEmpty) {
+      ref.read(trendingRefreshProvider.notifier).refresh();
+      return;
+    }
+    ref.invalidate(searchResultsProvider(_query));
+  }
+
+  void _runQuery(String value) {
+    var query = value.trim();
+    // Too short: keep showing trending rather than searching.
+    if (query.length < minQueryLength) query = '';
+    if (query == _query) return;
+    setState(() => _query = query);
+  }
+
+  Widget _searchBody() => switch (ref.watch(searchResultsProvider(_query))) {
+    AsyncData(value: final podcasts) when podcasts.isEmpty => _Message(
+      icon: Icons.search_off,
+      text: 'No podcasts found for “$_query”.',
+    ),
+    AsyncData(value: final podcasts) => _list('Results', podcasts),
+    AsyncError(:final error) => _Message(
+      icon: Icons.cloud_off,
+      onRetry: _retry,
+      text: _errorText(error),
+    ),
+    _ => const Center(child: CircularProgressIndicator()),
   };
+
+  Widget _trendingBody() {
+    final podcasts = ref.watch(trendingPodcastsProvider).value;
+    final refresh = ref.watch(trendingRefreshProvider);
+    if (podcasts == null) {
+      // Never fetched: the first refresh is on its way, or failed.
+      return switch (refresh) {
+        AsyncError(:final error) => _Message(
+          icon: Icons.cloud_off,
+          onRetry: _retry,
+          text: _errorText(error),
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      };
+    }
+    if (podcasts.isEmpty) {
+      return const _Message(
+        icon: Icons.search_off,
+        text: 'Nothing trending right now.',
+      );
+    }
+    return _list('Trending', podcasts);
+  }
 }
 
 class _Message extends StatelessWidget {

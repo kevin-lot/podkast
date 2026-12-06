@@ -10,10 +10,11 @@ enum LocalAccess { unknown, granted, denied, permanentlyDenied }
 /// Read access to audio files in shared storage.
 abstract interface class AudioFilesPermission {
   Future<LocalAccess> check();
-  Future<LocalAccess> request();
 
   /// Opens the system settings page where a refused permission is granted.
   Future<void> openSettings();
+
+  Future<LocalAccess> request();
 }
 
 /// Android: `READ_MEDIA_AUDIO` from Android 13, `READ_EXTERNAL_STORAGE`
@@ -30,10 +31,10 @@ class AndroidAudioFilesPermission implements AudioFilesPermission {
   Future<LocalAccess> check() async => _map(await (await _resolve).status);
 
   @override
-  Future<LocalAccess> request() async => _map(await (await _resolve).request());
+  Future<void> openSettings() => openAppSettings();
 
   @override
-  Future<void> openSettings() => openAppSettings();
+  Future<LocalAccess> request() async => _map(await (await _resolve).request());
 
   static LocalAccess _map(PermissionStatus status) => switch (status) {
     PermissionStatus.granted || PermissionStatus.limited => LocalAccess.granted,
@@ -51,8 +52,8 @@ class NoPermissionNeeded implements AudioFilesPermission {
   Future<LocalAccess> check() async => LocalAccess.granted;
 
   @override
-  Future<LocalAccess> request() async => LocalAccess.granted;
+  Future<void> openSettings() async {}
 
   @override
-  Future<void> openSettings() async {}
+  Future<LocalAccess> request() async => LocalAccess.granted;
 }

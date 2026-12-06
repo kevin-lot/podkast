@@ -17,22 +17,19 @@ import '../podcast_colors.dart';
 class QueueScreen extends ConsumerStatefulWidget {
   const QueueScreen({super.key});
 
+  @override
+  ConsumerState<QueueScreen> createState() => _QueueScreenState();
+
   static Route<void> route(BuildContext context) => slideUpRoute(
     context,
     (_) => const NowPlayingColors(child: QueueScreen()),
   );
-
-  @override
-  ConsumerState<QueueScreen> createState() => _QueueScreenState();
 }
 
 class _QueueScreenState extends ConsumerState<QueueScreen> {
   /// The rows of the last build; null before the first one, whose rows are
   /// there from the start.
   Set<Key>? _shown;
-
-  static Key _keyOf(NowPlaying item) =>
-      ValueKey('${item.podcast.feedUrl}#${item.episode.guid}');
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +118,9 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
             ),
     );
   }
+
+  static Key _keyOf(NowPlaying item) =>
+      ValueKey('${item.podcast.feedUrl}#${item.episode.guid}');
 }
 
 /// The episode playing, above the queue: tapping a queued one swaps them.
@@ -231,6 +231,12 @@ class _QueueRowState extends State<_QueueRow>
   var _removing = false;
 
   @override
+  Widget build(BuildContext context) => SizeTransition(
+    sizeFactor: _curve,
+    child: FadeTransition(opacity: _curve, child: widget.builder(_remove)),
+  );
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller.duration = motionDuration(context, _QueueRow.duration);
@@ -250,10 +256,4 @@ class _QueueRowState extends State<_QueueRow>
     await _controller.reverse();
     await widget.onRemove();
   }
-
-  @override
-  Widget build(BuildContext context) => SizeTransition(
-    sizeFactor: _curve,
-    child: FadeTransition(opacity: _curve, child: widget.builder(_remove)),
-  );
 }

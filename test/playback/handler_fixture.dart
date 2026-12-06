@@ -54,6 +54,14 @@ class HandlerFixture {
   late PodcastSoundStore sounds;
   late FakeLoudnessBoost boost;
 
+  String key(Episode episode) => ListeningHistory.keyFor(podcast, episode);
+
+  /// A player that leaves interruptions and the audio session alone.
+  AudioPlayer newPlayer() => createAudioPlayer(
+    handleAudioSessionActivation: false,
+    handleInterruptions: false,
+  );
+
   void _create() {
     platform = FakeJustAudioPlatform();
     JustAudioPlatform.instance = platform;
@@ -68,14 +76,6 @@ class HandlerFixture {
       sounds: sounds,
     );
   }
-
-  /// A player that leaves interruptions and the audio session alone.
-  AudioPlayer newPlayer() => createAudioPlayer(
-    handleAudioSessionActivation: false,
-    handleInterruptions: false,
-  );
-
-  String key(Episode episode) => ListeningHistory.keyFor(podcast, episode);
 }
 
 /// Records the gains set, in dB.

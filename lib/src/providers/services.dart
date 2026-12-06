@@ -27,57 +27,67 @@ import '../ratings/apple_ratings.dart';
 
 part 'services.g.dart';
 
-Never _notOverridden(String name) =>
-    throw UnimplementedError('$name: override it in the ProviderScope');
-
+/// Saves whole podcasts into the device folder.
 @Riverpod(keepAlive: true)
-Playback playback(Ref ref) => _notOverridden('playback');
+PodcastArchive archive(Ref ref) => _notOverridden('archive');
+
+/// Google Cast (a [NoCaster] where unavailable).
+@Riverpod(keepAlive: true)
+Caster caster(Ref ref) => _notOverridden('caster');
 
 /// The stored colours of the covers. `main` gives the ones in the
 /// database; without it (tests), they are kept in memory only.
 @Riverpod(keepAlive: true)
 CoverSeeds coverSeeds(Ref ref) => CoverSeeds();
 
-/// Saved listening progress (the player's).
+/// Podcast Index search and trending.
 @Riverpod(keepAlive: true)
-ListeningHistory history(Ref ref) => ref.watch(playbackProvider).history;
-
-@Riverpod(keepAlive: true)
-SubscriptionStore subscriptions(Ref ref) => _notOverridden('subscriptions');
+PodcastDirectory directory(Ref ref) => _notOverridden('directory');
 
 @Riverpod(keepAlive: true)
 DownloadManager downloads(Ref ref) => _notOverridden('downloads');
 
-/// Saves whole podcasts into the device folder.
+/// Where a podcast's episodes come from: its folder on the device, or its
+/// feed stored in the database.
 @Riverpod(keepAlive: true)
-PodcastArchive archive(Ref ref) => _notOverridden('archive');
+EpisodeSource episodeSource(Ref ref, Uri feedUrl) => feedUrl.isScheme('file')
+    ? ref.watch(localLibraryProvider)
+    : ref.watch(feedsProvider);
+
+@Riverpod(keepAlive: true)
+ExportFolder exportFolder(Ref ref) => () async {
+  if (Platform.isAndroid) return '/storage/emulated/0/Download';
+  final downloads = await getDownloadsDirectory();
+  return downloads?.path ?? Platform.environment['HOME'] ?? '.';
+};
 
 /// Online feeds, stored in the database.
 @Riverpod(keepAlive: true)
 FeedRepository feeds(Ref ref) => _notOverridden('feeds');
 
+@Riverpod(keepAlive: true)
+FolderPicker folderPicker(Ref ref) =>
+    ({String? initialDirectory}) =>
+        getDirectoryPath(initialDirectory: initialDirectory);
+
+/// Saved listening progress (the player's).
+@Riverpod(keepAlive: true)
+ListeningHistory history(Ref ref) => ref.watch(playbackProvider).history;
+
 /// The podcasts folder on the device.
 @Riverpod(keepAlive: true)
 LocalLibrary localLibrary(Ref ref) => _notOverridden('localLibrary');
+
+@Riverpod(keepAlive: true)
+Playback playback(Ref ref) => _notOverridden('playback');
 
 /// The user's Podcast Index key and secret (see the settings).
 @Riverpod(keepAlive: true)
 PodcastIndexKeyStore podcastIndexKey(Ref ref) =>
     _notOverridden('podcastIndexKey');
 
-/// Podcast Index search and trending.
-@Riverpod(keepAlive: true)
-PodcastDirectory directory(Ref ref) => _notOverridden('directory');
-
-/// Google Cast (a [NoCaster] where unavailable).
-@Riverpod(keepAlive: true)
-Caster caster(Ref ref) => _notOverridden('caster');
-
 @Riverpod(keepAlive: true)
 AppleRatings ratings(Ref ref) => _notOverridden('ratings');
-
-@Riverpod(keepAlive: true)
-TrendingStore trending(Ref ref) => _notOverridden('trending');
 
 /// Small user choices, kept across runs.
 @Riverpod(keepAlive: true)
@@ -91,31 +101,21 @@ StorageSpace storageSpace(Ref ref) => const DeviceStorageSpace();
 typedef FolderPicker = Future<String?> Function({String? initialDirectory});
 
 @Riverpod(keepAlive: true)
-FolderPicker folderPicker(Ref ref) =>
-    ({String? initialDirectory}) =>
-        getDirectoryPath(initialDirectory: initialDirectory);
+SubscriptionStore subscriptions(Ref ref) => _notOverridden('subscriptions');
 
-/// Where a podcast's episodes come from: its folder on the device, or its
-/// feed stored in the database.
 @Riverpod(keepAlive: true)
-EpisodeSource episodeSource(Ref ref, Uri feedUrl) => feedUrl.isScheme('file')
-    ? ref.watch(localLibraryProvider)
-    : ref.watch(feedsProvider);
+TextFilePicker textFilePicker(Ref ref) =>
+    () async => (await openFile())?.readAsString();
 
 /// Where exports go: the Download folder, which any app may write to.
 typedef ExportFolder = Future<String> Function();
 
 @Riverpod(keepAlive: true)
-ExportFolder exportFolder(Ref ref) => () async {
-  if (Platform.isAndroid) return '/storage/emulated/0/Download';
-  final downloads = await getDownloadsDirectory();
-  return downloads?.path ?? Platform.environment['HOME'] ?? '.';
-};
+TrendingStore trending(Ref ref) => _notOverridden('trending');
 
 /// Picks a file and reads it as text; `null` when cancelled. The system
 /// picker, but tests.
 typedef TextFilePicker = Future<String?> Function();
 
-@Riverpod(keepAlive: true)
-TextFilePicker textFilePicker(Ref ref) =>
-    () async => (await openFile())?.readAsString();
+Never _notOverridden(String name) =>
+    throw UnimplementedError('$name: override it in the ProviderScope');

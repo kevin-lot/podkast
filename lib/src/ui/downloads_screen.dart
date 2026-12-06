@@ -13,41 +13,6 @@ import 'player/player_screen.dart';
 class DownloadsScreen extends ConsumerWidget {
   const DownloadsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const DownloadsScreen());
-
-  Future<void> _deleteAll(
-    BuildContext context,
-    DownloadManager downloads,
-  ) async {
-    final items = downloads.all;
-    final confirmed = await showDialog<bool>(
-      builder: (context) => AlertDialog(
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete all'),
-          ),
-        ],
-        content: Text(
-          '${items.length} episode${items.length == 1 ? '' : 's'}, '
-          '${formatBytes(downloads.totalBytesOnDisk)}.',
-        ),
-        title: const Text('Delete all downloads?'),
-      ),
-      context: context,
-    );
-    if (confirmed ?? false) {
-      for (final item in items) {
-        await downloads.delete(item.podcast, item.episode);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final downloads = ref.watch(downloadsProvider);
@@ -97,6 +62,41 @@ class DownloadsScreen extends ConsumerWidget {
               itemCount: items.length + 1,
             ),
     );
+  }
+
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const DownloadsScreen());
+
+  Future<void> _deleteAll(
+    BuildContext context,
+    DownloadManager downloads,
+  ) async {
+    final items = downloads.all;
+    final confirmed = await showDialog<bool>(
+      builder: (context) => AlertDialog(
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete all'),
+          ),
+        ],
+        content: Text(
+          '${items.length} episode${items.length == 1 ? '' : 's'}, '
+          '${formatBytes(downloads.totalBytesOnDisk)}.',
+        ),
+        title: const Text('Delete all downloads?'),
+      ),
+      context: context,
+    );
+    if (confirmed ?? false) {
+      for (final item in items) {
+        await downloads.delete(item.podcast, item.episode);
+      }
+    }
   }
 }
 

@@ -24,19 +24,6 @@ String audioHost(Uri audioUrl) {
   return url.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
 }
 
-/// `media.example.com`, not `redirect.mp3` nor `track`.
-bool _isHostName(String segment) =>
-    RegExp(
-      r'^([a-z0-9-]+\.)+[a-z]{2,}$',
-      caseSensitive: false,
-    ).hasMatch(segment) &&
-    !_audioExtension.hasMatch(segment);
-
-final _audioExtension = RegExp(
-  r'\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4)$',
-  caseSensitive: false,
-);
-
 /// The hosts of [episodes]' audio files, the most used first, with how many
 /// episodes each serves.
 List<({String host, int episodes})> audioHosts(Iterable<Episode> episodes) {
@@ -50,3 +37,16 @@ List<({String host, int episodes})> audioHosts(Iterable<Episode> episodes) {
     ..sort((a, b) => b.value.compareTo(a.value));
   return [for (final e in sorted) (host: e.key, episodes: e.value)];
 }
+
+final _audioExtension = RegExp(
+  r'\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4)$',
+  caseSensitive: false,
+);
+
+/// `media.example.com`, not `redirect.mp3` nor `track`.
+bool _isHostName(String segment) =>
+    RegExp(
+      r'^([a-z0-9-]+\.)+[a-z]{2,}$',
+      caseSensitive: false,
+    ).hasMatch(segment) &&
+    !_audioExtension.hasMatch(segment);

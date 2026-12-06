@@ -24,17 +24,17 @@ class FakeDirectory implements PodcastDirectory {
   bool offline = false;
 
   @override
-  Future<List<Podcast>> trending({int max = 30}) async {
-    trendingCalls++;
-    if (offline) throw const SocketException('offline');
-    return [trendingPodcast, dartPodcast];
-  }
-
-  @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     searches.add(term);
     if (results case final results?) return results;
     return term.contains('dart') ? [dartPodcast] : const [];
+  }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async {
+    trendingCalls++;
+    if (offline) throw const SocketException('offline');
+    return [trendingPodcast, dartPodcast];
   }
 }
 
