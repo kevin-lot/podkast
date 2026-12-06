@@ -1,0 +1,139 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/local/id3_chapters.dart';
+import 'package:podkast/src/models/chapter.dart';
+
+const _fixtureChapters = [
+  Chapter(start: Duration.zero, title: 'Intro'),
+  Chapter(start: Duration(seconds: 2), title: 'Café talk'),
+  Chapter(start: Duration(seconds: 5), title: 'Outro'),
+];
+
+void main() {
+  for (final version in ['id3v23', 'id3v24']) {
+    test('reads the chapters that ffmpeg writes in $version', () async {
+      final file = File('test/fixtures/chapters/$version.mp3');
+      expect(await id3Chapters(file), _fixtureChapters);
+    });
+  }
+
+  test('a file without chapters, or without a tag, has none', () async {
+    expect(await id3Chapters(File('test/fixtures/tagged.mp3')), isEmpty);
+    expect(await id3Chapters(File('test/fixtures/untagged.mp3')), isEmpty);
+    expect(await id3Chapters(File('test/fixtures/missing.mp3')), isEmpty);
+  });
+
+  test('without a table of contents: every chapter, by start', () {
+    final tag = _tag(3, [_chap('b', 5000, 'Second'), _chap('a', 0, 'First')]);
+    expect(parseId3Chapters(tag), const [
+      Chapter(start: Duration.zero, title: 'First'),
+      Chapter(start: Duration(seconds: 5), title: 'Second'),
+    ]);
+  });
+
+  test('the top-level table lists the chapters, also through a nested '
+      'table', () {
+    final tag = _tag(4, [
+      _ctoc('top', ['a', 'sub'], topLevel: true),
+      _ctoc('sub', ['c'], topLevel: false),
+      _chap('a', 0, 'Listed'),
+      _chap('b', 1000, 'Not listed'),
+      _chap('c', 2000, 'Nested'),
+    ]);
+    expect(parseId3Chapters(tag).map((c) => c.title), ['Listed', 'Nested']);
+  });
+
+  test('tables that list each other do not loop', () {
+    final tag = _tag(3, [
+      _ctoc('top', ['sub', 'a'], topLevel: true),
+      _ctoc('sub', ['top'], topLevel: false),
+      _chap('a', 0, 'Only'),
+    ]);
+    expect(parseId3Chapters(tag).map((c) => c.title), ['Only']);
+  });
+
+  test('a chapter without a title is left out', () {
+    final untitled = [
+      ...latin1.encode('x'), 0, //
+      ..._u32(0), ..._u32(1000), ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
+    ];
+    final tag = _tag(3, [_frame('CHAP', untitled), _chap('a', 1000, 'Titled')]);
+    expect(parseId3Chapters(tag).map((c) => c.title), ['Titled']);
+  });
+
+  test('an unsynchronised version 2.3 tag', () {
+    // 0xFF in the start time: written as FF 00.
+    final chap = _chap('a', 0xFF00, 'Late');
+    final escaped = <int>[];
+    for (final byte in chap) {
+      escaped.add(byte);
+      if (byte == 0xFF) escaped.add(0);
+    }
+    final tag = _tag(3, [escaped], flags: 0x80);
+    expect(parseId3Chapters(tag), const [
+      Chapter(start: Duration(milliseconds: 0xFF00), title: 'Late'),
+    ]);
+  });
+
+  test('garbage gives no chapters, and no error', () {
+    final random = Random(7);
+    for (var i = 0; i < 2000; i++) {
+      final body = [
+        for (var j = 0; j < random.nextInt(200); j++) random.nextInt(256),
+      ];
+      // Real frame names in random bytes reach deeper into the parser.
+      if (i.isEven && body.length > 20) {
+        body.setRange(0, 4, latin1.encode(i % 4 == 0 ? 'CHAP' : 'CTOC'));
+      }
+      final tag = _tag(random.nextBool() ? 3 : 4, [body]);
+      expect(() => parseId3Chapters(tag), returnsNormally);
+    }
+  });
+}
+
+List<int> _chap(String element, int startMs, String title) => _frame('CHAP', [
+  ...latin1.encode(element), 0, //
+  ..._u32(startMs), ..._u32(startMs + 1000),
+  ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
+  ..._frame('TIT2', [3, ...utf8.encode(title)]),
+]);
+
+List<int> _ctoc(
+  String element,
+  List<String> entries, {
+  required bool topLevel,
+}) => _frame('CTOC', [
+  ...latin1.encode(element), 0, //
+  if (topLevel) 0x03 else 0x01,
+  entries.length,
+  for (final entry in entries) ...[...latin1.encode(entry), 0],
+]);
+
+/// The same frame layout in both versions, below 128 bytes.
+List<int> _frame(String id, List<int> data) => [
+  ...latin1.encode(id),
+  ..._u32(data.length),
+  0, 0, //
+  ...data,
+];
+
+Uint8List _tag(int version, List<List<int>> frames, {int flags = 0}) {
+  final body = [for (final frame in frames) ...frame];
+  final size = body.length;
+  return Uint8List.fromList([
+    ...latin1.encode('ID3'), version, 0, flags, //
+    size >> 21 & 0x7F, size >> 14 & 0x7F, size >> 7 & 0x7F, size & 0x7F,
+    ...body,
+  ]);
+}
+
+List<int> _u32(int value) => [
+  value >> 24 & 0xFF,
+  value >> 16 & 0xFF,
+  value >> 8 & 0xFF,
+  value & 0xFF,
+];

@@ -76,6 +76,36 @@ between versions.
 - 9: `Subscriptions` read their podcast from its `Podcasts` row, not a
   JSON copy.
 - 10: `CoverColors`.
+- 11: the chapters of `Episodes`: `chapters` (Podlove), `chaptersUrl`
+  and `fetchedChapters` (Podcasting 2.0). The upgrade forgets the HTTP
+  validators of each feed: the next read gets the whole feed, with its
+  chapters, not a 304.
+
+## Chapters (`PlayerChapters`)
+
+An episode can have chapters from three sources. When the player loads an
+episode, the first source that gives chapters wins:
+
+1. The ID3 `CHAP` frames of the file that plays: a downloaded episode or
+   a local file. They match this exact file, also when the server inserts
+   ads of a different length into each download.
+2. The Podcasting 2.0 chapters file (`<podcast:chapters>`, JSON).
+3. The Podlove Simple Chapters of the feed (`<psc:chapters>`).
+
+A streamed episode never uses source 1. A local file has only source 1.
+
+- The chapters file is downloaded when the episode plays, not when the
+  feed is read. Its chapters stay in `Episodes.fetchedChapters`: the file
+  is downloaded once. A failed download is not kept: the next play tries
+  again.
+- When the feed gives another chapters file URL, the kept chapters go.
+- A chapter with `"toc": false` only changes the image: it is not shown.
+- With a top-level ID3 `CTOC` frame, only the chapters that it lists show,
+  also through nested tables.
+- Chapters without a title are not shown. Two chapters at the same start
+  show as one.
+- The chapters file URL must be `http` or `https`, and the file is at
+  most 1 MB.
 
 ## Device folder (`LocalLibrary`, `LocalScanner`)
 

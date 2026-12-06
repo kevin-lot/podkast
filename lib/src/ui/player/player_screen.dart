@@ -1,4 +1,5 @@
-/// The full player: artwork, seek bar, speed, sleep timer, queue and Cast.
+/// The full player: artwork, chapters, seek bar, speed, sleep timer, queue
+/// and Cast.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,7 @@ import '../layout.dart';
 import '../motion.dart';
 import '../podcast_colors.dart';
 import 'cast_button.dart';
+import 'chapters_sheet.dart';
 import 'controls.dart';
 import 'player_actions.dart';
 import 'seek_bar.dart';
@@ -196,6 +198,7 @@ class _PlayerControls extends ConsumerWidget {
           _Titles(nowPlaying: nowPlaying),
           const SizedBox(height: 12),
         ],
+        ChapterLine(playback: playback),
         SeekBar(playback: playback),
         Row(
           mainAxisAlignment: .spaceEvenly,

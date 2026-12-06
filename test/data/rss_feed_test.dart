@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/episode_identity.dart';
 import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/models/chapter.dart';
 
 final _feedUrl = Uri.parse('https://example.com/feed.xml');
 
@@ -40,7 +41,80 @@ const _feed = '''
 </rss>
 ''';
 
+const _chapteredFeed = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:podcast="https://podcastindex.org/namespace/1.0"
+     xmlns:psc="http://podlove.org/simple-chapters">
+  <channel>
+    <title>Chaptered</title>
+    <item>
+      <title>Both</title>
+      <guid>both</guid>
+      <enclosure url="https://example.com/both.mp3" type="audio/mpeg"/>
+      <podcast:chapters url="https://example.com/both.json" type="application/json+chapters"/>
+      <psc:chapters version="1.2">
+        <psc:chapter start="00:01:02.500" title="Second"/>
+        <psc:chapter start="0" title="First" href="https://example.com"/>
+        <psc:chapter start="1:00:00" title="Third"/>
+        <psc:chapter start="soon" title="Broken"/>
+        <psc:chapter start="2:00:00" title=" "/>
+      </psc:chapters>
+    </item>
+    <item>
+      <title>Old namespace, not JSON</title>
+      <guid>other</guid>
+      <enclosure url="https://example.com/other.mp3" type="audio/mpeg"/>
+      <chapters xmlns="https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md"
+                url="https://example.com/other.html" type="text/html"/>
+      <chapters xmlns="https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md"
+                url="https://example.com/other.json" type="application/json"/>
+    </item>
+    <item>
+      <title>Local URL</title>
+      <guid>local</guid>
+      <enclosure url="https://example.com/local.mp3" type="audio/mpeg"/>
+      <podcast:chapters url="file:///etc/passwd" type="application/json+chapters"/>
+    </item>
+  </channel>
+</rss>
+''';
+
 void main() {
+  group('chapters in a feed', () {
+    final episodes = {
+      for (final episode in parseRssFeed(
+        _chapteredFeed,
+        feedUrl: _feedUrl,
+      ).episodes)
+        episode.guid: episode,
+    };
+
+    test('Podlove chapters, in order, without the broken ones', () {
+      expect(episodes['both']!.chapters, const [
+        Chapter(start: Duration.zero, title: 'First'),
+        Chapter(
+          start: Duration(milliseconds: 500, seconds: 62),
+          title: 'Second',
+        ),
+        Chapter(start: Duration(hours: 1), title: 'Third'),
+      ]);
+      expect(episodes['other']!.chapters, isEmpty);
+    });
+
+    test('the Podcasting 2.0 chapters file, JSON only', () {
+      expect(
+        episodes['both']!.chaptersUrl,
+        Uri.parse('https://example.com/both.json'),
+      );
+      expect(
+        episodes['other']!.chaptersUrl,
+        Uri.parse('https://example.com/other.json'),
+      );
+      expect(episodes['local']!.chaptersUrl, isNull);
+    });
+  });
+
   group('parseRssFeed', () {
     final feed = parseRssFeed(_feed, feedUrl: _feedUrl);
 
@@ -137,6 +211,30 @@ void main() {
       }
       expect(parseItunesDuration('1000:00:00'), const Duration(hours: 1000));
     });
+  });
+
+  test('parseNormalPlayTime', () {
+    expect(
+      parseNormalPlayTime('01:02:03.250'),
+      const Duration(hours: 1, milliseconds: 250, minutes: 2, seconds: 3),
+    );
+    expect(parseNormalPlayTime('2:03'), const Duration(minutes: 2, seconds: 3));
+    expect(
+      parseNormalPlayTime('90.5'),
+      const Duration(milliseconds: 500, seconds: 90),
+    );
+    for (final garbage in [
+      null,
+      '',
+      'a:00',
+      '1:2:3:4',
+      '-5',
+      '1:-2',
+      'NaN',
+      '9999999:00:00',
+    ]) {
+      expect(parseNormalPlayTime(garbage), isNull, reason: garbage);
+    }
   });
 
   group('parseRfc822Date', () {

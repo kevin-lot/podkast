@@ -1143,6 +1143,39 @@ class $EpisodesTable extends Episodes
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _chaptersMeta = const VerificationMeta(
+    'chapters',
+  );
+  @override
+  late final GeneratedColumn<String> chapters = GeneratedColumn<String>(
+    'chapters',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chaptersUrlMeta = const VerificationMeta(
+    'chaptersUrl',
+  );
+  @override
+  late final GeneratedColumn<String> chaptersUrl = GeneratedColumn<String>(
+    'chapters_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fetchedChaptersMeta = const VerificationMeta(
+    'fetchedChapters',
+  );
+  @override
+  late final GeneratedColumn<String> fetchedChapters = GeneratedColumn<String>(
+    'fetched_chapters',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _feedOrderMeta = const VerificationMeta(
     'feedOrder',
   );
@@ -1190,6 +1223,9 @@ class $EpisodesTable extends Episodes
     durationMs,
     imageUrl,
     link,
+    chapters,
+    chaptersUrl,
+    fetchedChapters,
     feedOrder,
     firstSeenAt,
     removedAt,
@@ -1297,6 +1333,30 @@ class $EpisodesTable extends Episodes
         link.isAcceptableOrUnknown(data['link']!, _linkMeta),
       );
     }
+    if (data.containsKey('chapters')) {
+      context.handle(
+        _chaptersMeta,
+        chapters.isAcceptableOrUnknown(data['chapters']!, _chaptersMeta),
+      );
+    }
+    if (data.containsKey('chapters_url')) {
+      context.handle(
+        _chaptersUrlMeta,
+        chaptersUrl.isAcceptableOrUnknown(
+          data['chapters_url']!,
+          _chaptersUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fetched_chapters')) {
+      context.handle(
+        _fetchedChaptersMeta,
+        fetchedChapters.isAcceptableOrUnknown(
+          data['fetched_chapters']!,
+          _fetchedChaptersMeta,
+        ),
+      );
+    }
     if (data.containsKey('feed_order')) {
       context.handle(
         _feedOrderMeta,
@@ -1379,6 +1439,18 @@ class $EpisodesTable extends Episodes
         DriftSqlType.string,
         data['${effectivePrefix}link'],
       ),
+      chapters: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapters'],
+      ),
+      chaptersUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapters_url'],
+      ),
+      fetchedChapters: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fetched_chapters'],
+      ),
       feedOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}feed_order'],
@@ -1419,6 +1491,16 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
   final String? imageUrl;
   final String? link;
 
+  /// Podlove chapters of the feed, as `encodeChapters` writes them.
+  final String? chapters;
+
+  /// The Podcasting 2.0 chapters file of the feed.
+  final String? chaptersUrl;
+
+  /// The chapters of [chaptersUrl], once read: `encodeChapters`. Cleared
+  /// when the feed gives another URL.
+  final String? fetchedChapters;
+
   /// Place in the last read of the feed (0 = first): orders undated
   /// episodes.
   final int feedOrder;
@@ -1442,6 +1524,9 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
     this.durationMs,
     this.imageUrl,
     this.link,
+    this.chapters,
+    this.chaptersUrl,
+    this.fetchedChapters,
     required this.feedOrder,
     required this.firstSeenAt,
     this.removedAt,
@@ -1474,6 +1559,15 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
     }
     if (!nullToAbsent || link != null) {
       map['link'] = Variable<String>(link);
+    }
+    if (!nullToAbsent || chapters != null) {
+      map['chapters'] = Variable<String>(chapters);
+    }
+    if (!nullToAbsent || chaptersUrl != null) {
+      map['chapters_url'] = Variable<String>(chaptersUrl);
+    }
+    if (!nullToAbsent || fetchedChapters != null) {
+      map['fetched_chapters'] = Variable<String>(fetchedChapters);
     }
     map['feed_order'] = Variable<int>(feedOrder);
     map['first_seen_at'] = Variable<DateTime>(firstSeenAt);
@@ -1509,6 +1603,15 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
           ? const Value.absent()
           : Value(imageUrl),
       link: link == null && nullToAbsent ? const Value.absent() : Value(link),
+      chapters: chapters == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chapters),
+      chaptersUrl: chaptersUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chaptersUrl),
+      fetchedChapters: fetchedChapters == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fetchedChapters),
       feedOrder: Value(feedOrder),
       firstSeenAt: Value(firstSeenAt),
       removedAt: removedAt == null && nullToAbsent
@@ -1535,6 +1638,9 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
       durationMs: serializer.fromJson<int?>(json['durationMs']),
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
       link: serializer.fromJson<String?>(json['link']),
+      chapters: serializer.fromJson<String?>(json['chapters']),
+      chaptersUrl: serializer.fromJson<String?>(json['chaptersUrl']),
+      fetchedChapters: serializer.fromJson<String?>(json['fetchedChapters']),
       feedOrder: serializer.fromJson<int>(json['feedOrder']),
       firstSeenAt: serializer.fromJson<DateTime>(json['firstSeenAt']),
       removedAt: serializer.fromJson<DateTime?>(json['removedAt']),
@@ -1556,6 +1662,9 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
       'durationMs': serializer.toJson<int?>(durationMs),
       'imageUrl': serializer.toJson<String?>(imageUrl),
       'link': serializer.toJson<String?>(link),
+      'chapters': serializer.toJson<String?>(chapters),
+      'chaptersUrl': serializer.toJson<String?>(chaptersUrl),
+      'fetchedChapters': serializer.toJson<String?>(fetchedChapters),
       'feedOrder': serializer.toJson<int>(feedOrder),
       'firstSeenAt': serializer.toJson<DateTime>(firstSeenAt),
       'removedAt': serializer.toJson<DateTime?>(removedAt),
@@ -1575,6 +1684,9 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
     Value<int?> durationMs = const Value.absent(),
     Value<String?> imageUrl = const Value.absent(),
     Value<String?> link = const Value.absent(),
+    Value<String?> chapters = const Value.absent(),
+    Value<String?> chaptersUrl = const Value.absent(),
+    Value<String?> fetchedChapters = const Value.absent(),
     int? feedOrder,
     DateTime? firstSeenAt,
     Value<DateTime?> removedAt = const Value.absent(),
@@ -1591,6 +1703,11 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
     imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
     link: link.present ? link.value : this.link,
+    chapters: chapters.present ? chapters.value : this.chapters,
+    chaptersUrl: chaptersUrl.present ? chaptersUrl.value : this.chaptersUrl,
+    fetchedChapters: fetchedChapters.present
+        ? fetchedChapters.value
+        : this.fetchedChapters,
     feedOrder: feedOrder ?? this.feedOrder,
     firstSeenAt: firstSeenAt ?? this.firstSeenAt,
     removedAt: removedAt.present ? removedAt.value : this.removedAt,
@@ -1619,6 +1736,13 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
           : this.durationMs,
       imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
       link: data.link.present ? data.link.value : this.link,
+      chapters: data.chapters.present ? data.chapters.value : this.chapters,
+      chaptersUrl: data.chaptersUrl.present
+          ? data.chaptersUrl.value
+          : this.chaptersUrl,
+      fetchedChapters: data.fetchedChapters.present
+          ? data.fetchedChapters.value
+          : this.fetchedChapters,
       feedOrder: data.feedOrder.present ? data.feedOrder.value : this.feedOrder,
       firstSeenAt: data.firstSeenAt.present
           ? data.firstSeenAt.value
@@ -1642,6 +1766,9 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
           ..write('durationMs: $durationMs, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('link: $link, ')
+          ..write('chapters: $chapters, ')
+          ..write('chaptersUrl: $chaptersUrl, ')
+          ..write('fetchedChapters: $fetchedChapters, ')
           ..write('feedOrder: $feedOrder, ')
           ..write('firstSeenAt: $firstSeenAt, ')
           ..write('removedAt: $removedAt')
@@ -1663,6 +1790,9 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
     durationMs,
     imageUrl,
     link,
+    chapters,
+    chaptersUrl,
+    fetchedChapters,
     feedOrder,
     firstSeenAt,
     removedAt,
@@ -1683,6 +1813,9 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
           other.durationMs == this.durationMs &&
           other.imageUrl == this.imageUrl &&
           other.link == this.link &&
+          other.chapters == this.chapters &&
+          other.chaptersUrl == this.chaptersUrl &&
+          other.fetchedChapters == this.fetchedChapters &&
           other.feedOrder == this.feedOrder &&
           other.firstSeenAt == this.firstSeenAt &&
           other.removedAt == this.removedAt);
@@ -1701,6 +1834,9 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
   final Value<int?> durationMs;
   final Value<String?> imageUrl;
   final Value<String?> link;
+  final Value<String?> chapters;
+  final Value<String?> chaptersUrl;
+  final Value<String?> fetchedChapters;
   final Value<int> feedOrder;
   final Value<DateTime> firstSeenAt;
   final Value<DateTime?> removedAt;
@@ -1718,6 +1854,9 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
     this.durationMs = const Value.absent(),
     this.imageUrl = const Value.absent(),
     this.link = const Value.absent(),
+    this.chapters = const Value.absent(),
+    this.chaptersUrl = const Value.absent(),
+    this.fetchedChapters = const Value.absent(),
     this.feedOrder = const Value.absent(),
     this.firstSeenAt = const Value.absent(),
     this.removedAt = const Value.absent(),
@@ -1736,6 +1875,9 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
     this.durationMs = const Value.absent(),
     this.imageUrl = const Value.absent(),
     this.link = const Value.absent(),
+    this.chapters = const Value.absent(),
+    this.chaptersUrl = const Value.absent(),
+    this.fetchedChapters = const Value.absent(),
     required int feedOrder,
     required DateTime firstSeenAt,
     this.removedAt = const Value.absent(),
@@ -1760,6 +1902,9 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
     Expression<int>? durationMs,
     Expression<String>? imageUrl,
     Expression<String>? link,
+    Expression<String>? chapters,
+    Expression<String>? chaptersUrl,
+    Expression<String>? fetchedChapters,
     Expression<int>? feedOrder,
     Expression<DateTime>? firstSeenAt,
     Expression<DateTime>? removedAt,
@@ -1778,6 +1923,9 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
       if (durationMs != null) 'duration_ms': durationMs,
       if (imageUrl != null) 'image_url': imageUrl,
       if (link != null) 'link': link,
+      if (chapters != null) 'chapters': chapters,
+      if (chaptersUrl != null) 'chapters_url': chaptersUrl,
+      if (fetchedChapters != null) 'fetched_chapters': fetchedChapters,
       if (feedOrder != null) 'feed_order': feedOrder,
       if (firstSeenAt != null) 'first_seen_at': firstSeenAt,
       if (removedAt != null) 'removed_at': removedAt,
@@ -1798,6 +1946,9 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
     Value<int?>? durationMs,
     Value<String?>? imageUrl,
     Value<String?>? link,
+    Value<String?>? chapters,
+    Value<String?>? chaptersUrl,
+    Value<String?>? fetchedChapters,
     Value<int>? feedOrder,
     Value<DateTime>? firstSeenAt,
     Value<DateTime?>? removedAt,
@@ -1816,6 +1967,9 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
       durationMs: durationMs ?? this.durationMs,
       imageUrl: imageUrl ?? this.imageUrl,
       link: link ?? this.link,
+      chapters: chapters ?? this.chapters,
+      chaptersUrl: chaptersUrl ?? this.chaptersUrl,
+      fetchedChapters: fetchedChapters ?? this.fetchedChapters,
       feedOrder: feedOrder ?? this.feedOrder,
       firstSeenAt: firstSeenAt ?? this.firstSeenAt,
       removedAt: removedAt ?? this.removedAt,
@@ -1862,6 +2016,15 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
     if (link.present) {
       map['link'] = Variable<String>(link.value);
     }
+    if (chapters.present) {
+      map['chapters'] = Variable<String>(chapters.value);
+    }
+    if (chaptersUrl.present) {
+      map['chapters_url'] = Variable<String>(chaptersUrl.value);
+    }
+    if (fetchedChapters.present) {
+      map['fetched_chapters'] = Variable<String>(fetchedChapters.value);
+    }
     if (feedOrder.present) {
       map['feed_order'] = Variable<int>(feedOrder.value);
     }
@@ -1892,6 +2055,9 @@ class EpisodesCompanion extends UpdateCompanion<EpisodeRow> {
           ..write('durationMs: $durationMs, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('link: $link, ')
+          ..write('chapters: $chapters, ')
+          ..write('chaptersUrl: $chaptersUrl, ')
+          ..write('fetchedChapters: $fetchedChapters, ')
           ..write('feedOrder: $feedOrder, ')
           ..write('firstSeenAt: $firstSeenAt, ')
           ..write('removedAt: $removedAt, ')
@@ -4984,6 +5150,9 @@ typedef $$EpisodesTableCreateCompanionBuilder = EpisodesCompanion Function({
   Value<int?> durationMs,
   Value<String?> imageUrl,
   Value<String?> link,
+  Value<String?> chapters,
+  Value<String?> chaptersUrl,
+  Value<String?> fetchedChapters,
   required int feedOrder,
   required DateTime firstSeenAt,
   Value<DateTime?> removedAt,
@@ -5002,6 +5171,9 @@ typedef $$EpisodesTableUpdateCompanionBuilder = EpisodesCompanion Function({
   Value<int?> durationMs,
   Value<String?> imageUrl,
   Value<String?> link,
+  Value<String?> chapters,
+  Value<String?> chaptersUrl,
+  Value<String?> fetchedChapters,
   Value<int> feedOrder,
   Value<DateTime> firstSeenAt,
   Value<DateTime?> removedAt,
@@ -5074,6 +5246,21 @@ class $$EpisodesTableFilterComposer
 
   ColumnFilters<String> get link => $composableBuilder(
     column: $table.link,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chapters => $composableBuilder(
+    column: $table.chapters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chaptersUrl => $composableBuilder(
+    column: $table.chaptersUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fetchedChapters => $composableBuilder(
+    column: $table.fetchedChapters,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5162,6 +5349,21 @@ class $$EpisodesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get chapters => $composableBuilder(
+    column: $table.chapters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chaptersUrl => $composableBuilder(
+    column: $table.chaptersUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fetchedChapters => $composableBuilder(
+    column: $table.fetchedChapters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get feedOrder => $composableBuilder(
     column: $table.feedOrder,
     builder: (column) => ColumnOrderings(column),
@@ -5233,6 +5435,19 @@ class $$EpisodesTableAnnotationComposer
   GeneratedColumn<String> get link =>
       $composableBuilder(column: $table.link, builder: (column) => column);
 
+  GeneratedColumn<String> get chapters =>
+      $composableBuilder(column: $table.chapters, builder: (column) => column);
+
+  GeneratedColumn<String> get chaptersUrl => $composableBuilder(
+    column: $table.chaptersUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fetchedChapters => $composableBuilder(
+    column: $table.fetchedChapters,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get feedOrder =>
       $composableBuilder(column: $table.feedOrder, builder: (column) => column);
 
@@ -5288,6 +5503,9 @@ class $$EpisodesTableTableManager
                 Value<int?> durationMs = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 Value<String?> link = const Value.absent(),
+                Value<String?> chapters = const Value.absent(),
+                Value<String?> chaptersUrl = const Value.absent(),
+                Value<String?> fetchedChapters = const Value.absent(),
                 Value<int> feedOrder = const Value.absent(),
                 Value<DateTime> firstSeenAt = const Value.absent(),
                 Value<DateTime?> removedAt = const Value.absent(),
@@ -5305,6 +5523,9 @@ class $$EpisodesTableTableManager
                 durationMs: durationMs,
                 imageUrl: imageUrl,
                 link: link,
+                chapters: chapters,
+                chaptersUrl: chaptersUrl,
+                fetchedChapters: fetchedChapters,
                 feedOrder: feedOrder,
                 firstSeenAt: firstSeenAt,
                 removedAt: removedAt,
@@ -5324,6 +5545,9 @@ class $$EpisodesTableTableManager
                 Value<int?> durationMs = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 Value<String?> link = const Value.absent(),
+                Value<String?> chapters = const Value.absent(),
+                Value<String?> chaptersUrl = const Value.absent(),
+                Value<String?> fetchedChapters = const Value.absent(),
                 required int feedOrder,
                 required DateTime firstSeenAt,
                 Value<DateTime?> removedAt = const Value.absent(),
@@ -5341,6 +5565,9 @@ class $$EpisodesTableTableManager
                 durationMs: durationMs,
                 imageUrl: imageUrl,
                 link: link,
+                chapters: chapters,
+                chaptersUrl: chaptersUrl,
+                fetchedChapters: fetchedChapters,
                 feedOrder: feedOrder,
                 firstSeenAt: firstSeenAt,
                 removedAt: removedAt,

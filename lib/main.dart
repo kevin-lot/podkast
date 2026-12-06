@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'src/cast/cast_sync.dart';
 import 'src/cast/google_caster.dart';
 import 'src/data/cached_directory.dart';
+import 'src/data/chapters_file.dart';
 import 'src/data/itunes_search_client.dart';
 import 'src/data/merged_directory.dart';
 import 'src/data/podcast_index_client.dart';
@@ -27,10 +28,13 @@ import 'src/library/subscriptions.dart';
 import 'src/library/trending_store.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
+import 'src/models/episode.dart';
+import 'src/models/podcast.dart';
 import 'src/playback/audio_handler.dart';
 import 'src/playback/listening_history.dart';
 import 'src/playback/next_preloader.dart';
 import 'src/playback/playback.dart';
+import 'src/playback/player_chapters.dart';
 import 'src/playback/podcast_sound.dart';
 import 'src/playback/queue_store.dart';
 import 'src/providers/provider_scope.dart';
@@ -66,10 +70,11 @@ Future<void> main() async {
   final sounds = PodcastSoundStore(SharedPreferencesSettings());
   await sounds.load();
   final cache = await getApplicationCacheDirectory();
+  // Downloaded episodes play from their file, so they work offline.
+  Uri audioUriFor(Podcast podcast, Episode episode) =>
+      downloads.localFileFor(podcast, episode) ?? episode.audioUrl;
   final playback = await initPlayback(
-    // Downloaded episodes play from their file, so they work offline.
-    audioUriFor: (podcast, episode) =>
-        downloads.localFileFor(podcast, episode) ?? episode.audioUrl,
+    audioUriFor: audioUriFor,
     history: history,
     // The next queued episode, fetched before its turn.
     preloader: NextPreloader(directory: '${cache.path}/next'),
@@ -77,6 +82,12 @@ Future<void> main() async {
     sounds: sounds,
     unavailableReason: _initDesktopAudioBackend(),
   );
+
+  final chapters = PlayerChapters(
+    audioUriFor: audioUriFor,
+    db: db,
+    fetcher: ChaptersFileClient(),
+  )..follow(playback.nowPlaying);
 
   final library = LocalLibrary(
     db: db,
@@ -130,6 +141,7 @@ Future<void> main() async {
         ),
         feedsProvider.overrideWithValue(feeds),
         localLibraryProvider.overrideWithValue(library),
+        playerChaptersProvider.overrideWithValue(chapters),
         directoryProvider.overrideWithValue(directory),
         casterProvider.overrideWithValue(caster),
         ratingsProvider.overrideWithValue(

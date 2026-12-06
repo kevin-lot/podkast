@@ -58,8 +58,8 @@ reads feeds from any server.
   or no `Content-Length`, fills the storage of the phone.
 - **Fix**: `limitedTo` and `bytesUpTo` (`http_client.dart`) stop a body
   past its `Content-Length` (a server that sends more than it said), or
-  past a maximum: 50 MB for a feed, 2 GB for an audio file (downloads,
-  next episode, "Save to computer"). The download then fails, with no
+  past a maximum: 50 MB for a feed, 1 MB for a chapters file, 2 GB for
+  an audio file (downloads, next episode, "Save to computer"). The download then fails, with no
   file left. Limit: a server with no `Content-Length` can still send up
   to 2 GB.
 

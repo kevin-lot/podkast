@@ -1,15 +1,36 @@
-/// Stand-ins for the network: Podcast Index, RSS feeds, Apple.
+/// Stand-ins for the network: Podcast Index, RSS feeds, chapters files,
+/// Apple.
 library;
 
 import 'dart:async';
 import 'dart:io';
 
+import 'package:podkast/src/data/chapters_file.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 
 import 'fixtures.dart';
+
+/// Serves [chapters] for every chapters file; records what was asked.
+class FakeChaptersFetcher implements ChaptersFileFetcher {
+  FakeChaptersFetcher({this.chapters = const []});
+
+  final asked = <Uri>[];
+  List<Chapter> chapters;
+
+  /// Fails like a phone offline.
+  bool offline = false;
+
+  @override
+  Future<List<Chapter>> fetchChapters(Uri url) async {
+    asked.add(url);
+    if (offline) throw const SocketException('offline');
+    return chapters;
+  }
+}
 
 class FakeDirectory implements PodcastDirectory {
   FakeDirectory({this.results});
