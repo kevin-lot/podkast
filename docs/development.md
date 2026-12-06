@@ -18,8 +18,7 @@ mise run check
 
 `flutter analyze` also checks the coding rules with the plugin of
 Hardening (`tools/hardening`, a git submodule): for example the named
-arguments in alphabetical order, and comments of 1 or 2 lines. Its CI
-checkout uses the read-only deploy key `HARDENING_DEPLOY_KEY`.
+arguments in alphabetical order, and comments of 1 or 2 lines.
 
 `mise run hardening:check` also checks the repository rules of Hardening
 (the lock of the tools, the Gradle checksum, the workflows). To apply its
@@ -52,18 +51,17 @@ Workflows) updates the Dart and Flutter packages with Claude (Sonnet 5.5,
 low effort). It runs `flutter pub upgrade`, then each major version one by
 one, with `mise run check` after each. It adds its commits to its open pull
 request (branch `deps/github-agentic-workflow`), or opens one; nothing when
-all is up to date. Read the pull request like any other: the CI runs on it.
-Flutter itself is not updated: change it in `mise.toml`.
+all is up to date. Its pull requests do not start the CI: start the CI by
+hand on the pull request, then read it like any other. Flutter itself is
+not updated: change it in `mise.toml`.
 
-The agent job has no write token: the code of the new package versions
-(`build_runner`, the tests) cannot push to `main`. A separate job pushes the
-branch and opens the pull request. This matters because nothing protects
-`main` in a private repository on GitHub Free (`security-audit.md`,
-7.1).
+The agent job cannot push: the code of the new package versions
+(`build_runner`, the tests) runs without write access. A separate job pushes
+the branch and opens the pull request.
 
 Start it by hand: *Actions → Update the Dart and Flutter packages → Run
-workflow*. Its schedule is paused (see below). After a change to the `.md`
-file, compile it with the `gh aw` extension, and commit the two files:
+workflow*. Its schedule is paused. After a change to the `.md` file,
+compile it with the `gh aw` extension, and commit the two files:
 
 ```bash
 gh extension install github/gh-aw
@@ -93,25 +91,6 @@ When an advisory has no fix, or does not touch Podkast, accept it in
 id = "GHSA-xxxx-xxxx-xxxx"
 reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
 ```
-
-The schedule of the dependency agent is paused: the repository has no
-`ANTHROPIC_API_KEY` secret yet, so it starts only by hand. To turn the
-schedule on, do these steps one time, in this order:
-
-1. Create an API key in the Anthropic Console
-   (<https://console.anthropic.com/settings/keys>).
-2. Give it to the repository. The command reads the key from the keyboard
-   and does not show it:
-
-   ```bash
-   gh secret set ANTHROPIC_API_KEY
-   ```
-
-3. Add the schedule again in the `.md` file: its comment under `on:` gives
-   the line. Then compile it (see above) and commit the two files.
-
-The pull requests of the dependency agent are made with the default GitHub
-token: they do not start the CI. Start it by hand on the pull request.
 
 ## Changing the database schema
 

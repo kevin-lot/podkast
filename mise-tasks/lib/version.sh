@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by the build tasks (apk, profile): sets VERSION and BUILD_NUMBER
+# Sourced by the build tasks (local:*): sets VERSION and BUILD_NUMBER
 # from git. Not a task: mise runs only the executable files.
 
 # The version is the last tag vMAJOR.MINOR.PATCH (git describe): a tagged

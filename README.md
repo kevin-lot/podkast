@@ -45,20 +45,24 @@ On Linux, building needs libsecret (`libsecret-devel` on Fedora,
 `libsecret-1-dev` on Debian or Ubuntu). Audio needs libmpv (`mpv-libs` on
 Fedora, `libmpv2` on Debian or Ubuntu).
 
+The tasks under `local:` run only on your computer: they need the phone or
+files that only your computer has. The CI runs only `mise run check` and
+`mise run audit` ([docs/development.md](docs/development.md)).
+
 Build and install on an Android phone:
 
 ```bash
-mise run apk
+mise run local:deploy-apk
 ```
 
-```bash
-adb install -r build/app/outputs/flutter-apk/app-release.apk
-```
+The task installs the APK as an update when one phone is ready, so the app
+keeps its data. Without one phone ready (none, more than one, or debugging
+not allowed), it only builds and tells why.
 
 To measure the app on the phone (profile mode, with DevTools):
 
 ```bash
-mise run profile
+mise run local:run-profile
 ```
 
 Do not use `flutter run` on the phone: its build number is 1, so it
@@ -72,5 +76,4 @@ uninstalls the app and all its data. The tasks set the build number from git
 - [Development: checks, dependencies, schema](docs/development.md)
 - [Features](docs/features.md)
 - [Notifications](docs/notifications.md)
-- [Security audit](docs/security-audit.md)
 - [Versions and releases](docs/releases.md)

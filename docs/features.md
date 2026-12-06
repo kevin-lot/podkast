@@ -73,8 +73,8 @@ What Podkast does, screen by screen.
 - The artwork of a podcast flies from its tile in the grid to the top of
   its page, and back.
 - Drag the mini player up: the full player follows the finger, its
-  artwork growing under the handle. Let go past 40 % of the screen, or flick, and it opens;
-  else it goes back down.
+  artwork growing under the handle. Let go past 40 % of the screen, or
+  flick, and it opens; else it goes back down.
 - The colours of a podcast fade in when its page opens, and from one
   podcast to the next in the player.
 - When a screen opens, the tiles of the grid and the episodes come in one
@@ -105,8 +105,7 @@ What Podkast does, screen by screen.
   open it again to finish. A backup from a newer Podkast is refused.
   When the podcasts folder of the backup does not exist on this device,
   the folder of this device stays. The default `Podcasts/` folder always
-  stays. Downloaded files that the backup does
-  not list are deleted.
+  stays. Downloaded files that the backup does not list are deleted.
 - Downloads: the list, the space used, delete.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>). They stay on the device,
@@ -141,7 +140,8 @@ FLAC, WAV).
   new or changed files are read again. A deleted file loses its progress
   and leaves the queue.
 
-Copy files with USB ("File transfer"), `adb push ~/Podcasts/. /sdcard/Podcasts/`,
+Copy files with USB ("File transfer"),
+`adb push ~/Podcasts/. /sdcard/Podcasts/`,
 [LocalSend](https://localsend.org) or [Syncthing](https://syncthing.net).
 
 ## Roadmap

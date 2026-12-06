@@ -30,24 +30,25 @@ show. Read the file before changing its subject; update it with the code.
 - `docs/notifications.md`: the Android notification channels, their
   importance, and why.
 - `docs/releases.md`: versions from git tags, build numbers, releases.
-- `docs/security-audit.md`: the security audit, its findings and their
-  fixes.
 
 ## Rules
 
 - Tool versions come from `mise.toml` only (local and CI): to upgrade
   Flutter, change it there, then run `mise lock --platform linux-x64`: the
   CI installs only the versions of `mise.lock`.
-- Build the APK with `mise run apk` only: it sets the version from git.
-- On the phone, use `mise run apk` or `mise run profile`. Never run
-  `flutter run` or `flutter install` directly: a lower build number makes
-  flutter uninstall the app, and its data is lost.
+- Build the APK with `mise run local:deploy-apk` only: it sets the version
+  from git. It also installs the APK on the phone when one is ready: run it
+  only when the user asks for an install.
+- On the phone, use `mise run local:deploy-apk` or
+  `mise run local:run-profile`. Never run `flutter run` or
+  `flutter install` directly: a lower build number makes flutter uninstall
+  the app, and its data is lost.
 - No secret in the app or the repository: the user enters the Podcast
   Index key in the settings (`PodcastIndexKeyStore`). The old
   `podcast_index.json` may still be on the computer: never print it, never
   commit it.
 - Releases: a tag `v<version>` (minor for features, patch for fixes), then
-  `mise run release` (`docs/releases.md`). Tag, push and
+  `mise run local:create-release` (`docs/releases.md`). Tag, push and
   release only when the user asks.
 - `dependencies-github-agentic-workflow.md` is the source of its
   `.lock.yml`: change the `.md`, then run
@@ -56,12 +57,15 @@ show. Read the file before changing its subject; update it with the code.
 
 ## Memory
 
-The memory of this project is in `.memory/`, at the root of the main checkout. Git ignores it.
+The memory of this project is in `.memory/`, at the root of the main
+checkout. Git ignores it.
 
 @.memory/MEMORY.md
 
-- Write each memory about this project in `.memory/`, not in the memory of the session.
-- In a worktree, use the `.memory/` of the main checkout: `$(git rev-parse --git-common-dir)/..`.
+- Write each memory about this project in `.memory/`, not in the memory of
+  the session.
+- In a worktree, use the `.memory/` of the main checkout:
+  `$(git rev-parse --git-common-dir)/..`.
 - Do not write a memory about this project in the memory of another project.
 
 ## Conventions
