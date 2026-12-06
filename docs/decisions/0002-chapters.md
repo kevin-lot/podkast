@@ -1,7 +1,7 @@
 # 0002. Show the chapters of an episode, from the best of three sources
 
 - Date: 2026-12-06
-- Status: proposed
+- Status: accepted
 - Pull request: to come
 
 ## Context
