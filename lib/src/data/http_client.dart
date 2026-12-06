@@ -44,6 +44,9 @@ class TimeoutClient extends http.BaseClient {
   final Duration timeout;
 
   @override
+  void close() => _inner.close();
+
+  @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final response = await _inner.send(request).timeout(timeout);
     // A compressed body (`Content-Encoding: gzip`) comes uncompressed, but
@@ -67,13 +70,19 @@ class TimeoutClient extends http.BaseClient {
       request: response.request,
     );
   }
-
-  @override
-  void close() => _inner.close();
 }
 
 /// The body of a response, with a size limit.
 extension LimitedBody on http.StreamedResponse {
+  /// The whole body, at most [maxBytes] (see [limitedTo]).
+  Future<Uint8List> bytesUpTo(int maxBytes) async {
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in limitedTo(maxBytes)) {
+      bytes.add(chunk);
+    }
+    return bytes.takeBytes();
+  }
+
   /// The body, stopped with [BodyTooLarge] past [maxBytes] or past its
   /// `Content-Length`: a server can send more than it said.
   Stream<List<int>> limitedTo(int maxBytes) {
@@ -92,14 +101,5 @@ extension LimitedBody on http.StreamedResponse {
         },
       ),
     );
-  }
-
-  /// The whole body, at most [maxBytes] (see [limitedTo]).
-  Future<Uint8List> bytesUpTo(int maxBytes) async {
-    final bytes = BytesBuilder(copy: false);
-    await for (final chunk in limitedTo(maxBytes)) {
-      bytes.add(chunk);
-    }
-    return bytes.takeBytes();
   }
 }

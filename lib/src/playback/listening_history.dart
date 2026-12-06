@@ -64,11 +64,12 @@ class EpisodeProgress {
 /// Persists [EpisodeProgress] entries by key.
 abstract interface class ProgressStore {
   Future<Map<String, EpisodeProgress>> loadAll();
+  Future<void> removeAll(Set<String> keys);
+
   Future<void> save(String key, EpisodeProgress progress);
 
   /// Saves many entries at once.
   Future<void> saveAll(Map<String, EpisodeProgress> entries);
-  Future<void> removeAll(Set<String> keys);
 }
 
 /// [ProgressStore] in the app database (`episode_progress` table).
@@ -98,6 +99,14 @@ class DatabaseProgressStore implements ProgressStore {
   }
 
   @override
+  Future<void> removeAll(Set<String> keys) async {
+    if (keys.isEmpty) return;
+    await (_db.delete(
+      _db.episodeProgressEntries,
+    )..where((e) => e.episodeKey.isIn(keys))).go();
+  }
+
+  @override
   Future<void> save(String key, EpisodeProgress progress) => _db
       .into(_db.episodeProgressEntries)
       .insertOnConflictUpdate(_row(key, progress));
@@ -111,14 +120,6 @@ class DatabaseProgressStore implements ProgressStore {
       for (final MapEntry(:key, :value) in entries.entries) _row(key, value),
     ]);
   });
-
-  @override
-  Future<void> removeAll(Set<String> keys) async {
-    if (keys.isEmpty) return;
-    await (_db.delete(
-      _db.episodeProgressEntries,
-    )..where((e) => e.episodeKey.isIn(keys))).go();
-  }
 
   static EpisodeProgressEntriesCompanion _row(String key, EpisodeProgress p) =>
       EpisodeProgressEntriesCompanion.insert(
@@ -141,16 +142,16 @@ class InMemoryProgressStore implements ProgressStore {
   Future<Map<String, EpisodeProgress>> loadAll() async => {...entries};
 
   @override
+  Future<void> removeAll(Set<String> keys) async =>
+      entries.removeWhere((key, _) => keys.contains(key));
+
+  @override
   Future<void> save(String key, EpisodeProgress progress) async =>
       entries[key] = progress;
 
   @override
   Future<void> saveAll(Map<String, EpisodeProgress> entries) async =>
       this.entries.addAll(entries);
-
-  @override
-  Future<void> removeAll(Set<String> keys) async =>
-      entries.removeWhere((key, _) => keys.contains(key));
 }
 
 /// How many episodes keep their progress, online and local together.
@@ -183,6 +184,26 @@ class ListeningHistory extends ChangeNotifier {
     };
   }
 
+  /// Forgets every episode whose feed URL and guid match [test], e.g. local
+  /// files that were deleted. Returns how many were forgotten.
+  Future<int> forgetWhere(
+    bool Function(String feedUrl, String guid) test,
+  ) async {
+    final stale = {
+      for (final key in _entries.keys)
+        if (_splitKey(key) case (final feed, final guid) when test(feed, guid))
+          key,
+    };
+    if (stale.isEmpty) return 0;
+    _entries.removeWhere((key, _) => stale.contains(key));
+    notifyListeners();
+    await _store.removeAll(stale);
+    return stale.length;
+  }
+
+  static String keyFor(Podcast podcast, Episode episode) =>
+      episodeKey(podcast.feedUrl, episode.guid);
+
   /// Loads saved progress. Call once at startup.
   Future<void> load() async {
     final saved = await _store.loadAll();
@@ -195,8 +216,39 @@ class ListeningHistory extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String keyFor(Podcast podcast, Episode episode) =>
-      episodeKey(podcast.feedUrl, episode.guid);
+  /// Marks [episodes] played in one write and one notification. The episode
+  /// in the player goes through `Playback.markPlayed`.
+  Future<void> markAllPlayed(Podcast podcast, Iterable<Episode> episodes) =>
+      _recordAll(podcast, episodes, (episode) {
+        final duration =
+            progressOf(podcast, episode)?.duration ?? episode.duration;
+        return (position: duration ?? Duration.zero, completed: true);
+      });
+
+  /// [episodes] of [podcast] back to unplayed, at once (see
+  /// [markAllPlayed]).
+  Future<void> markAllUnplayed(Podcast podcast, Iterable<Episode> episodes) =>
+      _recordAll(
+        podcast,
+        episodes,
+        (_) => (position: Duration.zero, completed: false),
+      );
+
+  /// Marks [episode] as listened to the end ("Played"), by hand.
+  Future<void> markPlayed(Podcast podcast, Episode episode) {
+    final duration = progressOf(podcast, episode)?.duration ?? episode.duration;
+    return record(
+      podcast,
+      episode,
+      completed: true,
+      duration: duration,
+      position: duration ?? Duration.zero,
+    );
+  }
+
+  /// Clears "Played": the episode starts over from the beginning.
+  Future<void> markUnplayed(Podcast podcast, Episode episode) =>
+      record(podcast, episode, position: Duration.zero);
 
   EpisodeProgress? progressOf(Podcast podcast, Episode episode) =>
       _entries[keyFor(podcast, episode)];
@@ -225,46 +277,20 @@ class ListeningHistory extends ChangeNotifier {
     await _evictOldest();
   }
 
-  /// Marks [episodes] played in one write and one notification. The episode
-  /// in the player goes through `Playback.markPlayed`.
-  Future<void> markAllPlayed(Podcast podcast, Iterable<Episode> episodes) =>
-      _recordAll(podcast, episodes, (episode) {
-        final duration =
-            progressOf(podcast, episode)?.duration ?? episode.duration;
-        return (position: duration ?? Duration.zero, completed: true);
-      });
-
-  /// [episodes] of [podcast] back to unplayed, at once (see
-  /// [markAllPlayed]).
-  Future<void> markAllUnplayed(Podcast podcast, Iterable<Episode> episodes) =>
-      _recordAll(
-        podcast,
-        episodes,
-        (_) => (position: Duration.zero, completed: false),
-      );
-
-  Future<void> _recordAll(
-    Podcast podcast,
-    Iterable<Episode> episodes,
-    ({Duration position, bool completed}) Function(Episode) target,
-  ) async {
-    final changed = <String, EpisodeProgress>{};
-    for (final episode in episodes) {
-      final key = keyFor(podcast, episode);
-      final (:position, :completed) = target(episode);
-      final progress = _progress(
-        key,
-        episode,
-        completed: completed,
-        position: position,
-      );
-      if (progress != null) changed[key] = progress;
-    }
-    if (changed.isEmpty) return;
-    _entries.addAll(changed);
+  /// Forgets the oldest entries past [maxEntries]. Frees 1% more, so the sort
+  /// does not run at each save (every 5 s while playing).
+  Future<void> _evictOldest() async {
+    if (_entries.length <= maxEntries) return;
+    final excess = _entries.length - maxEntries + maxEntries ~/ 100;
+    final oldest =
+        (_entries.entries.toList()
+              ..sort((a, b) => a.value.updatedAt.compareTo(b.value.updatedAt)))
+            .take(excess)
+            .map((e) => e.key)
+            .toSet();
+    _entries.removeWhere((key, _) => oldest.contains(key));
     notifyListeners();
-    await _store.saveAll(changed);
-    await _evictOldest();
+    await _store.removeAll(oldest);
   }
 
   /// The new progress of [key], or null when it wouldn't change.
@@ -292,37 +318,28 @@ class ListeningHistory extends ChangeNotifier {
     return progress;
   }
 
-  /// Marks [episode] as listened to the end ("Played"), by hand.
-  Future<void> markPlayed(Podcast podcast, Episode episode) {
-    final duration = progressOf(podcast, episode)?.duration ?? episode.duration;
-    return record(
-      podcast,
-      episode,
-      completed: true,
-      duration: duration,
-      position: duration ?? Duration.zero,
-    );
-  }
-
-  /// Clears "Played": the episode starts over from the beginning.
-  Future<void> markUnplayed(Podcast podcast, Episode episode) =>
-      record(podcast, episode, position: Duration.zero);
-
-  /// Forgets every episode whose feed URL and guid match [test], e.g. local
-  /// files that were deleted. Returns how many were forgotten.
-  Future<int> forgetWhere(
-    bool Function(String feedUrl, String guid) test,
+  Future<void> _recordAll(
+    Podcast podcast,
+    Iterable<Episode> episodes,
+    ({Duration position, bool completed}) Function(Episode) target,
   ) async {
-    final stale = {
-      for (final key in _entries.keys)
-        if (_splitKey(key) case (final feed, final guid) when test(feed, guid))
-          key,
-    };
-    if (stale.isEmpty) return 0;
-    _entries.removeWhere((key, _) => stale.contains(key));
+    final changed = <String, EpisodeProgress>{};
+    for (final episode in episodes) {
+      final key = keyFor(podcast, episode);
+      final (:position, :completed) = target(episode);
+      final progress = _progress(
+        key,
+        episode,
+        completed: completed,
+        position: position,
+      );
+      if (progress != null) changed[key] = progress;
+    }
+    if (changed.isEmpty) return;
+    _entries.addAll(changed);
     notifyListeners();
-    await _store.removeAll(stale);
-    return stale.length;
+    await _store.saveAll(changed);
+    await _evictOldest();
   }
 
   /// Inverse of [keyFor]. The first `#` splits it. Feed URLs write `#` as
@@ -330,21 +347,5 @@ class ListeningHistory extends ChangeNotifier {
   static (String, String)? _splitKey(String key) {
     final hash = key.indexOf('#');
     return hash < 0 ? null : (key.substring(0, hash), key.substring(hash + 1));
-  }
-
-  /// Forgets the oldest entries past [maxEntries]. Frees 1% more, so the sort
-  /// does not run at each save (every 5 s while playing).
-  Future<void> _evictOldest() async {
-    if (_entries.length <= maxEntries) return;
-    final excess = _entries.length - maxEntries + maxEntries ~/ 100;
-    final oldest =
-        (_entries.entries.toList()
-              ..sort((a, b) => a.value.updatedAt.compareTo(b.value.updatedAt)))
-            .take(excess)
-            .map((e) => e.key)
-            .toSet();
-    _entries.removeWhere((key, _) => oldest.contains(key));
-    notifyListeners();
-    await _store.removeAll(oldest);
   }
 }

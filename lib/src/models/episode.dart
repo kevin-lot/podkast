@@ -30,20 +30,6 @@ class Episode {
   final Uri? imageUrl;
   final Uri? link;
 
-  /// The same episode under another identifier (see `uniqueEpisodes`).
-  Episode withGuid(String guid) => Episode(
-    audioUrl: audioUrl,
-    description: description,
-    duration: duration,
-    guid: guid,
-    imageUrl: imageUrl,
-    link: link,
-    mimeType: mimeType,
-    publishedAt: publishedAt,
-    sizeInBytes: sizeInBytes,
-    title: title,
-  );
-
   /// For storage (database rows).
   Map<String, Object?> toJson() => {
     'guid': guid,
@@ -57,6 +43,9 @@ class Episode {
     'imageUrl': ?imageUrl?.toString(),
     'link': ?link?.toString(),
   };
+
+  @override
+  String toString() => 'Episode($title, $audioUrl)';
 
   factory Episode.fromJson(Map<String, Object?> json) => Episode(
     audioUrl: Uri.parse(json['audioUrl']! as String),
@@ -89,6 +78,17 @@ class Episode {
   @override
   int get hashCode => guid.hashCode;
 
-  @override
-  String toString() => 'Episode($title, $audioUrl)';
+  /// The same episode under another identifier (see `uniqueEpisodes`).
+  Episode withGuid(String guid) => Episode(
+    audioUrl: audioUrl,
+    description: description,
+    duration: duration,
+    guid: guid,
+    imageUrl: imageUrl,
+    link: link,
+    mimeType: mimeType,
+    publishedAt: publishedAt,
+    sizeInBytes: sizeInBytes,
+    title: title,
+  );
 }

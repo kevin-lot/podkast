@@ -76,11 +76,11 @@ class PodcastSoundStore extends ChangeNotifier {
 
   PodcastSound of(Uri feedUrl) => _byFeed[feedUrl] ?? const PodcastSound();
 
-  Future<void> setSpeed(Uri feedUrl, double speed) =>
-      _set(feedUrl, of(feedUrl).copyWith(speed: speed));
-
   Future<void> setBoost(Uri feedUrl, int boostDb) =>
       _set(feedUrl, of(feedUrl).copyWith(boostDb: boostDb));
+
+  Future<void> setSpeed(Uri feedUrl, double speed) =>
+      _set(feedUrl, of(feedUrl).copyWith(speed: speed));
 
   Future<void> _set(Uri feedUrl, PodcastSound sound) async {
     if (of(feedUrl) == sound) return;

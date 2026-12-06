@@ -12,18 +12,6 @@ const _credentials = PodcastIndexCredentials(
 );
 final _now = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
 
-PodcastIndexClient _client(MockClientHandler handler) => PodcastIndexClient(
-  clock: () => _now,
-  credentials: () => _credentials,
-  httpClient: MockClient(handler),
-);
-
-http.Response _json(Object body, [int status = 200]) => http.Response(
-  jsonEncode(body),
-  status,
-  headers: {'content-type': 'application/json'},
-);
-
 void main() {
   test('auth headers follow the Podcast Index scheme', () {
     final headers = _client((_) async => _json({})).authHeaders(_credentials);
@@ -210,3 +198,15 @@ void main() {
     expect(Podcast.fromJson(podcast.toJson()).itunesId, 42);
   });
 }
+
+PodcastIndexClient _client(MockClientHandler handler) => PodcastIndexClient(
+  clock: () => _now,
+  credentials: () => _credentials,
+  httpClient: MockClient(handler),
+);
+
+http.Response _json(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);

@@ -75,6 +75,8 @@ Future<void> saveToDevice(
   messenger.showSnackBar(SnackBar(content: Text(_outcome(job, where))));
 }
 
+String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
+
 String _outcome(ArchiveJob job, String where) {
   final saved = _episodes(job.saved);
   if (job.cancelled) return 'Stopped: $saved saved to $where.';
@@ -88,8 +90,6 @@ String _outcome(ArchiveJob job, String where) {
   }
   return '$saved saved to $where.';
 }
-
-String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
 
 class _ConfirmDialog extends StatelessWidget {
   const _ConfirmDialog({

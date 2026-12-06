@@ -27,9 +27,9 @@ analyzer:
     - ios/**
     - linux/**
     - macos/**
+    - tools/hardening/**
     - web/**
     - windows/**
-    - tools/hardening/**
 linter:
   # On top of flutter_lints. Sorted.
   rules:

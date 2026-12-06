@@ -20,39 +20,39 @@ import 'services.dart';
 
 part 'state.g.dart';
 
-/// Recomputes the provider whenever [source] notifies, and stops following
-/// it when the provider is disposed.
-void _follow(Ref ref, Listenable source) {
-  void changed() => ref.invalidateSelf();
-  source.addListener(changed);
-  ref.onDispose(() => source.removeListener(changed));
+/// The save to the device of [podcast] in progress, or null. A snapshot:
+/// the job itself changes in place.
+@riverpod
+({int total, int handled, DateTime? waitingUntil})? archiveProgress(
+  Ref ref,
+  Podcast podcast,
+) {
+  final archive = ref.watch(archiveProvider);
+  _follow(ref, archive);
+  return switch (archive.jobFor(podcast)) {
+    final job? => (
+      total: job.total,
+      handled: job.handled,
+      waitingUntil: job.waitingUntil,
+    ),
+    null => null,
+  };
 }
 
-T _value<T>(Ref ref, ValueListenable<T> source) {
-  _follow(ref, source);
-  return source.value;
+@riverpod
+CastState castState(Ref ref) {
+  final caster = ref.watch(casterProvider);
+  _follow(ref, caster);
+  return (
+    isSupported: caster.isSupported,
+    targets: caster.targets,
+    castingTo: caster.castingTo,
+    isConnecting: caster.isConnecting,
+    isPlaying: caster.isPlaying,
+    position: caster.position,
+    duration: caster.duration,
+  );
 }
-
-// Player.
-
-/// The episode in the player, or null.
-@riverpod
-NowPlaying? nowPlaying(Ref ref) =>
-    _value(ref, ref.watch(playbackProvider).nowPlaying);
-
-@riverpod
-PlaybackStatus playbackStatus(Ref ref) =>
-    _value(ref, ref.watch(playbackProvider).status);
-
-/// Where playback is, updated several times a second.
-@riverpod
-Duration playbackPosition(Ref ref) =>
-    _value(ref, ref.watch(playbackProvider).position);
-
-/// The queue, in order.
-@riverpod
-List<NowPlaying> upNext(Ref ref) =>
-    _value(ref, ref.watch(playbackProvider).upNext);
 
 /// The speed and boost of the podcast in the player, or null.
 @riverpod
@@ -65,11 +65,21 @@ PodcastSound? currentSound(Ref ref) {
   };
 }
 
+/// One episode's download, or null.
 @riverpod
-SleepTimerState? sleepTimer(Ref ref) =>
-    _value(ref, ref.watch(playbackProvider).sleepTimer);
+DownloadInfo? downloadInfo(Ref ref, Podcast podcast, Episode episode) {
+  final downloads = ref.watch(downloadsProvider);
+  _follow(ref, downloads);
+  return downloads.infoFor(podcast, episode);
+}
 
-// Stores.
+/// Every download, most recent first, and the space used.
+@riverpod
+({List<DownloadInfo> all, int bytesOnDisk}) downloadList(Ref ref) {
+  final downloads = ref.watch(downloadsProvider);
+  _follow(ref, downloads);
+  return (all: downloads.all, bytesOnDisk: downloads.totalBytesOnDisk);
+}
 
 /// Saved progress of one episode.
 @riverpod
@@ -78,6 +88,29 @@ EpisodeProgress? episodeProgress(Ref ref, Podcast podcast, Episode episode) {
   _follow(ref, history);
   return history.progressOf(podcast, episode);
 }
+
+@riverpod
+bool isSubscribed(Ref ref, Uri feedUrl) => ref
+    .watch(subscribedPodcastsProvider)
+    .any((podcast) => podcast.feedUrl == feedUrl);
+
+@riverpod
+LocalFolderState localFolder(Ref ref) {
+  final library = ref.watch(localLibraryProvider);
+  _follow(ref, library);
+  return (
+    folder: library.folder,
+    access: library.access,
+    shows: library.shows,
+    isScanning: library.isScanning,
+    folderMissing: library.folderMissing,
+  );
+}
+
+/// The episode in the player, or null.
+@riverpod
+NowPlaying? nowPlaying(Ref ref) =>
+    _value(ref, ref.watch(playbackProvider).nowPlaying);
 
 /// The guids of the finished episodes of [podcast], live. Only a different set
 /// notifies, else the page rebuilds every 5 s while playing.
@@ -107,51 +140,37 @@ class HidePlayed extends _$HidePlayed {
     return false;
   }
 
-  Future<void> _load() async {
-    final saved = await ref.read(settingsProvider).getBool(_key);
-    if (saved != null && ref.mounted) state = saved;
-  }
-
   Future<void> toggle() async {
     state = !state;
     await ref.read(settingsProvider).setBool(_key, state);
   }
+
+  Future<void> _load() async {
+    final saved = await ref.read(settingsProvider).getBool(_key);
+    if (saved != null && ref.mounted) state = saved;
+  }
 }
 
-/// One episode's download, or null.
+/// Where playback is, updated several times a second.
 @riverpod
-DownloadInfo? downloadInfo(Ref ref, Podcast podcast, Episode episode) {
-  final downloads = ref.watch(downloadsProvider);
-  _follow(ref, downloads);
-  return downloads.infoFor(podcast, episode);
+Duration playbackPosition(Ref ref) =>
+    _value(ref, ref.watch(playbackProvider).position);
+
+@riverpod
+PlaybackStatus playbackStatus(Ref ref) =>
+    _value(ref, ref.watch(playbackProvider).status);
+
+/// The user's Podcast Index key; null when not set.
+@riverpod
+PodcastIndexCredentials? podcastIndexCredentials(Ref ref) {
+  final store = ref.watch(podcastIndexKeyProvider);
+  _follow(ref, store);
+  return store.credentials;
 }
 
-/// The save to the device of [podcast] in progress, or null. A snapshot:
-/// the job itself changes in place.
 @riverpod
-({int total, int handled, DateTime? waitingUntil})? archiveProgress(
-  Ref ref,
-  Podcast podcast,
-) {
-  final archive = ref.watch(archiveProvider);
-  _follow(ref, archive);
-  return switch (archive.jobFor(podcast)) {
-    final job? => (
-      total: job.total,
-      handled: job.handled,
-      waitingUntil: job.waitingUntil,
-    ),
-    null => null,
-  };
-}
-
-/// Every download, most recent first, and the space used.
-@riverpod
-({List<DownloadInfo> all, int bytesOnDisk}) downloadList(Ref ref) {
-  final downloads = ref.watch(downloadsProvider);
-  _follow(ref, downloads);
-  return (all: downloads.all, bytesOnDisk: downloads.totalBytesOnDisk);
-}
+SleepTimerState? sleepTimer(Ref ref) =>
+    _value(ref, ref.watch(playbackProvider).sleepTimer);
 
 /// The subscriptions, sorted by title.
 @riverpod
@@ -160,11 +179,6 @@ List<Podcast> subscribedPodcasts(Ref ref) {
   _follow(ref, subscriptions);
   return subscriptions.podcasts;
 }
-
-@riverpod
-bool isSubscribed(Ref ref, Uri feedUrl) => ref
-    .watch(subscribedPodcastsProvider)
-    .any((podcast) => podcast.feedUrl == feedUrl);
 
 /// What the podcast list and the settings show of the folder.
 typedef LocalFolderState = ({
@@ -175,25 +189,17 @@ typedef LocalFolderState = ({
   bool folderMissing,
 });
 
+/// The queue, in order.
 @riverpod
-LocalFolderState localFolder(Ref ref) {
-  final library = ref.watch(localLibraryProvider);
-  _follow(ref, library);
-  return (
-    folder: library.folder,
-    access: library.access,
-    shows: library.shows,
-    isScanning: library.isScanning,
-    folderMissing: library.folderMissing,
-  );
-}
+List<NowPlaying> upNext(Ref ref) =>
+    _value(ref, ref.watch(playbackProvider).upNext);
 
-/// The user's Podcast Index key; null when not set.
-@riverpod
-PodcastIndexCredentials? podcastIndexCredentials(Ref ref) {
-  final store = ref.watch(podcastIndexKeyProvider);
-  _follow(ref, store);
-  return store.credentials;
+/// Recomputes the provider whenever [source] notifies, and stops following
+/// it when the provider is disposed.
+void _follow(Ref ref, Listenable source) {
+  void changed() => ref.invalidateSelf();
+  source.addListener(changed);
+  ref.onDispose(() => source.removeListener(changed));
 }
 
 /// What the players show of Google Cast.
@@ -212,17 +218,7 @@ extension CastControl on CastState {
   bool get onSpeaker => castingTo != null || isConnecting;
 }
 
-@riverpod
-CastState castState(Ref ref) {
-  final caster = ref.watch(casterProvider);
-  _follow(ref, caster);
-  return (
-    isSupported: caster.isSupported,
-    targets: caster.targets,
-    castingTo: caster.castingTo,
-    isConnecting: caster.isConnecting,
-    isPlaying: caster.isPlaying,
-    position: caster.position,
-    duration: caster.duration,
-  );
+T _value<T>(Ref ref, ValueListenable<T> source) {
+  _follow(ref, source);
+  return source.value;
 }

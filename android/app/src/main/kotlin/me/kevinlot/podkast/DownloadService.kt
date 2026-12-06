@@ -11,22 +11,20 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 
-/// A foreground service while episodes download: without it, Android 15
-/// cuts the network of an app in the background (screen off), and the
-/// downloads fail. The downloads themselves run in Dart (DownloadManager);
-/// this service only shows "Downloading 3 episodes" and keeps the app in
-/// the foreground. Started and stopped from Dart (DownloadKeepAlive).
+// Android 15 cuts the network of an app in the background: this service keeps the app in the foreground.
+// The downloads run in Dart (docs/behaviour.md, "Downloads in the background").
 class DownloadService : Service() {
     companion object {
         private const val CHANNEL_ID = "me.kevinlot.podkast.downloads"
         private const val EXTRA_COUNT = "count"
         private const val NOTIFICATION_ID = 2
 
-        /// Starts the service, or updates its notification. Throws when
-        /// Android refuses a foreground service (the app in the background).
-        fun hold(context: Context, count: Int) {
-            val intent = Intent(context, DownloadService::class.java)
-                .putExtra(EXTRA_COUNT, count)
+        // Throws when Android refuses a foreground service: the app is in the background.
+        fun hold(
+            context: Context,
+            count: Int,
+        ) {
+            val intent = Intent(context, DownloadService::class.java).putExtra(EXTRA_COUNT, count)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 context.startService(intent)
                 return
@@ -41,37 +39,44 @@ class DownloadService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         val count = intent?.getIntExtra(EXTRA_COUNT, 1) ?: 1
         val notification = notification(count)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification)
             return START_NOT_STICKY
         }
-        startForeground(
-            NOTIFICATION_ID,
-            notification,
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-        )
+        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         // Not started again after the app is killed: Dart shows the
         // downloads cut short as failed.
         return START_NOT_STICKY
     }
 
-    /// Android 15 stops a dataSync service after 6 hours in a day: the
-    /// downloads still running then go on while the app is in front.
-    override fun onTimeout(startId: Int, fgsType: Int) {
+    // Android 15 stops a dataSync service after 6 hours in a day.
+    // The downloads that still run then go on while the app is in front.
+    override fun onTimeout(
+        startId: Int,
+        fgsType: Int,
+    ) {
         stopSelf()
+    }
+
+    // DEFAULT, with no sound and no vibration: docs/notifications.md tells why.
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val channel = NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_DEFAULT)
+        channel.enableVibration(false)
+        channel.setSound(null, null)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
     private fun notification(count: Int): Notification {
         val text = if (count == 1) "Downloading 1 episode" else "Downloading $count episodes"
-        val open = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
@@ -92,19 +97,5 @@ class DownloadService : Service() {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         }
         return builder.build()
-    }
-
-    /// DEFAULT, not LOW: a LOW ("silent") notification is hidden on the
-    /// lock screen. No sound and no vibration. See docs/notifications.md.
-    private fun createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Downloads",
-            NotificationManager.IMPORTANCE_DEFAULT,
-        )
-        channel.enableVibration(false)
-        channel.setSound(null, null)
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }

@@ -21,7 +21,15 @@ class SubscriptionStore extends ChangeNotifier {
   List<Podcast> get podcasts => _byFeed.values.toList()
     ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
+  @override
+  void dispose() {
+    unawaited(_details?.cancel());
+    super.dispose();
+  }
+
   bool isSubscribed(Uri feedUrl) => _byFeed.containsKey(feedUrl);
+
+  StreamSubscription<List<Podcast>>? _details;
 
   /// Loads subscriptions and drops feeds nobody follows. Then follows their
   /// [Podcasts] rows, so a new title or artwork shows at once.
@@ -60,7 +68,41 @@ class SubscriptionStore extends ChangeNotifier {
     _details = _subscribed().watch().listen(_update);
   }
 
-  StreamSubscription<List<Podcast>>? _details;
+  /// Subscribes to [podcast]: its [Podcasts] row (added, or completed with
+  /// what's known here, e.g. ids from a directory), and the subscription.
+  Future<void> subscribe(Podcast podcast) async {
+    _byFeed.putIfAbsent(podcast.feedUrl, () => podcast);
+    notifyListeners();
+    await _db.transaction(() async {
+      await StoredFeeds(_db).keepPodcast(podcast);
+      await _db
+          .into(_db.subscriptions)
+          .insertOnConflictUpdate(
+            SubscriptionsCompanion.insert(
+              feedUrl: podcast.feedUrl.toString(),
+              subscribedAt: _clock(),
+            ),
+          );
+    });
+  }
+
+  /// Unsubscribes. Progress and downloads stay. The feed stays until the next
+  /// start, so an open page keeps its episodes.
+  Future<void> unsubscribe(Uri feedUrl) async {
+    if (_byFeed.remove(feedUrl) == null) return;
+    notifyListeners();
+    final url = feedUrl.toString();
+    await (_db.delete(
+      _db.subscriptions,
+    )..where((s) => s.feedUrl.equals(url))).go();
+  }
+
+  static bool _same(Podcast a, Podcast b) =>
+      a.title == b.title &&
+      a.author == b.author &&
+      a.artworkUrl == b.artworkUrl &&
+      a.id == b.id &&
+      a.itunesId == b.itunesId;
 
   /// The subscribed podcasts, from their [Podcasts] rows.
   Selectable<Podcast> _subscribed() => (_db.select(_db.podcasts).join([
@@ -81,47 +123,5 @@ class SubscriptionStore extends ChangeNotifier {
       changed = true;
     }
     if (changed) notifyListeners();
-  }
-
-  static bool _same(Podcast a, Podcast b) =>
-      a.title == b.title &&
-      a.author == b.author &&
-      a.artworkUrl == b.artworkUrl &&
-      a.id == b.id &&
-      a.itunesId == b.itunesId;
-
-  /// Subscribes to [podcast]: its [Podcasts] row (added, or completed with
-  /// what's known here, e.g. ids from a directory), and the subscription.
-  Future<void> subscribe(Podcast podcast) async {
-    _byFeed.putIfAbsent(podcast.feedUrl, () => podcast);
-    notifyListeners();
-    await _db.transaction(() async {
-      await StoredFeeds(_db).keepPodcast(podcast);
-      await _db
-          .into(_db.subscriptions)
-          .insertOnConflictUpdate(
-            SubscriptionsCompanion.insert(
-              feedUrl: podcast.feedUrl.toString(),
-              subscribedAt: _clock(),
-            ),
-          );
-    });
-  }
-
-  @override
-  void dispose() {
-    unawaited(_details?.cancel());
-    super.dispose();
-  }
-
-  /// Unsubscribes. Progress and downloads stay. The feed stays until the next
-  /// start, so an open page keeps its episodes.
-  Future<void> unsubscribe(Uri feedUrl) async {
-    if (_byFeed.remove(feedUrl) == null) return;
-    notifyListeners();
-    final url = feedUrl.toString();
-    await (_db.delete(
-      _db.subscriptions,
-    )..where((s) => s.feedUrl.equals(url))).go();
   }
 }

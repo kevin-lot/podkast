@@ -43,26 +43,23 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
   bool get isActive => value != null;
   bool get isEndOfEpisode => value?.endOfEpisode ?? false;
 
+  void cancel() => value = null;
+
   void start(Duration duration) => value = SleepTimerState(remaining: duration);
 
   void startEndOfEpisode(Duration remainingInEpisode) => value =
       SleepTimerState(endOfEpisode: true, remaining: remainingInEpisode);
-
-  void cancel() => value = null;
 
   /// Counts down [elapsed], or uses [remainingInEpisode] for end of episode.
   /// True when the timer just ran out: time to pause.
   bool tick(Duration elapsed, {Duration? remainingInEpisode}) {
     final state = value;
     if (state == null) return false;
-    final Duration remaining;
-    if (state.endOfEpisode) {
-      // Unknown length: wait for the episode to end instead.
-      if (remainingInEpisode == null) return false;
-      remaining = remainingInEpisode;
-    } else {
-      remaining = state.remaining - elapsed;
-    }
+    final remaining = state.endOfEpisode
+        ? remainingInEpisode
+        : state.remaining - elapsed;
+    // Unknown length: wait for the episode to end instead.
+    if (remaining == null) return false;
     if (remaining <= Duration.zero) {
       value = null;
       return true;

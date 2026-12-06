@@ -3,47 +3,6 @@ import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/typeahead_directory.dart';
 import 'package:podkast/src/models/podcast.dart';
 
-Podcast _p(String title, {String? author}) => Podcast(
-  author: author,
-  feedUrl: Uri.parse('https://x.test/${Uri.encodeComponent(title)}'),
-  title: title,
-);
-
-final _catalog = [
-  _p("On n'est pas tout·e seul·e"),
-  _p("Un point, c'est tout !"),
-  _p('Tout est nul'),
-  _p('Tout est dit'),
-  _p('Tout est relatif', author: 'Numa'),
-];
-
-/// Like Podcast Index: every query word must be a whole word of the title
-/// or author.
-class _WholeWordDirectory implements PodcastDirectory {
-  final queries = <String>[];
-
-  static Set<String> _words(String s) => s
-      .toLowerCase()
-      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-      .where((w) => w.isNotEmpty)
-      .toSet();
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    queries.add(term);
-    final wanted = _words(term);
-    return _catalog
-        .where(
-          (p) => _words('${p.title} ${p.author ?? ''}').containsAll(wanted),
-        )
-        .take(max)
-        .toList();
-  }
-
-  @override
-  Future<List<Podcast>> trending({int max = 30}) async => const [];
-}
-
 void main() {
   late _WholeWordDirectory inner;
   late TypeaheadDirectory directory;
@@ -84,3 +43,44 @@ void main() {
     expect(inner.queries, unorderedEquals(['tout est nu', 'tout est']));
   });
 }
+
+final _catalog = [
+  _p("On n'est pas tout·e seul·e"),
+  _p("Un point, c'est tout !"),
+  _p('Tout est nul'),
+  _p('Tout est dit'),
+  _p('Tout est relatif', author: 'Numa'),
+];
+
+/// Like Podcast Index: every query word must be a whole word of the title
+/// or author.
+class _WholeWordDirectory implements PodcastDirectory {
+  final queries = <String>[];
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    queries.add(term);
+    final wanted = _words(term);
+    return _catalog
+        .where(
+          (p) => _words('${p.title} ${p.author ?? ''}').containsAll(wanted),
+        )
+        .take(max)
+        .toList();
+  }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async => const [];
+
+  static Set<String> _words(String s) => s
+      .toLowerCase()
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .where((w) => w.isNotEmpty)
+      .toSet();
+}
+
+Podcast _p(String title, {String? author}) => Podcast(
+  author: author,
+  feedUrl: Uri.parse('https://x.test/${Uri.encodeComponent(title)}'),
+  title: title,
+);

@@ -8,26 +8,20 @@ part of 'podcast_colors.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The dominant colour (ARGB) of the cover at [artworkUrl], read at 48 px
-/// as [ColorScheme.fromImageProvider] does, and kept in the database
-/// ([CoverSeeds]): the next starts of the app do not read the cover again.
-/// Kept for the session: read once.
+/// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
+/// later starts do not read the cover again.
 
 @ProviderFor(coverSeed)
 final coverSeedProvider = CoverSeedFamily._();
 
-/// The dominant colour (ARGB) of the cover at [artworkUrl], read at 48 px
-/// as [ColorScheme.fromImageProvider] does, and kept in the database
-/// ([CoverSeeds]): the next starts of the app do not read the cover again.
-/// Kept for the session: read once.
+/// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
+/// later starts do not read the cover again.
 
 final class CoverSeedProvider
     extends $FunctionalProvider<AsyncValue<int>, int, FutureOr<int>>
     with $FutureModifier<int>, $FutureProvider<int> {
-  /// The dominant colour (ARGB) of the cover at [artworkUrl], read at 48 px
-  /// as [ColorScheme.fromImageProvider] does, and kept in the database
-  /// ([CoverSeeds]): the next starts of the app do not read the cover again.
-  /// Kept for the session: read once.
+  /// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
+  /// later starts do not read the cover again.
   CoverSeedProvider._({
     required CoverSeedFamily super.from,
     required Uri super.argument,
@@ -71,12 +65,10 @@ final class CoverSeedProvider
   }
 }
 
-String _$coverSeedHash() => r'e46eada36fb0d2c3a96c1e35f0685356d01a21af';
+String _$coverSeedHash() => r'89693f132993f6e13f5ee8bfa0f5969c7e12aea7';
 
-/// The dominant colour (ARGB) of the cover at [artworkUrl], read at 48 px
-/// as [ColorScheme.fromImageProvider] does, and kept in the database
-/// ([CoverSeeds]): the next starts of the app do not read the cover again.
-/// Kept for the session: read once.
+/// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
+/// later starts do not read the cover again.
 
 final class CoverSeedFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<int>, Uri> {
@@ -89,10 +81,8 @@ final class CoverSeedFamily extends $Family
         isAutoDispose: false,
       );
 
-  /// The dominant colour (ARGB) of the cover at [artworkUrl], read at 48 px
-  /// as [ColorScheme.fromImageProvider] does, and kept in the database
-  /// ([CoverSeeds]): the next starts of the app do not read the cover again.
-  /// Kept for the session: read once.
+  /// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
+  /// later starts do not read the cover again.
 
   CoverSeedProvider call(Uri artworkUrl) =>
       CoverSeedProvider._(argument: artworkUrl, from: this);
@@ -101,23 +91,20 @@ final class CoverSeedFamily extends $Family
   String toString() => r'coverSeedProvider';
 }
 
-/// A podcast's colour scheme from its [seed] colour, for the app's
-/// [brightness] (readable on the app's surfaces), the seed kept close
-/// (`fidelity`).
+/// A podcast's colour scheme from its [seed], readable for [brightness], with
+/// the seed kept close (`fidelity`).
 
 @ProviderFor(seedColors)
 final seedColorsProvider = SeedColorsFamily._();
 
-/// A podcast's colour scheme from its [seed] colour, for the app's
-/// [brightness] (readable on the app's surfaces), the seed kept close
-/// (`fidelity`).
+/// A podcast's colour scheme from its [seed], readable for [brightness], with
+/// the seed kept close (`fidelity`).
 
 final class SeedColorsProvider
     extends $FunctionalProvider<ColorScheme, ColorScheme, ColorScheme>
     with $Provider<ColorScheme> {
-  /// A podcast's colour scheme from its [seed] colour, for the app's
-  /// [brightness] (readable on the app's surfaces), the seed kept close
-  /// (`fidelity`).
+  /// A podcast's colour scheme from its [seed], readable for [brightness], with
+  /// the seed kept close (`fidelity`).
   SeedColorsProvider._({
     required SeedColorsFamily super.from,
     required (int, ui.Brightness) super.argument,
@@ -169,11 +156,10 @@ final class SeedColorsProvider
   }
 }
 
-String _$seedColorsHash() => r'8944771894e9b6ea896f84d84b430fa15a6ea715';
+String _$seedColorsHash() => r'776852bee825b41c181e80728857a6a75d9dbbcd';
 
-/// A podcast's colour scheme from its [seed] colour, for the app's
-/// [brightness] (readable on the app's surfaces), the seed kept close
-/// (`fidelity`).
+/// A podcast's colour scheme from its [seed], readable for [brightness], with
+/// the seed kept close (`fidelity`).
 
 final class SeedColorsFamily extends $Family
     with $FunctionalFamilyOverride<ColorScheme, (int, ui.Brightness)> {
@@ -186,9 +172,8 @@ final class SeedColorsFamily extends $Family
         isAutoDispose: false,
       );
 
-  /// A podcast's colour scheme from its [seed] colour, for the app's
-  /// [brightness] (readable on the app's surfaces), the seed kept close
-  /// (`fidelity`).
+  /// A podcast's colour scheme from its [seed], readable for [brightness], with
+  /// the seed kept close (`fidelity`).
 
   SeedColorsProvider call(int seed, ui.Brightness brightness) =>
       SeedColorsProvider._(argument: (seed, brightness), from: this);

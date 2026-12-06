@@ -25,6 +25,17 @@ mixin SleepTimerControl on BaseAudioHandler {
   /// The running sleep timer, if any (see `Playback.sleepTimer`).
   ValueListenable<SleepTimerState?> get sleepTimer => _timer;
 
+  void cancelSleepTimer() {
+    _timer.cancel();
+    _sleepTicker?.cancel();
+    _sleepTicker = null;
+  }
+
+  void disposeSleepTimer() {
+    cancelSleepTimer();
+    _timer.dispose();
+  }
+
   void setSleepTimer(Duration duration) {
     _timer.start(duration);
     _startSleepTicker();
@@ -33,23 +44,6 @@ mixin SleepTimerControl on BaseAudioHandler {
   void setSleepTimerToEndOfEpisode() {
     _timer.startEndOfEpisode(_remainingInEpisode() ?? Duration.zero);
     _startSleepTicker();
-  }
-
-  void cancelSleepTimer() {
-    _timer.cancel();
-    _sleepTicker?.cancel();
-    _sleepTicker = null;
-  }
-
-  void _startSleepTicker() {
-    _sleepTicker?.cancel();
-    _lastSleepTick = DateTime.now();
-    _sleepTicker = Timer.periodic(const Duration(seconds: 1), (_) {
-      final now = DateTime.now();
-      final elapsed = now.difference(_lastSleepTick);
-      _lastSleepTick = now;
-      sleepTick(elapsed);
-    });
   }
 
   /// Advances the sleep timer by [elapsed] wall time, counted only while
@@ -67,6 +61,14 @@ mixin SleepTimerControl on BaseAudioHandler {
     }
   }
 
+  /// At the end of an episode: whether the timer ends playback there (it
+  /// was set to the end of the episode). It's then off.
+  bool stopsAtEndOfEpisode() {
+    if (!_timer.isEndOfEpisode) return false;
+    cancelSleepTimer();
+    return true;
+  }
+
   /// Listening time left in the episode, at the current speed.
   Duration? _remainingInEpisode() {
     final duration = timedPlayer.duration ?? knownDuration;
@@ -76,16 +78,14 @@ mixin SleepTimerControl on BaseAudioHandler {
     return Duration(microseconds: (left.inMicroseconds / speed).round());
   }
 
-  /// At the end of an episode: whether the timer ends playback there (it
-  /// was set to the end of the episode). It's then off.
-  bool stopsAtEndOfEpisode() {
-    if (!_timer.isEndOfEpisode) return false;
-    cancelSleepTimer();
-    return true;
-  }
-
-  void disposeSleepTimer() {
-    cancelSleepTimer();
-    _timer.dispose();
+  void _startSleepTicker() {
+    _sleepTicker?.cancel();
+    _lastSleepTick = DateTime.now();
+    _sleepTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      final now = DateTime.now();
+      final elapsed = now.difference(_lastSleepTick);
+      _lastSleepTick = now;
+      sleepTick(elapsed);
+    });
   }
 }

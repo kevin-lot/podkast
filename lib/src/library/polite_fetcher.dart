@@ -30,11 +30,6 @@ class PoliteFetcher {
   final Duration pause;
   final List<Duration> retryDelays;
 
-  /// Starts a series of fetches; [onWait] tells when a busy server is
-  /// waited for (with when the next try goes), then `null` when it ends.
-  FetchSession session({void Function(DateTime? until)? onWait}) =>
-      FetchSession._(this, onWait);
-
   /// A `Retry-After` header: seconds, or an HTTP date.
   @visibleForTesting
   static Duration? retryAfter(String? value, DateTime now) {
@@ -49,6 +44,11 @@ class PoliteFetcher {
       return null;
     }
   }
+
+  /// Starts a series of fetches; [onWait] tells when a busy server is
+  /// waited for (with when the next try goes), then `null` when it ends.
+  FetchSession session({void Function(DateTime? until)? onWait}) =>
+      FetchSession._(this, onWait);
 
   Future<void> _fetch(Uri url, File to) async {
     // A new request each time: from the feed's URL, the redirect gives a

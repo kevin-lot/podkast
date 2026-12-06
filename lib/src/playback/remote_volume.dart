@@ -19,6 +19,22 @@ mixin RemoteVolumeRouting on BaseAudioHandler {
   /// Whether a remote speaker plays (its volume is the system's).
   bool get playsRemotely => _remote != null;
 
+  /// The phone's volume keys.
+  @override
+  Future<void> androidAdjustRemoteVolume(
+    AndroidVolumeDirection direction,
+  ) async {
+    final remote = _remote;
+    if (remote == null) return;
+    final step = (_remoteStep ?? 0) + direction.index;
+    await remote.setVolume(step.clamp(0, _remoteSteps) / _remoteSteps);
+  }
+
+  /// The system volume panel's slider.
+  @override
+  Future<void> androidSetRemoteVolume(int volumeIndex) async =>
+      _remote?.setVolume(volumeIndex / _remoteSteps);
+
   /// See `Playback.routeVolumeTo`.
   void routeVolumeTo(RemoteVolume? remote) {
     if (identical(remote, _remote)) return;
@@ -45,21 +61,5 @@ mixin RemoteVolumeRouting on BaseAudioHandler {
         volumeControlType: AndroidVolumeControlType.absolute,
       ),
     );
-  }
-
-  /// The system volume panel's slider.
-  @override
-  Future<void> androidSetRemoteVolume(int volumeIndex) async =>
-      _remote?.setVolume(volumeIndex / _remoteSteps);
-
-  /// The phone's volume keys.
-  @override
-  Future<void> androidAdjustRemoteVolume(
-    AndroidVolumeDirection direction,
-  ) async {
-    final remote = _remote;
-    if (remote == null) return;
-    final step = (_remoteStep ?? 0) + direction.index;
-    await remote.setVolume(step.clamp(0, _remoteSteps) / _remoteSteps);
   }
 }

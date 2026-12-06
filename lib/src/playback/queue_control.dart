@@ -22,21 +22,6 @@ mixin QueueControl on BaseAudioHandler {
   @protected
   NowPlaying? get inPlayer;
 
-  /// Plays [episode] now: see `Playback.playEpisode`.
-  Future<void> playEpisode(Episode episode, Podcast podcast);
-
-  /// Loads and plays [episode] without reordering the queue.
-  @protected
-  Future<void> switchTo(Episode episode, Podcast podcast);
-
-  /// Tells the system what changed: its "next" control depends on the
-  /// queue.
-  @protected
-  void broadcastState();
-
-  /// See `Playback.upNext`.
-  ValueListenable<List<NowPlaying>> get upNext => _upNext;
-
   /// See `Playback.addToQueue`.
   Future<void> addToQueue(Episode episode, Podcast podcast) async {
     final item = NowPlaying(episode: episode, podcast: podcast);
@@ -44,6 +29,40 @@ mixin QueueControl on BaseAudioHandler {
     if (inPlayer == null) return playEpisode(episode, podcast);
     if (item == inPlayer) return;
     await setQueue([..._upNext.value.where((i) => i != item), item]);
+  }
+
+  /// Tells the system what changed: its "next" control depends on the
+  /// queue.
+  @protected
+  void broadcastState();
+
+  /// See `Playback.clearQueue`.
+  Future<void> clearQueue() => setQueue(const []);
+
+  /// See `Playback.upNext`.
+  ValueListenable<List<NowPlaying>> get upNext => _upNext;
+
+  @protected
+  void disposeQueue() => _upNext.dispose();
+
+  /// See `Playback.moveInQueue`.
+  Future<void> moveInQueue(int from, int to) async {
+    final items = [..._upNext.value];
+    if (from < 0 || from >= items.length) return;
+    final item = items.removeAt(from);
+    items.insert(to.clamp(0, items.length), item);
+    await setQueue(items);
+  }
+
+  /// Plays [episode] now: see `Playback.playEpisode`.
+  Future<void> playEpisode(Episode episode, Podcast podcast);
+
+  /// See `Playback.playFromQueue`.
+  Future<void> playFromQueue(int index) async {
+    if (index < 0 || index >= _upNext.value.length) return;
+    final picked = _upNext.value[index];
+    // Same as starting it from a list: out of the queue, current goes first.
+    await playEpisode(picked.episode, picked.podcast);
   }
 
   /// See `Playback.playNext`.
@@ -60,32 +79,10 @@ mixin QueueControl on BaseAudioHandler {
     await setQueue([..._upNext.value]..removeAt(index));
   }
 
-  /// See `Playback.moveInQueue`.
-  Future<void> moveInQueue(int from, int to) async {
-    final items = [..._upNext.value];
-    if (from < 0 || from >= items.length) return;
-    final item = items.removeAt(from);
-    items.insert(to.clamp(0, items.length), item);
-    await setQueue(items);
-  }
-
-  /// See `Playback.clearQueue`.
-  Future<void> clearQueue() => setQueue(const []);
-
-  @override
-  Future<void> skipToNext() async {
-    if (_upNext.value.isEmpty) return;
-    final next = _upNext.value.first;
-    // Moving on: the current episode doesn't go back in the queue.
-    await switchTo(next.episode, next.podcast);
-  }
-
-  /// See `Playback.playFromQueue`.
-  Future<void> playFromQueue(int index) async {
-    if (index < 0 || index >= _upNext.value.length) return;
-    final picked = _upNext.value[index];
-    // Same as starting it from a list: out of the queue, current goes first.
-    await playEpisode(picked.episode, picked.podcast);
+  /// The queue saved by a previous run, shown again (not saved again).
+  @protected
+  void restoreQueue(Iterable<NowPlaying> saved) {
+    _upNext.value = List.unmodifiable(_unique(saved, playing: inPlayer));
   }
 
   /// Sets and saves the queue. [playing] is the episode that will be in the
@@ -98,14 +95,17 @@ mixin QueueControl on BaseAudioHandler {
     await queueStore.save(queue);
   }
 
-  /// The queue saved by a previous run, shown again (not saved again).
-  @protected
-  void restoreQueue(Iterable<NowPlaying> saved) {
-    _upNext.value = List.unmodifiable(_unique(saved, playing: inPlayer));
+  @override
+  Future<void> skipToNext() async {
+    if (_upNext.value.isEmpty) return;
+    final next = _upNext.value.first;
+    // Moving on: the current episode doesn't go back in the queue.
+    await switchTo(next.episode, next.podcast);
   }
 
+  /// Loads and plays [episode] without reordering the queue.
   @protected
-  void disposeQueue() => _upNext.dispose();
+  Future<void> switchTo(Episode episode, Podcast podcast);
 
   /// Each episode at most once, and never the one in the player.
   static List<NowPlaying> _unique(

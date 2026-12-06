@@ -52,6 +52,34 @@ class CastButton extends ConsumerWidget {
     );
   }
 
+  Future<void> _confirmStop(
+    BuildContext context,
+    Caster caster,
+    CastTarget speaker,
+  ) async {
+    final stop = await showDialog<bool>(
+      builder: (context) => AlertDialog(
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep casting'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Stop casting'),
+          ),
+        ],
+        content: const Text('Stop casting and continue on this phone?'),
+        title: Text('Playing on ${speaker.name}'),
+      ),
+      context: context,
+    );
+    if (stop != true) return;
+    // Back on the phone, paused where the speaker was.
+    final at = await caster.stopCasting();
+    await playback.seek(at);
+  }
+
   Future<void> _pickSpeaker(BuildContext context, Caster caster) async {
     await caster.startDiscovery();
     if (!context.mounted) return;
@@ -102,33 +130,5 @@ class CastButton extends ConsumerWidget {
         SnackBar(content: Text('Couldn\u2019t play on ${target.name}')),
       );
     }
-  }
-
-  Future<void> _confirmStop(
-    BuildContext context,
-    Caster caster,
-    CastTarget speaker,
-  ) async {
-    final stop = await showDialog<bool>(
-      builder: (context) => AlertDialog(
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep casting'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Stop casting'),
-          ),
-        ],
-        content: const Text('Stop casting and continue on this phone?'),
-        title: Text('Playing on ${speaker.name}'),
-      ),
-      context: context,
-    );
-    if (stop != true) return;
-    // Back on the phone, paused where the speaker was.
-    final at = await caster.stopCasting();
-    await playback.seek(at);
   }
 }

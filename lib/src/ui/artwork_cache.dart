@@ -31,17 +31,17 @@ class _AppCacheFileSystem implements FileSystem {
   final String _key;
   final Future<fs.Directory> _directory;
 
-  static Future<fs.Directory> _create(String key) async {
-    final base = await getApplicationCacheDirectory();
-    final directory = const LocalFileSystem().directory('${base.path}/$key');
-    await directory.create(recursive: true);
-    return directory;
-  }
-
   @override
   Future<fs.File> createFile(String name) async {
     final directory = await _directory;
     if (!await directory.exists()) await _create(_key);
     return directory.childFile(name);
+  }
+
+  static Future<fs.Directory> _create(String key) async {
+    final base = await getApplicationCacheDirectory();
+    final directory = const LocalFileSystem().directory('${base.path}/$key');
+    await directory.create(recursive: true);
+    return directory;
   }
 }

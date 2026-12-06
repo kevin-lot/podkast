@@ -12,14 +12,6 @@ final _podcast = Podcast(
   title: 'Example Show',
 );
 
-Episode _episode({Uri? imageUrl}) => Episode(
-  audioUrl: Uri.parse('https://example.com/ep1.mp3'),
-  duration: const Duration(minutes: 30),
-  guid: 'ep-1',
-  imageUrl: imageUrl,
-  title: 'Episode 1',
-);
-
 void main() {
   test('mediaItemFor maps episode and show for system controls', () {
     final item = mediaItemFor(
@@ -65,3 +57,11 @@ void main() {
     );
   });
 }
+
+Episode _episode({Uri? imageUrl}) => Episode(
+  audioUrl: Uri.parse('https://example.com/ep1.mp3'),
+  duration: const Duration(minutes: 30),
+  guid: 'ep-1',
+  imageUrl: imageUrl,
+  title: 'Episode 1',
+);

@@ -2,6 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
+/// Closes the sheet of [context] and all routes above it: "Up next", a
+/// menu, a dialog.
+void closeSlideUps(BuildContext context) {
+  final sheet = ModalRoute.of(context);
+  // Already closing: popUntil would not meet it and would close more.
+  if (sheet is! _SlideUpRoute || !sheet.isActive) return;
+  var closed = false;
+  Navigator.of(context).popUntil((route) {
+    if (closed) return true;
+    closed = route == sheet;
+    return false;
+  });
+}
+
 /// Opens a screen as a full-height sheet that slides up. A [controller] lets
 /// the mini player move it; the route disposes of it.
 Route<void> slideUpRoute(
@@ -24,20 +38,6 @@ Route<void> slideUpRoute(
   transitionAnimationController: controller,
   useSafeArea: true,
 );
-
-/// Closes the sheet of [context] and all routes above it: "Up next", a
-/// menu, a dialog.
-void closeSlideUps(BuildContext context) {
-  final sheet = ModalRoute.of(context);
-  // Already closing: popUntil would not meet it and would close more.
-  if (sheet is! _SlideUpRoute || !sheet.isActive) return;
-  var closed = false;
-  Navigator.of(context).popUntil((route) {
-    if (closed) return true;
-    closed = route == sheet;
-    return false;
-  });
-}
 
 /// A sheet that disposes the controller it is given (see [slideUpRoute]).
 class _SlideUpRoute extends ModalBottomSheetRoute<void> {
@@ -77,6 +77,10 @@ class PullDownToClose extends StatefulWidget {
 class _PullDownToCloseState extends State<PullDownToClose> {
   var _pulled = 0.0;
 
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener(onNotification: _onScroll, child: widget.child);
+
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth != 0) return false;
     switch (notification) {
@@ -94,10 +98,6 @@ class _PullDownToCloseState extends State<PullDownToClose> {
     }
     return false;
   }
-
-  @override
-  Widget build(BuildContext context) =>
-      NotificationListener(onNotification: _onScroll, child: widget.child);
 }
 
 /// The line between rows of episode lists.

@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/podcast.dart';
 import 'formatting.dart';
 
+/// The feed's host, without `www.`.
+String feedHost(Uri feedUrl) =>
+    feedUrl.host.replaceFirst(RegExp('^www\\.'), '');
+
 /// What tells apart a show listed under many feeds. For example:
 /// "91 episodes · 25 Nov 2026 · host" (count, last episode, feed host).
 String resultDetails(Podcast podcast) => [
@@ -11,10 +15,6 @@ String resultDetails(Podcast podcast) => [
   if (podcast.lastEpisodeAt case final date?) formatDate(date),
   feedHost(podcast.feedUrl),
 ].join(' · ');
-
-/// The feed's host, without `www.`.
-String feedHost(Uri feedUrl) =>
-    feedUrl.host.replaceFirst(RegExp('^www\\.'), '');
 
 /// The directories that found a result, one per line, small, at the end of
 /// its row.

@@ -44,6 +44,57 @@ class TestApp {
   final PodcastArchive archive;
 }
 
+/// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
+/// opens it from the podcast list, where episodes play.
+Future<void> openDartWeekly(
+  WidgetTester tester, {
+  bool subscribe = true,
+}) async {
+  if (find.byType(SearchBar).evaluate().isEmpty) {
+    await openFindPodcasts(tester);
+  }
+  await tester.enterText(find.byType(SearchBar), 'dart');
+  await waitForSearch(tester);
+  await tester.tap(find.text('Dart Weekly').first);
+  await tester.pumpAndSettle();
+  if (!subscribe) return;
+
+  await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+  await tester.pumpAndSettle();
+  await tester.pageBack(); // → Find podcasts
+  await tester.pumpAndSettle();
+  await tester.pageBack(); // → the podcast list
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Dart Weekly').first);
+  await tester.pumpAndSettle();
+}
+
+/// The podcast list → Find podcasts (trending and search).
+Future<void> openFindPodcasts(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Find podcasts'));
+  await tester.pumpAndSettle();
+}
+
+/// Opens [episode]'s ⋮ menu in a podcast's list and picks [item].
+Future<void> pickFromEpisodeMenu(
+  WidgetTester tester,
+  String episode,
+  String item,
+) async {
+  await tester.tap(
+    find.descendant(
+      matching: find.byTooltip('More'),
+      of: find.ancestor(
+        matching: find.byType(ListTile),
+        of: find.text(episode),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(item));
+  await tester.pumpAndSettle();
+}
+
 /// Pumps the app with its services as in `main`, fakes for the network,
 /// the player, the folder and the disk; each can be replaced.
 Future<TestApp> pumpApp(
@@ -153,56 +204,5 @@ Future<void> settle(WidgetTester tester) async {
 /// Lets the search debounce (700 ms) fire and the results render.
 Future<void> waitForSearch(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 800));
-  await tester.pumpAndSettle();
-}
-
-/// The podcast list → Find podcasts (trending and search).
-Future<void> openFindPodcasts(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Find podcasts'));
-  await tester.pumpAndSettle();
-}
-
-/// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
-/// opens it from the podcast list, where episodes play.
-Future<void> openDartWeekly(
-  WidgetTester tester, {
-  bool subscribe = true,
-}) async {
-  if (find.byType(SearchBar).evaluate().isEmpty) {
-    await openFindPodcasts(tester);
-  }
-  await tester.enterText(find.byType(SearchBar), 'dart');
-  await waitForSearch(tester);
-  await tester.tap(find.text('Dart Weekly').first);
-  await tester.pumpAndSettle();
-  if (!subscribe) return;
-
-  await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
-  await tester.pumpAndSettle();
-  await tester.pageBack(); // → Find podcasts
-  await tester.pumpAndSettle();
-  await tester.pageBack(); // → the podcast list
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Dart Weekly').first);
-  await tester.pumpAndSettle();
-}
-
-/// Opens [episode]'s ⋮ menu in a podcast's list and picks [item].
-Future<void> pickFromEpisodeMenu(
-  WidgetTester tester,
-  String episode,
-  String item,
-) async {
-  await tester.tap(
-    find.descendant(
-      matching: find.byTooltip('More'),
-      of: find.ancestor(
-        matching: find.byType(ListTile),
-        of: find.text(episode),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(item));
   await tester.pumpAndSettle();
 }

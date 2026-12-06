@@ -14,15 +14,6 @@ final _podcast = Podcast(
   title: 'Show',
 );
 
-NowPlaying _item(String id) => NowPlaying(
-  episode: Episode(
-    audioUrl: Uri.parse('https://cdn.example.com/$id.MP3?token=x'),
-    guid: id,
-    title: 'Episode $id',
-  ),
-  podcast: _podcast,
-);
-
 void main() {
   late Directory temp;
   late List<Uri> fetched;
@@ -153,3 +144,12 @@ void main() {
     });
   });
 }
+
+NowPlaying _item(String id) => NowPlaying(
+  episode: Episode(
+    audioUrl: Uri.parse('https://cdn.example.com/$id.MP3?token=x'),
+    guid: id,
+    title: 'Episode $id',
+  ),
+  podcast: _podcast,
+);

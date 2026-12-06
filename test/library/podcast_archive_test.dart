@@ -20,14 +20,6 @@ final _podcast = Podcast(
   title: 'Les pieds: sur terre',
 );
 
-Episode _episode(String id, {DateTime? date, String? title, String? url}) =>
-    Episode(
-      audioUrl: Uri.parse(url ?? 'https://cdn.rf.net/$id.m4a?x=1'),
-      guid: id,
-      publishedAt: date,
-      title: title ?? 'Episode $id',
-    );
-
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -290,3 +282,11 @@ void main() {
     });
   });
 }
+
+Episode _episode(String id, {DateTime? date, String? title, String? url}) =>
+    Episode(
+      audioUrl: Uri.parse(url ?? 'https://cdn.rf.net/$id.m4a?x=1'),
+      guid: id,
+      publishedAt: date,
+      title: title ?? 'Episode $id',
+    );

@@ -8,6 +8,26 @@ import 'package:xml/xml.dart';
 
 import '../models/podcast.dart';
 
+/// The feeds of an OPML document, once each, folders included. Throws a
+/// [FormatException] when it is not OPML.
+List<Podcast> readOpml(String text) {
+  final XmlDocument document;
+  try {
+    document = XmlDocument.parse(text);
+  } on XmlException catch (e) {
+    throw FormatException('Invalid XML: ${e.message}');
+  }
+  final body = document.getElement('opml')?.getElement('body');
+  if (body == null) throw const FormatException('Not an OPML file');
+
+  final seen = <Uri>{};
+  return [
+    for (final outline in body.findAllElements('outline'))
+      if (_feedOf(outline) case final podcast? when seen.add(podcast.feedUrl))
+        podcast,
+  ];
+}
+
 /// [podcasts] as an OPML 2.0 document: one `rss` outline per feed, with
 /// its title (and site), in the order given.
 String writeOpml(List<Podcast> podcasts, {required DateTime now}) {
@@ -44,26 +64,6 @@ String writeOpml(List<Podcast> podcasts, {required DateTime now}) {
     },
   );
   return builder.buildDocument().toXmlString(pretty: true);
-}
-
-/// The feeds of an OPML document, once each, folders included. Throws a
-/// [FormatException] when it is not OPML.
-List<Podcast> readOpml(String text) {
-  final XmlDocument document;
-  try {
-    document = XmlDocument.parse(text);
-  } on XmlException catch (e) {
-    throw FormatException('Invalid XML: ${e.message}');
-  }
-  final body = document.getElement('opml')?.getElement('body');
-  if (body == null) throw const FormatException('Not an OPML file');
-
-  final seen = <Uri>{};
-  return [
-    for (final outline in body.findAllElements('outline'))
-      if (_feedOf(outline) case final podcast? when seen.add(podcast.feedUrl))
-        podcast,
-  ];
 }
 
 Podcast? _feedOf(XmlElement outline) {

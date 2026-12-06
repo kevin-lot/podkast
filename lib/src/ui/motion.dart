@@ -70,21 +70,6 @@ class _NudgeIconButtonState extends State<NudgeIconButton>
   ]).animate(_controller);
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _pressed() {
-    _controller.duration = motionDuration(
-      context,
-      const Duration(milliseconds: 320),
-    );
-    _controller.forward(from: 0);
-    widget.onPressed?.call();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final sign = widget.direction == AxisDirection.left ? -1.0 : 1.0;
     return IconButton(
@@ -100,6 +85,21 @@ class _NudgeIconButtonState extends State<NudgeIconButton>
       onPressed: widget.onPressed == null ? null : _pressed,
       tooltip: widget.tooltip,
     );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _pressed() {
+    _controller.duration = motionDuration(
+      context,
+      const Duration(milliseconds: 320),
+    );
+    _controller.forward(from: 0);
+    widget.onPressed?.call();
   }
 }
 
@@ -133,14 +133,14 @@ class ArtworkHero extends StatelessWidget {
   final Uri feedUrl;
   final Widget child;
 
-  /// One tag for each podcast: a route shows each podcast's artwork once.
-  static Object tagOf(Uri feedUrl) => ('artwork', feedUrl);
-
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
     return Hero(tag: tagOf(feedUrl), child: child);
   }
+
+  /// One tag for each podcast: a route shows each podcast's artwork once.
+  static Object tagOf(Uri feedUrl) => ('artwork', feedUrl);
 }
 
 /// Lets the [Entrance] items come in one after another, in the first [window]
@@ -169,13 +169,8 @@ class _EntranceStaggerState extends State<EntranceStagger> {
   Timer? _timer;
 
   @override
-  void initState() {
-    super.initState();
-    _closeLater();
-    if (widget.replaysOnResume) {
-      _lifecycle = AppLifecycleListener(onResume: _replay);
-    }
-  }
+  Widget build(BuildContext context) =>
+      _StaggerScope(stagger: _stagger, child: widget.child);
 
   @override
   void dispose() {
@@ -183,6 +178,15 @@ class _EntranceStaggerState extends State<EntranceStagger> {
     _timer?.cancel();
     _stagger.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _closeLater();
+    if (widget.replaysOnResume) {
+      _lifecycle = AppLifecycleListener(onResume: _replay);
+    }
   }
 
   void _closeLater() {
@@ -194,10 +198,6 @@ class _EntranceStaggerState extends State<EntranceStagger> {
     _stagger.replay();
     _closeLater();
   }
-
-  @override
-  Widget build(BuildContext context) =>
-      _StaggerScope(stagger: _stagger, child: widget.child);
 }
 
 /// Whether the items still come in one after the other, and when. It
@@ -271,6 +271,18 @@ class _EntranceState extends State<Entrance>
   Timer? _wait;
 
   @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _curve,
+    child: SlideTransition(
+      position: Tween(
+        begin: const Offset(0, 0.15),
+        end: Offset.zero,
+      ).animate(_curve),
+      child: widget.child,
+    ),
+  );
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_stagger != null) return;
@@ -280,6 +292,15 @@ class _EntranceState extends State<Entrance>
     if (stagger == null) return;
     _stagger = stagger..addListener(_enter);
     _enter();
+  }
+
+  @override
+  void dispose() {
+    _stagger?.removeListener(_enter);
+    _wait?.cancel();
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
   }
 
   /// Fades in and rises, after its steps, while the stagger is open.
@@ -293,27 +314,6 @@ class _EntranceState extends State<Entrance>
       if (mounted) _controller.forward();
     });
   }
-
-  @override
-  void dispose() {
-    _stagger?.removeListener(_enter);
-    _wait?.cancel();
-    _curve.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: _curve,
-    child: SlideTransition(
-      position: Tween(
-        begin: const Offset(0, 0.15),
-        end: Offset.zero,
-      ).animate(_curve),
-      child: widget.child,
-    ),
-  );
 }
 
 /// Runs the animation of [builder] in a loop of [period] while [running];
@@ -347,6 +347,9 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   );
 
   @override
+  Widget build(BuildContext context) => widget.builder(context, _time);
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _follow();
@@ -375,9 +378,6 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
     }
     _time.stop();
   }
-
-  @override
-  Widget build(BuildContext context) => widget.builder(context, _time);
 }
 
 /// [child] sinks under the finger, then springs back with a bounce. It only
@@ -530,8 +530,23 @@ class ReducibleTransitions extends PageTransitionsBuilder {
 
   final PageTransitionsBuilder inner;
 
-  static bool _reduced(BuildContext context) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (_reduced(context)) return child;
+    return inner.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
+  }
 
   @override
   DelegatedTransitionBuilder? get delegatedTransition {
@@ -555,23 +570,8 @@ class ReducibleTransitions extends PageTransitionsBuilder {
   @override
   Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
 
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    if (_reduced(context)) return child;
-    return inner.buildTransitions(
-      route,
-      context,
-      animation,
-      secondaryAnimation,
-      child,
-    );
-  }
+  static bool _reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 }
 
 /// [child] grows in with a small bounce when it first shows. An

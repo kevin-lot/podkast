@@ -41,6 +41,12 @@ String folderName(String? folder) =>
         .lastWhere((part) => part.isNotEmpty, orElse: () => '/') ??
     '';
 
+/// How many podcasts [libraryPodcasts] lists, live: the count in the bar.
+int libraryCount(WidgetRef ref) => libraryPodcasts(
+  ref.watch(subscribedPodcastsProvider),
+  ref.watch(localFolderProvider),
+).length;
+
 /// The subscriptions and the folder's shows, in one list sorted by title:
 /// a podcast is a podcast, wherever its episodes come from.
 List<Podcast> libraryPodcasts(
@@ -54,28 +60,10 @@ List<Podcast> libraryPodcasts(
     ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 }
 
-/// How many podcasts [libraryPodcasts] lists, live: the count in the bar.
-int libraryCount(WidgetRef ref) => libraryPodcasts(
-  ref.watch(subscribedPodcastsProvider),
-  ref.watch(localFolderProvider),
-).length;
-
 /// The podcasts as a grid, with a banner when the folder needs something.
 /// Pulling down refreshes all and scans the folder.
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
-
-  void _open(BuildContext context, Podcast podcast) => Navigator.of(context)
-      .push(
-        MaterialPageRoute<void>(
-          builder: (_) => PodcastScreen(podcast: podcast),
-        ),
-      );
-
-  Future<void> _refresh(WidgetRef ref) => Future.wait([
-    ref.read(feedsProvider).refreshAll(ref.read(subscribedPodcastsProvider)),
-    ref.read(localLibraryProvider).rescan(),
-  ]);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,31 +73,28 @@ class LibraryScreen extends ConsumerWidget {
       folder,
     );
 
-    final Widget content;
-    if (podcasts.isEmpty) {
-      content = LayoutBuilder(
-        // Scrollable, so pulling down still rescans.
-        builder: (context, constraints) => SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: SizedBox(
-            height: constraints.maxHeight,
-            child: _Empty(folder: folder.folder ?? ''),
-          ),
-        ),
-      );
-    } else {
-      content = PodcastGrid(
-        // Pull-to-refresh needs it scrollable even when it fits.
-        physics: const AlwaysScrollableScrollPhysics(),
-        tiles: [
-          for (final podcast in podcasts)
-            PodcastTileData(
-              onTap: () => _open(context, podcast),
-              podcast: podcast,
+    final Widget content = podcasts.isEmpty
+        ? LayoutBuilder(
+            // Scrollable, so pulling down still rescans.
+            builder: (context, constraints) => SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: constraints.maxHeight,
+                child: _Empty(folder: folder.folder ?? ''),
+              ),
             ),
-        ],
-      );
-    }
+          )
+        : PodcastGrid(
+            // Pull-to-refresh needs it scrollable even when it fits.
+            physics: const AlwaysScrollableScrollPhysics(),
+            tiles: [
+              for (final podcast in podcasts)
+                PodcastTileData(
+                  onTap: () => _open(context, podcast),
+                  podcast: podcast,
+                ),
+            ],
+          );
 
     return Column(
       children: [
@@ -154,6 +139,18 @@ class LibraryScreen extends ConsumerWidget {
       LocalAccess.granted => null,
     };
   }
+
+  void _open(BuildContext context, Podcast podcast) => Navigator.of(context)
+      .push(
+        MaterialPageRoute<void>(
+          builder: (_) => PodcastScreen(podcast: podcast),
+        ),
+      );
+
+  Future<void> _refresh(WidgetRef ref) => Future.wait([
+    ref.read(feedsProvider).refreshAll(ref.read(subscribedPodcastsProvider)),
+    ref.read(localLibraryProvider).rescan(),
+  ]);
 }
 
 /// About the podcasts folder, above the grid.

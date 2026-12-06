@@ -41,11 +41,6 @@ class SubscriptionsImporter {
     }
   }
 
-  Future<void> _keepTitleOnly(String url, Object error) {
-    debugPrint('Migration 9: $url: unreadable copy, title only: $error');
-    return _keep(url, Podcast(feedUrl: Uri.parse(url), title: url));
-  }
-
   Future<void> _keep(String url, Podcast podcast) async {
     await _db
         .into(_schema.podcasts)
@@ -77,5 +72,10 @@ class SubscriptionsImporter {
         url,
       ],
     );
+  }
+
+  Future<void> _keepTitleOnly(String url, Object error) {
+    debugPrint('Migration 9: $url: unreadable copy, title only: $error');
+    return _keep(url, Podcast(feedUrl: Uri.parse(url), title: url));
   }
 }

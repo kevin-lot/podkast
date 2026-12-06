@@ -24,22 +24,6 @@ class TrendingStore {
   final DateTime Function() _clock;
   final Duration maxAge;
 
-  /// The stored list, in order, then again after each refresh. Null when
-  /// never fetched.
-  Stream<List<Podcast>?> watch() =>
-      (_db.select(
-        _db.trendingPodcasts,
-      )..orderBy([(t) => OrderingTerm(expression: t.position)])).watch().map(
-        (rows) => rows.isEmpty
-            ? null
-            : [
-                for (final row in rows)
-                  Podcast.fromJson(
-                    jsonDecode(row.podcastJson) as Map<String, Object?>,
-                  ),
-              ],
-      );
-
   /// Fetches the list again when it's stale (or [force]), and replaces the
   /// stored one. Throws on failure; the stored list stays.
   Future<void> refresh({bool force = false}) async {
@@ -60,6 +44,22 @@ class TrendingStore {
       );
     });
   }
+
+  /// The stored list, in order, then again after each refresh. Null when
+  /// never fetched.
+  Stream<List<Podcast>?> watch() =>
+      (_db.select(
+        _db.trendingPodcasts,
+      )..orderBy([(t) => OrderingTerm(expression: t.position)])).watch().map(
+        (rows) => rows.isEmpty
+            ? null
+            : [
+                for (final row in rows)
+                  Podcast.fromJson(
+                    jsonDecode(row.podcastJson) as Map<String, Object?>,
+                  ),
+              ],
+      );
 
   Future<bool> _isStale() async {
     final row =

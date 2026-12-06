@@ -96,13 +96,13 @@ class FakePermission implements AudioFilesPermission {
   Future<LocalAccess> check() async => status;
 
   @override
+  Future<void> openSettings() async => settingsOpened++;
+
+  @override
   Future<LocalAccess> request() async {
     requests++;
     return status = onRequest;
   }
-
-  @override
-  Future<void> openSettings() async => settingsOpened++;
 }
 
 class MemoryFolderPreference implements FolderPreference {

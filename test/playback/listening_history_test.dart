@@ -18,17 +18,6 @@ final _episode = Episode(
   title: 'Episode 1',
 );
 
-EpisodeProgress _progress(
-  int seconds, {
-  int? durationSeconds = 1800,
-  bool completed = false,
-}) => EpisodeProgress(
-  completed: completed,
-  duration: durationSeconds == null ? null : Duration(seconds: durationSeconds),
-  position: Duration(seconds: seconds),
-  updatedAt: _now,
-);
-
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   group('EpisodeProgress', () {
@@ -343,3 +332,14 @@ void main() {
     });
   });
 }
+
+EpisodeProgress _progress(
+  int seconds, {
+  int? durationSeconds = 1800,
+  bool completed = false,
+}) => EpisodeProgress(
+  completed: completed,
+  duration: durationSeconds == null ? null : Duration(seconds: durationSeconds),
+  position: Duration(seconds: seconds),
+  updatedAt: _now,
+);

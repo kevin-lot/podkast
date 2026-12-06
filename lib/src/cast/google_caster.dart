@@ -14,9 +14,70 @@ import 'caster.dart';
 class GoogleCaster extends Caster {
   GoogleCaster._();
 
-  /// Android only: elsewhere the plugin falls back to its iOS code, which
-  /// would fail.
-  static Caster create() => Platform.isAndroid ? GoogleCaster._() : NoCaster();
+  @override
+  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {
+    final device = _devices[target.id];
+    if (device == null) throw StateError('Unknown speaker ${target.name}');
+    if (!canCast(item)) {
+      throw ArgumentError('Not castable: a file on the phone');
+    }
+    _pending = target;
+    notifyListeners();
+    try {
+      final sessions = GoogleCastSessionManager.instance;
+      if (sessions.connectionState != GoogleCastConnectState.connected) {
+        await sessions.startSessionWithDevice(device);
+        // The session is reported while still connecting; a load sent
+        // before the receiver app is up is silently dropped by the SDK.
+        await sessions.currentSessionStream
+            .firstWhere(
+              (s) => s?.connectionState == GoogleCastConnectState.connected,
+            )
+            .timeout(_connectTimeout);
+      }
+      final media = GoogleCastRemoteMediaClient.instance;
+      // The load itself reports nothing: the speaker's first status with
+      // media in it confirms it took the episode.
+      final loaded = media.mediaStatusStream
+          .firstWhere((s) => s?.mediaInformation != null)
+          .timeout(_connectTimeout);
+      final NowPlaying(:episode, :podcast) = item;
+      await media.loadMedia(
+        GoogleCastMediaInformationAndroid(
+          contentId: episode.audioUrl.toString(),
+          contentType: episode.mimeType ?? 'audio/mpeg',
+          contentUrl: episode.audioUrl,
+          duration: episode.duration,
+          metadata: GoogleCastGenericMediaMetadata(
+            images: [
+              if (item.artworkUrl case final art? when !art.isScheme('file'))
+                GoogleCastImage(url: art),
+            ],
+            subtitle: podcast.title,
+            title: episode.title,
+          ),
+          streamType: CastMediaStreamType.buffered,
+        ),
+        playPosition: from,
+      );
+      final status = await loaded;
+      _castingTo = target;
+      _item = item;
+      _position = from;
+      _duration = episode.duration;
+      if (from > Duration.zero) {
+        _ignoreZeroUntil = DateTime.now().add(const Duration(seconds: 10));
+      }
+      await _ensurePlaying(status, from);
+    } catch (_) {
+      // Leave the speaker as it was, and say so.
+      await GoogleCastSessionManager.instance.endSessionAndStopCasting();
+      rethrow;
+    } finally {
+      _pending = null;
+      notifyListeners();
+    }
+  }
 
   final _subscriptions = <StreamSubscription<Object?>>[];
   List<CastTarget> _targets = const [];
@@ -52,11 +113,16 @@ class GoogleCaster extends Caster {
   @override
   double? get volume => _volume;
 
+  /// Android only: elsewhere the plugin falls back to its iOS code, which
+  /// would fail.
+  static Caster create() => Platform.isAndroid ? GoogleCaster._() : NoCaster();
+
   @override
-  Future<void> setVolume(double volume) async {
-    GoogleCastSessionManager.instance.setDeviceVolume(volume.clamp(0, 1));
-    _volume = volume.clamp(0, 1);
-    notifyListeners();
+  void dispose() {
+    for (final s in _subscriptions) {
+      unawaited(s.cancel());
+    }
+    super.dispose();
   }
 
   /// Sets up the SDK with the default media receiver.
@@ -123,79 +189,42 @@ class GoogleCaster extends Caster {
   }
 
   @override
+  Future<void> pause() => GoogleCastRemoteMediaClient.instance.pause();
+
+  @override
+  Future<void> play() => GoogleCastRemoteMediaClient.instance.play();
+
+  static const _connectTimeout = Duration(seconds: 20);
+
+  @override
+  Future<void> seekTo(Duration position) => GoogleCastRemoteMediaClient.instance
+      .seek(GoogleCastMediaSeekOption(position: position));
+
+  @override
+  Future<void> setVolume(double volume) async {
+    GoogleCastSessionManager.instance.setDeviceVolume(volume.clamp(0, 1));
+    _volume = volume.clamp(0, 1);
+    notifyListeners();
+  }
+
+  @override
   Future<void> startDiscovery() =>
       GoogleCastDiscoveryManager.instance.startDiscovery();
 
   @override
-  Future<void> stopDiscovery() =>
-      GoogleCastDiscoveryManager.instance.stopDiscovery();
-
-  @override
-  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {
-    final device = _devices[target.id];
-    if (device == null) throw StateError('Unknown speaker ${target.name}');
-    if (!canCast(item)) {
-      throw ArgumentError('Not castable: a file on the phone');
-    }
-    _pending = target;
+  Future<Duration> stopCasting() async {
+    final at = _position;
+    await GoogleCastSessionManager.instance.endSessionAndStopCasting();
+    _castingTo = null;
+    _item = null;
+    _playing = false;
     notifyListeners();
-    try {
-      final sessions = GoogleCastSessionManager.instance;
-      if (sessions.connectionState != GoogleCastConnectState.connected) {
-        await sessions.startSessionWithDevice(device);
-        // The session is reported while still connecting; a load sent
-        // before the receiver app is up is silently dropped by the SDK.
-        await sessions.currentSessionStream
-            .firstWhere(
-              (s) => s?.connectionState == GoogleCastConnectState.connected,
-            )
-            .timeout(_connectTimeout);
-      }
-      final media = GoogleCastRemoteMediaClient.instance;
-      // The load itself reports nothing: the speaker's first status with
-      // media in it confirms it took the episode.
-      final loaded = media.mediaStatusStream
-          .firstWhere((s) => s?.mediaInformation != null)
-          .timeout(_connectTimeout);
-      final NowPlaying(:episode, :podcast) = item;
-      await media.loadMedia(
-        GoogleCastMediaInformationAndroid(
-          contentId: episode.audioUrl.toString(),
-          contentType: episode.mimeType ?? 'audio/mpeg',
-          contentUrl: episode.audioUrl,
-          duration: episode.duration,
-          metadata: GoogleCastGenericMediaMetadata(
-            images: [
-              if (item.artworkUrl case final art? when !art.isScheme('file'))
-                GoogleCastImage(url: art),
-            ],
-            subtitle: podcast.title,
-            title: episode.title,
-          ),
-          streamType: CastMediaStreamType.buffered,
-        ),
-        playPosition: from,
-      );
-      final status = await loaded;
-      _castingTo = target;
-      _item = item;
-      _position = from;
-      _duration = episode.duration;
-      if (from > Duration.zero) {
-        _ignoreZeroUntil = DateTime.now().add(const Duration(seconds: 10));
-      }
-      await _ensurePlaying(status, from);
-    } catch (_) {
-      // Leave the speaker as it was, and say so.
-      await GoogleCastSessionManager.instance.endSessionAndStopCasting();
-      rethrow;
-    } finally {
-      _pending = null;
-      notifyListeners();
-    }
+    return at;
   }
 
-  static const _connectTimeout = Duration(seconds: 20);
+  @override
+  Future<void> stopDiscovery() =>
+      GoogleCastDiscoveryManager.instance.stopDiscovery();
 
   /// Some receivers load paused or from the start: seek and play again.
   /// `GoggleCast…` is the plugin's own spelling, not a typo.
@@ -214,34 +243,5 @@ class GoogleCaster extends Caster {
     debugPrint('Cast: not playing after load, seeking to $from and playing');
     if (from > Duration.zero) await seekTo(from);
     await play();
-  }
-
-  @override
-  Future<void> play() => GoogleCastRemoteMediaClient.instance.play();
-
-  @override
-  Future<void> pause() => GoogleCastRemoteMediaClient.instance.pause();
-
-  @override
-  Future<void> seekTo(Duration position) => GoogleCastRemoteMediaClient.instance
-      .seek(GoogleCastMediaSeekOption(position: position));
-
-  @override
-  Future<Duration> stopCasting() async {
-    final at = _position;
-    await GoogleCastSessionManager.instance.endSessionAndStopCasting();
-    _castingTo = null;
-    _item = null;
-    _playing = false;
-    notifyListeners();
-    return at;
-  }
-
-  @override
-  void dispose() {
-    for (final s in _subscriptions) {
-      unawaited(s.cancel());
-    }
-    super.dispose();
   }
 }

@@ -29,17 +29,24 @@ class FakeCaster extends Caster {
   @override
   double? get volume => _volume;
 
-  @override
-  Future<void> setVolume(double volume) async {
-    calls.add('setVolume $volume');
-    _volume = volume;
-    notifyListeners();
-  }
-
   /// The speaker moves on by itself, as while playing.
   void advanceTo(Duration position, {bool? playing}) {
     _position = position;
     if (playing != null) _playing = playing;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {
+    calls.add('cast ${target.name} ${from.inSeconds}');
+    if (failNextCast) {
+      failNextCast = false;
+      throw TimeoutException('speaker unreachable');
+    }
+    _castingTo = target;
+    _item = item;
+    _playing = true;
+    _position = from;
     notifyListeners();
   }
 
@@ -66,30 +73,9 @@ class FakeCaster extends Caster {
   Duration? get duration => const Duration(minutes: 42);
 
   @override
-  Future<void> startDiscovery() async {
-    calls.add('startDiscovery');
-    _discovering = true;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> stopDiscovery() async {
-    calls.add('stopDiscovery');
-    _discovering = false;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {
-    calls.add('cast ${target.name} ${from.inSeconds}');
-    if (failNextCast) {
-      failNextCast = false;
-      throw TimeoutException('speaker unreachable');
-    }
-    _castingTo = target;
-    _item = item;
-    _playing = true;
-    _position = from;
+  Future<void> pause() async {
+    calls.add('pause');
+    _playing = false;
     notifyListeners();
   }
 
@@ -101,16 +87,23 @@ class FakeCaster extends Caster {
   }
 
   @override
-  Future<void> pause() async {
-    calls.add('pause');
-    _playing = false;
+  Future<void> seekTo(Duration position) async {
+    calls.add('seekTo ${position.inSeconds}');
+    _position = position;
     notifyListeners();
   }
 
   @override
-  Future<void> seekTo(Duration position) async {
-    calls.add('seekTo ${position.inSeconds}');
-    _position = position;
+  Future<void> setVolume(double volume) async {
+    calls.add('setVolume $volume');
+    _volume = volume;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> startDiscovery() async {
+    calls.add('startDiscovery');
+    _discovering = true;
     notifyListeners();
   }
 
@@ -122,5 +115,12 @@ class FakeCaster extends Caster {
     _playing = false;
     notifyListeners();
     return _position;
+  }
+
+  @override
+  Future<void> stopDiscovery() async {
+    calls.add('stopDiscovery');
+    _discovering = false;
+    notifyListeners();
   }
 }

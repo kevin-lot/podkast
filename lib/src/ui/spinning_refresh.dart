@@ -49,51 +49,6 @@ class _SpinningRefreshState extends State<SpinningRefresh>
   var _pull = 0.0;
 
   @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
-
-  bool get _pulling =>
-      _status == RefreshIndicatorStatus.drag ||
-      _status == RefreshIndicatorStatus.armed;
-
-  void _onStatus(RefreshIndicatorStatus? status) {
-    setState(() => _status = status);
-    switch (status) {
-      case RefreshIndicatorStatus.drag:
-        _pull = 0;
-        _spin.value = 0;
-      // Snap comes just before the refresh, and the indicator does not
-      // always tell the refresh: it spins from the snap.
-      case RefreshIndicatorStatus.snap || RefreshIndicatorStatus.refresh:
-        if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
-          _spin.repeat();
-        }
-      case RefreshIndicatorStatus.armed ||
-          RefreshIndicatorStatus.done ||
-          RefreshIndicatorStatus.canceled ||
-          null:
-        _spin.stop();
-    }
-  }
-
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.depth != 0 || !_pulling) return false;
-    final more = switch (notification) {
-      // Clamping (Android): the list stays, the finger goes on.
-      OverscrollNotification(:final overscroll) => -overscroll,
-      // Bouncing: the list itself goes past its top.
-      ScrollUpdateNotification(:final scrollDelta?)
-          when notification.metrics.extentBefore == 0 =>
-        -scrollDelta,
-      _ => 0.0,
-    };
-    if (more != 0) setState(() => _pull = math.max(0, _pull + more));
-    return false;
-  }
-
-  @override
   Widget build(BuildContext context) {
     final shown =
         _pulling ||
@@ -158,5 +113,50 @@ class _SpinningRefreshState extends State<SpinningRefresh>
           ),
       ],
     );
+  }
+
+  bool get _pulling =>
+      _status == RefreshIndicatorStatus.drag ||
+      _status == RefreshIndicatorStatus.armed;
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0 || !_pulling) return false;
+    final more = switch (notification) {
+      // Clamping (Android): the list stays, the finger goes on.
+      OverscrollNotification(:final overscroll) => -overscroll,
+      // Bouncing: the list itself goes past its top.
+      ScrollUpdateNotification(:final scrollDelta?)
+          when notification.metrics.extentBefore == 0 =>
+        -scrollDelta,
+      _ => 0.0,
+    };
+    if (more != 0) setState(() => _pull = math.max(0, _pull + more));
+    return false;
+  }
+
+  void _onStatus(RefreshIndicatorStatus? status) {
+    setState(() => _status = status);
+    switch (status) {
+      case RefreshIndicatorStatus.drag:
+        _pull = 0;
+        _spin.value = 0;
+      // Snap comes just before the refresh, and the indicator does not
+      // always tell the refresh: it spins from the snap.
+      case RefreshIndicatorStatus.snap || RefreshIndicatorStatus.refresh:
+        if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+          _spin.repeat();
+        }
+      case RefreshIndicatorStatus.armed ||
+          RefreshIndicatorStatus.done ||
+          RefreshIndicatorStatus.canceled ||
+          null:
+        _spin.stop();
+    }
   }
 }

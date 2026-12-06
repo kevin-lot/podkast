@@ -79,6 +79,27 @@ class LocalScanner {
   }
 }
 
+/// Compares strings with embedded numbers by value: `ep2` < `ep10`.
+int compareNatural(String a, String b) {
+  final chunk = RegExp(r'\d+|\D+');
+  final ca = chunk.allMatches(a.toLowerCase()).map((m) => m[0]!).toList();
+  final cb = chunk.allMatches(b.toLowerCase()).map((m) => m[0]!).toList();
+  for (var i = 0; i < ca.length && i < cb.length; i++) {
+    final na = BigInt.tryParse(ca[i]), nb = BigInt.tryParse(cb[i]);
+    final result = na != null && nb != null
+        ? na.compareTo(nb)
+        : ca[i].compareTo(cb[i]);
+    if (result != 0) return result;
+  }
+  return ca.length.compareTo(cb.length);
+}
+
+/// Where the cover of a saved podcast is kept: Android's `Podcasts/` takes
+/// only audio. One file for each folder, under [coversPath].
+File savedCoverFile(String coversPath, String folderPath) => File(
+  '$coversPath/${sha1.convert(utf8.encode(_normalize(folderPath)))}.img',
+);
+
 List<ScannedShow> scanAllSync(
   String rootPath, {
   required String artworkCachePath,
@@ -108,35 +129,6 @@ List<ScannedShow> scanAllSync(
   );
   _deleteUnusedCovers(artworkCachePath, shows, before: started);
   return shows;
-}
-
-/// Deletes the extracted covers no file uses, else the cache only grows.
-/// Covers written since [before] stay: a show scan may have just written them.
-void _deleteUnusedCovers(
-  String cachePath,
-  List<ScannedShow> shows, {
-  required DateTime before,
-}) {
-  final folder = Directory(cachePath);
-  if (!folder.existsSync()) return;
-  final used = {
-    for (final show in shows) ...[
-      ?show.podcast.artworkUrl,
-      for (final episode in show.episodes) ?episode.imageUrl,
-    ],
-  }.where((url) => url.isScheme('file')).map((url) => url.toFilePath());
-  final keep = used.toSet();
-  // A margin for file systems that keep the time in whole seconds.
-  final limit = before.subtract(const Duration(seconds: 2));
-  for (final entry in folder.listSync()) {
-    if (entry is! File || keep.contains(entry.path)) continue;
-    try {
-      if (entry.statSync().modified.isAfter(limit)) continue;
-      entry.deleteSync();
-    } on FileSystemException {
-      // Gone already, or not ours to delete: the next scan tries again.
-    }
-  }
 }
 
 ScannedShow scanShowSync(
@@ -185,32 +177,50 @@ ScannedShow scanShowSync(
   return ScannedShow(files: scanned, filesRead: read, podcast: podcast);
 }
 
-ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
-  AudioMetadata? tags;
-  try {
-    tags = readMetadata(file, getImage: true);
-  } catch (_) {
-    // Missing or malformed tags (parsers can throw any error on bad input):
-    // the file is still playable, so fall back to its name.
-  }
+String _basename(String path) => _normalize(path).split('/').last;
 
-  final name = _withoutExtension(_basename(file.path));
-  final dated = _datedName.firstMatch(name);
-  return ScannedFile(
-    artist: _nonEmpty(tags?.albumArtist) ?? _nonEmpty(tags?.artist),
-    episode: Episode(
-      audioUrl: Uri.file(file.path),
-      duration: _duration(file, tags),
-      guid: file.path,
-      imageUrl: _embeddedCover(tags, file, stat, artworkCachePath),
-      mimeType: audioMimeTypes[_extension(file.path)],
-      publishedAt: _fullDate(tags?.year) ?? _dateOf(dated),
-      sizeInBytes: stat.size,
-      title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
-    ),
-    modified: stat.modified,
-    sizeInBytes: stat.size,
-  );
+DateTime? _dateOf(RegExpMatch? dated) {
+  if (dated == null) return null;
+  final [y, m, d] = [
+    for (final g in ['y', 'm', 'd']) int.parse(dated.namedGroup(g)!),
+  ];
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  return DateTime(y, m, d);
+}
+
+/// `2026-11-25 - Title`: how saved podcasts name their files (see
+/// `PodcastArchive`), the date when tags have none.
+final _datedName = RegExp(
+  r'^(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2}) - (?<title>.+)$',
+);
+
+/// Deletes the extracted covers no file uses, else the cache only grows.
+/// Covers written since [before] stay: a show scan may have just written them.
+void _deleteUnusedCovers(
+  String cachePath,
+  List<ScannedShow> shows, {
+  required DateTime before,
+}) {
+  final folder = Directory(cachePath);
+  if (!folder.existsSync()) return;
+  final used = {
+    for (final show in shows) ...[
+      ?show.podcast.artworkUrl,
+      for (final episode in show.episodes) ?episode.imageUrl,
+    ],
+  }.where((url) => url.isScheme('file')).map((url) => url.toFilePath());
+  final keep = used.toSet();
+  // A margin for file systems that keep the time in whole seconds.
+  final limit = before.subtract(const Duration(seconds: 2));
+  for (final entry in folder.listSync()) {
+    if (entry is! File || keep.contains(entry.path)) continue;
+    try {
+      if (entry.statSync().modified.isAfter(limit)) continue;
+      entry.deleteSync();
+    } on FileSystemException {
+      // Gone already, or not ours to delete: the next scan tries again.
+    }
+  }
 }
 
 /// MP3 durations are computed from the frame headers, which is exact where
@@ -224,35 +234,6 @@ Duration? _duration(File file, AudioMetadata? tags) {
     _ => null,
   };
 }
-
-/// Dated episodes first (newest first), then by file name, last first, so
-/// `ep10.mp3` comes before `ep9.mp3` like the newest-first feeds.
-int _newestFirst(ScannedFile a, ScannedFile b) {
-  final da = a.episode.publishedAt, db = b.episode.publishedAt;
-  if (da != null && db != null && da != db) return db.compareTo(da);
-  if ((da == null) != (db == null)) return da == null ? 1 : -1;
-  return compareNatural(_basename(b.path), _basename(a.path));
-}
-
-/// `2026-11-25 - Title`: how saved podcasts name their files (see
-/// `PodcastArchive`), the date when tags have none.
-final _datedName = RegExp(
-  r'^(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2}) - (?<title>.+)$',
-);
-
-DateTime? _dateOf(RegExpMatch? dated) {
-  if (dated == null) return null;
-  final [y, m, d] = [
-    for (final g in ['y', 'm', 'd']) int.parse(dated.namedGroup(g)!),
-  ];
-  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
-  return DateTime(y, m, d);
-}
-
-/// Tags often only store a year, which the reader turns into 1 January.
-/// Showing "1 Jan 2024" would be wrong, so drop dates that look year-only.
-DateTime? _fullDate(DateTime? date) =>
-    date == null || (date.month == 1 && date.day == 1) ? null : date;
 
 Uri? _embeddedCover(
   AudioMetadata? tags,
@@ -285,16 +266,10 @@ Uri? _embeddedCover(
   }
 }
 
-/// Where the cover of a saved podcast is kept: Android's `Podcasts/` takes
-/// only audio. One file for each folder, under [coversPath].
-File savedCoverFile(String coversPath, String folderPath) => File(
-  '$coversPath/${sha1.convert(utf8.encode(_normalize(folderPath)))}.img',
-);
-
-Uri? _savedCover(String? coversPath, String folderPath) {
-  if (coversPath == null) return null;
-  final file = savedCoverFile(coversPath, folderPath);
-  return file.existsSync() ? Uri.file(file.path) : null;
+String _extension(String path) {
+  final name = _basename(path);
+  final dot = name.lastIndexOf('.');
+  return dot <= 0 ? '' : name.substring(dot).toLowerCase();
 }
 
 Uri? _folderCover(Directory dir) {
@@ -315,6 +290,14 @@ Uri? _folderCover(Directory dir) {
   return null;
 }
 
+/// Tags often only store a year, which the reader turns into 1 January.
+/// Showing "1 Jan 2024" would be wrong, so drop dates that look year-only.
+DateTime? _fullDate(DateTime? date) =>
+    date == null || (date.month == 1 && date.day == 1) ? null : date;
+
+bool _isHidden(FileSystemEntity entity) =>
+    _basename(entity.path).startsWith('.');
+
 String? _mostCommon(Iterable<String?> values) {
   final counts = <String, int>{};
   for (final value in values.nonNulls) {
@@ -324,19 +307,18 @@ String? _mostCommon(Iterable<String?> values) {
   return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
 }
 
-/// Compares strings with embedded numbers by value: `ep2` < `ep10`.
-int compareNatural(String a, String b) {
-  final chunk = RegExp(r'\d+|\D+');
-  final ca = chunk.allMatches(a.toLowerCase()).map((m) => m[0]!).toList();
-  final cb = chunk.allMatches(b.toLowerCase()).map((m) => m[0]!).toList();
-  for (var i = 0; i < ca.length && i < cb.length; i++) {
-    final na = BigInt.tryParse(ca[i]), nb = BigInt.tryParse(cb[i]);
-    final result = na != null && nb != null
-        ? na.compareTo(nb)
-        : ca[i].compareTo(cb[i]);
-    if (result != 0) return result;
-  }
-  return ca.length.compareTo(cb.length);
+/// Dated episodes first (newest first), then by file name, last first, so
+/// `ep10.mp3` comes before `ep9.mp3` like the newest-first feeds.
+int _newestFirst(ScannedFile a, ScannedFile b) {
+  final da = a.episode.publishedAt, db = b.episode.publishedAt;
+  if (da != null && db != null && da != db) return db.compareTo(da);
+  if ((da == null) != (db == null)) return da == null ? 1 : -1;
+  return compareNatural(_basename(b.path), _basename(a.path));
+}
+
+String? _nonEmpty(String? value) {
+  final trimmed = value?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
 String _normalize(String path) =>
@@ -344,23 +326,41 @@ String _normalize(String path) =>
     ? path.substring(0, path.length - 1)
     : path;
 
-String _basename(String path) => _normalize(path).split('/').last;
+ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
+  AudioMetadata? tags;
+  try {
+    tags = readMetadata(file, getImage: true);
+  } catch (_) {
+    // Missing or malformed tags (parsers can throw any error on bad input):
+    // the file is still playable, so fall back to its name.
+  }
+
+  final name = _withoutExtension(_basename(file.path));
+  final dated = _datedName.firstMatch(name);
+  return ScannedFile(
+    artist: _nonEmpty(tags?.albumArtist) ?? _nonEmpty(tags?.artist),
+    episode: Episode(
+      audioUrl: Uri.file(file.path),
+      duration: _duration(file, tags),
+      guid: file.path,
+      imageUrl: _embeddedCover(tags, file, stat, artworkCachePath),
+      mimeType: audioMimeTypes[_extension(file.path)],
+      publishedAt: _fullDate(tags?.year) ?? _dateOf(dated),
+      sizeInBytes: stat.size,
+      title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
+    ),
+    modified: stat.modified,
+    sizeInBytes: stat.size,
+  );
+}
+
+Uri? _savedCover(String? coversPath, String folderPath) {
+  if (coversPath == null) return null;
+  final file = savedCoverFile(coversPath, folderPath);
+  return file.existsSync() ? Uri.file(file.path) : null;
+}
 
 String _withoutExtension(String name) {
   final dot = name.lastIndexOf('.');
   return dot <= 0 ? name : name.substring(0, dot);
-}
-
-String _extension(String path) {
-  final name = _basename(path);
-  final dot = name.lastIndexOf('.');
-  return dot <= 0 ? '' : name.substring(dot).toLowerCase();
-}
-
-bool _isHidden(FileSystemEntity entity) =>
-    _basename(entity.path).startsWith('.');
-
-String? _nonEmpty(String? value) {
-  final trimmed = value?.trim();
-  return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }

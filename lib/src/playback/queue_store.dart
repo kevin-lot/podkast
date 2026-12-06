@@ -11,10 +11,11 @@ import 'playback.dart';
 /// restarts.
 abstract interface class QueueStore {
   Future<List<NowPlaying>> load();
-  Future<void> save(List<NowPlaying> queue);
 
   /// The episode in the player when the app last ran, if any.
   Future<NowPlaying?> loadCurrent();
+
+  Future<void> save(List<NowPlaying> queue);
   Future<void> saveCurrent(NowPlaying? current);
 }
 
@@ -42,18 +43,20 @@ class DatabaseQueueStore implements QueueStore {
     return _item(await _stored.itemsOf([row.episodeKey]), row.episodeKey);
   }
 
-  /// [key]'s episode, or null when its row is gone (a deleted file).
-  static NowPlaying? _item(
-    Map<String, ({Podcast podcast, Episode episode})> items,
-    String key,
-  ) {
-    final item = items[key];
-    if (item == null) {
-      debugPrint('Queue: no episode for $key, left out');
-      return null;
+  /// Rewrites the whole queue: it's short, and this keeps positions dense.
+  @override
+  Future<void> save(List<NowPlaying> queue) => _db.transaction(() async {
+    for (final item in queue) {
+      await _stored.keep(item.podcast, item.episode);
     }
-    return NowPlaying(episode: item.episode, podcast: item.podcast);
-  }
+    await _db.delete(_db.queueItems).go();
+    await _db.batch((batch) {
+      batch.insertAll(_db.queueItems, [
+        for (final (index, item) in queue.indexed)
+          QueueItemsCompanion.insert(episodeKey: _keyOf(item), position: index),
+      ]);
+    });
+  });
 
   @override
   Future<void> saveCurrent(NowPlaying? current) async {
@@ -72,20 +75,18 @@ class DatabaseQueueStore implements QueueStore {
         );
   }
 
-  /// Rewrites the whole queue: it's short, and this keeps positions dense.
-  @override
-  Future<void> save(List<NowPlaying> queue) => _db.transaction(() async {
-    for (final item in queue) {
-      await _stored.keep(item.podcast, item.episode);
+  /// [key]'s episode, or null when its row is gone (a deleted file).
+  static NowPlaying? _item(
+    Map<String, ({Podcast podcast, Episode episode})> items,
+    String key,
+  ) {
+    final item = items[key];
+    if (item == null) {
+      debugPrint('Queue: no episode for $key, left out');
+      return null;
     }
-    await _db.delete(_db.queueItems).go();
-    await _db.batch((batch) {
-      batch.insertAll(_db.queueItems, [
-        for (final (index, item) in queue.indexed)
-          QueueItemsCompanion.insert(episodeKey: _keyOf(item), position: index),
-      ]);
-    });
-  });
+    return NowPlaying(episode: item.episode, podcast: item.podcast);
+  }
 
   static String _keyOf(NowPlaying item) =>
       episodeKey(item.podcast.feedUrl, item.episode.guid);
@@ -96,14 +97,14 @@ class InMemoryQueueStore implements QueueStore {
   NowPlaying? current;
 
   @override
-  Future<NowPlaying?> loadCurrent() async => current;
-
-  @override
-  Future<void> saveCurrent(NowPlaying? current) async => this.current = current;
-
-  @override
   Future<List<NowPlaying>> load() async => saved;
 
   @override
+  Future<NowPlaying?> loadCurrent() async => current;
+
+  @override
   Future<void> save(List<NowPlaying> queue) async => saved = List.of(queue);
+
+  @override
+  Future<void> saveCurrent(NowPlaying? current) async => this.current = current;
 }

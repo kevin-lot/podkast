@@ -46,16 +46,14 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
   /// The speaker's volume, from 0 to 1; null when unknown.
   @override
   double? get volume;
-  @override
-  Future<void> setVolume(double volume);
+
+  /// Plays [item] on [target] from [from]; throws if the speaker can't be
+  /// reached or doesn't take the episode.
+  Future<void> cast(CastTarget target, NowPlaying item, Duration from);
 
   /// Each episode that played to its end on the speaker.
   Stream<NowPlaying> get finished => _finished.stream;
   final _finished = StreamController<NowPlaying>.broadcast();
-
-  /// For implementations: [item] ended on the speaker.
-  @protected
-  void reportFinished(NowPlaying item) => _finished.add(item);
 
   @override
   void dispose() {
@@ -63,16 +61,14 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
     super.dispose();
   }
 
-  Future<void> startDiscovery();
-  Future<void> stopDiscovery();
-
-  /// Plays [item] on [target] from [from]; throws if the speaker can't be
-  /// reached or doesn't take the episode.
-  Future<void> cast(CastTarget target, NowPlaying item, Duration from);
+  Future<void> pause();
 
   Future<void> play();
-  Future<void> pause();
-  Future<void> seekTo(Duration position);
+
+  /// For implementations: [item] ended on the speaker.
+  @protected
+  void reportFinished(NowPlaying item) => _finished.add(item);
+
   Future<void> seekBy(Duration offset) {
     var target = position + offset;
     if (target < Duration.zero) target = Duration.zero;
@@ -81,8 +77,15 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
     return seekTo(target);
   }
 
+  Future<void> seekTo(Duration position);
+  @override
+  Future<void> setVolume(double volume);
+  Future<void> startDiscovery();
+
   /// Ends casting; returns where the speaker was, to resume on the phone.
   Future<Duration> stopCasting();
+
+  Future<void> stopDiscovery();
 }
 
 /// Whether [item] can be cast: online episodes only.
@@ -109,19 +112,19 @@ class NoCaster extends Caster {
   @override
   double? get volume => null;
   @override
+  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {}
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> play() async {}
+  @override
+  Future<void> seekTo(Duration position) async {}
+  @override
   Future<void> setVolume(double volume) async {}
   @override
   Future<void> startDiscovery() async {}
   @override
-  Future<void> stopDiscovery() async {}
-  @override
-  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {}
-  @override
-  Future<void> play() async {}
-  @override
-  Future<void> pause() async {}
-  @override
-  Future<void> seekTo(Duration position) async {}
-  @override
   Future<Duration> stopCasting() async => Duration.zero;
+  @override
+  Future<void> stopDiscovery() async {}
 }

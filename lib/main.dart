@@ -149,16 +149,6 @@ Future<void> main() async {
   );
 }
 
-/// Takes the files deleted from the podcasts folder out of the queue.
-Future<void> _unqueue(Playback playback, Set<Uri> audioUrls) async {
-  final queued = playback.upNext.value;
-  for (var i = queued.length - 1; i >= 0; i--) {
-    if (audioUrls.contains(queued[i].episode.audioUrl)) {
-      await playback.removeFromQueue(i);
-    }
-  }
-}
-
 /// just_audio has no Linux backend, so use libmpv. Returns why audio is off
 /// when libmpv is missing: the app still starts.
 String? _initDesktopAudioBackend() {
@@ -169,6 +159,16 @@ String? _initDesktopAudioBackend() {
     debugPrint('Audio backend unavailable: $e');
     return 'Audio playback needs libmpv. Install your system\'s mpv '
         'library package (e.g. mpv-libs or libmpv2).';
+  }
+}
+
+/// Takes the files deleted from the podcasts folder out of the queue.
+Future<void> _unqueue(Playback playback, Set<Uri> audioUrls) async {
+  final queued = playback.upNext.value;
+  for (var i = queued.length - 1; i >= 0; i--) {
+    if (audioUrls.contains(queued[i].episode.audioUrl)) {
+      await playback.removeFromQueue(i);
+    }
   }
 }
 
