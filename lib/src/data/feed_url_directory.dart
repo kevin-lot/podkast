@@ -48,16 +48,16 @@ class FeedUrlDirectory implements PodcastDirectory {
     if (term.contains('://')) return [(await _podcastAt(url)).show];
     // "dr.house" can be a name: search the directories too.
     Object? failure;
-    final (found, listed) = await (
-      _podcastAt(url).then<_Found?>(
-        (found) => found,
-        onError: (Object error) {
-          failure = error;
-          return null;
-        },
-      ),
-      _inner.search(term, max: max),
-    ).wait;
+    final address = _podcastAt(url).then<_Found?>(
+      (found) => found,
+      onError: (Object error) {
+        failure = error;
+        return null;
+      },
+    );
+    // Awaited apart, so that a directory error keeps its own type.
+    final listed = await _inner.search(term, max: max);
+    final found = await address;
     // A network failure may pass: the cache must ask again.
     if (found == null && _isTransient(failure)) return PartialResults(listed);
     if (found == null) return listed;
@@ -81,7 +81,12 @@ class FeedUrlDirectory implements PodcastDirectory {
     final parsed = Uri.tryParse(hasScheme ? text : 'https://$text');
     if (parsed == null || !_isWeb(parsed)) return null;
     // Dart percent-encodes a Unicode host, but the network needs punycode.
-    final host = Uri.decodeComponent(parsed.host);
+    final String host;
+    try {
+      host = Uri.decodeComponent(parsed.host);
+    } on FormatException {
+      return null;
+    }
     final url = parsed.replace(host: asciiHost(host));
     // With a scheme, an IP address or a local name with a dot is fine too.
     if (hasScheme) return url.host.contains('.') ? url : null;
@@ -134,7 +139,8 @@ class FeedUrlDirectory implements PodcastDirectory {
 
   /// A failure that can pass: the network, or the server for a moment.
   static bool _isTransient(Object? error) => switch (error) {
-    FeedException(statusCode: final int code) => code >= 500,
+    FeedException(statusCode: final int code) =>
+      code == 408 || code == 429 || code >= 500,
     FeedException() => identical(error, _unreachableError),
     _ => true,
   };

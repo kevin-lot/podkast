@@ -76,6 +76,7 @@ void main() {
         'ftp://a.fr/rss',
         'v1.2',
         'https://localhost/rss',
+        '%FF.fr/rss',
       ]) {
         expect(FeedUrlDirectory.webAddress(term), isNull, reason: term);
       }
@@ -239,11 +240,24 @@ void main() {
       MockClient((_) => throw http.ClientException('offline')),
     );
     final down = await search(MockClient((_) async => http.Response('', 503)));
+    final busy = await search(MockClient((_) async => http.Response('', 429)));
 
-    for (final results in [offline, down]) {
+    for (final results in [offline, down, busy]) {
       expect(results, isA<PartialResults>());
       expect(results.map((p) => p.title), ['Listed']);
     }
+  });
+
+  test('without a scheme, a directory error keeps its type', () async {
+    final failing = FeedUrlDirectory(
+      _Failing(const PodcastIndexException('down', statusCode: 401)),
+      http: MockClient((_) async => http.Response('', 404)),
+    );
+
+    await expectLater(
+      failing.search('a.fr/rss'),
+      throwsA(isA<PodcastIndexException>()),
+    );
   });
 
   test('partial directory results stay partial', () async {
@@ -286,4 +300,17 @@ class _Directory implements PodcastDirectory {
 
   @override
   Future<List<Podcast>> trending({int max = 30}) async => results;
+}
+
+class _Failing implements PodcastDirectory {
+  _Failing(this.error);
+
+  final Object error;
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async =>
+      throw error;
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async => throw error;
 }
