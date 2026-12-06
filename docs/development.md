@@ -52,7 +52,8 @@ low effort). It runs `flutter pub upgrade`, then each major version one by
 one, with `mise run check` after each. It adds its commits to its open pull
 request (branch `deps/github-agentic-workflow`), or opens one; nothing when
 all is up to date. Its pull requests do not start the CI: start the CI by
-hand on the pull request, then read it like any other. Flutter itself is not updated: change it in `mise.toml`.
+hand on the pull request, then read it like any other. Flutter itself is
+not updated: change it in `mise.toml`.
 
 The agent job cannot push: the code of the new package versions
 (`build_runner`, the tests) runs without write access. A separate job pushes
