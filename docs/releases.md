@@ -1,7 +1,9 @@
 # Versions and releases
 
 `mise run apk` builds for 64-bit ARM phones only (almost all phones today):
-the APK is 24 MB instead of 66 MB. It sets the version from git.
+the APK is 24 MB instead of 66 MB. It sets the version from git. When one
+phone is connected, it installs the APK as an update. It does not install
+an older build over a newer one.
 
 The version comes from git tags, written in no file:
 

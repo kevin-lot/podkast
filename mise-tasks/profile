@@ -10,22 +10,16 @@ set -euo pipefail
 # Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/lib/version.sh
 source "$(dirname "$0")/lib/version.sh"
+# Gives installed_build.
+# shellcheck source=mise-tasks/lib/phone.sh
+source "$(dirname "$0")/lib/phone.sh"
 APK_PATH="build/app/outputs/flutter-apk/app-profile.apk"
-PACKAGE="me.kevinlot.podkast"
 
 # Builds the profile APK with the git version.
 # flutter run has no --build-number: build the APK first, then run it.
 build_profile_apk() {
   flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
     --dart-define=APP_VERSION="${VERSION}" --profile --target-platform android-arm64
-}
-
-# Prints the versionCode of the app on the phone <serial>, or nothing.
-installed_build() {
-  local serial=$1
-  # adb has no long form of -s.
-  adb -s "${serial}" shell dumpsys package "${PACKAGE}" \
-    | sed --quiet --regexp-extended 's/.*versionCode=([0-9]+).*/\1/p' | head --lines=1
 }
 
 # Stops if the phone <serial> has a newer build than this one.

@@ -51,9 +51,8 @@ Build and install on an Android phone:
 mise run apk
 ```
 
-```bash
-adb install -r build/app/outputs/flutter-apk/app-release.apk
-```
+The task installs the APK as an update when one phone is connected, so the
+app keeps its data. Without a phone, it only builds.
 
 To measure the app on the phone (profile mode, with DevTools):
 
