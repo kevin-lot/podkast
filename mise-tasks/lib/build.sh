@@ -1,6 +1,7 @@
 # shellcheck shell=bash
-# Sourced by the tasks that build the release APK (apk, release), after
-# lib/version.sh. Not a task: mise runs only the executable files.
+# Sourced by the tasks that build the release APK (local:deploy-apk and
+# local:create-release), after lib/version.sh. Not a task: mise runs only the
+# executable files.
 
 RELEASE_APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
 

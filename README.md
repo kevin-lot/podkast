@@ -45,10 +45,13 @@ On Linux, building needs libsecret (`libsecret-devel` on Fedora,
 `libsecret-1-dev` on Debian or Ubuntu). Audio needs libmpv (`mpv-libs` on
 Fedora, `libmpv2` on Debian or Ubuntu).
 
+The tasks under `local:` run only on this computer: they need the phone or
+the signing key. The CI runs the others.
+
 Build and install on an Android phone:
 
 ```bash
-mise run apk
+mise run local:deploy-apk
 ```
 
 The task installs the APK as an update when one phone is connected, so the
@@ -57,7 +60,7 @@ app keeps its data. Without a phone, it only builds.
 To measure the app on the phone (profile mode, with DevTools):
 
 ```bash
-mise run profile
+mise run local:run-profile
 ```
 
 Do not use `flutter run` on the phone: its build number is 1, so it

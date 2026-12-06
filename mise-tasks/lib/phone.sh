@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# Sourced by the tasks that put the app on the phone (apk, profile). Not a
-# task: mise runs only the executable files.
+# Sourced by the tasks that put the app on the phone (local:deploy-apk and
+# local:run-profile). Not a task: mise runs only the executable files.
 
 PACKAGE="me.kevinlot.podkast"
 

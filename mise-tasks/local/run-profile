@@ -4,15 +4,15 @@ set -euo pipefail
 
 # A build with a lower versionCode than the installed app is a downgrade:
 # Android refuses it, and flutter run then uninstalls the app, with all its
-# data. This task gives the build the git version (as apk), and stops
-# before the build when the phone has a newer build.
+# data. This task gives the build the git version, as local:deploy-apk does.
+# It stops before the build when the phone has a newer build.
 
 # Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/lib/version.sh
-source "$(dirname "$0")/lib/version.sh"
+source "$(dirname "$0")/../lib/version.sh"
 # Gives installed_build.
 # shellcheck source=mise-tasks/lib/phone.sh
-source "$(dirname "$0")/lib/phone.sh"
+source "$(dirname "$0")/../lib/phone.sh"
 APK_PATH="build/app/outputs/flutter-apk/app-profile.apk"
 
 # Builds the profile APK with the git version.

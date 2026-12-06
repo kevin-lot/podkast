@@ -140,7 +140,7 @@ void main() {
     expect(find.text('Nothing downloaded'), findsOneWidget);
     // The folder and the version are at the end of the list.
     await tester.scrollUntilVisible(find.text('Podkast dev'), 200);
-    // Not built by `mise run apk`: no version from a git tag.
+    // Not built by `mise run local:deploy-apk`: no version from a git tag.
     expect(find.text('Podkast dev'), findsOneWidget);
     expect(find.text('/music/Podcasts'), findsOneWidget);
     await tester.tap(find.text('Podcasts folder'));

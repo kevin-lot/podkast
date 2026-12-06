@@ -38,16 +38,17 @@ show. Read the file before changing its subject; update it with the code.
 - Tool versions come from `mise.toml` only (local and CI): to upgrade
   Flutter, change it there, then run `mise lock --platform linux-x64`: the
   CI installs only the versions of `mise.lock`.
-- Build the APK with `mise run apk` only: it sets the version from git.
-- On the phone, use `mise run apk` or `mise run profile`. Never run
-  `flutter run` or `flutter install` directly: a lower build number makes
+- Build the APK with `mise run local:deploy-apk` only: it sets the version
+  from git.
+- On the phone, use `mise run local:deploy-apk` or
+  `mise run local:run-profile`. Never run `flutter run` or `flutter install` directly: a lower build number makes
   flutter uninstall the app, and its data is lost.
 - No secret in the app or the repository: the user enters the Podcast
   Index key in the settings (`PodcastIndexKeyStore`). The old
   `podcast_index.json` may still be on the computer: never print it, never
   commit it.
 - Releases: a tag `v<version>` (minor for features, patch for fixes), then
-  `mise run release` (`docs/releases.md`). Tag, push and
+  `mise run local:create-release` (`docs/releases.md`). Tag, push and
   release only when the user asks.
 - `dependencies-github-agentic-workflow.md` is the source of its
   `.lock.yml`: change the `.md`, then run

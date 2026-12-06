@@ -163,8 +163,8 @@ Podkast has the pinned actions (f32f6e9) and actionlint (b845952).
   it, and `build_runner` or the tests run its code in the agent job. That
   code can:
   - read the token in `.git/config`, push to `main`, or push a tag
-    `v1.x.y`. The user then builds the APK from it (`mise run apk`,
-    `mise run release`), and installs it on the phone;
+    `v1.x.y`. The user then builds the APK from it
+    (`mise run local:deploy-apk`, `mise run local:create-release`), and installs it on the phone;
   - read `ANTHROPIC_API_KEY` in the environment and send it out (not
     confirmed: it depends on what reaches the child processes).
 
@@ -262,7 +262,7 @@ Podkast has the pinned actions (f32f6e9) and actionlint (b845952).
   open pull requests.
 - The secret is used only in the step of the agent.
 - The release and its signing key stay on the computer of the user
-  (`mise run release`), not in the CI.
+  (`mise run local:create-release`), not in the CI.
 - The GAW agent: `contents: read`, a network allowlist, safe outputs with
   `protected-files`.
 

@@ -8,10 +8,10 @@ set -euo pipefail
 # previous tag.
 # Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/lib/version.sh
-source "$(dirname "$0")/lib/version.sh"
+source "$(dirname "$0")/../lib/version.sh"
 # Gives build_release_apk and RELEASE_APK_PATH.
 # shellcheck source=mise-tasks/lib/build.sh
-source "$(dirname "$0")/lib/build.sh"
+source "$(dirname "$0")/../lib/build.sh"
 OUTPUT_PATH="build/app/outputs/flutter-apk"
 
 # Builds the release APK and copies it to <apk_path>. It does not install it:
