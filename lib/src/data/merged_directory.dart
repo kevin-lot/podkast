@@ -7,7 +7,7 @@ import 'itunes_search_client.dart';
 import 'podcast_index_client.dart';
 
 /// Searches Apple (popular first) and Podcast Index (more shows) together.
-/// How the results merge: spec/behaviour.md.
+/// How the results merge: docs/behaviour.md.
 class MergedDirectory implements PodcastDirectory {
   MergedDirectory({required this._index, required this._apple});
 

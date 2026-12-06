@@ -14,7 +14,7 @@ on:
   push:
     branches: [main]
 
-# Read only, whatever the default of the repository (spec/security-audit.md,
+# Read only, whatever the default of the repository (docs/security-audit.md,
 # 7.4).
 permissions:
   contents: read
@@ -22,7 +22,7 @@ permissions:
 jobs:
   # The known advisories of the packages in pubspec.lock (mise run audit). A new advisory makes
   # the CI red: update the package, or accept the advisory in osv-scanner.toml with the reason
-  # (README.md, "Dependencies"). The dependency agent runs it too.
+  # (docs/development.md, "Dependencies"). The dependency agent runs it too.
   audit:
     name: Package advisories
     runs-on: ubuntu-latest

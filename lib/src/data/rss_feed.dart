@@ -210,7 +210,7 @@ String? _text(XmlElement parent, String name, {String? namespace}) {
 }
 
 /// An `http` or `https` URL, else null. A feed must not point the player at a
-/// local file or another protocol (spec/security-audit.md).
+/// local file or another protocol (docs/security-audit.md).
 Uri? _uri(String? value) {
   final trimmed = value?.trim();
   if (trimmed == null || trimmed.isEmpty) return null;
