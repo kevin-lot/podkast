@@ -19,7 +19,7 @@ class CachedPodcastDirectory implements PodcastDirectory {
 
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) => _cached(
-    'search:${term.trim().toLowerCase()}:$max',
+    'search:${_normalize(term)}:$max',
     () => _inner.search(term, max: max),
   );
 
@@ -48,5 +48,11 @@ class CachedPodcastDirectory implements PodcastDirectory {
       }, onError: (Object _) => forget()),
     );
     return future;
+  }
+
+  /// Names ignore case, but the path of an address does not.
+  static String _normalize(String term) {
+    final text = term.trim();
+    return text.contains('/') ? text : text.toLowerCase();
   }
 }

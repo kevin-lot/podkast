@@ -29,7 +29,8 @@ class FeedUrlDirectory implements PodcastDirectory {
   static List<Uri> announcedFeeds(String page, Uri pageUrl) => [
     for (final tag in _linkTag.allMatches(page))
       if (_rssHref(_attributes(tag[0]!)) case final String href)
-        ?_resolve(pageUrl, href),
+        if (_resolve(pageUrl, href) case final url?)
+          if (_isWeb(url)) url,
   ];
 
   @override
@@ -42,7 +43,8 @@ class FeedUrlDirectory implements PodcastDirectory {
       _podcastAt(url).then<Podcast?>((p) => p, onError: (Object _) => null),
       _inner.search(term, max: max),
     ).wait;
-    if (found == null) return listed;
+    // A failed address may work next time: the cache must not keep this.
+    if (found == null) return PartialResults(listed);
     final results = [found, ...listed.where((p) => p.feedUrl != found.feedUrl)];
     return listed is PartialResults ? PartialResults(results) : results;
   }
@@ -57,9 +59,12 @@ class FeedUrlDirectory implements PodcastDirectory {
     if (text.contains(RegExp(r'\s'))) return null;
     final hasScheme = text.contains('://');
     final url = Uri.tryParse(hasScheme ? text : 'https://$text');
-    if (url == null || !{'http', 'https'}.contains(url.scheme)) return null;
-    if (!RegExp(r'\.[a-z]{2,}$').hasMatch(url.host)) return null;
-    if (hasScheme) return url;
+    if (url == null || !_isWeb(url)) return null;
+    // With a scheme, an IP address or a local name with a dot is fine too.
+    if (hasScheme) return url.host.contains('.') ? url : null;
+    if (!RegExp(r'\.([a-z]{2,}|xn--[a-z0-9-]+)$').hasMatch(url.host)) {
+      return null;
+    }
     // "mr.robot" is a name: without a path, a host needs two dots.
     final hasPath = url.path.length > 1;
     if (!hasPath && '.'.allMatches(url.host).length < 2) return null;
@@ -104,6 +109,10 @@ class FeedUrlDirectory implements PodcastDirectory {
     return (body: body, url: finalUrl);
   }
 
+  /// An http or https [url] with a host: the client cannot fetch the others.
+  static bool _isWeb(Uri url) =>
+      {'http', 'https'}.contains(url.scheme) && url.host.isNotEmpty;
+
   static Future<Podcast> _parse(String body, Uri feedUrl) async {
     // Off the UI's isolate: a long-running show's feed is megabytes of XML.
     final feed = await Isolate.run(() => parseRssFeed(body, feedUrl: feedUrl));
@@ -125,7 +134,7 @@ class FeedUrlDirectory implements PodcastDirectory {
   Future<Podcast> _podcastAt(Uri url) async {
     final page = await _get(url);
     try {
-      return await _parse(page.body, url);
+      return await _parse(page.body, page.url);
     } on FeedException {
       // Not a feed: maybe a web page that announces one.
     }
@@ -135,7 +144,7 @@ class FeedUrlDirectory implements PodcastDirectory {
     }
     final feed = await _get(feeds.first);
     try {
-      return await _parse(feed.body, feeds.first);
+      return await _parse(feed.body, feed.url);
     } on FeedException {
       throw const FeedException('The podcast feed of this address is broken.');
     }

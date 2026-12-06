@@ -52,6 +52,15 @@ void main() {
       );
     });
 
+    test('reads IP addresses and internationalised domains', () {
+      for (final (term, url) in [
+        ('http://192.168.1.10/feed.xml', 'http://192.168.1.10/feed.xml'),
+        ('xn--80ak6aa92e.xn--p1ai/rss', 'https://xn--80ak6aa92e.xn--p1ai/rss'),
+      ]) {
+        expect(FeedUrlDirectory.webAddress(term), Uri.parse(url), reason: term);
+      }
+    });
+
     test('without a scheme, a name with one dot is not an address', () {
       for (final term in ['mr.robot', 'relire-tintin.le', 'a.fr/']) {
         expect(FeedUrlDirectory.webAddress(term), isNull, reason: term);
@@ -75,7 +84,8 @@ void main() {
     expect(
       FeedUrlDirectory.announcedFeeds(
         '$_page<link rel="stylesheet" href="a.css">'
-        "<link rel='alternate' type='application/atom+xml' href='/atom'>",
+        "<link rel='alternate' type='application/atom+xml' href='/atom'>"
+        '<link rel="alternate" type="application/rss+xml" href="feed://a/rss">',
         Uri.parse('https://relire-tintin.lepodcast.fr/'),
       ),
       [Uri.parse('https://relire-tintin.lepodcast.fr/rss?a=1&b=2')],
@@ -91,6 +101,25 @@ void main() {
     expect(results.single.feedUrl, Uri.parse('https://a.fr/rss'));
     expect(results.single.episodeCount, 1);
     expect(results.single.lastEpisodeAt, DateTime.utc(2026, 12, 6, 12, 34, 58));
+  });
+
+  test('a feed that redirects keeps its new address', () async {
+    final client = _Client((request) async {
+      if (request.url.toString() != 'http://a.fr/rss') {
+        return http.StreamedResponse(const Stream.empty(), 404);
+      }
+      return StreamedResponseWithUrl(
+        Stream.value(_feed.codeUnits),
+        200,
+        url: Uri.parse('https://a.fr/rss'),
+      );
+    });
+    final results = await FeedUrlDirectory(
+      _Directory(const []),
+      http: client,
+    ).search('http://a.fr/rss');
+
+    expect(results.single.feedUrl, Uri.parse('https://a.fr/rss'));
   });
 
   test('a web page gives the show of the feed it announces', () async {
@@ -184,6 +213,8 @@ void main() {
 
     expect(found.map((p) => p.title), ['Relire Tintin', 'Listed']);
     expect(notFound.map((p) => p.title), ['Listed']);
+    // The address may work next time: the cache must ask again.
+    expect(notFound, isA<PartialResults>());
   });
 
   test('partial directory results stay partial', () async {
@@ -205,6 +236,17 @@ void main() {
   });
 }
 
+/// A client that sends its responses as they are: MockClient drops their URL.
+class _Client extends http.BaseClient {
+  _Client(this.answer);
+
+  final Future<http.StreamedResponse> Function(http.BaseRequest) answer;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      answer(request);
+}
+
 class _Directory implements PodcastDirectory {
   _Directory(this.results);
 
@@ -215,15 +257,4 @@ class _Directory implements PodcastDirectory {
 
   @override
   Future<List<Podcast>> trending({int max = 30}) async => results;
-}
-
-/// A client that sends its responses as they are: MockClient drops their URL.
-class _Client extends http.BaseClient {
-  _Client(this.answer);
-
-  final Future<http.StreamedResponse> Function(http.BaseRequest) answer;
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) =>
-      answer(request);
 }
