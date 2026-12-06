@@ -3,10 +3,10 @@
 [tools]
 # Lint of the GitHub workflows and of the shell scripts (mise run check).
 actionlint = "1.7.12"
-flutter = "3.50.1-stable"
+flutter = "3.50.2-stable"
 # The known advisories of the packages in pubspec.lock (mise run audit).
 osv-scanner = "2.7.1"
-shellcheck = "0.11.0"
+shellcheck = "0.12.0"
 # Format of the shell scripts, with the options of .editorconfig (mise run check).
 shfmt = "3.15.0"
 # The security of the GitHub workflows (mise run check).
