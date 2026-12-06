@@ -109,6 +109,7 @@ Future<void> pickFromEpisodeMenu(
 /// the player, the folder and the disk; each can be replaced.
 Future<TestApp> pumpApp(
   WidgetTester tester, {
+  Backups Function(AppDatabase db)? backups,
   FakeDirectory? directory,
   ListeningHistory? history,
   LocalLibrary Function(AppDatabase db)? library,
@@ -197,7 +198,8 @@ Future<TestApp> pumpApp(
         storageSpaceProvider.overrideWithValue(storage ?? FakeStorageSpace()),
         settingsProvider.overrideWithValue(settings),
         backupsProvider.overrideWithValue(
-          Backups(db: db, settings: settings, supportFolder: supportFolder),
+          backups?.call(db) ??
+              Backups(db: db, settings: settings, supportFolder: supportFolder),
         ),
         appExitProvider.overrideWithValue(exitApp ?? () async {}),
         if (pickFile != null)
