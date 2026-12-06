@@ -44,6 +44,8 @@ many difficult cases:
 
 - A show that no directory lists cannot be found in the app.
 - The search code stays simple.
-- The commits of pull request #14 keep the code of the feature.
+- Main does not keep the code of the feature: the repository merges with
+  a squash. The pull request #14 on GitHub keeps its commits. Commit
+  484a4d6 has the last full version.
 - Propose the feature again only if many shows with working mp3 files are
   missing from the directories.

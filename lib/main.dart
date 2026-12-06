@@ -61,15 +61,17 @@ Future<void> main() async {
   );
   // The user's own Podcast Index key, entered in the settings.
   final podcastIndexKey = PodcastIndexKeyStore(const DeviceSecretStorage());
-  final (coverSeeds, _) = await (
-    CoverSeeds.load(db),
-    Future.wait([
-      downloads.load(),
-      history.load(),
-      podcastIndexKey.load(),
-      subscriptions.load(),
-    ]),
-  ).wait;
+  final seeds = CoverSeeds.load(db);
+  // Future.wait, not a record's wait: the error comes as it is, not in
+  // a ParallelWaitError.
+  await Future.wait([
+    downloads.load(),
+    history.load(),
+    podcastIndexKey.load(),
+    seeds,
+    subscriptions.load(),
+  ]);
+  final coverSeeds = await seeds;
   // The backup has no audio files: the newer ones have no row any more.
   if (restored) await downloads.deleteUnlisted();
 
