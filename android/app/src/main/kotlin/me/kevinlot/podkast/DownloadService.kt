@@ -19,6 +19,7 @@ class DownloadService : Service() {
         private const val EXTRA_COUNT = "count"
         private const val NOTIFICATION_ID = 2
 
+        // Starts the service, or updates the count of its notification.
         // Throws when Android refuses a foreground service: the app is in the background.
         fun hold(
             context: Context,

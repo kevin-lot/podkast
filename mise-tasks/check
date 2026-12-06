@@ -11,5 +11,6 @@ find mise-tasks -type f -exec shellcheck --external-sources {} +
 # Their format, with the options of .editorconfig.
 find mise-tasks -type f -exec shfmt --diff {} +
 dart format --output=none --set-exit-if-changed lib test
-flutter analyze
+# flutter analyze with the Dart plugin, then the other rules of Hardening.
+mise run hardening:check
 flutter test

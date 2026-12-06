@@ -71,8 +71,8 @@ Future<PodkastAudioHandler> initPlayback({
 /// Where to play an episode from: a downloaded file, or its URL.
 typedef AudioUriResolver = Uri Function(Podcast podcast, Episode episode);
 
-/// Bridges just_audio to `audio_service` (system media controls) and
-/// exposes the state the UI listens to through [Playback].
+/// Bridges just_audio to `audio_service` (system media controls) and to
+/// [Playback]. The queue methods are in [QueueControl].
 class PodkastAudioHandler extends BaseAudioHandler
     with
         SeekHandler,
