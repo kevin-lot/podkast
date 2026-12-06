@@ -52,7 +52,7 @@ void main() {
     await openPlayer(tester);
     expect(find.text('Welcome'), findsOneWidget);
 
-    await tester.tap(find.byType(ChapterLine));
+    await tester.tap(find.byTooltip('Chapters'));
     await settle(tester);
     expect(find.text('5:00'), findsOneWidget);
     await tester.tap(find.text('Sound null safety'));

@@ -14,12 +14,14 @@ const _maxTagBytes = 64 * 1024 * 1024;
 
 /// The chapters of [file]. Empty when it has no ID3v2.3 or v2.4 tag, or
 /// no chapters, or cannot be read.
-Future<List<Chapter>> id3Chapters(File file) async {
-  final tag = await _readTag(file);
-  if (tag == null) return const [];
-  // A tag with a cover has some MB: not on the isolate of the UI.
-  return Isolate.run(() => parseId3Chapters(tag));
-}
+Future<List<Chapter>> id3Chapters(File file) =>
+    // A tag with a cover has some MB: read and parse it off the UI isolate.
+    Isolate.run(
+      () => switch (_readTag(file)) {
+        final tag? => parseId3Chapters(tag),
+        null => const <Chapter>[],
+      },
+    );
 
 /// The chapters of an ID3v2 tag, header included. When a top-level `CTOC`
 /// exists, only the chapters it lists, also through nested `CTOC` frames.
@@ -147,24 +149,23 @@ List<String> _listed(_Toc toc, Map<String, _Toc> tocs, Set<String> seen) {
 }
 
 /// The ID3v2 tag at the start of [file], header included, in one buffer.
-Future<Uint8List?> _readTag(File file) async {
+Uint8List? _readTag(File file) {
   final RandomAccessFile raf;
   try {
-    raf = await file.open();
+    raf = file.openSync();
   } on FileSystemException {
     return null;
   }
   try {
-    final header = await raf.read(10);
+    final header = raf.readSync(10);
     final size = _tagSize(header);
     if (size == null) return null;
     final tag = Uint8List(10 + size)..setRange(0, 10, header);
-    final read = await raf.readInto(tag, 10);
-    return read == size ? tag : null;
+    return raf.readIntoSync(tag, 10) == size ? tag : null;
   } on FileSystemException {
     return null;
   } finally {
-    await raf.close();
+    raf.closeSync();
   }
 }
 

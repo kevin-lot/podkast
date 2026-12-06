@@ -30,29 +30,33 @@ class ChapterLine extends ConsumerWidget {
       duration: duration,
       child: !hasChapters
           ? const SizedBox(width: double.infinity)
-          : TextButton.icon(
-              icon: const Icon(Icons.toc),
-              label: AnimatedSwitcher(
-                duration: duration,
-                // The new title rises into place as the old one fades.
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(
-                    position: Tween(
-                      begin: const Offset(0, 0.5),
-                      end: Offset.zero,
-                    ).animate(animation),
-                    child: child,
+          // The label is the title: the tooltip tells what a tap does.
+          : Tooltip(
+              message: 'Chapters',
+              child: TextButton.icon(
+                icon: const Icon(Icons.toc),
+                label: AnimatedSwitcher(
+                  duration: duration,
+                  // The new title rises into place as the old one fades.
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween(
+                        begin: const Offset(0, 0.5),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: Text(
+                    current?.title ?? 'Chapters',
+                    key: ValueKey(current),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                child: Text(
-                  current?.title ?? 'Chapters',
-                  key: ValueKey(current),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                onPressed: () => showChapters(context, playback),
               ),
-              onPressed: () => showChapters(context, playback),
             ),
     );
   }
