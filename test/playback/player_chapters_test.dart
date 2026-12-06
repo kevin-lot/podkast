@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
@@ -114,4 +116,74 @@ void main() {
       expect(store.chapters.value, isEmpty);
     },
   );
+
+  test('a read of the feed that changes the chapters shows them', () async {
+    final nowPlaying = ValueNotifier<NowPlaying?>(item);
+    network.offline = true;
+    final store = chapters()..follow(nowPlaying);
+    await pumpEventQueue();
+    expect(store.chapters.value, _inFeed);
+
+    await db
+        .update(db.episodes)
+        .write(EpisodesCompanion(chapters: Value(encodeChapters(_newInFeed))));
+    await pumpEventQueue();
+    expect(store.chapters.value, _newInFeed);
+  });
+
+  test('a slow load that ends last does not replace a newer one', () async {
+    final slow = Completer<List<Chapter>>();
+    final nowPlaying = ValueNotifier<NowPlaying?>(item);
+    var reads = 0;
+    downloaded = Uri.file('/data/downloads/1.mp3');
+    final store = PlayerChapters(
+      audioUriFor: (_, _) => downloaded!,
+      db: db,
+      fetcher: network,
+      readFile: (_) => ++reads == 1 ? slow.future : Future.value(_inFile),
+    )..follow(nowPlaying);
+    await pumpEventQueue();
+
+    // A read of the feed reloads; this load ends first.
+    await db
+        .update(db.episodes)
+        .write(EpisodesCompanion(chapters: Value(encodeChapters(_newInFeed))));
+    await pumpEventQueue();
+    expect(store.chapters.value, _inFile);
+
+    slow.complete(const [Chapter(start: Duration.zero, title: 'Old')]);
+    await pumpEventQueue();
+    expect(store.chapters.value, _inFile);
+  });
+
+  test('on a Cast speaker, a downloaded episode takes the chapters of the '
+      'feed: the speaker streams from the server', () async {
+    final caster = FakeCaster();
+    final nowPlaying = ValueNotifier<NowPlaying?>(item);
+    downloaded = Uri.file('/data/downloads/1.mp3');
+    final store = chapters()..follow(nowPlaying, caster: caster);
+    await pumpEventQueue();
+    expect(store.chapters.value, _inFile);
+
+    await caster.cast(caster.speakers.single, item, Duration.zero);
+    await pumpEventQueue();
+    expect(store.chapters.value, _inJson);
+
+    await caster.stopCasting();
+    await pumpEventQueue();
+    expect(store.chapters.value, _inFile);
+    expect(network.asked, hasLength(1));
+  });
+
+  test('a failure leaves no chapters, and no uncaught error', () async {
+    final nowPlaying = ValueNotifier<NowPlaying?>(item);
+    final store = PlayerChapters(
+      audioUriFor: (_, _) => Uri.file('/data/downloads/1.mp3'),
+      db: db,
+      fetcher: network,
+      readFile: (_) async => throw StateError('broken parser'),
+    )..follow(nowPlaying);
+    await pumpEventQueue();
+    expect(store.chapters.value, isEmpty);
+  });
 }

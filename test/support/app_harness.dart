@@ -145,12 +145,13 @@ Future<TestApp> pumpApp(
     ),
     tempDirectory: '${downloadDir.path}/archive',
   );
+  final speaker = caster ?? NoCaster();
   final chapters = PlayerChapters(
     audioUriFor: (podcast, episode) =>
         downloads.localFileFor(podcast, episode) ?? episode.audioUrl,
     db: db,
     fetcher: chaptersFetcher ?? FakeChaptersFetcher(),
-  )..follow(playback.nowPlaying);
+  )..follow(playback.nowPlaying, caster: speaker);
   final podcastDirectory = directory ?? FakeDirectory();
   await tester.pumpWidget(
     ProviderScope(
@@ -168,7 +169,7 @@ Future<TestApp> pumpApp(
         localLibraryProvider.overrideWithValue(localLibrary),
         playerChaptersProvider.overrideWithValue(chapters),
         directoryProvider.overrideWithValue(podcastDirectory),
-        casterProvider.overrideWithValue(caster ?? NoCaster()),
+        casterProvider.overrideWithValue(speaker),
         ratingsProvider.overrideWithValue(
           AppleRatings(
             db: db,

@@ -83,12 +83,6 @@ Future<void> main() async {
     unavailableReason: _initDesktopAudioBackend(),
   );
 
-  final chapters = PlayerChapters(
-    audioUriFor: audioUriFor,
-    db: db,
-    fetcher: ChaptersFileClient(),
-  )..follow(playback.nowPlaying);
-
   final library = LocalLibrary(
     db: db,
     folderPreference: SharedPreferencesFolderPreference(),
@@ -112,6 +106,11 @@ Future<void> main() async {
   if (caster is GoogleCaster) unawaited(caster.init());
   // Progress saved, and the queue carrying on, while a speaker plays.
   CastSync(caster: caster, playback: playback).start();
+  final chapters = PlayerChapters(
+    audioUriFor: audioUriFor,
+    db: db,
+    fetcher: ChaptersFileClient(),
+  )..follow(playback.nowPlaying, caster: caster);
 
   final feeds = FeedRepository(db: db, fetcher: RssFeedClient());
   // Subscriptions older than 6 hours: now, and on every return to the app.

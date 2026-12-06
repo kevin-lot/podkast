@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../cast/caster.dart';
 import '../data/chapters_file.dart';
 import '../db/database.dart';
 import '../local/id3_chapters.dart';
@@ -36,21 +37,32 @@ class PlayerChapters {
 
   final _chapters = ValueNotifier<List<Chapter>>(const []);
 
+  /// The speaker that plays instead of the phone, if any.
+  Caster? _caster;
+
   /// The episode whose chapters load or show.
   NowPlaying? _current;
 
   /// Changes of the feed chapters of [_current].
   StreamSubscription<(String?, String?)>? _feedChanges;
 
+  /// The number of the last load: only its result shows.
+  var _lastLoad = 0;
+
+  /// Whether the last load was for the Cast speaker.
+  var _loadedForSpeaker = false;
+
   /// The chapters of the episode in the player, in order. Empty while they
   /// load, and for an episode without chapters.
   ValueListenable<List<Chapter>> get chapters => _chapters;
 
   /// Loads the chapters of each episode of [nowPlaying], and again when a
-  /// read of its feed changes them.
-  void follow(ValueListenable<NowPlaying?> nowPlaying) {
+  /// read of its feed changes them, or when [caster] starts or stops.
+  void follow(ValueListenable<NowPlaying?> nowPlaying, {Caster? caster}) {
+    _caster = caster;
     void changed() => _show(nowPlaying.value);
     nowPlaying.addListener(changed);
+    caster?.addListener(_onCaster);
     changed();
   }
 
@@ -58,7 +70,8 @@ class PlayerChapters {
   /// match it, also with ads inserted by the server.
   Future<List<Chapter>> load(NowPlaying item) async {
     final source = _audioUriFor(item.podcast, item.episode);
-    if (source.isScheme('file')) {
+    // A speaker streams from the server: the file can have other ads.
+    if (source.isScheme('file') && !_onSpeaker) {
       final inFile = await _readFile(File.fromUri(source));
       if (inFile.isNotEmpty) return inFile;
     }
@@ -119,12 +132,22 @@ class PlayerChapters {
         .distinct();
   }
 
+  bool get _onSpeaker => _caster?.isCasting ?? false;
+
+  void _onCaster() {
+    final item = _current;
+    if (item == null || _onSpeaker == _loadedForSpeaker) return;
+    _reload(item);
+  }
+
   void _reload(NowPlaying item) {
+    final number = ++_lastLoad;
+    _loadedForSpeaker = _onSpeaker;
     unawaited(
       load(item).then(
         (chapters) {
-          // Another episode may have come while these loaded.
-          if (_current == item) _chapters.value = chapters;
+          // A later load, or another episode, may have started meanwhile.
+          if (number == _lastLoad) _chapters.value = chapters;
         },
         onError: (Object e) =>
             debugPrint('Chapters of ${item.episode.title}: $e'),
@@ -145,9 +168,18 @@ class PlayerChapters {
     _chapters.value = const [];
     unawaited(_feedChanges?.cancel());
     _feedChanges = null;
-    if (item == null) return;
+    if (item == null) {
+      // A load in flight is for an episode gone.
+      _lastLoad++;
+      return;
+    }
     // The first value is the row as [load] reads it: only later ones count.
-    _feedChanges = _feedChapters(item).skip(1).listen((_) => _reload(item));
+    _feedChanges = _feedChapters(item)
+        .skip(1)
+        .listen(
+          (_) => _reload(item),
+          onError: (Object e) => debugPrint('Chapters of the feed: $e'),
+        );
     _reload(item);
   }
 }

@@ -93,6 +93,8 @@ episode, the first source that gives chapters wins:
 3. The Podlove Simple Chapters of the feed (`<psc:chapters>`).
 
 A streamed episode never uses source 1. A local file has only source 1.
+On a Cast speaker, a downloaded episode does not use source 1 either: the
+speaker streams the file of the server, which can have other ads.
 
 - The chapters file is downloaded when the episode plays, not when the
   feed is read. Its chapters stay in `Episodes.fetchedChapters`: the file
