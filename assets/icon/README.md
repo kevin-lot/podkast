@@ -2,7 +2,7 @@
 
 - `podkast.svg`: the icon (rounded square, gradient, a K whose stem is a
   microphone). Source of
-  `podkast.png` (in-app logo, Linux window icon) and the legacy Android
+  `podkast.png` (in-app logo) and the legacy Android
   `mipmap-*/ic_launcher.png`.
 - `podkast_foreground.svg`: the glyph alone, scaled into the adaptive-icon
   safe zone (66/108). Source of `mipmap-*/ic_launcher_foreground.png`; the

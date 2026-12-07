@@ -25,15 +25,13 @@ import 'sleep_timer_control.dart';
 /// Where to play an episode from: a downloaded file, or its URL.
 typedef AudioUriResolver = Uri Function(Podcast podcast, Episode episode);
 
-/// Starts the background audio service and returns the [Playback]. With
-/// [unavailableReason], play shows that reason instead of a crash.
+/// Starts the background audio service and returns the [Playback].
 Future<PodkastAudioHandler> initPlayback({
   required ListeningHistory history,
   required PodcastSoundStore sounds,
   AudioUriResolver? audioUriFor,
   NextPreloader? preloader,
   QueueStore? queueStore,
-  String? unavailableReason,
 }) async {
   final session = await AudioSession.instance;
   await session.configure(const AudioSessionConfiguration.speech());
@@ -41,20 +39,15 @@ Future<PodkastAudioHandler> initPlayback({
   final handler = await AudioService.init(
     builder: () {
       // Android's loudness enhancer, on the player's audio session.
-      final boost = defaultTargetPlatform == TargetPlatform.android
-          ? AndroidLoudnessBoost()
-          : null;
+      final boost = AndroidLoudnessBoost();
       return PodkastAudioHandler(
         audioUriFor: audioUriFor,
         boost: boost,
         history: history,
-        player: boost == null
-            ? null
-            : createAudioPlayer(pipeline: boost.pipeline),
+        player: createAudioPlayer(pipeline: boost.pipeline),
         preloader: preloader,
         queueStore: queueStore,
         sounds: sounds,
-        unavailableReason: unavailableReason,
       );
     },
     config: const AudioServiceConfig(
@@ -91,7 +84,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     QueueStore? queueStore,
     PodcastSoundStore? sounds,
     this.stopAfterPause = const Duration(minutes: 15),
-    this.unavailableReason,
     this._preloader,
   }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
        _boost = boost ?? const NoLoudnessBoost(),
@@ -148,9 +140,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// After this pause, the player stops and leaves the foreground, as Android
   /// expects. The episode stays in the mini player.
   final Duration stopAfterPause;
-
-  /// Why audio can't play on this device, if it can't.
-  final String? unavailableReason;
 
   final AudioUriResolver _audioUriFor;
   final LoudnessBoost _boost;
@@ -263,7 +252,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (_needsLoad && current != null) {
       return switchTo(current.episode, current.podcast);
     }
-    if (unavailableReason != null) return;
     if (_status.value.phase == PlayerPhase.completed) {
       await _player.seek(Duration.zero);
     }
@@ -360,7 +348,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     );
     mediaItem.add(item);
 
-    if (unavailableReason case final reason?) return fail(reason);
     final uri = _uriOf(next);
     try {
       await _player.setAudioSource(

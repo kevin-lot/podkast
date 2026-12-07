@@ -34,8 +34,7 @@ test/                  Same layout as lib/src; app/ tests the whole app
 
 ## How data is kept
 
-All data is in SQLite (drift), in `podkast.sqlite` in the app's data folder
-(`~/.local/share/me.kevinlot.podkast/` on Linux).
+All data is in SQLite (drift), in `podkast.sqlite` in the app's data folder.
 
 - **Feeds** are rows: `podcasts` and `episodes`. A page shows them at once.
   A feed is read again when its page opens (if older than 1 hour), on a

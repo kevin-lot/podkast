@@ -43,17 +43,3 @@ class AndroidAudioFilesPermission implements AudioFilesPermission {
   @override
   Future<LocalAccess> request() async => _map(await (await _resolve).request());
 }
-
-/// Desktop: the user's own files need no runtime permission.
-class NoPermissionNeeded implements AudioFilesPermission {
-  const NoPermissionNeeded();
-
-  @override
-  Future<LocalAccess> check() async => LocalAccess.granted;
-
-  @override
-  Future<void> openSettings() async {}
-
-  @override
-  Future<LocalAccess> request() async => LocalAccess.granted;
-}

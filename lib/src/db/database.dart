@@ -253,8 +253,7 @@ class AppleRatingCache extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
-  /// The app database, in the app's private data directory
-  /// (`~/.local/share/me.kevinlot.podkast` on Linux).
+  /// The app database, in the app's private data directory.
   factory AppDatabase.open() => AppDatabase(
     driftDatabase(
       name: 'podkast',

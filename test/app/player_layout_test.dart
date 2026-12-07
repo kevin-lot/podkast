@@ -1,5 +1,4 @@
-/// The texts of the players never overlap: on a phone and in a desktop
-/// window (Linux opens at 1280 × 720).
+/// The texts of the players never overlap, on a phone and on a tablet.
 library;
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -80,7 +79,7 @@ void main() {
     Size(412, 915), // A phone.
     Size(915, 412), // The phone on its side.
     Size(800, 600),
-    Size(1280, 720), // The Linux window.
+    Size(1280, 800), // A tablet on its side.
   ]) {
     testWidgets('no texts overlap in the players at $size', (tester) async {
       tester.view.physicalSize = size;

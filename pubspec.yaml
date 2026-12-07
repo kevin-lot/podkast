@@ -27,7 +27,6 @@ dependencies:
   device_info_plus: ^13.3.0
   drift: ^2.35.4
   drift_flutter: ^0.3.1
-  file: ^7.0.1
   file_selector: ^1.1.0
   flutter:
     sdk: flutter
@@ -37,10 +36,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   http: ^1.6.0
   just_audio: ^0.10.6
-  just_audio_media_kit: ^2.1.0
   material_color_utilities: ^0.13.0
   material_ui: ^1.12.0
-  media_kit_libs_linux: ^1.2.1
   path_provider: ^2.1.6
   permission_handler: ^13.0.2
   riverpod_annotation: ^4.0.8
@@ -70,7 +67,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    # App icon shown in the title bar and as the Linux window icon.
+    # App logo, shown in the app.
     - assets/icon/podkast.png
 
   # To add assets to your application, add an assets section, like this:

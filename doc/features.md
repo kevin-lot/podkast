@@ -89,8 +89,8 @@ What Podkast does, screen by screen.
 - The chapter line unfolds over the seek bar when the chapters come. At
   each new chapter, its title rises into place as the old one fades.
 - Between screens, the new one fades in from the right (Android 14's
-  transition, on Linux too). The back gesture of Android shows the screen
-  below as you swipe.
+  transition). The back gesture of Android shows the screen below as you
+  swipe.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 
@@ -107,27 +107,26 @@ What Podkast does, screen by screen.
 - Downloads: the list, the space used, delete.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>). They stay on the device,
-  encrypted with a key of the Android Keystore (the keyring on Linux), and
-  are not in the app: anyone with the APK could read them there.
+  encrypted with a key of the Android Keystore, and are not in the app: anyone with the APK could read them there.
 - Export the subscriptions as an OPML file in `Download/`, or import an OPML
   file from any podcast app.
 - The podcasts folder.
 
-## Save to computer (Linux only)
+## Save to phone
 
 The save icon on a podcast page copies every episode into the podcasts
 folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`, with `cover.jpg`. Use it
-when a podcast is over, to keep it if its server goes away. Saving again
-adds only the missing episodes. It waits 3 s between files and tries again
-when a server says it is busy (HTTP 429).
+when a podcast is over, to keep it if its server goes away. Before the
+save, the dialog shows the size and warns when the phone has too little
+free space. Saving again adds only the missing episodes. It waits 3 s
+between files and tries again when a server says it is busy (HTTP 429).
 
 ## Local podcasts
 
 Podkast also plays audio files on the device (MP3, M4A, AAC, Ogg, Opus,
 FLAC, WAV).
 
-- Folder: `Podcasts/` on the phone, `~/Podcasts` on Linux. Change it in
-  the settings.
+- Folder: `Podcasts/` on the phone. Change it in the settings.
 - Each subfolder is a podcast. Files in the root are "Local files".
 - Title, artist and cover come from the tags, else from the file name. A
   `cover.jpg` (or `folder`, `artwork`, `front`) in the folder is the show

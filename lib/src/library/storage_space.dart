@@ -1,8 +1,6 @@
 /// Free space on the device: see [StorageSpace].
 library;
 
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -12,7 +10,7 @@ abstract interface class StorageSpace {
   Future<int?> freeBytes(String path);
 }
 
-/// Android: `StatFs.availableBytes` (`MainActivity`). Linux: `df`.
+/// `StatFs.availableBytes`, in `MainActivity`.
 class DeviceStorageSpace implements StorageSpace {
   const DeviceStorageSpace();
 
@@ -21,22 +19,7 @@ class DeviceStorageSpace implements StorageSpace {
   @override
   Future<int?> freeBytes(String path) async {
     try {
-      if (Platform.isAndroid) {
-        return await _channel.invokeMethod<int>('freeBytes', {'path': path});
-      }
-      // The folder may not exist yet: its parent is on the same disk.
-      var dir = Directory(path);
-      while (!dir.existsSync() && dir.parent.path != dir.path) {
-        dir = dir.parent;
-      }
-      final result = await Process.run('df', [
-        '--output=avail',
-        '-B1',
-        dir.path,
-      ]);
-      if (result.exitCode != 0) return null;
-      final lines = (result.stdout as String).trim().split('\n');
-      return int.tryParse(lines.last.trim());
+      return await _channel.invokeMethod<int>('freeBytes', {'path': path});
     } on Exception catch (e) {
       debugPrint('Free space unknown at $path: $e');
       return null;

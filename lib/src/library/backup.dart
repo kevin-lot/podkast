@@ -32,7 +32,7 @@ const _partName = 'backup.part.sqlite';
 const _pendingName = 'restore-pending.sqlite';
 
 /// EPERM, EACCES and EEXIST: the name belongs to a file that the app cannot
-/// see or replace. The same numbers on Linux and Android.
+/// see or replace.
 const _refusedName = {1, 13, 17};
 
 /// Puts a staged backup in place of the database and the choices. Call it

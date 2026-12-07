@@ -9,10 +9,11 @@ here.
 
 ## Scope
 
-- Android (the user's phone) is the target. Linux is only a test
-  platform: when a feature cannot run on Linux, hide it there.
+- Android (the user's phone) is the only platform
+  ([decision 0004](design/decision/0004-android-only.md)). The tests run
+  on the computer, with fakes for the Android services.
 - Prefer the best Android solution (for example the native Google Cast
-  SDK). Do not add a workaround only for Linux.
+  SDK).
 - No HTTP server on the phone (for example to cast local files).
 - A Play Store release for a few people is not decided: ask before you
   plan for it or for other platforms.

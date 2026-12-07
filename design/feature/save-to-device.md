@@ -8,6 +8,9 @@ by hand, to keep it. `PodcastArchive` does this.
 
 ## Feature
 - The copy is made once. Nothing syncs with the online podcast.
+- Before the save, a dialog shows the number of episodes and their size.
+  When the phone has too little free space, it says so, and the button
+  becomes "Save anyway".
 - Saving again adds only the missing episodes: the names are the same each
   time.
 - The layout is read back by `LocalScanner`:
