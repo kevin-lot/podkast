@@ -77,6 +77,33 @@ void main() {
     expect(Directory('${root.path}/$folder').existsSync(), isFalse);
   });
 
+  testWidgets('the save button is right of Subscribed, as tall', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+
+    final save = find.byTooltip('Save to phone');
+    final subscribed = find.widgetWithText(OutlinedButton, 'Subscribed');
+    expect(
+      tester.getCenter(save).dx,
+      greaterThan(tester.getCenter(subscribed).dx),
+    );
+    expect(
+      tester.getCenter(save).dy,
+      moreOrLessEquals(tester.getCenter(subscribed).dy),
+    );
+    expect(
+      find.descendant(matching: save, of: find.byType(AppBar)),
+      findsNothing,
+    );
+    // The same height as Subscribed: they read as one row of buttons.
+    expect(
+      tester.getSize(find.widgetWithIcon(IconButton, Icons.save_alt)).height,
+      moreOrLessEquals(tester.getSize(subscribed).height, epsilon: 8),
+    );
+  });
+
   testWidgets('a podcast from the folder: nothing to save', (tester) async {
     await pumpApp(
       tester,

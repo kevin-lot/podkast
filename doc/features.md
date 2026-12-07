@@ -117,9 +117,10 @@ What Podkast does, screen by screen.
 
 ## Save to phone
 
-The save icon on a podcast page copies every episode into the podcasts
-folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`, with `cover.jpg`. Use it
-when a podcast is over, to keep it if its server goes away. Before the
+The save button, right of Subscribe on a podcast page, copies every
+episode into the podcasts folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`,
+with `cover.jpg`. Use it when a podcast is over, to keep it if its server
+goes away. Before the
 save, the dialog shows the size and warns when the phone has too little
 free space. Saving again adds only the missing episodes. It waits 3 s
 between files and tries again when a server says it is busy (HTTP 429).

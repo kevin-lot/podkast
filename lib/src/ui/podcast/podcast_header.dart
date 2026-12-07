@@ -1,4 +1,5 @@
-/// The top of a podcast’s page: artwork, author, Apple rating, subscribe button, description.
+/// The top of a podcast’s page: artwork, author, Apple rating, subscribe and
+/// save buttons, description.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +13,10 @@ import '../motion.dart';
 import '../subscribe_button.dart';
 
 class PodcastHeader extends StatelessWidget {
-  const PodcastHeader({super.key, required this.podcast});
+  const PodcastHeader({super.key, required this.podcast, this.onSave});
+
+  /// Saves the podcast to the phone; no save button when null.
+  final VoidCallback? onSave;
 
   final Podcast podcast;
 
@@ -51,7 +55,22 @@ class PodcastHeader extends StatelessWidget {
                     if (!podcast.feedUrl.isScheme('file')) ...[
                       _AppleRatingLine(podcast: podcast),
                       const SizedBox(height: 12),
-                      SubscribeButton(podcast: podcast),
+                      // On one line when they fit, else the save goes under.
+                      Wrap(
+                        crossAxisAlignment: .center,
+                        runSpacing: 8,
+                        spacing: 8,
+                        children: [
+                          SubscribeButton(podcast: podcast),
+                          if (onSave case final save?)
+                            // Outlined, as "Subscribed": a quiet action.
+                            IconButton.outlined(
+                              icon: const Icon(Icons.save_alt),
+                              onPressed: save,
+                              tooltip: 'Save to phone',
+                            ),
+                        ],
+                      ),
                     ],
                   ],
                 ),

@@ -137,18 +137,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           appBar: SwitchingAppBar(
             child: selection == null
                 ? AppBar(
-                    actions: [
-                      // A copy to keep, for online podcasts.
-                      if (feed != null &&
-                          all.isNotEmpty &&
-                          !podcast.feedUrl.isScheme('file'))
-                        IconButton(
-                          icon: const Icon(Icons.save_alt),
-                          onPressed: () =>
-                              saveToDevice(context, ref, podcast, all),
-                          tooltip: 'Save to phone',
-                        ),
-                    ],
                     key: const ValueKey('podcast-bar'),
                     title: Text(widget.podcast.title),
                   )
@@ -250,7 +238,16 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                     child: CustomScrollView(
                       slivers: [
                         SliverToBoxAdapter(
-                          child: PodcastHeader(podcast: podcast),
+                          child: PodcastHeader(
+                            // A copy to keep, for online podcasts.
+                            onSave:
+                                feed != null &&
+                                    all.isNotEmpty &&
+                                    !podcast.feedUrl.isScheme('file')
+                                ? () => saveToDevice(context, ref, podcast, all)
+                                : null,
+                            podcast: podcast,
+                          ),
                         ),
                         // Online podcasts only: a local folder is on the phone.
                         if (feed != null && !podcast.feedUrl.isScheme('file'))
