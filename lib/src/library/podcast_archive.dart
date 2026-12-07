@@ -14,6 +14,13 @@ import '../models/podcast.dart';
 import 'downloads.dart';
 import 'polite_fetcher.dart';
 
+/// File systems limit a name to 255 bytes. This leaves room for the date,
+/// the extension and the part suffix.
+const _maxNameBytes = 200;
+
+/// An older part file is a leftover: a copy in progress keeps writing to it.
+const _partStaleAfter = Duration(minutes: 5);
+
 /// A save in progress, or just ended.
 class ArchiveJob {
   ArchiveJob._(this.total, this._session);
@@ -59,6 +66,28 @@ class PodcastArchive extends ChangeNotifier {
   final PoliteFetcher _fetcher;
   final String _tempDirectory;
 
+  /// Deletes the hidden copies that an app killed during a save left. A
+  /// recent one may be a copy in progress; a file it cannot delete stays.
+  @visibleForTesting
+  static Future<void> deleteParts(Directory folder) async {
+    if (!folder.existsSync()) return;
+    final staleBefore = DateTime.now().subtract(_partStaleAfter);
+    try {
+      await for (final entity in folder.list()) {
+        final name = entity.path.split('/').last;
+        if (entity is! File || !_isPart(name)) continue;
+        try {
+          if (entity.lastModifiedSync().isAfter(staleBefore)) continue;
+          await entity.delete();
+        } on FileSystemException catch (e) {
+          debugPrint('Part file not deleted: $e');
+        }
+      }
+    } on FileSystemException catch (e) {
+      debugPrint('Part files not listed: $e');
+    }
+  }
+
   /// `2026-11-25 - Title.mp3`; without a date, `Title.mp3`.
   @visibleForTesting
   static String fileNameFor(Episode episode) {
@@ -94,6 +123,10 @@ class PodcastArchive extends ChangeNotifier {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (safe.length > 100) safe = safe.substring(0, 100).trim();
+    // File systems count bytes: a CJK character takes 3.
+    while (utf8.encode(safe).length > _maxNameBytes) {
+      safe = String.fromCharCodes(safe.runes.toList()..removeLast()).trim();
+    }
     safe = safe.replaceFirst(RegExp(r'[. ]+$'), '');
     return safe.isEmpty ? 'Untitled' : safe;
   }
@@ -155,15 +188,6 @@ class PodcastArchive extends ChangeNotifier {
     }
   }
 
-  /// Deletes the hidden copies that an app killed during a save left.
-  static Future<void> _deleteParts(Directory folder) async {
-    await for (final entity in folder.list()) {
-      final name = entity.path.split('/').last;
-      if (entity is! File || !name.startsWith('.')) continue;
-      if (name.contains('.part.')) await entity.delete();
-    }
-  }
-
   static String _extensionOf(String path) {
     final name = path.split('/').last;
     final dot = name.lastIndexOf('.');
@@ -172,6 +196,9 @@ class PodcastArchive extends ChangeNotifier {
 
   static String _hash(String text) =>
       sha1.convert(utf8.encode(text)).toString();
+
+  static bool _isPart(String name) =>
+      name.startsWith('.') && name.contains('.part.');
 
   static String _unique(String name, Set<String> used) {
     if (used.add(name.toLowerCase())) return name;
@@ -220,7 +247,8 @@ class PodcastArchive extends ChangeNotifier {
       _downloads.keepAliveFor(job, job.total);
       final folder = Directory(folderFor(root, podcast));
       await folder.create(recursive: true);
-      await _deleteParts(folder);
+      await deleteParts(folder);
+      await deleteParts(Directory(_coversDirectory));
       await _saveCover(session, podcast, folder.path);
       for (final (episode, path) in todo) {
         if (job.cancelled) break;

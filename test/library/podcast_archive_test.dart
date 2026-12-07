@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -95,6 +96,10 @@ void main() {
       'Trailer.mp3',
     );
     expect(PodcastArchive.safeFileName('a' * 150), hasLength(100));
+    // 90 Japanese characters take 270 bytes: too long for a file name.
+    final japanese = PodcastArchive.safeFileName('話' * 90);
+    expect(utf8.encode(japanese).length, lessThanOrEqualTo(200));
+    expect(japanese, '話' * 66);
   });
 
   test(
@@ -202,16 +207,41 @@ void main() {
   });
 
   test('a save deletes the hidden copies that a killed save left', () async {
+    final old = DateTime.now().subtract(const Duration(hours: 1));
     final left = File('${folder()}/.2026-01-01 - Episode 1.part.m4a')
-      ..createSync(recursive: true);
-    final mine = File('${folder()}/.mine.m4a')..createSync();
+      ..createSync(recursive: true)
+      ..setLastModifiedSync(old);
+    final cover = File('${temp.path}/covers/.abc.part.img')
+      ..createSync(recursive: true)
+      ..setLastModifiedSync(old);
+    // A copy in progress, maybe of another save into this folder.
+    final copying = File('${folder()}/.2026-03-01 - Other.part.m4a')
+      ..createSync();
+    final mine = File('${folder()}/.mine.m4a')
+      ..createSync()
+      ..setLastModifiedSync(old);
 
     await archive().save(_podcast, [
       _episode('2', date: DateTime(2026, 2, 1)),
     ], root: root);
 
     expect(left.existsSync(), isFalse);
+    expect(cover.existsSync(), isFalse);
+    expect(copying.existsSync(), isTrue);
     expect(mine.existsSync(), isTrue);
+  });
+
+  test('a part file it cannot delete stays, and nothing fails', () async {
+    final locked = Directory('${temp.path}/locked')..createSync();
+    final part = File('${locked.path}/.x.part.mp3')
+      ..createSync()
+      ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 1)));
+    Process.runSync('chmod', ['555', locked.path]);
+    addTearDown(() => Process.runSync('chmod', ['755', locked.path]));
+
+    await PodcastArchive.deleteParts(locked);
+
+    expect(part.existsSync(), isTrue);
   });
 
   test(

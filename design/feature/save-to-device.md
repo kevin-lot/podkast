@@ -21,8 +21,13 @@ by hand, to keep it. `PodcastArchive` does this.
 - A copy goes to a hidden file in the podcast folder, then takes its name.
   So a file cut short never gets into the folder under an episode name.
   The hidden file keeps an audio extension: Android's `Podcasts/` refuses
-  other files. A save first deletes the hidden files that a killed save
-  left. The cover is copied in the same way.
+  other files. The cover is copied in the same way.
+- A save first deletes the hidden files that a killed save left, in the
+  podcast folder and in the covers folder of the app. It keeps the files
+  of the last 5 minutes: another save may still write them. A file that
+  it cannot delete stays, and the save goes on.
+- A name is at most 100 characters and 200 bytes: file systems limit a
+  name to 255 bytes.
 - The save holds the download service (`DownloadKeepAlive`): it goes on
   with the screen off. The notification counts the episodes left.
 - Up to Android 10, the app asks for the storage write permission. From
