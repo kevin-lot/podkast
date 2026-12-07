@@ -155,6 +155,15 @@ class PodcastArchive extends ChangeNotifier {
     }
   }
 
+  /// Deletes the hidden copies that an app killed during a save left.
+  static Future<void> _deleteParts(Directory folder) async {
+    await for (final entity in folder.list()) {
+      final name = entity.path.split('/').last;
+      if (entity is! File || !name.startsWith('.')) continue;
+      if (name.contains('.part.')) await entity.delete();
+    }
+  }
+
   static String _extensionOf(String path) {
     final name = path.split('/').last;
     final dot = name.lastIndexOf('.');
@@ -208,33 +217,35 @@ class PodcastArchive extends ChangeNotifier {
     notifyListeners();
     try {
       // A save fetches for minutes: the screen may go off.
-      await _downloads.keepAliveWhile(() async {
-        final folder = Directory(folderFor(root, podcast));
-        await folder.create(recursive: true);
-        await _saveCover(session, podcast, folder.path);
-        for (final (episode, path) in todo) {
-          if (job.cancelled) break;
-          try {
-            await _saveEpisode(session, podcast, episode, path);
-            job.saved++;
-          } on FetchCancelled {
-            break;
-          } on HostLimited catch (e) {
-            debugPrint('Saving ${episode.audioUrl} failed: $e');
-            job.failed++;
-            job.limited++;
-          } on Exception catch (e) {
-            debugPrint('Saving ${episode.audioUrl} failed: $e');
-            job.failed++;
-          }
-          notifyListeners();
+      _downloads.keepAliveFor(job, job.total);
+      final folder = Directory(folderFor(root, podcast));
+      await folder.create(recursive: true);
+      await _deleteParts(folder);
+      await _saveCover(session, podcast, folder.path);
+      for (final (episode, path) in todo) {
+        if (job.cancelled) break;
+        try {
+          await _saveEpisode(session, podcast, episode, path);
+          job.saved++;
+        } on FetchCancelled {
+          break;
+        } on HostLimited catch (e) {
+          debugPrint('Saving ${episode.audioUrl} failed: $e');
+          job.failed++;
+          job.limited++;
+        } on Exception catch (e) {
+          debugPrint('Saving ${episode.audioUrl} failed: $e');
+          job.failed++;
         }
-      });
+        notifyListeners();
+        _downloads.keepAliveFor(job, job.total - job.handled);
+      }
     } on FileSystemException catch (e) {
       // The folder itself can't be written: every episode fails.
       debugPrint('Saving ${podcast.title} failed: $e');
       job.failed = job.total - job.saved;
     } finally {
+      _downloads.keepAliveFor(job, 0);
       _jobs.remove(podcast.feedUrl);
       notifyListeners();
     }
@@ -273,10 +284,10 @@ class PodcastArchive extends ChangeNotifier {
       await temp.parent.create(recursive: true);
       await session.fetchOnce(artwork, temp);
       try {
-        await temp.copy(inFolder.path);
+        await _copyInto(temp, inFolder.path);
       } on FileSystemException {
         await inApp.parent.create(recursive: true);
-        await temp.copy(inApp.path);
+        await _copyInto(temp, inApp.path);
       }
     } on Exception catch (e) {
       debugPrint('Cover of ${podcast.title} not saved: $e');

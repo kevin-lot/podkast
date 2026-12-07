@@ -192,9 +192,26 @@ void main() {
       keepAlive: keepAlive,
     );
 
-    await archive().save(_podcast, [_episode('1')], root: root);
+    await archive().save(_podcast, [
+      _episode('1', date: DateTime(2026, 1, 1)),
+      _episode('2', date: DateTime(2026, 2, 1)),
+    ], root: root);
 
-    expect(keepAlive.calls, ['hold 1', 'release']);
+    // The notification counts the episodes left.
+    expect(keepAlive.calls, ['hold 2', 'hold 1', 'release']);
+  });
+
+  test('a save deletes the hidden copies that a killed save left', () async {
+    final left = File('${folder()}/.2026-01-01 - Episode 1.part.m4a')
+      ..createSync(recursive: true);
+    final mine = File('${folder()}/.mine.m4a')..createSync();
+
+    await archive().save(_podcast, [
+      _episode('2', date: DateTime(2026, 2, 1)),
+    ], root: root);
+
+    expect(left.existsSync(), isFalse);
+    expect(mine.existsSync(), isTrue);
   });
 
   test(

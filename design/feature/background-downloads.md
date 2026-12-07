@@ -13,7 +13,8 @@ the screen is off. Without a foreground service, the downloads fail.
   app in the foreground.
 - Dart starts and stops the service (`DownloadKeepAlive`).
 - A [save of a podcast](save-to-device.md) holds the service too
-  (`DownloadManager.keepAliveWhile`).
+  (`DownloadManager.keepAliveFor`). The notification counts its episodes
+  left with the downloads.
 - [Notifications](../notifications.md) gives the channel of this
   notification, and the permission.
 

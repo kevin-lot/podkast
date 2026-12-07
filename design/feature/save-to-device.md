@@ -21,11 +21,15 @@ by hand, to keep it. `PodcastArchive` does this.
 - A copy goes to a hidden file in the podcast folder, then takes its name.
   So a file cut short never gets into the folder under an episode name.
   The hidden file keeps an audio extension: Android's `Podcasts/` refuses
-  other files.
+  other files. A save first deletes the hidden files that a killed save
+  left. The cover is copied in the same way.
 - The save holds the download service (`DownloadKeepAlive`): it goes on
-  with the screen off.
+  with the screen off. The notification counts the episodes left.
 - Up to Android 10, the app asks for the storage write permission. From
   Android 11, the app writes its own audio files without a permission.
+- Up to Android 10, the read and write permissions are one group. After
+  the update that added the write permission, the app asks for the group
+  again, also to read the folder.
 - The episodes are saved one at a time. A failed episode is counted, and
   the others go on.
 - Servers limit downloads, so fetches go through a `PoliteFetcher`:

@@ -141,6 +141,26 @@ void main() {
     expect(keepAlive.calls, ['hold 1', 'release']);
   });
 
+  test('a save\'s episodes add to the downloads in the service', () async {
+    final gate = Completer<void>();
+    final keepAlive = RecordingKeepAlive();
+    final downloads = DownloadManager(
+      db: db,
+      directory: dir.path,
+      httpClient: server(gate: gate),
+      keepAlive: keepAlive,
+    );
+
+    downloads.keepAliveFor('save', 5);
+    final running = downloads.download(_show, _episode);
+    await pumpEventQueue();
+    downloads.keepAliveFor('save', 0);
+    gate.complete();
+    await running;
+
+    expect(keepAlive.calls, ['hold 5', 'hold 6', 'hold 1', 'release']);
+  });
+
   test('downloads to a file and reports it as playable offline', () async {
     final downloads = manager(server());
     expect(downloads.localFileFor(_show, _episode), isNull);
