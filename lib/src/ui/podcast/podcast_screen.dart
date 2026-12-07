@@ -239,17 +239,17 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                       slivers: [
                         SliverToBoxAdapter(
                           child: PodcastHeader(
-                            // A copy to keep, for online podcasts. Not while
-                            // selecting, as in the top bar it was in.
+                            // A copy to keep, for online podcasts. A read-only
+                            // page downloads nothing.
                             onSave:
                                 feed != null &&
                                     all.isNotEmpty &&
                                     !podcast.feedUrl.isScheme('file') &&
-                                    !widget.readOnly &&
-                                    selection == null
+                                    !widget.readOnly
                                 ? () => saveToDevice(context, ref, podcast, all)
                                 : null,
                             podcast: podcast,
+                            saveEnabled: selection == null,
                           ),
                         ),
                         // Online podcasts only: a local folder is on the phone.

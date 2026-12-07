@@ -107,16 +107,25 @@ void main() {
     );
   });
 
-  testWidgets('no save while episodes are selected', (tester) async {
+  testWidgets('no save while episodes are selected, and nothing moves', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await openDartWeekly(tester);
-    await tester.longPress(find.text('Null safety deep dive'));
+    final episode = find.text('Null safety deep dive');
+    // Its row only: a check box comes in on the left.
+    final before = tester.getTopLeft(episode).dy;
+    IconButton save() =>
+        tester.widget(find.widgetWithIcon(IconButton, Icons.save_alt));
+
+    await tester.longPress(episode);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Save to phone'), findsNothing);
+    expect(save().onPressed, isNull);
+    expect(tester.getTopLeft(episode).dy, before);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Save to phone'), findsOneWidget);
+    expect(save().onPressed, isNotNull);
   });
 
   testWidgets('the save button stays in place when you subscribe', (
@@ -131,6 +140,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, 'Subscribe'), findsOneWidget);
     expect(tester.getCenter(save), before);
+  });
+
+  testWidgets('with Bold text, the width label is bold too', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(boldText: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+
+    // The shown label and the hidden one that sets the width: one weight.
+    final labels = tester
+        .widgetList<RichText>(
+          find.descendant(
+            matching: find.byType(RichText),
+            of: find.byType(OutlinedButton),
+          ),
+        )
+        .where((t) => t.text.toPlainText() == 'Subscribed');
+    expect(labels, hasLength(2));
+    for (final label in labels) {
+      expect(label.text.style?.fontWeight, FontWeight.bold);
+    }
   });
 
   testWidgets('the progress shows under the save button', (tester) async {

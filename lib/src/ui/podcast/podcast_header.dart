@@ -14,12 +14,21 @@ import '../subscribe_button.dart';
 import 'save_to_device.dart';
 
 class PodcastHeader extends StatelessWidget {
-  const PodcastHeader({super.key, required this.podcast, this.onSave});
+  const PodcastHeader({
+    super.key,
+    required this.podcast,
+    this.onSave,
+    this.saveEnabled = true,
+  });
 
   /// Saves the podcast to the phone; no save button when null.
   final VoidCallback? onSave;
 
   final Podcast podcast;
+
+  /// False during a selection: the button stays, disabled, so the episodes
+  /// do not move under the finger.
+  final bool saveEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +76,7 @@ class PodcastHeader extends StatelessWidget {
                             // Outlined, as "Subscribed": a quiet action.
                             IconButton.outlined(
                               icon: const Icon(Icons.save_alt),
-                              onPressed: save,
+                              onPressed: saveEnabled ? save : null,
                               tooltip: 'Save to phone',
                             ),
                         ],

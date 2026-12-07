@@ -7,6 +7,11 @@ import '../providers/services.dart';
 import '../providers/state.dart';
 import 'formatting.dart';
 
+const _subscribe = 'Subscribe';
+
+/// The longer label: [_Label] keeps its width.
+const _subscribed = 'Subscribed';
+
 /// Asks before unsubscribing from a podcast that has [downloaded] episodes,
 /// which will be deleted.
 Future<bool> confirmUnsubscribe(
@@ -70,12 +75,12 @@ class SubscribeButton extends ConsumerWidget {
     return subscribed
         ? OutlinedButton.icon(
             icon: const Icon(Icons.check),
-            label: const _Label('Subscribed'),
+            label: const _Label(_subscribed),
             onPressed: toggle,
           )
         : FilledButton.icon(
             icon: const Icon(Icons.add),
-            label: const _Label('Subscribe'),
+            label: const _Label(_subscribe),
             onPressed: toggle,
           );
   }
@@ -101,8 +106,13 @@ class _Label extends StatelessWidget {
         child: RichText(
           maxLines: 1,
           text: TextSpan(
-            style: DefaultTextStyle.of(context).style,
-            text: 'Subscribed',
+            // Bold as a Text is with the Android setting "Bold text".
+            style: DefaultTextStyle.of(context).style.copyWith(
+              fontWeight: MediaQuery.boldTextOf(context)
+                  ? FontWeight.bold
+                  : null,
+            ),
+            text: _subscribed,
           ),
           textScaler: MediaQuery.textScalerOf(context),
         ),
