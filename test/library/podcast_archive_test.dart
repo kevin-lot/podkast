@@ -22,8 +22,13 @@ final _podcast = Podcast(
 );
 
 /// Root ignores the file modes that the tests use to refuse a delete.
-final _runsAsRoot =
-    (Process.runSync('id', ['--user']).stdout as String).trim() == '0';
+final bool _runsAsRoot = () {
+  try {
+    return (Process.runSync('id', ['--user']).stdout as String).trim() == '0';
+  } on ProcessException {
+    return false;
+  }
+}();
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -112,6 +117,18 @@ void main() {
     );
     expect(name, '2026-11-05 - ${'話' * 79}.m4a');
     expect(utf8.encode(name).length, lessThanOrEqualTo(255));
+  });
+
+  test('a second long name with the same date still fits', () {
+    final targets = PodcastArchive.targets(root, _podcast, [
+      for (final id in ['1', '2'])
+        _episode(id, date: DateTime(2026, 11, 5), title: '話' * 90),
+    ]);
+    final names = [for (final (_, path) in targets) path.split('/').last];
+    expect(names.last, endsWith(' (2).m4a'));
+    for (final name in names) {
+      expect(utf8.encode(name).length, lessThanOrEqualTo(255));
+    }
   });
 
   test('a name that fits keeps all its characters', () {

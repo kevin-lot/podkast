@@ -129,9 +129,7 @@ class PodcastArchive extends ChangeNotifier {
       safe = safe.substring(0, end).trim();
     }
     // File systems count bytes: a CJK character takes 3.
-    while (utf8.encode(safe).length > maxBytes) {
-      safe = String.fromCharCodes(safe.runes.toList()..removeLast()).trim();
-    }
+    safe = _cutToBytes(safe, maxBytes);
     safe = safe.replaceFirst(RegExp(r'[. ]+$'), '');
     return safe.isEmpty ? 'Untitled' : safe;
   }
@@ -178,11 +176,12 @@ class PodcastArchive extends ChangeNotifier {
   static Future<void> _copyInto(File source, String path) async {
     final slash = path.lastIndexOf('/');
     final name = path.substring(slash + 1);
-    // Short, so a long name still fits; an audio extension, because
+    // Short, and one for each source; an audio extension, because
     // Android's Podcasts/ refuses other files.
     final part = File(
       '${path.substring(0, slash)}/'
-      '.${_hash(name).substring(0, 16)}.part${_extensionOf(name)}',
+      '.${_hash('${source.path}\n$path').substring(0, 16)}'
+      '.part${_extensionOf(name)}',
     );
     try {
       await source.copy(part.path);
@@ -191,6 +190,15 @@ class PodcastArchive extends ChangeNotifier {
       if (part.existsSync()) await part.delete();
       rethrow;
     }
+  }
+
+  /// [text] without its last characters, to at most [maxBytes] in UTF-8.
+  static String _cutToBytes(String text, int maxBytes) {
+    var cut = text;
+    while (utf8.encode(cut).length > maxBytes) {
+      cut = String.fromCharCodes(cut.runes.toList()..removeLast()).trim();
+    }
+    return cut;
   }
 
   static String _extensionOf(String path) {
@@ -212,7 +220,10 @@ class PodcastArchive extends ChangeNotifier {
     if (used.add(name.toLowerCase())) return name;
     final dot = name.lastIndexOf('.');
     for (var n = 2; ; n++) {
-      final candidate = '${name.substring(0, dot)} ($n)${name.substring(dot)}';
+      final suffix = ' ($n)${name.substring(dot)}';
+      // The suffix can push a long name past the limit.
+      final room = _maxNameBytes - suffix.length;
+      final candidate = '${_cutToBytes(name.substring(0, dot), room)}$suffix';
       if (used.add(candidate.toLowerCase())) return candidate;
     }
   }
@@ -315,7 +326,9 @@ class PodcastArchive extends ChangeNotifier {
     final inFolder = File('$folder/cover$extension');
     final inApp = savedCoverFile(_coversDirectory, folder);
     if (inFolder.existsSync() || inApp.existsSync()) return;
-    final temp = File('$_tempDirectory/cover-${_hash(folder)}.tmp');
+    // One for each podcast: two titles can give one folder.
+    final key = _hash('${podcast.feedUrl}\n$folder');
+    final temp = File('$_tempDirectory/cover-$key.tmp');
     try {
       await temp.parent.create(recursive: true);
       await session.fetchOnce(artwork, temp);
@@ -342,7 +355,8 @@ class PodcastArchive extends ChangeNotifier {
       await _copyInto(File.fromUri(file), path);
       return;
     }
-    final temp = File('$_tempDirectory/archive-${_hash(path)}.tmp');
+    final key = _hash('${podcast.feedUrl}\n$path');
+    final temp = File('$_tempDirectory/archive-$key.tmp');
     try {
       await temp.parent.create(recursive: true);
       await session.fetch(episode.audioUrl, temp);
