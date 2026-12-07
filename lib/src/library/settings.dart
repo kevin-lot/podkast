@@ -16,6 +16,35 @@ abstract interface class Settings {
   Future<void> setString(String key, String value);
 }
 
+/// In memory: tests.
+class MemorySettings implements Settings {
+  final values = <String, Object>{};
+
+  @override
+  Future<Map<String, Object?>> getAll() async => Map.of(values);
+
+  @override
+  Future<bool?> getBool(String key) async => values[key] as bool?;
+
+  @override
+  Future<String?> getString(String key) async => values[key] as String?;
+
+  @override
+  Future<void> replaceAll(Map<String, Object?> values) async {
+    this.values
+      ..clear()
+      ..addAll({
+        for (final MapEntry(:key, :value) in values.entries) key: ?value,
+      });
+  }
+
+  @override
+  Future<void> setBool(String key, bool value) async => values[key] = value;
+
+  @override
+  Future<void> setString(String key, String value) async => values[key] = value;
+}
+
 class SharedPreferencesSettings implements Settings {
   SharedPreferencesSettings({SharedPreferencesAsync? preferences})
     : _preferences = preferences ?? SharedPreferencesAsync();
@@ -54,33 +83,4 @@ class SharedPreferencesSettings implements Settings {
   @override
   Future<void> setString(String key, String value) =>
       _preferences.setString(key, value);
-}
-
-/// In memory: tests.
-class MemorySettings implements Settings {
-  final values = <String, Object>{};
-
-  @override
-  Future<Map<String, Object?>> getAll() async => Map.of(values);
-
-  @override
-  Future<bool?> getBool(String key) async => values[key] as bool?;
-
-  @override
-  Future<String?> getString(String key) async => values[key] as String?;
-
-  @override
-  Future<void> replaceAll(Map<String, Object?> values) async {
-    this.values
-      ..clear()
-      ..addAll({
-        for (final MapEntry(:key, :value) in values.entries) key: ?value,
-      });
-  }
-
-  @override
-  Future<void> setBool(String key, bool value) async => values[key] = value;
-
-  @override
-  Future<void> setString(String key, String value) async => values[key] = value;
 }

@@ -13,30 +13,20 @@ import '../../providers/services.dart';
 import '../queue_flight.dart';
 import 'download_episodes.dart';
 
-enum _EpisodeAction {
-  playNext,
-  removeFromQueue,
-  markPlayed,
-  markUnplayed,
-  download,
-  cancelDownload,
-  delete,
-}
-
 /// Queue and download actions for one episode.
 class EpisodeMenu extends ConsumerWidget {
   const EpisodeMenu({
     super.key,
+    required this.canDownload,
+    required this.download,
     required this.episode,
     required this.podcast,
-    required this.download,
-    required this.canDownload,
   });
 
+  final bool canDownload;
+  final DownloadInfo? download;
   final Episode episode;
   final Podcast podcast;
-  final DownloadInfo? download;
-  final bool canDownload;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -143,4 +133,14 @@ class EpisodeMenu extends ConsumerWidget {
       tooltip: 'More',
     );
   }
+}
+
+enum _EpisodeAction {
+  playNext,
+  removeFromQueue,
+  markPlayed,
+  markUnplayed,
+  download,
+  cancelDownload,
+  delete,
 }

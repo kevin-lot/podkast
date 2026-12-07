@@ -19,6 +19,13 @@ import 'podcast_stats.dart';
 class StoredFeeds {
   const StoredFeeds(this._db);
 
+  /// The episode keys that the queue, the player and downloads point at. Their
+  /// rows stay, even when gone from the feed.
+  static const inUseKeysSql =
+      'SELECT episode_key FROM downloads '
+      'UNION SELECT episode_key FROM queue_items '
+      'UNION SELECT episode_key FROM current_episode';
+
   final AppDatabase _db;
 
   static Episode episodeOf(EpisodeRow row) => Episode(
@@ -38,6 +45,48 @@ class StoredFeeds {
     sizeInBytes: row.sizeInBytes,
     title: row.title,
   );
+
+  static Podcast podcastOf(PodcastRow row) => Podcast(
+    artworkUrl: _uri(row.artworkUrl),
+    author: row.author,
+    description: row.description,
+    feedUrl: Uri.parse(row.feedUrl),
+    id: row.podcastIndexId,
+    itunesId: row.itunesId,
+    link: _uri(row.link),
+    title: row.title,
+  );
+
+  /// The row of [episode], [order]th in its feed.
+  static EpisodesCompanion rowOf(
+    Uri feedUrl,
+    Episode episode,
+    int order, {
+    required DateTime firstSeenAt,
+  }) => EpisodesCompanion.insert(
+    audioUrl: episode.audioUrl.toString(),
+    chapters: Value(
+      episode.chapters.isEmpty ? null : encodeChapters(episode.chapters),
+    ),
+    chaptersUrl: Value(episode.chaptersUrl?.toString()),
+    description: Value(episode.description),
+    durationMs: Value(episode.duration?.inMilliseconds),
+    episodeKey: episodeKey(feedUrl, episode.guid),
+    feedOrder: order,
+    feedUrl: feedUrl.toString(),
+    firstSeenAt: firstSeenAt,
+    guid: episode.guid,
+    imageUrl: Value(episode.imageUrl?.toString()),
+    link: Value(episode.link?.toString()),
+    mimeType: Value(episode.mimeType),
+    publishedAt: Value(episode.publishedAt),
+    // Back in the feed (or still there): not removed.
+    removedAt: const Value(null),
+    sizeInBytes: Value(episode.sizeInBytes),
+    title: episode.title,
+  );
+
+  static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
 
   /// The stored episodes of [keys], with their podcasts, by key; keys
   /// without a row are left out.
@@ -110,51 +159,11 @@ class StoredFeeds {
     );
   }
 
-  static Podcast podcastOf(PodcastRow row) => Podcast(
-    artworkUrl: _uri(row.artworkUrl),
-    author: row.author,
-    description: row.description,
-    feedUrl: Uri.parse(row.feedUrl),
-    id: row.podcastIndexId,
-    itunesId: row.itunesId,
-    link: _uri(row.link),
-    title: row.title,
-  );
-
   /// The stored feed, or null when never stored.
   Future<PodcastFeed?> read(Uri feedUrl) async {
     final row = await _row(feedUrl.toString());
     return row == null ? null : _feedOf(row);
   }
-
-  /// The row of [episode], [order]th in its feed.
-  static EpisodesCompanion rowOf(
-    Uri feedUrl,
-    Episode episode,
-    int order, {
-    required DateTime firstSeenAt,
-  }) => EpisodesCompanion.insert(
-    audioUrl: episode.audioUrl.toString(),
-    chapters: Value(
-      episode.chapters.isEmpty ? null : encodeChapters(episode.chapters),
-    ),
-    chaptersUrl: Value(episode.chaptersUrl?.toString()),
-    description: Value(episode.description),
-    durationMs: Value(episode.duration?.inMilliseconds),
-    episodeKey: episodeKey(feedUrl, episode.guid),
-    feedOrder: order,
-    feedUrl: feedUrl.toString(),
-    firstSeenAt: firstSeenAt,
-    guid: episode.guid,
-    imageUrl: Value(episode.imageUrl?.toString()),
-    link: Value(episode.link?.toString()),
-    mimeType: Value(episode.mimeType),
-    publishedAt: Value(episode.publishedAt),
-    // Back in the feed (or still there): not removed.
-    removedAt: const Value(null),
-    sizeInBytes: Value(episode.sizeInBytes),
-    title: episode.title,
-  );
 
   /// The stored feed, on every change; null while never stored. The tables are
   /// watched whole: an online feed reads again only when its row changed.
@@ -178,13 +187,6 @@ class StoredFeeds {
         .where((read) => !read.same)
         .map((read) => read.feed);
   }
-
-  /// The episode keys that the queue, the player and downloads point at. Their
-  /// rows stay, even when gone from the feed.
-  static const inUseKeysSql =
-      'SELECT episode_key FROM downloads '
-      'UNION SELECT episode_key FROM queue_items '
-      'UNION SELECT episode_key FROM current_episode';
 
   /// For each stored podcast, live: episodes started, not finished, and new
   /// (first seen after [Podcasts.seenAt], not started).
@@ -347,8 +349,6 @@ class StoredFeeds {
   Future<PodcastRow?> _row(String url) => (_db.select(
     _db.podcasts,
   )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
-
-  static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
 }
 
 /// A read of [StoredFeeds.watch]: the feed, or nothing new ([same]).

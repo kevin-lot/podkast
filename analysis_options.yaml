@@ -15,10 +15,12 @@ plugins:
   hardening:
     path: tools/hardening/tools/dart
     diagnostics:
+      declaration_order: true
       no_else: true
       short_comments: true
       sorted_arguments: true
       sorted_functions: true
+      sorted_parameters: true
   # Riverpod's own checks (missing ProviderScope, provider dependencies...).
   riverpod_lint: ^3.2.0
 

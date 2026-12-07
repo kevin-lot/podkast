@@ -1,3 +1,11 @@
+// Drift makes the schema from this file: no rule of Hardening changes it.
+// ignore_for_file: hardening/declaration_order
+// ignore_for_file: hardening/no_else
+// ignore_for_file: hardening/short_comments
+// ignore_for_file: hardening/sorted_arguments
+// ignore_for_file: hardening/sorted_functions
+// ignore_for_file: hardening/sorted_parameters
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';

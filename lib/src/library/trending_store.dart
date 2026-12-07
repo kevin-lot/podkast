@@ -19,10 +19,10 @@ class TrendingStore {
     this.maxAge = const Duration(hours: 1),
   }) : _clock = clock ?? DateTime.now;
 
+  final Duration maxAge;
+  final DateTime Function() _clock;
   final AppDatabase _db;
   final PodcastDirectory _directory;
-  final DateTime Function() _clock;
-  final Duration maxAge;
 
   /// Fetches the list again when it's stale (or [force]), and replaces the
   /// stored one. Throws on failure; the stored list stays.

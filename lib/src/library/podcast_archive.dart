@@ -18,14 +18,15 @@ import 'polite_fetcher.dart';
 class ArchiveJob {
   ArchiveJob._(this.total, this._session);
 
-  /// Episodes to save (those not in the folder yet).
-  final int total;
   int saved = 0;
   int failed = 0;
 
   /// Of [failed], those a server refused for asking too much (HTTP 429):
   /// worth saving again later.
   int limited = 0;
+
+  /// Episodes to save (those not in the folder yet).
+  final int total;
 
   /// While a busy server is waited for: when the next try goes.
   DateTime? waitingUntil;
@@ -42,26 +43,21 @@ class ArchiveJob {
 /// server goes. Layout and rules: docs/behaviour.md.
 class PodcastArchive extends ChangeNotifier {
   PodcastArchive({
+    required this._coversDirectory,
     required this._downloads,
     required this._tempDirectory,
-    required this._coversDirectory,
     PoliteFetcher? fetcher,
   }) : _fetcher = fetcher ?? PoliteFetcher();
 
-  final DownloadManager _downloads;
-  final String _tempDirectory;
+  final _jobs = <Uri, ArchiveJob>{};
 
   /// Where a cover goes when the folder refuses images: see
   /// `savedCoverFile`.
   final String _coversDirectory;
-  final PoliteFetcher _fetcher;
-  final _jobs = <Uri, ArchiveJob>{};
 
-  /// Stops after the episode being saved, or at once while waiting.
-  void cancel(Podcast podcast) {
-    final job = _jobs[podcast.feedUrl];
-    job?._session.cancel();
-  }
+  final DownloadManager _downloads;
+  final PoliteFetcher _fetcher;
+  final String _tempDirectory;
 
   /// `2026-11-25 - Title.mp3`; without a date, `Title.mp3`.
   @visibleForTesting
@@ -79,9 +75,6 @@ class PodcastArchive extends ChangeNotifier {
   /// Where [podcast] goes under [root].
   static String folderFor(String root, Podcast podcast) =>
       '${_withoutSlash(root)}/${safeFileName(podcast.title)}';
-
-  /// The save of [podcast] in progress, if any.
-  ArchiveJob? jobFor(Podcast podcast) => _jobs[podcast.feedUrl];
 
   /// The episodes of [podcast] not in the folder yet.
   static List<Episode> missing(
@@ -104,6 +97,73 @@ class PodcastArchive extends ChangeNotifier {
     safe = safe.replaceFirst(RegExp(r'[. ]+$'), '');
     return safe.isEmpty ? 'Untitled' : safe;
   }
+
+  /// The file each episode goes to, oldest first; two episodes with the
+  /// same date and title get " (2)", " (3)".
+  static List<(Episode, String)> targets(
+    String root,
+    Podcast podcast,
+    List<Episode> episodes,
+  ) {
+    final folder = folderFor(root, podcast);
+    // Stable: undated episodes keep the feed's order, so names don't move.
+    final oldestFirst = [...episodes];
+    mergeSort(oldestFirst, compare: _byDate);
+    final used = <String>{};
+    return [
+      for (final episode in oldestFirst)
+        (episode, '$folder/${_unique(fileNameFor(episode), used)}'),
+    ];
+  }
+
+  static String _audioExtension(Episode episode) {
+    final fromUrl = _extensionOf(episode.audioUrl.path);
+    if (audioMimeTypes.containsKey(fromUrl)) return fromUrl;
+    for (final MapEntry(:key, :value) in audioMimeTypes.entries) {
+      if (value == episode.mimeType) return key;
+    }
+    return '.mp3';
+  }
+
+  /// Oldest first; undated last, in the feed's order.
+  static int _byDate(Episode a, Episode b) {
+    return switch ((a.publishedAt, b.publishedAt)) {
+      (final da?, final db?) => da.compareTo(db),
+      (null, null) => 0,
+      (null, _) => 1,
+      (_, null) => -1,
+    };
+  }
+
+  static String _extensionOf(String path) {
+    final name = path.split('/').last;
+    final dot = name.lastIndexOf('.');
+    return dot <= 0 ? '' : name.substring(dot).toLowerCase();
+  }
+
+  static String _hash(String text) =>
+      sha1.convert(utf8.encode(text)).toString();
+
+  static String _unique(String name, Set<String> used) {
+    if (used.add(name.toLowerCase())) return name;
+    final dot = name.lastIndexOf('.');
+    for (var n = 2; ; n++) {
+      final candidate = '${name.substring(0, dot)} ($n)${name.substring(dot)}';
+      if (used.add(candidate.toLowerCase())) return candidate;
+    }
+  }
+
+  static String _withoutSlash(String path) =>
+      path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+
+  /// Stops after the episode being saved, or at once while waiting.
+  void cancel(Podcast podcast) {
+    final job = _jobs[podcast.feedUrl];
+    job?._session.cancel();
+  }
+
+  /// The save of [podcast] in progress, if any.
+  ArchiveJob? jobFor(Podcast podcast) => _jobs[podcast.feedUrl];
 
   /// Saves the [episodes] of [podcast] not in [root] yet; resolves when
   /// done or cancelled, with the job's counts.
@@ -157,52 +217,6 @@ class PodcastArchive extends ChangeNotifier {
     }
     return job;
   }
-
-  /// The file each episode goes to, oldest first; two episodes with the
-  /// same date and title get " (2)", " (3)".
-  static List<(Episode, String)> targets(
-    String root,
-    Podcast podcast,
-    List<Episode> episodes,
-  ) {
-    final folder = folderFor(root, podcast);
-    // Stable: undated episodes keep the feed's order, so names don't move.
-    final oldestFirst = [...episodes];
-    mergeSort(oldestFirst, compare: _byDate);
-    final used = <String>{};
-    return [
-      for (final episode in oldestFirst)
-        (episode, '$folder/${_unique(fileNameFor(episode), used)}'),
-    ];
-  }
-
-  static String _audioExtension(Episode episode) {
-    final fromUrl = _extensionOf(episode.audioUrl.path);
-    if (audioMimeTypes.containsKey(fromUrl)) return fromUrl;
-    for (final MapEntry(:key, :value) in audioMimeTypes.entries) {
-      if (value == episode.mimeType) return key;
-    }
-    return '.mp3';
-  }
-
-  /// Oldest first; undated last, in the feed's order.
-  static int _byDate(Episode a, Episode b) {
-    return switch ((a.publishedAt, b.publishedAt)) {
-      (final da?, final db?) => da.compareTo(db),
-      (null, null) => 0,
-      (null, _) => 1,
-      (_, null) => -1,
-    };
-  }
-
-  static String _extensionOf(String path) {
-    final name = path.split('/').last;
-    final dot = name.lastIndexOf('.');
-    return dot <= 0 ? '' : name.substring(dot).toLowerCase();
-  }
-
-  static String _hash(String text) =>
-      sha1.convert(utf8.encode(text)).toString();
 
   /// Moves the fetched [temp] file to [path]: a rename when both are on
   /// the same disk (instant, and whole or not at all), else a copy.
@@ -271,16 +285,4 @@ class PodcastArchive extends ChangeNotifier {
       if (temp.existsSync()) await temp.delete();
     }
   }
-
-  static String _unique(String name, Set<String> used) {
-    if (used.add(name.toLowerCase())) return name;
-    final dot = name.lastIndexOf('.');
-    for (var n = 2; ; n++) {
-      final candidate = '${name.substring(0, dot)} ($n)${name.substring(dot)}';
-      if (used.add(candidate.toLowerCase())) return candidate;
-    }
-  }
-
-  static String _withoutSlash(String path) =>
-      path.endsWith('/') ? path.substring(0, path.length - 1) : path;
 }

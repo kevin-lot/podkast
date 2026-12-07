@@ -15,33 +15,33 @@ const boostLevels = [0, 5, 10, 15];
 /// How one podcast plays.
 @immutable
 class PodcastSound {
-  const PodcastSound({this.speed = 1.0, this.boostDb = 0});
-
-  final double speed;
-
-  /// Gain added to quiet podcasts, in dB; 0: none.
-  final int boostDb;
-
-  bool get isDefault => speed == 1.0 && boostDb == 0;
-
-  PodcastSound copyWith({double? speed, int? boostDb}) => PodcastSound(
-    boostDb: boostDb ?? this.boostDb,
-    speed: speed ?? this.speed,
-  );
-
-  Map<String, Object> toJson() => {'boostDb': boostDb, 'speed': speed};
+  const PodcastSound({this.boostDb = 0, this.speed = 1.0});
 
   factory PodcastSound.fromJson(Map<String, Object?> json) => PodcastSound(
     boostDb: (json['boostDb'] as num?)?.toInt() ?? 0,
     speed: (json['speed'] as num?)?.toDouble() ?? 1.0,
   );
 
-  @override
-  bool operator ==(Object other) =>
-      other is PodcastSound && other.speed == speed && other.boostDb == boostDb;
+  /// Gain added to quiet podcasts, in dB; 0: none.
+  final int boostDb;
+
+  final double speed;
 
   @override
   int get hashCode => Object.hash(speed, boostDb);
+
+  bool get isDefault => speed == 1.0 && boostDb == 0;
+
+  PodcastSound copyWith({int? boostDb, double? speed}) => PodcastSound(
+    boostDb: boostDb ?? this.boostDb,
+    speed: speed ?? this.speed,
+  );
+
+  Map<String, Object> toJson() => {'boostDb': boostDb, 'speed': speed};
+
+  @override
+  bool operator ==(Object other) =>
+      other is PodcastSound && other.speed == speed && other.boostDb == boostDb;
 }
 
 /// The speed and boost of each podcast, kept across runs. A change while a
@@ -51,8 +51,9 @@ class PodcastSoundStore extends ChangeNotifier {
 
   static const _key = 'playback.perPodcast';
 
-  final Settings _settings;
   final _byFeed = <Uri, PodcastSound>{};
+
+  final Settings _settings;
 
   /// Loads the saved choices. Call once at startup.
   Future<void> load() async {

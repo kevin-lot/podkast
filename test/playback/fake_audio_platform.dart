@@ -2,33 +2,9 @@ import 'dart:async';
 
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 
-/// Stand-in for the native just_audio backend: loading is instant and the
-/// position moves only on seek, so tests are deterministic.
-class FakeJustAudioPlatform extends JustAudioPlatform {
-  FakeJustAudioPlatform({this.duration = const Duration(minutes: 30)});
-
-  final Duration duration;
-  final players = <FakeAudioPlayerPlatform>[];
-
-  FakeAudioPlayerPlatform get player => players.single;
-
-  @override
-  Future<DisposePlayerResponse> disposePlayer(
-    DisposePlayerRequest request,
-  ) async => DisposePlayerResponse();
-
-  @override
-  Future<AudioPlayerPlatform> init(InitRequest request) async {
-    final player = FakeAudioPlayerPlatform(request.id, duration);
-    players.add(player);
-    return player;
-  }
-}
-
 class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   FakeAudioPlayerPlatform(super.id, this.duration);
 
-  final Duration duration;
   final _events = StreamController<PlaybackEventMessage>.broadcast();
 
   /// Every load, in order: (audio URL, initial position).
@@ -36,14 +12,26 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
 
   /// HTTP headers the player was asked to send, per load.
   final loadHeaders = <Map<String, String>?>[];
+
   Duration _position = Duration.zero;
   ProcessingStateMessage _state = ProcessingStateMessage.idle;
+
+  final Duration duration;
+
+  @override
+  Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
 
   /// Where the player is: moves on load and seek only.
   Duration get position => _position;
 
-  @override
-  Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
+  static UriAudioSourceMessage _uriSourceOf(AudioSourceMessage message) =>
+      switch (message) {
+        UriAudioSourceMessage() => message,
+        ConcatenatingAudioSourceMessage(:final children) => _uriSourceOf(
+          children.single,
+        ),
+        _ => throw UnsupportedError('${message.runtimeType}'),
+      };
 
   /// Simulates reaching the end of the episode.
   void complete() {
@@ -128,13 +116,28 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
       ),
     );
   }
+}
 
-  static UriAudioSourceMessage _uriSourceOf(AudioSourceMessage message) =>
-      switch (message) {
-        UriAudioSourceMessage() => message,
-        ConcatenatingAudioSourceMessage(:final children) => _uriSourceOf(
-          children.single,
-        ),
-        _ => throw UnsupportedError('${message.runtimeType}'),
-      };
+/// Stand-in for the native just_audio backend: loading is instant and the
+/// position moves only on seek, so tests are deterministic.
+class FakeJustAudioPlatform extends JustAudioPlatform {
+  FakeJustAudioPlatform({this.duration = const Duration(minutes: 30)});
+
+  final players = <FakeAudioPlayerPlatform>[];
+
+  final Duration duration;
+
+  FakeAudioPlayerPlatform get player => players.single;
+
+  @override
+  Future<DisposePlayerResponse> disposePlayer(
+    DisposePlayerRequest request,
+  ) async => DisposePlayerResponse();
+
+  @override
+  Future<AudioPlayerPlatform> init(InitRequest request) async {
+    final player = FakeAudioPlayerPlatform(request.id, duration);
+    players.add(player);
+    return player;
+  }
 }

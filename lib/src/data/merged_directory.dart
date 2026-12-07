@@ -6,13 +6,19 @@ import '../models/podcast.dart';
 import 'itunes_search_client.dart';
 import 'podcast_index_client.dart';
 
+typedef _Outcome = ({
+  List<Podcast> podcasts,
+  Object? error,
+  StackTrace? stackTrace,
+});
+
 /// Searches Apple (popular first) and Podcast Index (more shows) together.
 /// How the results merge: docs/behaviour.md.
 class MergedDirectory implements PodcastDirectory {
-  MergedDirectory({required this._index, required this._apple});
+  MergedDirectory({required this._apple, required this._index});
 
-  final PodcastDirectory _index;
   final PodcastSearch _apple;
+  final PodcastDirectory _index;
 
   /// [apple]'s order, then the rest of [index]; duplicates once, with
   /// [index]'s details.
@@ -40,6 +46,21 @@ class MergedDirectory implements PodcastDirectory {
     return merged;
   }
 
+  /// The same feed, whatever the scheme, case of the host or trailing slash.
+  static String _feedKey(Uri url) {
+    final path = url.path.endsWith('/')
+        ? url.path.substring(0, url.path.length - 1)
+        : url.path;
+    final query = url.hasQuery ? '?${url.query}' : '';
+    return '${url.host.toLowerCase()}$path$query';
+  }
+
+  static Future<_Outcome> _settle(Future<List<Podcast>> search) => search.then(
+    (podcasts) => (podcasts: podcasts, error: null, stackTrace: null),
+    onError: (Object error, StackTrace stackTrace) =>
+        (podcasts: const <Podcast>[], error: error, stackTrace: stackTrace),
+  );
+
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     final index = _settle(_index.search(term, max: max));
@@ -65,25 +86,4 @@ class MergedDirectory implements PodcastDirectory {
 
   @override
   Future<List<Podcast>> trending({int max = 30}) => _index.trending(max: max);
-
-  /// The same feed, whatever the scheme, case of the host or trailing slash.
-  static String _feedKey(Uri url) {
-    final path = url.path.endsWith('/')
-        ? url.path.substring(0, url.path.length - 1)
-        : url.path;
-    final query = url.hasQuery ? '?${url.query}' : '';
-    return '${url.host.toLowerCase()}$path$query';
-  }
-
-  static Future<_Outcome> _settle(Future<List<Podcast>> search) => search.then(
-    (podcasts) => (podcasts: podcasts, error: null, stackTrace: null),
-    onError: (Object error, StackTrace stackTrace) =>
-        (podcasts: const <Podcast>[], error: error, stackTrace: stackTrace),
-  );
 }
-
-typedef _Outcome = ({
-  List<Podcast> podcasts,
-  Object? error,
-  StackTrace? stackTrace,
-});

@@ -8,6 +8,15 @@ class TypeaheadDirectory implements PodcastDirectory {
 
   final PodcastDirectory _inner;
 
+  static String _normalize(String text) => text.toLowerCase().trim();
+
+  /// Words of [text], split on anything that isn't a letter or digit, so
+  /// "n'est" gives "n" and "est".
+  static Iterable<String> _words(String text) =>
+      _normalize(text)
+          .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+          .where((w) => w.isNotEmpty);
+
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     final words = term.trim().split(RegExp(r'\s+'));
@@ -45,13 +54,4 @@ class TypeaheadDirectory implements PodcastDirectory {
 
   @override
   Future<List<Podcast>> trending({int max = 30}) => _inner.trending(max: max);
-
-  static String _normalize(String text) => text.toLowerCase().trim();
-
-  /// Words of [text], split on anything that isn't a letter or digit, so
-  /// "n'est" gives "n" and "est".
-  static Iterable<String> _words(String text) =>
-      _normalize(text)
-          .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-          .where((w) => w.isNotEmpty);
 }

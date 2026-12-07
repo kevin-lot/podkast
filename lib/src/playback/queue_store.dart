@@ -27,6 +27,22 @@ class DatabaseQueueStore implements QueueStore {
   final AppDatabase _db;
   final StoredFeeds _stored;
 
+  /// [key]'s episode, or null when its row is gone (a deleted file).
+  static NowPlaying? _item(
+    Map<String, ({Podcast podcast, Episode episode})> items,
+    String key,
+  ) {
+    final item = items[key];
+    if (item == null) {
+      debugPrint('Queue: no episode for $key, left out');
+      return null;
+    }
+    return NowPlaying(episode: item.episode, podcast: item.podcast);
+  }
+
+  static String _keyOf(NowPlaying item) =>
+      episodeKey(item.podcast.feedUrl, item.episode.guid);
+
   @override
   Future<List<NowPlaying>> load() async {
     final rows = await (_db.select(
@@ -74,22 +90,6 @@ class DatabaseQueueStore implements QueueStore {
           ),
         );
   }
-
-  /// [key]'s episode, or null when its row is gone (a deleted file).
-  static NowPlaying? _item(
-    Map<String, ({Podcast podcast, Episode episode})> items,
-    String key,
-  ) {
-    final item = items[key];
-    if (item == null) {
-      debugPrint('Queue: no episode for $key, left out');
-      return null;
-    }
-    return NowPlaying(episode: item.episode, podcast: item.podcast);
-  }
-
-  static String _keyOf(NowPlaying item) =>
-      episodeKey(item.podcast.feedUrl, item.episode.guid);
 }
 
 class InMemoryQueueStore implements QueueStore {

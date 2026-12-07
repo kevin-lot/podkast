@@ -12,46 +12,34 @@ typedef ListeningCounts = ({int started, int unplayed, int fresh});
 @immutable
 class PodcastStats {
   const PodcastStats({
-    required this.total,
-    required this.played,
-    required this.started,
+    required this.cadence,
+    required this.downloaded,
+    required this.firstPublished,
     required this.left,
     required this.leftIsPartial,
-    required this.downloaded,
-    required this.cadence,
-    required this.firstPublished,
+    required this.played,
+    required this.started,
+    required this.total,
   });
 
-  final int total;
-  final int played;
+  /// Typical time between two episodes, when there are enough dates.
+  final Duration? cadence;
 
-  /// Started, not finished.
-  final int started;
+  final int downloaded;
+  final DateTime? firstPublished;
 
   /// Listening time left over the unplayed episodes.
   final Duration left;
 
   /// Some episodes have no known duration: [left] is a lower bound.
   final bool leftIsPartial;
-  final int downloaded;
 
-  /// Typical time between two episodes, when there are enough dates.
-  final Duration? cadence;
-  final DateTime? firstPublished;
+  final int played;
 
-  int get unplayed => total - played;
+  /// Started, not finished.
+  final int started;
 
-  @override
-  bool operator ==(Object other) =>
-      other is PodcastStats &&
-      other.total == total &&
-      other.played == played &&
-      other.started == started &&
-      other.left == left &&
-      other.leftIsPartial == leftIsPartial &&
-      other.downloaded == downloaded &&
-      other.cadence == cadence &&
-      other.firstPublished == firstPublished;
+  final int total;
 
   @override
   int get hashCode => Object.hash(
@@ -65,9 +53,23 @@ class PodcastStats {
     firstPublished,
   );
 
+  int get unplayed => total - played;
+
   @override
   String toString() =>
       'PodcastStats($played/$total played, $started started, $left left'
       '${leftIsPartial ? '+' : ''}, $downloaded offline, every $cadence, '
       'since $firstPublished)';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PodcastStats &&
+      other.total == total &&
+      other.played == played &&
+      other.started == started &&
+      other.left == left &&
+      other.leftIsPartial == leftIsPartial &&
+      other.downloaded == downloaded &&
+      other.cadence == cadence &&
+      other.firstPublished == firstPublished;
 }

@@ -12,16 +12,18 @@ import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 
-final _show = Podcast(
-  feedUrl: Uri.parse('https://example.com/feed.xml'),
-  title: 'Show',
-);
+final _bytes = List.generate(3000, (i) => i % 256);
+
 final _episode = Episode(
   audioUrl: Uri.parse('https://cdn.example.com/audio/ep1.MP3?token=x'),
   guid: 'ep-1',
   title: 'Episode 1',
 );
-final _bytes = List.generate(3000, (i) => i % 256);
+
+final _show = Podcast(
+  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  title: 'Show',
+);
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -37,7 +39,7 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  http.Client server({int status = 200, Completer<void>? gate}) =>
+  http.Client server({Completer<void>? gate, int status = 200}) =>
       MockClient.streaming((request, _) async {
         expect(request.headers['User-Agent'], startsWith('Podkast/'));
         Stream<List<int>> body() async* {

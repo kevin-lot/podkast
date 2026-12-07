@@ -16,11 +16,15 @@ import '../database.steps.dart';
 class JsonCopiesImporter {
   JsonCopiesImporter(this._db, this._schema, {required this.now});
 
+  /// Seconds since 1970: when the added episodes were "first seen".
+  final int now;
+
   final GeneratedDatabase _db;
   final Schema7 _schema;
 
-  /// Seconds since 1970: when the added episodes were "first seen".
-  final int now;
+  /// Unreadable: its row stays without an episode, skipped on load.
+  static void _skip(Object error) =>
+      debugPrint('Migration 7: skipping a copy: $error');
 
   Future<void> run() async {
     final copies = await _db
@@ -90,8 +94,4 @@ class JsonCopiesImporter {
           mode: InsertMode.insertOrIgnore,
         );
   }
-
-  /// Unreadable: its row stays without an episode, skipped on load.
-  static void _skip(Object error) =>
-      debugPrint('Migration 7: skipping a copy: $error');
 }

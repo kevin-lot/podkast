@@ -42,6 +42,38 @@ Future<void> togglePlay(WidgetRef ref, Playback playback) async {
   await playback.play();
 }
 
+/// Square artwork as large as the space it's given.
+class FittedArtwork extends StatelessWidget {
+  const FittedArtwork({super.key, required this.url});
+
+  final Uri? url;
+
+  @override
+  Widget build(BuildContext context) => FittedSquare(
+    builder: (side) => Artwork(size: side, url: url),
+  );
+}
+
+/// The largest centred square in its space, filled by [builder]. With [hug],
+/// only as high as the square, so a [Flexible] column puts the space elsewhere.
+class FittedSquare extends StatelessWidget {
+  const FittedSquare({super.key, required this.builder, this.hug = false});
+
+  final Widget Function(double side) builder;
+  final bool hug;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final side = box.biggest.shortestSide;
+      return Align(
+        heightFactor: hug ? 1 : null,
+        child: SizedBox.square(dimension: side, child: builder(side)),
+      );
+    },
+  );
+}
+
 /// What the mini player says when nothing is loaded.
 class IdleTitles extends StatelessWidget {
   const IdleTitles({super.key});
@@ -136,8 +168,41 @@ class PlayPauseButton extends ConsumerWidget {
     this.large = false,
   });
 
-  final Playback playback;
   final bool large;
+  final Playback playback;
+
+  static Widget _button({
+    required bool large,
+    required VoidCallback onPressed,
+    required bool playing,
+    required double size,
+    bool loading = false,
+  }) {
+    if (loading) {
+      return SizedBox.square(
+        dimension: size + 16,
+        child: Padding(
+          padding: EdgeInsets.all(large ? 14 : 12),
+          child: const CircularProgressIndicator(strokeWidth: 2.5),
+        ),
+      );
+    }
+    final tooltip = playing ? 'Pause' : 'Play';
+    final icon = SwapIcon(playing ? Icons.pause : Icons.play_arrow);
+    return large
+        ? IconButton.filled(
+            icon: icon,
+            iconSize: size,
+            onPressed: onPressed,
+            tooltip: tooltip,
+          )
+        : IconButton(
+            icon: icon,
+            iconSize: size,
+            onPressed: onPressed,
+            tooltip: tooltip,
+          );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -171,71 +236,6 @@ class PlayPauseButton extends ConsumerWidget {
       size: size,
     );
   }
-
-  static Widget _button({
-    required bool large,
-    required double size,
-    required bool playing,
-    required VoidCallback onPressed,
-    bool loading = false,
-  }) {
-    if (loading) {
-      return SizedBox.square(
-        dimension: size + 16,
-        child: Padding(
-          padding: EdgeInsets.all(large ? 14 : 12),
-          child: const CircularProgressIndicator(strokeWidth: 2.5),
-        ),
-      );
-    }
-    final tooltip = playing ? 'Pause' : 'Play';
-    final icon = SwapIcon(playing ? Icons.pause : Icons.play_arrow);
-    return large
-        ? IconButton.filled(
-            icon: icon,
-            iconSize: size,
-            onPressed: onPressed,
-            tooltip: tooltip,
-          )
-        : IconButton(
-            icon: icon,
-            iconSize: size,
-            onPressed: onPressed,
-            tooltip: tooltip,
-          );
-  }
-}
-
-/// Square artwork as large as the space it's given.
-class FittedArtwork extends StatelessWidget {
-  const FittedArtwork({super.key, required this.url});
-
-  final Uri? url;
-
-  @override
-  Widget build(BuildContext context) => FittedSquare(
-    builder: (side) => Artwork(size: side, url: url),
-  );
-}
-
-/// The largest centred square in its space, filled by [builder]. With [hug],
-/// only as high as the square, so a [Flexible] column puts the space elsewhere.
-class FittedSquare extends StatelessWidget {
-  const FittedSquare({super.key, required this.builder, this.hug = false});
-
-  final Widget Function(double side) builder;
-  final bool hug;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final side = box.biggest.shortestSide;
-      return Align(
-        heightFactor: hug ? 1 : null,
-        child: SizedBox.square(dimension: side, child: builder(side)),
-      );
-    },
-  );
 }
 
 /// Back 10 s, play/pause, forward 10 s: the full player's (large) and the
@@ -247,8 +247,8 @@ class TransportButtons extends ConsumerWidget {
     this.large = false,
   });
 
-  final Playback playback;
   final bool large;
+  final Playback playback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

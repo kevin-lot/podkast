@@ -81,18 +81,6 @@ int? _extendedHeaderSize(Uint8List body, int version) {
   return 4 + ByteData.sublistView(body).getUint32(0);
 }
 
-/// The size of the frame at [at]. Some writers put a plain size in a
-/// version 2.4 tag: it wins when only it ends on a frame boundary.
-int _frameSize(Uint8List body, int at, int version) {
-  final plain = ByteData.sublistView(body).getUint32(at + 4);
-  if (version != 4) return plain;
-  final syncsafe = _syncsafe(body, at + 4);
-  if (syncsafe == plain || _isBoundary(body, at + 10 + syncsafe)) {
-    return syncsafe;
-  }
-  return _isBoundary(body, at + 10 + plain) ? plain : syncsafe;
-}
-
 /// The frames from [start], with their data unsynchronised and without
 /// their extra bytes. Compressed and encrypted frames are left out.
 List<({Uint8List data, String id})> _frames(
@@ -120,6 +108,18 @@ List<({Uint8List data, String id})> _frames(
     frames.add((data: data, id: id));
   }
   return frames;
+}
+
+/// The size of the frame at [at]. Some writers put a plain size in a
+/// version 2.4 tag: it wins when only it ends on a frame boundary.
+int _frameSize(Uint8List body, int at, int version) {
+  final plain = ByteData.sublistView(body).getUint32(at + 4);
+  if (version != 4) return plain;
+  final syncsafe = _syncsafe(body, at + 4);
+  if (syncsafe == plain || _isBoundary(body, at + 10 + syncsafe)) {
+    return syncsafe;
+  }
+  return _isBoundary(body, at + 10 + plain) ? plain : syncsafe;
 }
 
 /// Whether a frame can end at [at]: the end of the tag, the padding, or

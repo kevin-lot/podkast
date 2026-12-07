@@ -1,6 +1,28 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+/// Bitrates in kbit/s, indexed by the 4-bit header field (0 = free, 15 = bad).
+const _bitratesV1 = {
+  1: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+  2: [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+  3: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+};
+
+const _bitratesV2 = {
+  1: [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+  2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  3: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+};
+
+const _sampleRates = {
+  _Version.mpeg1: [44100, 48000, 32000],
+  _Version.mpeg2: [22050, 24000, 16000],
+  _Version.mpeg25: [11025, 12000, 8000],
+};
+
+/// How far past the tags to look for the first frame.
+const _syncSearchWindow = 64 * 1024;
+
 /// The duration of an MP3 file, from its frame headers. The estimate of
 /// `audio_metadata_reader` is wrong for some LAME files (docs/behaviour.md).
 Duration? mp3Duration(File file) {
@@ -18,9 +40,6 @@ Duration? mp3Duration(File file) {
     raf.closeSync();
   }
 }
-
-/// How far past the tags to look for the first frame.
-const _syncSearchWindow = 64 * 1024;
 
 Duration? _duration(RandomAccessFile raf) {
   final length = raf.lengthSync();
@@ -148,41 +167,41 @@ int? _xingFrameCount(Uint8List b, int at) {
 
 enum _Version { mpeg1, mpeg2, mpeg25 }
 
-/// Bitrates in kbit/s, indexed by the 4-bit header field (0 = free, 15 = bad).
-const _bitratesV1 = {
-  1: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
-  2: [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
-  3: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
-};
-const _bitratesV2 = {
-  1: [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
-  2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
-  3: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
-};
-const _sampleRates = {
-  _Version.mpeg1: [44100, 48000, 32000],
-  _Version.mpeg2: [22050, 24000, 16000],
-  _Version.mpeg25: [11025, 12000, 8000],
-};
-
 class _FrameHeader {
   const _FrameHeader({
-    required this.version,
-    required this.layer,
     required this.bitrate,
-    required this.sampleRate,
-    required this.padding,
+    required this.layer,
     required this.mono,
+    required this.padding,
+    required this.sampleRate,
+    required this.version,
   });
-
-  final _Version version;
-  final int layer;
 
   /// In bit/s.
   final int bitrate;
-  final int sampleRate;
-  final bool padding;
+
+  final int layer;
   final bool mono;
+  final bool padding;
+  final int sampleRate;
+  final _Version version;
+
+  int get frameLength {
+    final pad = padding ? 1 : 0;
+    if (layer == 1) return (12 * bitrate ~/ sampleRate + pad) * 4;
+    final factor = layer == 3 && version != _Version.mpeg1 ? 72 : 144;
+    return factor * bitrate ~/ sampleRate + pad;
+  }
+
+  int get samplesPerFrame => switch (layer) {
+    1 => 384,
+    2 => 1152,
+    _ => version == _Version.mpeg1 ? 1152 : 576,
+  };
+
+  /// Layer III side information, between the header and the Xing tag.
+  int get sideInfoSize =>
+      version == _Version.mpeg1 ? (mono ? 17 : 32) : (mono ? 9 : 17);
 
   static _FrameHeader? parse(Uint8List b, int at) {
     if (at + 4 > b.length || b[at] != 0xFF || b[at + 1] & 0xE0 != 0xE0) {
@@ -219,21 +238,4 @@ class _FrameHeader {
       version: version,
     );
   }
-
-  int get samplesPerFrame => switch (layer) {
-    1 => 384,
-    2 => 1152,
-    _ => version == _Version.mpeg1 ? 1152 : 576,
-  };
-
-  int get frameLength {
-    final pad = padding ? 1 : 0;
-    if (layer == 1) return (12 * bitrate ~/ sampleRate + pad) * 4;
-    final factor = layer == 3 && version != _Version.mpeg1 ? 72 : 144;
-    return factor * bitrate ~/ sampleRate + pad;
-  }
-
-  /// Layer III side information, between the header and the Xing tag.
-  int get sideInfoSize =>
-      version == _Version.mpeg1 ? (mono ? 17 : 32) : (mono ? 9 : 17);
 }

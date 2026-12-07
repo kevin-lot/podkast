@@ -7,17 +7,14 @@ import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 
-final trendingPodcast = Podcast(
-  author: 'Alice',
-  feedUrl: Uri.parse('https://example.com/trending.xml'),
-  title: 'Trending Show',
-);
-
 final dartPodcast = Podcast(
   author: 'Bob',
   feedUrl: Uri.parse('https://example.com/dart.xml'),
   title: 'Dart Weekly',
 );
+
+/// Local show used by the On device tab tests.
+final localShow = localShowIn('/music/Podcasts');
 
 final nullSafetyEpisode = Episode(
   audioUrl: Uri.parse('https://example.com/1.mp3'),
@@ -35,8 +32,11 @@ final olderEpisode = Episode(
   title: 'Records and patterns',
 );
 
-/// Local show used by the On device tab tests.
-final localShow = localShowIn('/music/Podcasts');
+final trendingPodcast = Podcast(
+  author: 'Alice',
+  feedUrl: Uri.parse('https://example.com/trending.xml'),
+  title: 'Trending Show',
+);
 
 /// [localShow], as found in [folder].
 PodcastFeed localShowIn(String folder) {

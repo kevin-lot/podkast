@@ -55,8 +55,8 @@ class PodcastIndexKeyStore extends ChangeNotifier {
   static const _keyName = 'podcast_index_key';
   static const _secretName = 'podcast_index_secret';
 
-  final SecretStorage _storage;
   PodcastIndexCredentials? _credentials;
+  final SecretStorage _storage;
 
   /// The key and secret, null while none are entered.
   PodcastIndexCredentials? get credentials => _credentials;

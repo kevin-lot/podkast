@@ -22,6 +22,9 @@ import 'queue_store.dart';
 import 'remote_volume.dart';
 import 'sleep_timer_control.dart';
 
+/// Where to play an episode from: a downloaded file, or its URL.
+typedef AudioUriResolver = Uri Function(Podcast podcast, Episode episode);
+
 /// Starts the background audio service and returns the [Playback]. With
 /// [unavailableReason], play shows that reason instead of a crash.
 Future<PodkastAudioHandler> initPlayback({
@@ -68,9 +71,6 @@ Future<PodkastAudioHandler> initPlayback({
   return handler;
 }
 
-/// Where to play an episode from: a downloaded file, or its URL.
-typedef AudioUriResolver = Uri Function(Podcast podcast, Episode episode);
-
 /// Bridges just_audio to `audio_service` (system media controls) and to
 /// [Playback]. The queue methods are in [QueueControl].
 class PodkastAudioHandler extends BaseAudioHandler
@@ -84,15 +84,15 @@ class PodkastAudioHandler extends BaseAudioHandler
     implements Playback {
   PodkastAudioHandler({
     required this.history,
-    PodcastSoundStore? sounds,
+    AudioUriResolver? audioUriFor,
     LoudnessBoost? boost,
     AudioPlayer? player,
-    QueueStore? queueStore,
-    AudioUriResolver? audioUriFor,
-    this._preloader,
-    this.unavailableReason,
     this.preloadBefore = const Duration(minutes: 10),
+    QueueStore? queueStore,
+    PodcastSoundStore? sounds,
     this.stopAfterPause = const Duration(minutes: 15),
+    this.unavailableReason,
+    this._preloader,
   }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
        _boost = boost ?? const NoLoudnessBoost(),
        _player = player ?? createAudioPlayer(),
@@ -123,68 +123,70 @@ class PodkastAudioHandler extends BaseAudioHandler
     );
   }
 
+  late final AppLifecycleListener _lifecycle;
+  late final List<StreamSubscription<Object?>> _subscriptions;
+
+  /// The episode in [nowPlaying] was restored and not loaded in the player.
+  bool _needsLoad = false;
+
+  final _nowPlaying = ValueNotifier<NowPlaying?>(null);
+  final _status = ValueNotifier(const PlaybackStatus());
+  final _position = ValueNotifier(Duration.zero);
+
   @override
   final ListeningHistory history;
-
-  @override
-  final PodcastSoundStore sounds;
-
-  final LoudnessBoost _boost;
-
-  /// After this pause, the player stops and leaves the foreground, as Android
-  /// expects. The episode stays in the mini player.
-  final Duration stopAfterPause;
-  Timer? _pauseTimer;
-
-  @override
-  bool get canBoost => _boost is! NoLoudnessBoost;
-
-  final AudioPlayer _player;
-  @override
-  final QueueStore queueStore;
-  final AudioUriResolver _audioUriFor;
-
-  /// Fetches the next queued episode before its turn, if set.
-  final NextPreloader? _preloader;
 
   /// How long before the end of the episode the next one is fetched.
   final Duration preloadBefore;
 
+  @override
+  final QueueStore queueStore;
+
+  @override
+  final PodcastSoundStore sounds;
+
+  /// After this pause, the player stops and leaves the foreground, as Android
+  /// expects. The episode stays in the mini player.
+  final Duration stopAfterPause;
+
   /// Why audio can't play on this device, if it can't.
   final String? unavailableReason;
-  late final List<StreamSubscription<Object?>> _subscriptions;
-  late final AppLifecycleListener _lifecycle;
 
-  /// The episode in [nowPlaying] was restored and not loaded in the player.
-  bool _needsLoad = false;
+  final AudioUriResolver _audioUriFor;
+  final LoudnessBoost _boost;
+  Timer? _pauseTimer;
+  final AudioPlayer _player;
+
+  /// Fetches the next queued episode before its turn, if set.
+  final NextPreloader? _preloader;
 
   /// Where play starts after a seek before load: near the end, the saved
   /// progress would count as played and start over.
   Duration? _seekedBeforeLoad;
 
-  final _nowPlaying = ValueNotifier<NowPlaying?>(null);
-  final _status = ValueNotifier(const PlaybackStatus());
-  final _position = ValueNotifier(Duration.zero);
   @override
-  ValueListenable<NowPlaying?> get nowPlaying => _nowPlaying;
-
-  @override
-  ValueListenable<PlaybackStatus> get status => _status;
-
-  @override
-  ValueListenable<Duration> get position => _position;
+  bool get canBoost => _boost is! NoLoudnessBoost;
 
   @override
   NowPlaying? get inPlayer => _nowPlaying.value;
 
   @override
-  void broadcastState() => _broadcast();
+  Duration? get knownDuration => _status.value.duration;
+
+  @override
+  ValueListenable<NowPlaying?> get nowPlaying => _nowPlaying;
+
+  @override
+  ValueListenable<Duration> get position => _position;
+
+  @override
+  ValueListenable<PlaybackStatus> get status => _status;
 
   @override
   AudioPlayer get timedPlayer => _player;
 
   @override
-  Duration? get knownDuration => _status.value.duration;
+  void broadcastState() => _broadcast();
 
   Future<void> dispose() async {
     _pauseTimer?.cancel();

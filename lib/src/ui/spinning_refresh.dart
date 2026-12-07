@@ -12,19 +12,10 @@ import 'motion.dart';
 class SpinningRefresh extends StatefulWidget {
   const SpinningRefresh({
     super.key,
+    required this.child,
     required this.mark,
     required this.onRefresh,
-    required this.child,
   });
-
-  /// Shown in a circle of [size].
-  final Widget mark;
-  final RefreshCallback onRefresh;
-
-  /// The scroll view to pull.
-  final Widget child;
-
-  static const size = 40.0;
 
   /// How far to pull for a full turn and the full size: about where the
   /// refresh starts.
@@ -32,6 +23,16 @@ class SpinningRefresh extends StatefulWidget {
 
   /// Where it stops while the refresh runs, from the top.
   static const restsAt = 24.0;
+
+  static const size = 40.0;
+
+  /// The scroll view to pull.
+  final Widget child;
+
+  /// Shown in a circle of [size].
+  final Widget mark;
+
+  final RefreshCallback onRefresh;
 
   @override
   State<SpinningRefresh> createState() => _SpinningRefreshState();
@@ -43,10 +44,15 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     duration: const Duration(seconds: 1),
     vsync: this,
   );
-  RefreshIndicatorStatus? _status;
 
   /// How far the list is pulled past its top, in logical pixels.
   var _pull = 0.0;
+
+  RefreshIndicatorStatus? _status;
+
+  bool get _pulling =>
+      _status == RefreshIndicatorStatus.drag ||
+      _status == RefreshIndicatorStatus.armed;
 
   @override
   Widget build(BuildContext context) {
@@ -114,10 +120,6 @@ class _SpinningRefreshState extends State<SpinningRefresh>
       ],
     );
   }
-
-  bool get _pulling =>
-      _status == RefreshIndicatorStatus.drag ||
-      _status == RefreshIndicatorStatus.armed;
 
   @override
   void dispose() {

@@ -39,90 +39,21 @@ Route<void> slideUpRoute(
   useSafeArea: true,
 );
 
-/// A sheet that disposes the controller it is given (see [slideUpRoute]).
-class _SlideUpRoute extends ModalBottomSheetRoute<void> {
-  _SlideUpRoute({
-    required super.builder,
-    super.backgroundColor,
-    super.constraints,
-    super.enableDrag,
-    required super.isScrollControlled,
-    super.sheetAnimationStyle,
-    super.showDragHandle,
-    super.transitionAnimationController,
-    super.useSafeArea,
-  });
-
-  @override
-  void dispose() {
-    super.dispose();
-    transitionAnimationController?.dispose();
-  }
-}
-
-/// Closes the enclosing route when a list inside is pulled down past its
-/// top, so a sheet whose content scrolls can still be swiped away.
-class PullDownToClose extends StatefulWidget {
-  const PullDownToClose({super.key, required this.child});
-
-  final Widget child;
-
-  /// How far to pull past the top, in logical pixels.
-  static const threshold = 80.0;
-
-  @override
-  State<PullDownToClose> createState() => _PullDownToCloseState();
-}
-
-class _PullDownToCloseState extends State<PullDownToClose> {
-  var _pulled = 0.0;
-
-  @override
-  Widget build(BuildContext context) =>
-      NotificationListener(onNotification: _onScroll, child: widget.child);
-
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.depth != 0) return false;
-    switch (notification) {
-      case OverscrollNotification(:final overscroll, :final dragDetails)
-          when overscroll < 0 && dragDetails != null:
-        _pulled -= overscroll;
-        if (_pulled > PullDownToClose.threshold) {
-          _pulled = 0;
-          Navigator.of(context).maybePop();
-        }
-      case ScrollEndNotification():
-        _pulled = 0;
-      default:
-        break;
-    }
-    return false;
-  }
-}
-
-/// The line between rows of episode lists.
-class ListDivider extends StatelessWidget {
-  const ListDivider({super.key});
-
-  @override
-  Widget build(BuildContext context) => const Divider(height: 1);
-}
-
 /// A screen title with a muted count after it: "Subscriptions  12".
 class CountedTitle extends StatelessWidget {
   const CountedTitle({
     super.key,
-    required this.title,
     required this.count,
+    required this.title,
     this.style,
     this.tooltip,
   });
 
-  final String title;
-
   /// Hidden while unknown (e.g. before the first scan).
   final int? count;
+
   final TextStyle? style;
+  final String title;
 
   /// Says what [count] counts.
   final String? tooltip;
@@ -154,5 +85,74 @@ class CountedTitle extends StatelessWidget {
     return tooltip == null || count == null
         ? row
         : Tooltip(message: tooltip!, child: row);
+  }
+}
+
+/// The line between rows of episode lists.
+class ListDivider extends StatelessWidget {
+  const ListDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Divider(height: 1);
+}
+
+/// Closes the enclosing route when a list inside is pulled down past its
+/// top, so a sheet whose content scrolls can still be swiped away.
+class PullDownToClose extends StatefulWidget {
+  const PullDownToClose({super.key, required this.child});
+
+  /// How far to pull past the top, in logical pixels.
+  static const threshold = 80.0;
+
+  final Widget child;
+
+  @override
+  State<PullDownToClose> createState() => _PullDownToCloseState();
+}
+
+class _PullDownToCloseState extends State<PullDownToClose> {
+  var _pulled = 0.0;
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener(onNotification: _onScroll, child: widget.child);
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    switch (notification) {
+      case OverscrollNotification(:final overscroll, :final dragDetails)
+          when overscroll < 0 && dragDetails != null:
+        _pulled -= overscroll;
+        if (_pulled > PullDownToClose.threshold) {
+          _pulled = 0;
+          Navigator.of(context).maybePop();
+        }
+      case ScrollEndNotification():
+        _pulled = 0;
+      default:
+        break;
+    }
+    return false;
+  }
+}
+
+/// A sheet that disposes the controller it is given (see [slideUpRoute]).
+class _SlideUpRoute extends ModalBottomSheetRoute<void> {
+  _SlideUpRoute({
+    required super.builder,
+    required super.isScrollControlled,
+    super.backgroundColor,
+    super.constraints,
+    super.enableDrag,
+    super.sheetAnimationStyle,
+    super.showDragHandle,
+    super.transitionAnimationController,
+    super.useSafeArea,
+  });
+
+  @override
+  void dispose() {
+    super.dispose();
+    transitionAnimationController?.dispose();
   }
 }

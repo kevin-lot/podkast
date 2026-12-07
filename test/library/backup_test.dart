@@ -311,13 +311,6 @@ void main() {
   });
 }
 
-/// Writing the choices fails: a full disk, for example.
-class _FailingSettings extends MemorySettings {
-  @override
-  Future<void> replaceAll(Map<String, Object?> values) =>
-      Future.error(const FileSystemException('full'));
-}
-
 Matcher _message(Object matcher) =>
     isA<BackupException>().having((e) => e.message, 'message', matcher);
 
@@ -326,3 +319,10 @@ void _setPreferences(String path, String json) => sqlite3.open(path)
     json,
   ])
   ..close();
+
+/// Writing the choices fails: a full disk, for example.
+class _FailingSettings extends MemorySettings {
+  @override
+  Future<void> replaceAll(Map<String, Object?> values) =>
+      Future.error(const FileSystemException('full'));
+}

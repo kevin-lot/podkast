@@ -10,16 +10,28 @@ class DownloadPlan {
   DownloadPlan(this.episodes, {required this.freeBytes})
     : bytes = episodes.fold(0, (sum, e) => sum + estimatedBytes(e));
 
-  final List<Episode> episodes;
+  /// Room to keep free for the phone itself.
+  static const reserve = 1024 * 1024 * 1024;
 
   /// Estimated total, see [estimatedBytes].
   final int bytes;
 
+  final List<Episode> episodes;
+
   /// Free on the device, null when unknown (then nothing is asked).
   final int? freeBytes;
 
-  /// Room to keep free for the phone itself.
-  static const reserve = 1024 * 1024 * 1024;
+  /// Fits in the free space, reserve aside.
+  bool get fits => switch (freeBytes) {
+    null => true,
+    final free => bytes <= free,
+  };
+
+  /// Leaves less than [reserve] free.
+  bool get needsConfirmation => switch (freeBytes) {
+    null => false,
+    final free => bytes > free - reserve,
+  };
 
   /// The feed's size when it gives one, else from the duration at
   /// 128 kbit/s (podcasts are mostly 64 to 128), else 50 MB.
@@ -30,16 +42,4 @@ class DownloadPlan {
     }
     return 50 * 1000 * 1000;
   }
-
-  /// Leaves less than [reserve] free.
-  bool get needsConfirmation => switch (freeBytes) {
-    null => false,
-    final free => bytes > free - reserve,
-  };
-
-  /// Fits in the free space, reserve aside.
-  bool get fits => switch (freeBytes) {
-    null => true,
-    final free => bytes <= free,
-  };
 }

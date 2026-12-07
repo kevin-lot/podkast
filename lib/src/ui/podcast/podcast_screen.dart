@@ -25,6 +25,22 @@ import 'podcast_stats.dart';
 import 'save_to_device.dart';
 import 'selection_bar.dart';
 
+/// The feed's details, completed with what the directory knew (artwork,
+/// Podcast Index id) when the feed lacks them.
+Podcast _merge(Podcast? fromFeed, Podcast known) {
+  if (fromFeed == null) return known;
+  return Podcast(
+    artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,
+    author: fromFeed.author ?? known.author,
+    description: fromFeed.description ?? known.description,
+    feedUrl: known.feedUrl,
+    id: known.id,
+    itunesId: known.itunesId,
+    link: fromFeed.link ?? known.link,
+    title: fromFeed.title,
+  );
+}
+
 /// A podcast's details and episodes. Opened from Find podcasts it is
 /// [readOnly]: no play, queue, download or selection.
 class PodcastScreen extends ConsumerStatefulWidget {
@@ -41,13 +57,51 @@ class PodcastScreen extends ConsumerStatefulWidget {
   ConsumerState<PodcastScreen> createState() => _PodcastScreenState();
 }
 
-class _PodcastScreenState extends ConsumerState<PodcastScreen> {
-  FeedRefresh get _refresher =>
-      ref.read(feedRefreshProvider(widget.podcast).notifier);
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({required this.savedAt});
 
+  final DateTime savedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: colors.secondaryContainer,
+      ),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off, color: colors.onSecondaryContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Offline · episodes as of ${formatDate(savedAt)}. '
+              'Downloaded ones play without network.',
+              style: TextStyle(color: colors.onSecondaryContainer),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   /// Marks the podcast's episodes as seen (no longer new): read in
   /// [initState], as [dispose] can't use `ref`.
   late final Future<void> Function() _markSeen;
+
+  /// The episode touched last while selecting: where a range starts.
+  Episode? _anchor;
+
+  /// The selected episodes; null when not selecting.
+  Set<Episode>? _selection;
+
+  FeedRefresh get _refresher =>
+      ref.read(feedRefreshProvider(widget.podcast).notifier);
 
   @override
   Widget build(BuildContext context) {
@@ -241,12 +295,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     super.dispose();
   }
 
-  /// The selected episodes; null when not selecting.
-  Set<Episode>? _selection;
-
-  /// The episode touched last while selecting: where a range starts.
-  Episode? _anchor;
-
   @override
   void initState() {
     super.initState();
@@ -294,22 +342,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   });
 }
 
-/// The feed's details, completed with what the directory knew (artwork,
-/// Podcast Index id) when the feed lacks them.
-Podcast _merge(Podcast? fromFeed, Podcast known) {
-  if (fromFeed == null) return known;
-  return Podcast(
-    artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,
-    author: fromFeed.author ?? known.author,
-    description: fromFeed.description ?? known.description,
-    feedUrl: known.feedUrl,
-    id: known.id,
-    itunesId: known.itunesId,
-    link: fromFeed.link ?? known.link,
-    title: fromFeed.title,
-  );
-}
-
 /// In the read-only page (from "Find podcasts"): where to act on episodes.
 class _ReadOnlyHint extends StatelessWidget {
   const _ReadOnlyHint();
@@ -322,36 +354,4 @@ class _ReadOnlyHint extends StatelessWidget {
       style: Theme.of(context).textTheme.bodyMedium,
     ),
   );
-}
-
-class _OfflineBanner extends StatelessWidget {
-  const _OfflineBanner({required this.savedAt});
-
-  final DateTime savedAt;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: colors.secondaryContainer,
-      ),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          Icon(Icons.cloud_off, color: colors.onSecondaryContainer),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Offline · episodes as of ${formatDate(savedAt)}. '
-              'Downloaded ones play without network.',
-              style: TextStyle(color: colors.onSecondaryContainer),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

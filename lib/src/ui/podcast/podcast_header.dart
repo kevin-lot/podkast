@@ -80,6 +80,13 @@ class _AppleRatingLine extends ConsumerWidget {
 
   final Podcast podcast;
 
+  /// 534, 1.2K, 106K.
+  static String _compact(int n) {
+    if (n < 1000) return '$n';
+    final k = n / 1000;
+    return k < 10 ? '${k.toStringAsFixed(1)}K' : '${k.round()}K';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rating = ref.watch(appleRatingProvider(podcast)).value;
@@ -103,12 +110,5 @@ class _AppleRatingLine extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  /// 534, 1.2K, 106K.
-  static String _compact(int n) {
-    if (n < 1000) return '$n';
-    final k = n / 1000;
-    return k < 10 ? '${k.toStringAsFixed(1)}K' : '${k.round()}K';
   }
 }

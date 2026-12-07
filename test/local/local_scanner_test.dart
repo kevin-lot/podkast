@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 
+final _cover = File('test/fixtures/cover.png');
 final _tagged = File('test/fixtures/tagged.mp3');
 final _untagged = File('test/fixtures/untagged.mp3');
-final _cover = File('test/fixtures/cover.png');
 
 void main() {
   late Directory temp;
