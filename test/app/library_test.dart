@@ -200,6 +200,13 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
+    expect(
+      find.descendant(
+        matching: find.byIcon(Icons.crisis_alert_outlined),
+        of: find.byTooltip('Latest episodes'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Latest episodes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('No episodes yet'), findsOneWidget);

@@ -24,7 +24,7 @@ class RootScreen extends ConsumerWidget {
         appBar: AppBar(
           actions: [
             IconButton(
-              icon: const Icon(Icons.new_releases_outlined),
+              icon: const Icon(Icons.crisis_alert_outlined),
               onPressed: () =>
                   Navigator.of(context).push(LatestEpisodesScreen.route()),
               tooltip: 'Latest episodes',
