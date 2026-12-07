@@ -85,7 +85,7 @@ String _outcome(ArchiveJob job, String where) {
   return '$saved saved to $where.';
 }
 
-/// On the podcast's page while it's being saved: how far, and Stop.
+/// Under the save button while the podcast is being saved: how far, and Stop.
 class ArchiveBanner extends ConsumerWidget {
   const ArchiveBanner({super.key, required this.podcast});
 
@@ -103,7 +103,7 @@ class ArchiveBanner extends ConsumerWidget {
       null => '',
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+      padding: const EdgeInsets.only(top: 12),
       child: Row(
         children: [
           Expanded(

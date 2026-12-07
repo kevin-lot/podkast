@@ -11,6 +11,7 @@ import '../artwork.dart';
 import '../formatting.dart';
 import '../motion.dart';
 import '../subscribe_button.dart';
+import 'save_to_device.dart';
 
 class PodcastHeader extends StatelessWidget {
   const PodcastHeader({super.key, required this.podcast, this.onSave});
@@ -77,6 +78,9 @@ class PodcastHeader extends StatelessWidget {
               ),
             ],
           ),
+          // Under the save button: the progress of what it started.
+          if (!podcast.feedUrl.isScheme('file'))
+            ArchiveBanner(podcast: podcast),
           if (description != null) ...[
             const SizedBox(height: 16),
             Text(

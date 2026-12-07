@@ -261,9 +261,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                           SliverToBoxAdapter(
                             child: PodcastStatsCard(podcast: podcast),
                           ),
-                        SliverToBoxAdapter(
-                          child: ArchiveBanner(podcast: podcast),
-                        ),
                         if (refreshFailed && feed?.cachedAt != null)
                           SliverToBoxAdapter(
                             child: _OfflineBanner(savedAt: feed!.cachedAt!),

@@ -1,6 +1,7 @@
 /// Saving a whole podcast into the device folder, from its page.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/ui/podcast/feed_sources.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -31,12 +33,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openSaveDialog(WidgetTester tester) async {
+  Future<void> openSaveDialog(WidgetTester tester, {Future<void>? hold}) async {
     await pumpApp(
       tester,
-      downloadClient: MockClient(
-        (_) async => http.Response.bytes(List.filled(1024, 7), 200),
-      ),
+      downloadClient: MockClient((_) async {
+        await hold;
+        return http.Response.bytes(List.filled(1024, 7), 200);
+      }),
       library: (db) =>
           fakeLibrary(db: db, folder: MemoryFolderPreference(root.path)),
     );
@@ -102,6 +105,29 @@ void main() {
       tester.getSize(find.widgetWithIcon(IconButton, Icons.save_alt)).height,
       moreOrLessEquals(tester.getSize(subscribed).height, epsilon: 8),
     );
+  });
+
+  testWidgets('the progress shows under the save button', (tester) async {
+    final hold = Completer<void>();
+    await openSaveDialog(tester, hold: hold.future);
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    final saving = find.textContaining('Saving to phone');
+    await settleIo(tester, () => saving.evaluate().isNotEmpty);
+
+    // Next to the button that started it, before the rest of the page.
+    final bar = find.byType(LinearProgressIndicator);
+    expect(
+      tester.getTopLeft(saving).dy,
+      greaterThan(tester.getBottomLeft(find.byTooltip('Save to phone')).dy),
+    );
+    expect(
+      tester.getBottomLeft(bar).dy,
+      lessThan(tester.getTopLeft(find.byType(FeedSources)).dy),
+    );
+
+    hold.complete();
+    await settleIo(tester, () => saved.evaluate().isNotEmpty);
+    expect(saving, findsNothing);
   });
 
   testWidgets('a podcast from the folder: nothing to save', (tester) async {

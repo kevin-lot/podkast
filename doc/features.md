@@ -122,7 +122,8 @@ episode into the podcasts folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`,
 with `cover.jpg`. Use it when a podcast is over, to keep it if its server
 goes away. Before the
 save, the dialog shows the size and warns when the phone has too little
-free space. Saving again adds only the missing episodes. It waits 3 s
+free space. During the save, its progress and a Stop button show under
+the save button. Saving again adds only the missing episodes. It waits 3 s
 between files and tries again when a server says it is busy (HTTP 429).
 
 ## Local podcasts
