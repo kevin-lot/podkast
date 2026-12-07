@@ -166,7 +166,35 @@ void main() {
     await archive().save(_podcast, [episode], root: root);
 
     expect(fetched, [_podcast.artworkUrl]);
-    expect(names(), contains('2026-01-01 - Episode 1.m4a'));
+    expect(names(), ['2026-01-01 - Episode 1.m4a', 'cover.png']);
+  });
+
+  test('a copy that fails leaves no file, not even its hidden part', () async {
+    final episode = _episode('1', date: DateTime(2026, 1, 1));
+    await downloads.download(_podcast, episode);
+    // A folder in the way: the copy can't take the episode's name.
+    final blocker = Directory('${folder()}/2026-01-01 - Episode 1.m4a');
+    File('${blocker.path}/x').createSync(recursive: true);
+
+    final job = await archive().save(_podcast, [episode], root: root);
+
+    expect(job.failed, 1);
+    expect(names().where((name) => name.startsWith('.')), isEmpty);
+    expect(blocker.listSync().map((f) => f.uri.pathSegments.last), ['x']);
+  });
+
+  test('holds the download service while it saves', () async {
+    final keepAlive = RecordingKeepAlive();
+    downloads = DownloadManager(
+      db: db,
+      directory: '${temp.path}/downloads',
+      httpClient: server(),
+      keepAlive: keepAlive,
+    );
+
+    await archive().save(_podcast, [_episode('1')], root: root);
+
+    expect(keepAlive.calls, ['hold 1', 'release']);
   });
 
   test(

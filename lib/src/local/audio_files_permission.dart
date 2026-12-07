@@ -18,7 +18,7 @@ abstract interface class AudioFilesPermission {
 enum LocalAccess { unknown, granted, denied, permanentlyDenied }
 
 /// Android: `READ_MEDIA_AUDIO` from Android 13, `READ_EXTERNAL_STORAGE`
-/// before (where the audio permission doesn't exist).
+/// before. Up to Android 10, `storage` also asks to write, for a save.
 class AndroidAudioFilesPermission implements AudioFilesPermission {
   Future<Permission>? _permission;
 

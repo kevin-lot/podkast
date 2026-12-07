@@ -135,6 +135,26 @@ class PodcastArchive extends ChangeNotifier {
     };
   }
 
+  /// Copies [source] to [path] through a hidden file in the same folder:
+  /// a copy cut short never has the final name. The scanner skips it.
+  static Future<void> _copyInto(File source, String path) async {
+    final slash = path.lastIndexOf('/');
+    final name = path.substring(slash + 1);
+    final extension = _extensionOf(name);
+    // An audio extension: Android's Podcasts/ refuses other files.
+    final part = File(
+      '${path.substring(0, slash)}/'
+      '.${name.substring(0, name.length - extension.length)}.part$extension',
+    );
+    try {
+      await source.copy(part.path);
+      await part.rename(path);
+    } on FileSystemException {
+      if (part.existsSync()) await part.delete();
+      rethrow;
+    }
+  }
+
   static String _extensionOf(String path) {
     final name = path.split('/').last;
     final dot = name.lastIndexOf('.');
@@ -187,26 +207,29 @@ class PodcastArchive extends ChangeNotifier {
     job = _jobs[podcast.feedUrl] = ArchiveJob._(todo.length, session);
     notifyListeners();
     try {
-      final folder = Directory(folderFor(root, podcast));
-      await folder.create(recursive: true);
-      await _saveCover(session, podcast, folder.path);
-      for (final (episode, path) in todo) {
-        if (job.cancelled) break;
-        try {
-          await _saveEpisode(session, podcast, episode, path);
-          job.saved++;
-        } on FetchCancelled {
-          break;
-        } on HostLimited catch (e) {
-          debugPrint('Saving ${episode.audioUrl} failed: $e');
-          job.failed++;
-          job.limited++;
-        } on Exception catch (e) {
-          debugPrint('Saving ${episode.audioUrl} failed: $e');
-          job.failed++;
+      // A save fetches for minutes: the screen may go off.
+      await _downloads.keepAliveWhile(() async {
+        final folder = Directory(folderFor(root, podcast));
+        await folder.create(recursive: true);
+        await _saveCover(session, podcast, folder.path);
+        for (final (episode, path) in todo) {
+          if (job.cancelled) break;
+          try {
+            await _saveEpisode(session, podcast, episode, path);
+            job.saved++;
+          } on FetchCancelled {
+            break;
+          } on HostLimited catch (e) {
+            debugPrint('Saving ${episode.audioUrl} failed: $e');
+            job.failed++;
+            job.limited++;
+          } on Exception catch (e) {
+            debugPrint('Saving ${episode.audioUrl} failed: $e');
+            job.failed++;
+          }
+          notifyListeners();
         }
-        notifyListeners();
-      }
+      });
     } on FileSystemException catch (e) {
       // The folder itself can't be written: every episode fails.
       debugPrint('Saving ${podcast.title} failed: $e');
@@ -219,12 +242,12 @@ class PodcastArchive extends ChangeNotifier {
   }
 
   /// Moves the fetched [temp] file to [path]: a rename when both are on
-  /// the same disk (instant, and whole or not at all), else a copy.
+  /// the same disk, else a copy. Both are whole or not at all.
   Future<void> _moveInto(File temp, String path) async {
     try {
       await temp.rename(path);
     } on FileSystemException {
-      await temp.copy(path);
+      await _copyInto(temp, path);
     }
   }
 
@@ -269,7 +292,7 @@ class PodcastArchive extends ChangeNotifier {
     String path,
   ) async {
     if (_downloads.localFileFor(podcast, episode) case final file?) {
-      await File.fromUri(file).copy(path);
+      await _copyInto(File.fromUri(file), path);
       return;
     }
     final temp = File('$_tempDirectory/archive-${_hash(path)}.tmp');

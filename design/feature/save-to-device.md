@@ -17,8 +17,15 @@ by hand, to keep it. `PodcastArchive` does this.
   - `<folder>/<podcast title>/` holds the episodes and `cover.jpg`;
   - each episode is `<yyyy-mm-dd> - <episode title>.<ext>`.
 - A downloaded episode is copied.
-- The other episodes are fetched into a temporary folder, then copied. So
-  a file cut short never gets into the folder.
+- The other episodes are fetched into a temporary folder, then moved.
+- A copy goes to a hidden file in the podcast folder, then takes its name.
+  So a file cut short never gets into the folder under an episode name.
+  The hidden file keeps an audio extension: Android's `Podcasts/` refuses
+  other files.
+- The save holds the download service (`DownloadKeepAlive`): it goes on
+  with the screen off.
+- Up to Android 10, the app asks for the storage write permission. From
+  Android 11, the app writes its own audio files without a permission.
 - The episodes are saved one at a time. A failed episode is counted, and
   the others go on.
 - Servers limit downloads, so fetches go through a `PoliteFetcher`:
@@ -32,5 +39,7 @@ by hand, to keep it. `PodcastArchive` does this.
   episode. Only the new episode is fetched.
 - Good: the network stops during a fetch. No part of the file is in the
   folder, and the next save fetches it again.
+- Good: the user locks the phone during a save of 200 episodes. The save
+  goes on, with the "Downloading" notification.
 - Bad: a server refuses all fetches, and the save tries each of its 300
   episodes before it ends.

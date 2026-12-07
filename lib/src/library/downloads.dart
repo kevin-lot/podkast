@@ -110,8 +110,12 @@ class DownloadManager extends ChangeNotifier {
   final Map<String, DownloadInfo> _byKey = {};
   final Map<String, _Transfer> _transfers = {};
 
-  /// The count [_keepAlive] knows: the downloads running or waiting.
+  /// The count [_keepAlive] knows: the downloads running or waiting, and
+  /// the other work.
   int _heldFor = 0;
+
+  /// Work other than downloads that needs the network with the screen off.
+  int _otherWork = 0;
 
   int _running = 0;
   final _waiting = Queue<Completer<void>>();
@@ -305,6 +309,19 @@ class DownloadManager extends ChangeNotifier {
   DownloadInfo? infoFor(Podcast podcast, Episode episode) =>
       _byKey[ListeningHistory.keyFor(podcast, episode)];
 
+  /// Keeps the download service while [work] runs: a save of a podcast
+  /// fetches for minutes, and Android cuts the network in the background.
+  Future<T> keepAliveWhile<T>(Future<T> Function() work) async {
+    _otherWork++;
+    _updateKeepAlive();
+    try {
+      return await work();
+    } finally {
+      _otherWork--;
+      _updateKeepAlive();
+    }
+  }
+
   /// Loads downloads; ones cut short by the app closing become failed, and
   /// finished ones whose file disappeared are forgotten.
   Future<void> load() async {
@@ -386,7 +403,7 @@ class DownloadManager extends ChangeNotifier {
 
   /// Tells [_keepAlive] how many downloads run or wait, when it changed.
   void _updateKeepAlive() {
-    final count = _transfers.length;
+    final count = _transfers.length + _otherWork;
     if (count == _heldFor) return;
     _heldFor = count;
     unawaited(count == 0 ? _keepAlive.release() : _keepAlive.hold(count));
