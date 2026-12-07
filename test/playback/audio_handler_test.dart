@@ -166,24 +166,6 @@ void main() {
     expect(f.platform.players.last.loads.last.$2, isNull);
   });
 
-  test('reports why audio is unavailable instead of playing', () async {
-    final unavailable = PodkastAudioHandler(
-      history: f.history,
-      player: createAudioPlayer(
-        handleAudioSessionActivation: false,
-        handleInterruptions: false,
-      ),
-      unavailableReason: 'No audio backend',
-    );
-    addTearDown(unavailable.dispose);
-
-    await unavailable.playEpisode(anEpisode('a'), podcast);
-
-    expect(unavailable.status.value.error, 'No audio backend');
-    expect(unavailable.status.value.playing, isFalse);
-    expect(f.store.entries, isEmpty);
-  });
-
   group('paused for long', () {
     PodkastAudioHandler handler() {
       final quick = PodkastAudioHandler(

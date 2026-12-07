@@ -7,10 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/db/database.dart';
-import 'package:podkast/src/library/download_keep_alive.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+
+import '../support/fake_storage.dart';
 
 final _bytes = List.generate(3000, (i) => i % 256);
 
@@ -99,7 +100,7 @@ void main() {
   test('holds the download service while downloads run or wait, '
       'then releases it', () async {
     final gate = Completer<void>();
-    final keepAlive = _RecordingKeepAlive();
+    final keepAlive = RecordingKeepAlive();
     final downloads = DownloadManager(
       db: db,
       directory: dir.path,
@@ -138,6 +139,26 @@ void main() {
       ),
     );
     expect(keepAlive.calls, ['hold 1', 'release']);
+  });
+
+  test('a save\'s episodes add to the downloads in the service', () async {
+    final gate = Completer<void>();
+    final keepAlive = RecordingKeepAlive();
+    final downloads = DownloadManager(
+      db: db,
+      directory: dir.path,
+      httpClient: server(gate: gate),
+      keepAlive: keepAlive,
+    );
+
+    downloads.keepAliveFor('save', 5);
+    final running = downloads.download(_show, _episode);
+    await pumpEventQueue();
+    downloads.keepAliveFor('save', 0);
+    gate.complete();
+    await running;
+
+    expect(keepAlive.calls, ['hold 5', 'hold 6', 'hold 1', 'release']);
   });
 
   test('downloads to a file and reports it as playable offline', () async {
@@ -294,15 +315,4 @@ void main() {
     expect(part.existsSync(), isTrue);
     expect(unlisted.existsSync(), isFalse);
   });
-}
-
-/// Records what the download service is told.
-class _RecordingKeepAlive implements DownloadKeepAlive {
-  final calls = <String>[];
-
-  @override
-  Future<void> hold(int count) async => calls.add('hold $count');
-
-  @override
-  Future<void> release() async => calls.add('release');
 }

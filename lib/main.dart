@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -57,7 +55,7 @@ Future<void> main() async {
   final downloads = DownloadManager(
     db: db,
     directory: '${support.path}/downloads',
-    keepAlive: Platform.isAndroid ? const AndroidDownloadKeepAlive() : null,
+    keepAlive: const AndroidDownloadKeepAlive(),
   );
   // The user's own Podcast Index key, entered in the settings.
   final podcastIndexKey = PodcastIndexKeyStore(const DeviceSecretStorage());
@@ -88,7 +86,6 @@ Future<void> main() async {
     preloader: NextPreloader(directory: '${cache.path}/next'),
     queueStore: DatabaseQueueStore(db),
     sounds: sounds,
-    unavailableReason: _initDesktopAudioBackend(),
   );
 
   final library = LocalLibrary(
@@ -96,9 +93,7 @@ Future<void> main() async {
     folderPreference: SharedPreferencesFolderPreference(),
     history: history,
     onFilesGone: (audioUrls) => _unqueue(playback, audioUrls),
-    permission: Platform.isAndroid
-        ? AndroidAudioFilesPermission()
-        : const NoPermissionNeeded(),
+    permission: AndroidAudioFilesPermission(),
     scanner: LocalScanner(
       artworkCachePath: '${cache.path}/artwork',
       savedCoversPath: '${support.path}/covers',
@@ -169,19 +164,6 @@ Future<void> main() async {
       child: const PodkastApp(),
     ),
   );
-}
-
-/// just_audio has no Linux backend, so use libmpv. Returns why audio is off
-/// when libmpv is missing: the app still starts.
-String? _initDesktopAudioBackend() {
-  try {
-    JustAudioMediaKit.ensureInitialized();
-    return null;
-  } on Exception catch (e) {
-    debugPrint('Audio backend unavailable: $e');
-    return 'Audio playback needs libmpv. Install your system\'s mpv '
-        'library package (e.g. mpv-libs or libmpv2).';
-  }
 }
 
 /// Takes the files deleted from the podcasts folder out of the queue.

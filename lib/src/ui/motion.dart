@@ -10,14 +10,11 @@ import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The new screen fades in from the right, as on Android 14; predictive back
-/// stays. Linux gets the same, because its default zooms.
+/// stays.
 const pageTransitions = PageTransitionsTheme(
   builders: {
     TargetPlatform.android: ReducibleTransitions(
       PredictiveBackPageTransitionsBuilder(),
-    ),
-    TargetPlatform.linux: ReducibleTransitions(
-      FadeForwardsPageTransitionsBuilder(),
     ),
   },
 );

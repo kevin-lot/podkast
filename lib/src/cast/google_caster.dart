@@ -2,7 +2,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
@@ -59,9 +58,7 @@ class GoogleCaster extends Caster {
   @override
   double? get volume => _volume;
 
-  /// Android only: elsewhere the plugin falls back to its iOS code, which
-  /// would fail.
-  static Caster create() => Platform.isAndroid ? GoogleCaster._() : NoCaster();
+  static Caster create() => GoogleCaster._();
 
   @override
   Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {

@@ -5,7 +5,6 @@ library;
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../cast/caster.dart';
@@ -80,11 +79,8 @@ EpisodeSource episodeSource(Ref ref, Uri feedUrl) => feedUrl.isScheme('file')
     : ref.watch(feedsProvider);
 
 @Riverpod(keepAlive: true)
-ExportFolder exportFolder(Ref ref) => () async {
-  if (Platform.isAndroid) return '/storage/emulated/0/Download';
-  final downloads = await getDownloadsDirectory();
-  return downloads?.path ?? Platform.environment['HOME'] ?? '.';
-};
+ExportFolder exportFolder(Ref ref) =>
+    () async => '/storage/emulated/0/Download';
 
 /// Online feeds, stored in the database.
 @Riverpod(keepAlive: true)

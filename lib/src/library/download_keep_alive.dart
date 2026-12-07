@@ -49,7 +49,7 @@ class AndroidDownloadKeepAlive implements DownloadKeepAlive {
   }
 }
 
-/// Linux and tests: an app in the background keeps its network.
+/// Tests: the host keeps the network of an app in the background.
 class NoDownloadKeepAlive implements DownloadKeepAlive {
   const NoDownloadKeepAlive();
 

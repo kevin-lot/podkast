@@ -29,7 +29,6 @@ analyzer:
     - android/**
     - build/**
     - ios/**
-    - linux/**
     - macos/**
     - tools/hardening/**
     - web/**

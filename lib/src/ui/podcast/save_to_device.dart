@@ -4,8 +4,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,11 +17,7 @@ import '../../providers/state.dart';
 import '../formatting.dart';
 import '../library_screen.dart' show folderName;
 
-/// Saving a podcast is for the computer only: a phone hasn't the room for
-/// whole podcasts (the files are moved to where they're kept by hand).
-bool get canSaveToFolder => defaultTargetPlatform == TargetPlatform.linux;
-
-/// "Save to computer": after a confirmation, copies the missing episodes into
+/// "Save to phone": after a confirmation, copies the missing episodes into
 /// the device folder ([PodcastArchive]), then scans it.
 Future<void> saveToDevice(
   BuildContext context,
@@ -116,7 +110,7 @@ class ArchiveBanner extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: .start,
               children: [
-                Text('Saving to computer · $handled / $total$waiting'),
+                Text('Saving to phone · $handled / $total$waiting'),
                 const SizedBox(height: 4),
                 LinearProgressIndicator(
                   value: total == 0 ? null : handled / total,
@@ -173,7 +167,7 @@ class _ConfirmDialog extends StatelessWidget {
         '${formatBytes(plan.bytes)}, into $where.$skipped$space',
       ),
       icon: const Icon(Icons.save_alt),
-      title: const Text('Save to computer'),
+      title: const Text('Save to phone'),
     );
   }
 }

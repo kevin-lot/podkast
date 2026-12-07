@@ -34,3 +34,4 @@ One behaviour in each file, with its rules and examples.
 - [0001. A backup is one SQLite file, restored at the next start](decision/0001-backup.md)
 - [0002. Show the chapters of an episode, from the best of three sources](decision/0002-chapters.md)
 - [0003. Search for a show by the address of its feed](decision/0003-search-by-feed-address.md) (rejected)
+- [0004. Android is the only platform](decision/0004-android-only.md)

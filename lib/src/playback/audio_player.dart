@@ -45,7 +45,7 @@ class AndroidLoudnessBoost implements LoudnessBoost {
   }
 }
 
-/// Where there's no enhancer (Linux, tests).
+/// Tests: there is no enhancer.
 class NoLoudnessBoost implements LoudnessBoost {
   const NoLoudnessBoost();
 

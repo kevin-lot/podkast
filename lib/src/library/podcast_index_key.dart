@@ -15,8 +15,8 @@ abstract interface class SecretStorage {
   Future<void> write(String name, String value);
 }
 
-/// Encrypted on the device: Android Keystore, or libsecret on Linux. Not in
-/// the phone's backups.
+/// Encrypted on the device with the Android Keystore. Not in the phone's
+/// backups.
 class DeviceSecretStorage implements SecretStorage {
   const DeviceSecretStorage();
 

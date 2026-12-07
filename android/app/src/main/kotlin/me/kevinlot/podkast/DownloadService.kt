@@ -19,12 +19,20 @@ class DownloadService : Service() {
         private const val EXTRA_COUNT = "count"
         private const val NOTIFICATION_ID = 2
 
+        // A running service gets a new count without a new start: Android can refuse a start from the background.
+        @Volatile
+        private var running = false
+
         // Starts the service, or updates the count of its notification.
         // Throws when Android refuses a foreground service: the app is in the background.
         fun hold(
             context: Context,
             count: Int,
         ) {
+            if (running) {
+                context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(context, count))
+                return
+            }
             val intent = Intent(context, DownloadService::class.java).putExtra(EXTRA_COUNT, count)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 context.startService(intent)
@@ -34,11 +42,55 @@ class DownloadService : Service() {
         }
 
         fun release(context: Context) {
+            // At once: a hold just after must start the service again.
+            running = false
             context.stopService(Intent(context, DownloadService::class.java))
+        }
+
+        // DEFAULT, with no sound and no vibration: design/notifications.md tells why.
+        private fun createChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            val channel = NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_DEFAULT)
+            channel.enableVibration(false)
+            channel.setSound(null, null)
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+
+        private fun notification(
+            context: Context,
+            count: Int,
+        ): Notification {
+            val text = if (count == 1) "Downloading 1 episode" else "Downloading $count episodes"
+            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            val builder = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                @Suppress("DEPRECATION")
+                Notification.Builder(context)
+            } else {
+                createChannel(context)
+                Notification.Builder(context, CHANNEL_ID)
+            }
+            builder
+                .setContentIntent(open)
+                .setContentTitle(text)
+                .setOngoing(true)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                // The text shows on the lock screen: it says nothing private.
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // Shown at once: else Android waits 10 s, and short downloads
+                // show no notification.
+                builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            }
+            return builder.build()
         }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        running = false
+        super.onDestroy()
+    }
 
     override fun onStartCommand(
         intent: Intent?,
@@ -46,7 +98,8 @@ class DownloadService : Service() {
         startId: Int,
     ): Int {
         val count = intent?.getIntExtra(EXTRA_COUNT, 1) ?: 1
-        val notification = notification(count)
+        val notification = notification(this, count)
+        running = true
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification)
             return START_NOT_STICKY
@@ -64,39 +117,5 @@ class DownloadService : Service() {
         fgsType: Int,
     ) {
         stopSelf()
-    }
-
-    // DEFAULT, with no sound and no vibration: design/notifications.md tells why.
-    private fun createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_DEFAULT)
-        channel.enableVibration(false)
-        channel.setSound(null, null)
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
-
-    private fun notification(count: Int): Notification {
-        val text = if (count == 1) "Downloading 1 episode" else "Downloading $count episodes"
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val builder = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        } else {
-            createChannel()
-            Notification.Builder(this, CHANNEL_ID)
-        }
-        builder
-            .setContentIntent(open)
-            .setContentTitle(text)
-            .setOngoing(true)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            // The text shows on the lock screen: it says nothing private.
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Shown at once: else Android waits 10 s, and short downloads
-            // show no notification.
-            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-        }
-        return builder.build()
     }
 }

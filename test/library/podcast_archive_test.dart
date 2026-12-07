@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -19,6 +20,15 @@ final _podcast = Podcast(
   feedUrl: Uri.parse('https://rf.net/feed.xml'),
   title: 'Les pieds: sur terre',
 );
+
+/// Root ignores the file modes that the tests use to refuse a delete.
+final bool _runsAsRoot = () {
+  try {
+    return (Process.runSync('id', ['--user']).stdout as String).trim() == '0';
+  } on ProcessException {
+    return false;
+  }
+}();
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -95,6 +105,35 @@ void main() {
       'Trailer.mp3',
     );
     expect(PodcastArchive.safeFileName('a' * 150), hasLength(100));
+    // An emoji at the cut is left out, not cut in two.
+    expect(PodcastArchive.safeFileName('${'a' * 99}😀b'), 'a' * 99);
+  });
+
+  test('a long name is cut to 255 bytes, with its date and extension', () {
+    // 90 Japanese characters take 270 bytes.
+    expect(PodcastArchive.safeFileName('話' * 90), '話' * 85);
+    final name = PodcastArchive.fileNameFor(
+      _episode('1', date: DateTime(2026, 11, 5), title: '話' * 90),
+    );
+    expect(name, '2026-11-05 - ${'話' * 79}.m4a');
+    expect(utf8.encode(name).length, lessThanOrEqualTo(255));
+  });
+
+  test('a second long name with the same date still fits', () {
+    final targets = PodcastArchive.targets(root, _podcast, [
+      for (final id in ['1', '2'])
+        _episode(id, date: DateTime(2026, 11, 5), title: '話' * 90),
+    ]);
+    final names = [for (final (_, path) in targets) path.split('/').last];
+    expect(names.last, endsWith(' (2).m4a'));
+    for (final name in names) {
+      expect(utf8.encode(name).length, lessThanOrEqualTo(255));
+    }
+  });
+
+  test('a name that fits keeps all its characters', () {
+    final title = '話' * 79;
+    expect(PodcastArchive.safeFileName(title), title);
   });
 
   test(
@@ -166,8 +205,84 @@ void main() {
     await archive().save(_podcast, [episode], root: root);
 
     expect(fetched, [_podcast.artworkUrl]);
-    expect(names(), contains('2026-01-01 - Episode 1.m4a'));
+    expect(names(), ['2026-01-01 - Episode 1.m4a', 'cover.png']);
   });
+
+  test('a copy that fails leaves no file, not even its hidden part', () async {
+    final episode = _episode('1', date: DateTime(2026, 1, 1));
+    await downloads.download(_podcast, episode);
+    // A folder in the way: the copy can't take the episode's name.
+    final blocker = Directory('${folder()}/2026-01-01 - Episode 1.m4a');
+    File('${blocker.path}/x').createSync(recursive: true);
+
+    final job = await archive().save(_podcast, [episode], root: root);
+
+    expect(job.failed, 1);
+    expect(names().where((name) => name.startsWith('.')), isEmpty);
+    expect(blocker.listSync().map((f) => f.uri.pathSegments.last), ['x']);
+  });
+
+  test('holds the download service while it saves', () async {
+    final keepAlive = RecordingKeepAlive();
+    downloads = DownloadManager(
+      db: db,
+      directory: '${temp.path}/downloads',
+      httpClient: server(),
+      keepAlive: keepAlive,
+    );
+
+    await archive().save(_podcast, [
+      _episode('1', date: DateTime(2026, 1, 1)),
+      _episode('2', date: DateTime(2026, 2, 1)),
+    ], root: root);
+
+    // The notification counts the episodes left.
+    expect(keepAlive.calls, ['hold 2', 'hold 1', 'release']);
+  });
+
+  test('a save deletes the hidden copies that a killed save left', () async {
+    final old = DateTime.now().subtract(const Duration(hours: 1));
+    final left = File('${folder()}/.2026-01-01 - Episode 1.part.m4a')
+      ..createSync(recursive: true)
+      ..setLastModifiedSync(old);
+    final cover = File('${temp.path}/covers/.abc.part.img')
+      ..createSync(recursive: true)
+      ..setLastModifiedSync(old);
+    // A copy in progress, maybe of another save into this folder.
+    final copying = File('${folder()}/.2026-03-01 - Other.part.m4a')
+      ..createSync();
+    final mine = File('${folder()}/.mine.m4a')
+      ..createSync()
+      ..setLastModifiedSync(old);
+
+    await archive().save(_podcast, [
+      _episode('2', date: DateTime(2026, 2, 1)),
+    ], root: root);
+
+    expect(left.existsSync(), isFalse);
+    expect(cover.existsSync(), isFalse);
+    expect(copying.existsSync(), isTrue);
+    expect(mine.existsSync(), isTrue);
+  });
+
+  test(
+    'a part file it cannot delete stays, and nothing fails',
+    skip: _runsAsRoot ? 'root can delete a file in a read-only folder' : false,
+    () async {
+      final locked = Directory('${temp.path}/locked')..createSync();
+      final part = File('${locked.path}/.x.part.mp3')
+        ..createSync()
+        ..setLastModifiedSync(
+          DateTime.now().subtract(const Duration(hours: 1)),
+        );
+      Process.runSync('chmod', ['555', locked.path]);
+      addTearDown(() => Process.runSync('chmod', ['755', locked.path]));
+
+      await PodcastArchive.deleteParts(locked);
+
+      expect(part.existsSync(), isTrue);
+    },
+  );
 
   test(
     'a failed episode is counted, leaves no file, and the rest go on',

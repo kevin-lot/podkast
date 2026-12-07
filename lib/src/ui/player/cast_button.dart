@@ -11,8 +11,8 @@ import '../../providers/state.dart';
 import 'action_icons.dart';
 import 'player_actions.dart';
 
-/// Google Cast: pick a speaker, or stop. Hidden on Linux; greyed out for files
-/// on the device, because a speaker cannot reach them.
+/// Google Cast: pick a speaker, or stop. Greyed out for files on the device,
+/// because a speaker cannot reach them.
 class CastButton extends ConsumerWidget {
   const CastButton({
     super.key,

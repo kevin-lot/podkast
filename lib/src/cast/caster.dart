@@ -22,7 +22,7 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
   bool get isPlaying;
 
-  /// False where casting isn't available (Linux): no Cast button at all.
+  /// False where casting isn't available: no Cast button at all.
   bool get isSupported;
 
   /// The episode on the speaker, while casting.
@@ -97,7 +97,7 @@ class CastTarget {
   bool operator ==(Object other) => other is CastTarget && other.id == id;
 }
 
-/// No casting (Linux): the Cast button is hidden.
+/// No casting, for the tests: the Cast button is hidden.
 class NoCaster extends Caster {
   @override
   CastTarget? get castingTo => null;

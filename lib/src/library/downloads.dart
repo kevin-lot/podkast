@@ -110,8 +110,12 @@ class DownloadManager extends ChangeNotifier {
   final Map<String, DownloadInfo> _byKey = {};
   final Map<String, _Transfer> _transfers = {};
 
-  /// The count [_keepAlive] knows: the downloads running or waiting.
+  /// The count [_keepAlive] knows: the downloads running or waiting, and
+  /// the other work.
   int _heldFor = 0;
+
+  /// Episodes that other work, such as a save, still fetches, by owner.
+  final _otherEpisodes = <Object, int>{};
 
   int _running = 0;
   final _waiting = Queue<Completer<void>>();
@@ -305,6 +309,18 @@ class DownloadManager extends ChangeNotifier {
   DownloadInfo? infoFor(Podcast podcast, Episode episode) =>
       _byKey[ListeningHistory.keyFor(podcast, episode)];
 
+  /// Holds the download service for the [episodes] that [owner], such as a
+  /// save, still fetches. 0 ends the hold of [owner].
+  void keepAliveFor(Object owner, int episodes) {
+    if (episodes == 0) {
+      _otherEpisodes.remove(owner);
+      _updateKeepAlive();
+      return;
+    }
+    _otherEpisodes[owner] = episodes;
+    _updateKeepAlive();
+  }
+
   /// Loads downloads; ones cut short by the app closing become failed, and
   /// finished ones whose file disappeared are forgotten.
   Future<void> load() async {
@@ -386,7 +402,10 @@ class DownloadManager extends ChangeNotifier {
 
   /// Tells [_keepAlive] how many downloads run or wait, when it changed.
   void _updateKeepAlive() {
-    final count = _transfers.length;
+    final count = _otherEpisodes.values.fold(
+      _transfers.length,
+      (sum, episodes) => sum + episodes,
+    );
     if (count == _heldFor) return;
     _heldFor = count;
     unawaited(count == 0 ? _keepAlive.release() : _keepAlive.hold(count));

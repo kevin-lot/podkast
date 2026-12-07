@@ -448,7 +448,7 @@ void main() {
       ),
       theme: ThemeData(
         pageTransitionsTheme: pageTransitions,
-        platform: TargetPlatform.linux,
+        platform: TargetPlatform.android,
       ),
     );
 

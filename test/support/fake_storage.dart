@@ -1,4 +1,5 @@
-/// An in-memory database, and a disk with a set free space.
+/// An in-memory database, a disk with a set free space, and the download
+/// service.
 library;
 
 import 'dart:async';
@@ -6,6 +7,7 @@ import 'dart:async';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/download_keep_alive.dart';
 import 'package:podkast/src/library/storage_space.dart';
 
 /// An in-memory database, as the app's.
@@ -23,4 +25,15 @@ class FakeStorageSpace implements StorageSpace {
 
   @override
   Future<int?> freeBytes(String path) async => free;
+}
+
+/// Records what the download service is told.
+class RecordingKeepAlive implements DownloadKeepAlive {
+  final calls = <String>[];
+
+  @override
+  Future<void> hold(int count) async => calls.add('hold $count');
+
+  @override
+  Future<void> release() async => calls.add('release');
 }

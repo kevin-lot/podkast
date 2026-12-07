@@ -3,7 +3,7 @@
 The versions of `AppDatabase.schemaVersion`.
 [Development](development.md) tells how to change the schema.
 
-- 3: the oldest version still installed (Linux, the phone).
+- 3: the oldest version still installed on the phone.
 - 4: the cache of Apple ratings.
 - 5: feeds as `Podcasts` and `Episodes` rows, not XML
   (`FeedCacheImporter`); `TrendingPodcasts`.

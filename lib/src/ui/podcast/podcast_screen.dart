@@ -139,15 +139,14 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                 ? AppBar(
                     actions: [
                       // A copy to keep, for online podcasts.
-                      if (canSaveToFolder &&
-                          feed != null &&
+                      if (feed != null &&
                           all.isNotEmpty &&
                           !podcast.feedUrl.isScheme('file'))
                         IconButton(
                           icon: const Icon(Icons.save_alt),
                           onPressed: () =>
                               saveToDevice(context, ref, podcast, all),
-                          tooltip: 'Save to computer',
+                          tooltip: 'Save to phone',
                         ),
                     ],
                     key: const ValueKey('podcast-bar'),
