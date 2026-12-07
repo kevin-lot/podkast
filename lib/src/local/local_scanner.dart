@@ -319,7 +319,7 @@ String _withoutExtension(String name) {
 }
 
 /// Turns a folder of audio files into podcasts and episodes. Layout and
-/// rules: docs/behaviour.md.
+/// rules: design/feature/device-folder.md.
 class LocalScanner {
   const LocalScanner({required this.artworkCachePath, this.savedCoversPath});
 

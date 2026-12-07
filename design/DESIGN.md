@@ -1,0 +1,36 @@
+# Podkast design
+
+How Podkast is built, why, and what comes next. For the developers and the
+agents. Read the file of a subject before you change it, and update it with
+the code.
+
+- [Architecture](architecture.md): the layers, the folders, and how data is
+  kept.
+- [Database schema history](database-schema.md): what each version of the
+  schema added.
+- [Development](development.md): code generation, checks, dependencies,
+  schema changes.
+- [Notifications](notifications.md): the Android notification channels,
+  their importance, and why.
+- [Releases](releases.md): versions from git tags, build numbers, releases.
+- [Roadmap](roadmap.md): what comes next.
+
+## Features
+
+One behaviour in each file, with its rules and examples.
+
+- [Cast](feature/cast.md)
+- [Chapters](feature/chapters.md)
+- [Device folder](feature/device-folder.md)
+- [Downloads in the background](feature/background-downloads.md)
+- [Feeds](feature/feeds.md)
+- [MP3 duration](feature/mp3-duration.md)
+- [Playback service](feature/playback-service.md)
+- [Save a podcast to the device](feature/save-to-device.md)
+- [Search](feature/search.md)
+
+## Decisions
+
+- [0001. A backup is one SQLite file, restored at the next start](decision/0001-backup.md)
+- [0002. Show the chapters of an episode, from the best of three sources](decision/0002-chapters.md)
+- [0003. Search for a show by the address of its feed](decision/0003-search-by-feed-address.md) (rejected)

@@ -14,7 +14,7 @@ a store.
 - Chapters, from the feed or from the MP3 file.
 - Progress saved every 5 seconds, a full backup, OPML import and export.
 
-All the features: [docs/features.md](docs/features.md).
+All the docs: [doc/DOC.md](doc/DOC.md).
 
 ## Setup
 
@@ -47,7 +47,7 @@ Fedora, `libmpv2` on Debian or Ubuntu).
 
 The tasks under `local:` run only on your computer: they need the phone or
 files that only your computer has. The CI runs only `mise run check` and
-`mise run audit` ([docs/development.md](docs/development.md)).
+`mise run audit`.
 
 Build and install on an Android phone:
 
@@ -66,14 +66,5 @@ mise run local:run-profile
 ```
 
 Do not use `flutter run` on the phone: its build number is 1, so it
-uninstalls the app and all its data. The tasks set the build number from git
-([docs/releases.md](docs/releases.md)).
-
-## Docs
-
-- [Architecture and data](docs/architecture.md)
-- [Behaviour rules](docs/behaviour.md)
-- [Development: checks, dependencies, schema](docs/development.md)
-- [Features](docs/features.md)
-- [Notifications](docs/notifications.md)
-- [Versions and releases](docs/releases.md)
+uninstalls the app and all its data. The tasks set the build number from
+git.

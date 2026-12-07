@@ -10,7 +10,7 @@ import '../playback/playback.dart';
 import 'caster.dart';
 
 /// While casting, the speaker plays: this saves progress, routes the volume
-/// and chains the queue there (docs/behaviour.md).
+/// and chains the queue there (design/feature/cast.md).
 class CastSync {
   CastSync({
     required this._caster,

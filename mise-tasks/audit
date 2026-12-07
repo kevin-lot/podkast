@@ -4,5 +4,5 @@ set -euo pipefail
 
 # The OSV database (pub.dev and GitHub advisories). Fails when a package has
 # an advisory. To accept an advisory with no fix, add it to osv-scanner.toml
-# with the reason (docs/development.md, "Dependencies").
+# with the reason (design/development.md, "Dependencies").
 osv-scanner scan source --lockfile pubspec.lock

@@ -21,7 +21,7 @@ permissions:
 jobs:
   # The known advisories of the packages in pubspec.lock (mise run audit). A new advisory makes
   # the CI red: update the package, or accept the advisory in osv-scanner.toml with the reason
-  # (docs/development.md, "Dependencies"). The dependency agent runs it too.
+  # (design/development.md, "Dependencies"). The dependency agent runs it too.
   audit:
     name: Package advisories
     runs-on: ubuntu-latest

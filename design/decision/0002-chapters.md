@@ -1,8 +1,6 @@
 # 0002. Show the chapters of an episode, from the best of three sources
-
 - Date: 2026-12-06
 - Status: accepted
-- Pull request: [#10](https://github.com/kevin-lot/podkast/pull/10)
 
 ## Context
 
@@ -81,7 +79,7 @@ file. It is in `lib/src/local/id3_chapters.dart`, next to `mp3_duration.dart`.
 - An episode with chapters shows them in the full player. Without
   chapters, the player does not change.
 - A new chapter source goes into `PlayerChapters.load`, at its place in
-  the order. Update `docs/behaviour.md`, "Chapters".
+  the order. Update `design/feature/chapters.md`.
 - A data change in `Episodes` from the feed also compares the chapters.
 - The chapters file follows the limits of the other downloads: `http` or
   `https` only, a timeout, at most 1 MB.

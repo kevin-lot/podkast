@@ -13,7 +13,7 @@ typedef _Outcome = ({
 });
 
 /// Searches Apple (popular first) and Podcast Index (more shows) together.
-/// How the results merge: docs/behaviour.md.
+/// How the results merge: design/feature/search.md.
 class MergedDirectory implements PodcastDirectory {
   MergedDirectory({required this._apple, required this._index});
 

@@ -3,7 +3,7 @@
 # only: the code of the new package versions (build_runner, tests) runs without a write token,
 # and a separate job pushes the branch and opens the pull request. Its own branch and pull
 # request. Compile with `gh aw compile dependencies-github-agentic-workflow`
-# (docs/development.md, "Dependencies").
+# (design/development.md, "Dependencies").
 checkout:
   # The branch of the open pull request, to add commits to it.
   fetch: ["*"]

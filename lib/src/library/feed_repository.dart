@@ -1,5 +1,5 @@
 /// Online feeds stored in the database: read from there, refreshed from the
-/// network. See docs/architecture.md, "How data is kept".
+/// network. See design/architecture.md, "How data is kept".
 library;
 
 import 'dart:async';
@@ -16,7 +16,7 @@ import 'podcast_stats.dart';
 import 'stored_feeds.dart';
 
 /// Stores online feeds as rows and keeps them up to date. The merge rules are
-/// in docs/behaviour.md.
+/// in design/feature/feeds.md.
 class FeedRepository implements EpisodeSource {
   FeedRepository({
     required this._db,

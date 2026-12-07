@@ -20,7 +20,7 @@ android {
         applicationId = "me.kevinlot.podkast"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // The mise tasks give the version and the build number from git (docs/releases.md).
+        // The mise tasks give the version and the build number from git (design/releases.md).
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

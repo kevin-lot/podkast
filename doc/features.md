@@ -141,8 +141,3 @@ FLAC, WAV).
 Copy files with USB ("File transfer"),
 `adb push ~/Podcasts/. /sdcard/Podcasts/`,
 [LocalSend](https://localsend.org) or [Syncthing](https://syncthing.net).
-
-## Roadmap
-
-- Search in episode titles
-- Recent searches in Find podcasts

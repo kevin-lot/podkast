@@ -1,0 +1,42 @@
+# Search
+- Date: 2026-12-07
+- Status: accepted
+
+## Context
+Apple ranks by popularity. Podcast Index knows more podcasts, and gives the
+feed id and the description. So the search asks both (`MergedDirectory`).
+
+Both directories match whole words only. While the user types, the last
+word is often incomplete (`TypeaheadDirectory`).
+
+## Feature
+
+### Merge of the two directories
+- Results whose title has the typed text come first, then the others.
+- In each group: the results of Apple in their order, then the podcasts
+  that only Podcast Index found.
+- Nothing is cut: both lists stay whole, up to twice `max`. So Apple does
+  not push out a show that only Podcast Index knows.
+- A podcast found by both shows once: same Apple id, or same feed URL. It
+  has the details of Podcast Index and the id of Apple.
+- When one directory fails, the results of the other show alone, as
+  `PartialResults`. Causes: a rate limit, no key, or the network.
+- The search fails only when both fail. It then gives the error of Podcast
+  Index.
+- Trending comes from Podcast Index only.
+
+### Half-typed last word
+- For a search of many words, the search also runs without the last word.
+- From that second list, it keeps the results with a word of the title or
+  of the author that starts with the last word.
+- It merges both lists. Results with the typed text come first.
+- A cache is under it: the shorter search repeats while the last word
+  grows.
+
+## Examples
+- Good: the user types "tout est n". The search also asks "tout est", and
+  "Tout est nul" shows.
+- Good: Apple answers with an error 429. The results of Podcast Index
+  show, and the next search asks Apple again.
+- Bad: a show that only Podcast Index knows is not in the results, because
+  Apple gave `max` results first.

@@ -1,8 +1,6 @@
 # 0003. Search for a show by the address of its feed
-
 - Date: 2026-12-07
 - Status: rejected
-- Pull request: [#14](https://github.com/kevin-lot/podkast/pull/14)
 
 ## Context
 

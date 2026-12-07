@@ -1,5 +1,5 @@
 /// The chapters of the episode in the player, from the best of its sources.
-/// The order of the sources is in docs/behaviour.md, "Chapters".
+/// The order of the sources is in design/feature/chapters.md.
 library;
 
 import 'dart:async';

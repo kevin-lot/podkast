@@ -1,8 +1,6 @@
 # 0001. A backup is one SQLite file, restored at the next start
-
 - Date: 2026-12-06
 - Status: accepted
-- Pull request: [#11](https://github.com/kevin-lot/podkast/pull/11)
 
 ## Context
 

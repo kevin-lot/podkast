@@ -61,7 +61,7 @@ Future<PodkastAudioHandler> initPlayback({
       androidNotificationChannelId: 'me.kevinlot.podkast.playback',
       androidNotificationChannelName: 'Playback',
       // Stays in the foreground while paused: Android refuses to start it again
-      // from the background, and then no network (docs/behaviour.md).
+      // from the background, and then no network (design/feature/playback-service.md).
       androidStopForegroundOnPause: false,
       fastForwardInterval: fastForwardInterval,
       rewindInterval: rewindInterval,
@@ -476,7 +476,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   /// At the end of an episode, marks it played, then stops or chains the next
-  /// one. Why it stays "playing": docs/behaviour.md.
+  /// one. Why it stays "playing": design/feature/playback-service.md.
   Future<void> _onCompleted() async {
     if (completionRecorded) return;
     await recordCompletion();

@@ -1,4 +1,4 @@
-/// How an episode is identified within its feed. See docs/architecture.md,
+/// How an episode is identified within its feed. See design/architecture.md,
 /// "How data is kept".
 library;
 
