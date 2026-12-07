@@ -27,10 +27,12 @@ class TypeaheadDirectory implements PodcastDirectory {
 
     final partial = _normalize(words.last);
     final head = words.sublist(0, words.length - 1).join(' ');
-    final (exact, broader) = await (
+    // Future.wait, not a record's wait: the error comes as it is, not in
+    // a ParallelWaitError.
+    final [exact, broader] = await Future.wait([
       _inner.search(term, max: max),
       _inner.search(head, max: max * 2),
-    ).wait;
+    ]);
 
     final completions = broader.where(
       (p) =>
