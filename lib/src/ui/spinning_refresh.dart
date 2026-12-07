@@ -15,6 +15,7 @@ class SpinningRefresh extends StatefulWidget {
     required this.child,
     required this.mark,
     required this.onRefresh,
+    this.color,
   });
 
   /// How far to pull for a full turn and the full size: about where the
@@ -28,6 +29,10 @@ class SpinningRefresh extends StatefulWidget {
 
   /// The scroll view to pull.
   final Widget child;
+
+  /// The circle under [mark]: its edge shows around it. The theme's surface
+  /// when null.
+  final Color? color;
 
   /// Shown in a circle of [size].
   final Widget mark;
@@ -105,6 +110,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
                     ),
                     child: Material(
                       clipBehavior: Clip.antiAlias,
+                      color: widget.color,
                       elevation: 3,
                       shape: const CircleBorder(),
                       child: SizedBox.square(

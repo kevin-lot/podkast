@@ -91,6 +91,9 @@ What Podkast does, screen by screen.
 - Between screens, the new one fades in from the right (Android 14's
   transition). The back gesture of Android shows the screen below as you
   swipe.
+- A pull on the podcasts turns the Podkast icon, in a disc that it fills.
+- A long press on a button shows its name above the finger, so the thumb
+  does not hide it. Near the top of the screen, the name goes below.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 

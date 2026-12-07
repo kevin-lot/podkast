@@ -7,12 +7,13 @@ import 'package:podkast/src/ui/spinning_refresh.dart';
 void main() {
   const mark = ColoredBox(color: Colors.teal, key: ValueKey('mark'));
 
-  Future<Completer<void>> pumpList(WidgetTester tester) async {
+  Future<Completer<void>> pumpList(WidgetTester tester, {Color? color}) async {
     final refreshing = Completer<void>();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SpinningRefresh(
+            color: color,
             mark: mark,
             onRefresh: () => refreshing.future,
             child: ListView(
@@ -61,5 +62,25 @@ void main() {
     refreshing.complete();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('mark')), findsNothing);
+  });
+
+  testWidgets('the circle under the mark takes the given color', (
+    tester,
+  ) async {
+    await pumpList(tester, color: Colors.purple);
+    await tester.fling(find.text('Item 0'), const Offset(0, 300), 1000);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final circle = tester.widget<Material>(
+      find
+          .ancestor(
+            matching: find.byType(Material),
+            of: find.byKey(const ValueKey('mark')),
+          )
+          .first,
+    );
+    expect(circle.color, Colors.purple);
   });
 }
