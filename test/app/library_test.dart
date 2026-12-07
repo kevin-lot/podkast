@@ -257,9 +257,12 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('tooltips go above the finger', (tester) async {
+  testWidgets('tooltips go above the finger, in light and dark', (
+    tester,
+  ) async {
     await pumpApp(tester);
-    final theme = Theme.of(tester.element(find.byType(Scaffold).first));
-    expect(theme.tooltipTheme.preferBelow, isFalse);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme!.tooltipTheme.preferBelow, isFalse);
+    expect(app.darkTheme!.tooltipTheme.preferBelow, isFalse);
   });
 }

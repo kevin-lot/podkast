@@ -70,13 +70,44 @@ class SubscribeButton extends ConsumerWidget {
     return subscribed
         ? OutlinedButton.icon(
             icon: const Icon(Icons.check),
-            label: const Text('Subscribed'),
+            label: const _Label('Subscribed'),
             onPressed: toggle,
           )
         : FilledButton.icon(
             icon: const Icon(Icons.add),
-            label: const Text('Subscribe'),
+            label: const _Label('Subscribe'),
             onPressed: toggle,
           );
   }
+}
+
+/// [text] in the width of the longest label: a tap does not move the
+/// buttons next to it.
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: .center,
+    children: [
+      Visibility(
+        maintainAnimation: true,
+        maintainSize: true,
+        maintainState: true,
+        visible: false,
+        // Not a Text: a search for the label finds only the shown one.
+        child: RichText(
+          maxLines: 1,
+          text: TextSpan(
+            style: DefaultTextStyle.of(context).style,
+            text: 'Subscribed',
+          ),
+          textScaler: MediaQuery.textScalerOf(context),
+        ),
+      ),
+      Text(text),
+    ],
+  );
 }

@@ -183,6 +183,7 @@ void main() {
       expect(find.text(hint), findsOneWidget);
       expect(find.byTooltip('Play'), findsNothing);
       expect(find.byTooltip('More'), findsNothing);
+      expect(find.byTooltip('Save to phone'), findsNothing);
       await tester.tap(find.text('Null safety deep dive'));
       await tester.pumpAndSettle();
       expect(playback.calls, isEmpty);
@@ -204,6 +205,7 @@ void main() {
       expect(find.text(hint), findsNothing);
       expect(find.byTooltip('Play'), findsNWidgets(2));
       expect(find.byTooltip('More'), findsNWidgets(2));
+      expect(find.byTooltip('Save to phone'), findsOneWidget);
 
       // Unsubscribing from this page keeps the actions here.
       await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));

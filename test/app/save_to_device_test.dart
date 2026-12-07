@@ -107,6 +107,32 @@ void main() {
     );
   });
 
+  testWidgets('no save while episodes are selected', (tester) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    await tester.longPress(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Save to phone'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Save to phone'), findsOneWidget);
+  });
+
+  testWidgets('the save button stays in place when you subscribe', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    final save = find.byTooltip('Save to phone');
+    final before = tester.getCenter(save);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Subscribe'), findsOneWidget);
+    expect(tester.getCenter(save), before);
+  });
+
   testWidgets('the progress shows under the save button', (tester) async {
     final hold = Completer<void>();
     await openSaveDialog(tester, hold: hold.future);
