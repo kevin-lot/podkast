@@ -21,6 +21,10 @@ final _podcast = Podcast(
   title: 'Les pieds: sur terre',
 );
 
+/// Root ignores the file modes that the tests use to refuse a delete.
+final _runsAsRoot =
+    (Process.runSync('id', ['--user']).stdout as String).trim() == '0';
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -96,10 +100,23 @@ void main() {
       'Trailer.mp3',
     );
     expect(PodcastArchive.safeFileName('a' * 150), hasLength(100));
-    // 90 Japanese characters take 270 bytes: too long for a file name.
-    final japanese = PodcastArchive.safeFileName('話' * 90);
-    expect(utf8.encode(japanese).length, lessThanOrEqualTo(200));
-    expect(japanese, '話' * 66);
+    // An emoji at the cut is left out, not cut in two.
+    expect(PodcastArchive.safeFileName('${'a' * 99}😀b'), 'a' * 99);
+  });
+
+  test('a long name is cut to 255 bytes, with its date and extension', () {
+    // 90 Japanese characters take 270 bytes.
+    expect(PodcastArchive.safeFileName('話' * 90), '話' * 85);
+    final name = PodcastArchive.fileNameFor(
+      _episode('1', date: DateTime(2026, 11, 5), title: '話' * 90),
+    );
+    expect(name, '2026-11-05 - ${'話' * 79}.m4a');
+    expect(utf8.encode(name).length, lessThanOrEqualTo(255));
+  });
+
+  test('a name that fits keeps all its characters', () {
+    final title = '話' * 79;
+    expect(PodcastArchive.safeFileName(title), title);
   });
 
   test(
@@ -231,18 +248,24 @@ void main() {
     expect(mine.existsSync(), isTrue);
   });
 
-  test('a part file it cannot delete stays, and nothing fails', () async {
-    final locked = Directory('${temp.path}/locked')..createSync();
-    final part = File('${locked.path}/.x.part.mp3')
-      ..createSync()
-      ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 1)));
-    Process.runSync('chmod', ['555', locked.path]);
-    addTearDown(() => Process.runSync('chmod', ['755', locked.path]));
+  test(
+    'a part file it cannot delete stays, and nothing fails',
+    skip: _runsAsRoot ? 'root can delete a file in a read-only folder' : false,
+    () async {
+      final locked = Directory('${temp.path}/locked')..createSync();
+      final part = File('${locked.path}/.x.part.mp3')
+        ..createSync()
+        ..setLastModifiedSync(
+          DateTime.now().subtract(const Duration(hours: 1)),
+        );
+      Process.runSync('chmod', ['555', locked.path]);
+      addTearDown(() => Process.runSync('chmod', ['755', locked.path]));
 
-    await PodcastArchive.deleteParts(locked);
+      await PodcastArchive.deleteParts(locked);
 
-    expect(part.existsSync(), isTrue);
-  });
+      expect(part.existsSync(), isTrue);
+    },
+  );
 
   test(
     'a failed episode is counted, leaves no file, and the rest go on',

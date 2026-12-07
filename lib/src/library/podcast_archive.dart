@@ -14,9 +14,8 @@ import '../models/podcast.dart';
 import 'downloads.dart';
 import 'polite_fetcher.dart';
 
-/// File systems limit a name to 255 bytes. This leaves room for the date,
-/// the extension and the part suffix.
-const _maxNameBytes = 200;
+/// File systems limit a name to 255 bytes.
+const _maxNameBytes = 255;
 
 /// An older part file is a leftover: a copy in progress keeps writing to it.
 const _partStaleAfter = Duration(minutes: 5);
@@ -98,7 +97,9 @@ class PodcastArchive extends ChangeNotifier {
             '${d.day.toString().padLeft(2, '0')} - ',
       null => '',
     };
-    return '$date${safeFileName(episode.title)}${_audioExtension(episode)}';
+    final extension = _audioExtension(episode);
+    final room = _maxNameBytes - date.length - extension.length;
+    return '$date${safeFileName(episode.title, maxBytes: room)}$extension';
   }
 
   /// Where [podcast] goes under [root].
@@ -116,15 +117,19 @@ class PodcastArchive extends ChangeNotifier {
   ];
 
   /// [name] without what file systems refuse (`/ \ : * ? " < > |`, control
-  /// characters, trailing dots), at most 100 characters.
-  static String safeFileName(String name) {
+  /// characters, trailing dots), at most 100 characters and [maxBytes].
+  static String safeFileName(String name, {int maxBytes = _maxNameBytes}) {
     var safe = name
         .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
-    if (safe.length > 100) safe = safe.substring(0, 100).trim();
+    if (safe.length > 100) {
+      // Not after the first half of an emoji: it would stay broken.
+      final end = _isHighSurrogate(safe.codeUnitAt(99)) ? 99 : 100;
+      safe = safe.substring(0, end).trim();
+    }
     // File systems count bytes: a CJK character takes 3.
-    while (utf8.encode(safe).length > _maxNameBytes) {
+    while (utf8.encode(safe).length > maxBytes) {
       safe = String.fromCharCodes(safe.runes.toList()..removeLast()).trim();
     }
     safe = safe.replaceFirst(RegExp(r'[. ]+$'), '');
@@ -173,11 +178,11 @@ class PodcastArchive extends ChangeNotifier {
   static Future<void> _copyInto(File source, String path) async {
     final slash = path.lastIndexOf('/');
     final name = path.substring(slash + 1);
-    final extension = _extensionOf(name);
-    // An audio extension: Android's Podcasts/ refuses other files.
+    // Short, so a long name still fits; an audio extension, because
+    // Android's Podcasts/ refuses other files.
     final part = File(
       '${path.substring(0, slash)}/'
-      '.${name.substring(0, name.length - extension.length)}.part$extension',
+      '.${_hash(name).substring(0, 16)}.part${_extensionOf(name)}',
     );
     try {
       await source.copy(part.path);
@@ -196,6 +201,9 @@ class PodcastArchive extends ChangeNotifier {
 
   static String _hash(String text) =>
       sha1.convert(utf8.encode(text)).toString();
+
+  static bool _isHighSurrogate(int codeUnit) =>
+      codeUnit >= 0xD800 && codeUnit <= 0xDBFF;
 
   static bool _isPart(String name) =>
       name.startsWith('.') && name.contains('.part.');

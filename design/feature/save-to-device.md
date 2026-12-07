@@ -26,8 +26,11 @@ by hand, to keep it. `PodcastArchive` does this.
   podcast folder and in the covers folder of the app. It keeps the files
   of the last 5 minutes: another save may still write them. A file that
   it cannot delete stays, and the save goes on.
-- A name is at most 100 characters and 200 bytes: file systems limit a
-  name to 255 bytes.
+- A title in a name is at most 100 characters. A cut never splits an
+  emoji. A file name, with its date and extension, is at most 255 bytes:
+  the limit of file systems. A name that fits stays the same.
+- The hidden file has a short name (a hash of the episode's name), so a
+  long name still fits.
 - The save holds the download service (`DownloadKeepAlive`): it goes on
   with the screen off. The notification counts the episodes left.
 - Up to Android 10, the app asks for the storage write permission. From
