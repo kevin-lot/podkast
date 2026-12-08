@@ -5,10 +5,10 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
+import 'package:podkast/src/ui/progress_outline.dart';
 
 import '../support/app_harness.dart';
 
@@ -63,7 +63,8 @@ void main() {
     final player = find.byType(PlayerScreen);
     Rect rectOf(Finder finder) =>
         tester.getRect(find.descendant(matching: finder, of: player).first);
-    final artwork = rectOf(find.byType(Artwork));
+    // The outline is the edge of the artwork that the eye sees.
+    final artwork = rectOf(find.byType(ProgressOutline));
     final title = rectOf(find.text('Null safety deep dive'));
     final lastRow = rectOf(find.byTooltip('Playback speed'));
 

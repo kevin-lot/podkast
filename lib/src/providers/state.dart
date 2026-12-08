@@ -158,6 +158,21 @@ Duration playbackPosition(Ref ref) =>
 PlaybackStatus playbackStatus(Ref ref) =>
     _value(ref, ref.watch(playbackProvider).status);
 
+/// The played share of the episode, 0 to 1, on the phone or on the Cast
+/// speaker. 0 while the length is not known.
+@riverpod
+double playedFraction(Ref ref) {
+  final cast = ref.watch(castStateProvider);
+  final casting = cast.castingTo != null;
+  final length = casting
+      ? cast.duration
+      : ref.watch(playbackStatusProvider).duration;
+  final total = length?.inMilliseconds ?? 0;
+  if (total == 0) return 0;
+  final at = casting ? cast.position : ref.watch(playbackPositionProvider);
+  return (at.inMilliseconds / total).clamp(0.0, 1.0);
+}
+
 /// The user's Podcast Index key; null when not set.
 @riverpod
 PodcastIndexCredentials? podcastIndexCredentials(Ref ref) {

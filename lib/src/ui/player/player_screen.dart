@@ -22,6 +22,9 @@ import 'seek_bar.dart';
 /// The space around the artwork in the full player.
 const _artworkPadding = 8.0;
 
+/// Thicker than in the mini player: the artwork is larger.
+const _outlineStroke = 4.0;
+
 /// Full-screen player that never scrolls: the artwork takes the room left by
 /// the controls. Play/pause and skips sit on it, to give it more room.
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -70,7 +73,11 @@ class _ArtworkWithControls extends ConsumerWidget {
           GestureDetector(
             onTap: () => togglePlay(ref, playback),
             child: _RestsInPause(
-              child: Artwork(size: side, url: url),
+              child: PlayedOutline(
+                builder: (inner) => Artwork(size: inner, url: url),
+                size: side,
+                strokeWidth: _outlineStroke,
+              ),
             ),
           ),
           // Scaled down on a small artwork (landscape).

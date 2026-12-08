@@ -64,7 +64,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                   // Same height as the progress bar.
                   const SizedBox(height: 2)
                 else
-                  PlaybackProgressBar(playback: playback),
+                  const PlaybackProgressBar(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
                   child: Row(
@@ -74,11 +74,14 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                           id: nowPlaying,
                           child: Row(
                             children: [
-                              FlightTarget(
-                                child: Artwork(
-                                  size: 56,
-                                  url: nowPlaying?.artworkUrl,
+                              PlayedOutline(
+                                builder: (side) => FlightTarget(
+                                  child: Artwork(
+                                    size: side,
+                                    url: nowPlaying?.artworkUrl,
+                                  ),
                                 ),
+                                size: 56,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
