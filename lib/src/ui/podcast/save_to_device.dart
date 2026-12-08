@@ -96,7 +96,7 @@ class ArchiveBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(archiveProgressProvider(podcast));
     if (progress == null) return const SizedBox.shrink();
-    final (:total, :handled, :stopping, :waitingUntil) = progress;
+    final (:handled, :stopping, :total, :waitingUntil) = progress;
     final waiting = switch (waitingUntil) {
       final until? =>
         ' · server busy, next try at '
@@ -147,9 +147,9 @@ class SaveButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(archiveProgressProvider(podcast));
     if (progress case (
-      :final total,
       :final handled,
       :final stopping,
+      :final total,
       waitingUntil: _,
     )) {
       final colors = Theme.of(context).colorScheme;

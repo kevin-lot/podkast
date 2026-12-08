@@ -44,15 +44,15 @@ typedef LocalFolderState = ({
 /// The save to the device of [podcast] in progress, or null. A snapshot:
 /// the job itself changes in place. [stopping]: Stop was tapped.
 @riverpod
-({int total, int handled, bool stopping, DateTime? waitingUntil})?
+({int handled, bool stopping, int total, DateTime? waitingUntil})?
 archiveProgress(Ref ref, Podcast podcast) {
   final archive = ref.watch(archiveProvider);
   _follow(ref, archive);
   return switch (archive.jobFor(podcast)) {
     final job? => (
-      total: job.total,
       handled: job.handled,
       stopping: job.cancelled,
+      total: job.total,
       waitingUntil: job.waitingUntil,
     ),
     null => null,

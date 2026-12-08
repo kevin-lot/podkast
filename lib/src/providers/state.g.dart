@@ -90,7 +90,7 @@ final class ArchiveProgressProvider
   }
 }
 
-String _$archiveProgressHash() => r'5026f7fccc22b9c6d515aca24329ffc07d8e3643';
+String _$archiveProgressHash() => r'c7237d366f22bea9b7f25105b29e196cf3b9444c';
 
 /// The save to the device of [podcast] in progress, or null. A snapshot:
 /// the job itself changes in place. [stopping]: Stop was tapped.
