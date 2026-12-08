@@ -1,5 +1,5 @@
 /// An app test that fails on purpose. `mise run check` runs it alone: the
-/// run must end with the failure, not hang (see `pumpApp`).
+/// run must end with the message of [fail], not hang (see `pumpApp`).
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +10,6 @@ void main() {
   testWidgets('fails on purpose, with the app open', (tester) async {
     await pumpApp(tester);
     await openDartWeekly(tester);
-    fail('on purpose');
+    fail('Reached the end, with the app open.');
   });
 }
