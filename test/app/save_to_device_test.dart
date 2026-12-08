@@ -1,6 +1,7 @@
 /// Saving a whole podcast into the device folder, from its page.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/ui/podcast/feed_sources.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -31,12 +33,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openSaveDialog(WidgetTester tester) async {
+  Future<void> openSaveDialog(WidgetTester tester, {Future<void>? hold}) async {
     await pumpApp(
       tester,
-      downloadClient: MockClient(
-        (_) async => http.Response.bytes(List.filled(1024, 7), 200),
-      ),
+      downloadClient: MockClient((_) async {
+        await hold;
+        return http.Response.bytes(List.filled(1024, 7), 200);
+      }),
       library: (db) =>
           fakeLibrary(db: db, folder: MemoryFolderPreference(root.path)),
     );
@@ -75,6 +78,109 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();
     expect(Directory('${root.path}/$folder').existsSync(), isFalse);
+  });
+
+  testWidgets('the save button is right of Subscribed, as tall', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+
+    final save = find.byTooltip('Save to phone');
+    final subscribed = find.widgetWithText(OutlinedButton, 'Subscribed');
+    expect(
+      tester.getCenter(save).dx,
+      greaterThan(tester.getCenter(subscribed).dx),
+    );
+    expect(
+      tester.getCenter(save).dy,
+      moreOrLessEquals(tester.getCenter(subscribed).dy),
+    );
+    expect(
+      find.descendant(matching: save, of: find.byType(AppBar)),
+      findsNothing,
+    );
+    // The same height as Subscribed: they read as one row of buttons.
+    expect(
+      tester.getSize(find.widgetWithIcon(IconButton, Icons.save_alt)).height,
+      moreOrLessEquals(tester.getSize(subscribed).height, epsilon: 8),
+    );
+  });
+
+  testWidgets('no save while episodes are selected: the button is disabled', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    IconButton save() =>
+        tester.widget(find.widgetWithIcon(IconButton, Icons.save_alt));
+
+    await tester.longPress(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    expect(save().onPressed, isNull);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(save().onPressed, isNotNull);
+  });
+
+  testWidgets('the save button stays in place when you subscribe', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+    final save = find.byTooltip('Save to phone');
+    final before = tester.getCenter(save);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Subscribe'), findsOneWidget);
+    expect(tester.getCenter(save), before);
+  });
+
+  testWidgets('with Bold text, the width label is bold too', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(boldText: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester);
+    await openDartWeekly(tester);
+
+    // The shown label and the hidden one that sets the width: one weight.
+    final labels = tester
+        .widgetList<RichText>(
+          find.descendant(
+            matching: find.byType(RichText),
+            of: find.byType(OutlinedButton),
+          ),
+        )
+        .where((t) => t.text.toPlainText() == 'Subscribed');
+    expect(labels, hasLength(2));
+    for (final label in labels) {
+      expect(label.text.style?.fontWeight, FontWeight.bold);
+    }
+  });
+
+  testWidgets('the progress shows under the save button', (tester) async {
+    final hold = Completer<void>();
+    await openSaveDialog(tester, hold: hold.future);
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    final saving = find.textContaining('Saving to phone');
+    await settleIo(tester, () => saving.evaluate().isNotEmpty);
+
+    // Next to the button that started it, before the rest of the page.
+    final bar = find.byType(LinearProgressIndicator);
+    expect(
+      tester.getTopLeft(saving).dy,
+      greaterThan(tester.getBottomLeft(find.byTooltip('Save to phone')).dy),
+    );
+    expect(
+      tester.getBottomLeft(bar).dy,
+      lessThan(tester.getTopLeft(find.byType(FeedSources)).dy),
+    );
+
+    hold.complete();
+    await settleIo(tester, () => saved.evaluate().isNotEmpty);
+    expect(saving, findsNothing);
   });
 
   testWidgets('a podcast from the folder: nothing to save', (tester) async {

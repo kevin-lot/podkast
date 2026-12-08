@@ -101,7 +101,9 @@ class LibraryScreen extends ConsumerWidget {
         ?_banner(context, ref, folder),
         Expanded(
           child: SpinningRefresh(
-            mark: const Padding(padding: EdgeInsets.all(4), child: AppLogo()),
+            // The icon fills the disc: its gradient reaches the edge.
+            color: AppLogo.color,
+            mark: const AppLogo(size: SpinningRefresh.size),
             onRefresh: () => _refresh(ref),
             child: content,
           ),

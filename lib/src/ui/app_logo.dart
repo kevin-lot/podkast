@@ -6,6 +6,10 @@ class AppLogo extends StatelessWidget {
 
   static const asset = 'assets/icon/podkast.png';
 
+  /// The middle of the gradient of `podkast.svg`: under the icon, its edge
+  /// blends in. A test checks it against the SVG.
+  static const color = Color(0xFF5E35B1);
+
   final double size;
 
   @override

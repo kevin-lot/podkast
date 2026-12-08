@@ -2,15 +2,62 @@
 #MISE description="Check the code as the CI does: workflows and their security, shell, format, analyze, test"
 set -euo pipefail
 
-# The workflows and the shell of their steps (.github/actionlint.yaml leaves
-# out the files that gh aw generates).
-actionlint
-# Their security, without the GitHub API (.github/zizmor.yml).
-zizmor --offline .github/workflows
-find mise-tasks -type f -exec shellcheck --external-sources {} +
-# Their format, with the options of .editorconfig.
-find mise-tasks -type f -exec shfmt --diff {} +
-dart format --output=none --set-exit-if-changed lib test
-# flutter analyze with the Dart plugin, then the other rules of Hardening.
-mise run hardening:check
-flutter test
+# A test that fails on purpose, and the message of its failure.
+readonly failing_app_path='test/support/failing_app.dart'
+readonly failing_app_message='Reached the end, with the app open.'
+
+# The format, then flutter analyze with the Dart plugin and the other rules
+# of Hardening.
+check_dart() {
+  dart format --output=none --set-exit-if-changed lib test
+  mise run hardening:check
+}
+
+# A failed app test must end the run with its own failure, and not hang.
+check_failed_test_ends() {
+  local log_path
+  log_path="$(mktemp)"
+  if ends_with_own_failure "${log_path}"; then
+    rm --force "${log_path}"
+    return
+  fi
+  echo "${failing_app_path} did not end with its own failure:" >&2
+  tail --lines=40 "${log_path}" >&2
+  rm --force "${log_path}"
+  exit 1
+}
+
+# The task scripts, and their format with the options of .editorconfig.
+check_shell() {
+  find mise-tasks -type f -exec shellcheck --external-sources {} +
+  find mise-tasks -type f -exec shfmt --diff {} +
+}
+
+# The workflows, without those of gh aw (.github/actionlint.yaml), then
+# their security offline (.github/zizmor.yml).
+check_workflows() {
+  actionlint
+  zizmor --offline .github/workflows
+}
+
+# Runs the failing app test into the log. A hang ends at the timeout (status
+# 124); a crash before the end of the test gives another message.
+ends_with_own_failure() {
+  local log_path="$1"
+  local status=0
+  timeout --kill-after=10 120 \
+    flutter test --reporter expanded "${failing_app_path}" \
+    >"${log_path}" 2>&1 || status=$?
+  ((status == 1)) \
+    && grep --fixed-strings --quiet "${failing_app_message}" "${log_path}"
+}
+
+main() {
+  check_workflows
+  check_shell
+  check_dart
+  flutter test
+  check_failed_test_ends
+}
+
+main "$@"

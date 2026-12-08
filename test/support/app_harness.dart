@@ -105,7 +105,15 @@ Future<TestApp> pumpApp(
   StorageSpace? storage,
 }) async {
   final db = memoryDatabase();
-  addTearDown(db.close);
+  // The app goes first: it watches the database. flutter_test leaves it
+  // mounted after a failure, and it then keeps the test process alive.
+  addTearDown(() async {
+    try {
+      await tester.pumpWidget(const SizedBox.shrink());
+    } finally {
+      await db.close();
+    }
+  });
   // As in the app: progress in the database (the listening summary reads
   // it there). [seedProgress] sets some before the app starts.
   final progress = history ?? ListeningHistory(DatabaseProgressStore(db));

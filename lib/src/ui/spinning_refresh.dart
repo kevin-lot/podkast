@@ -15,6 +15,7 @@ class SpinningRefresh extends StatefulWidget {
     required this.child,
     required this.mark,
     required this.onRefresh,
+    this.color,
   });
 
   /// How far to pull for a full turn and the full size: about where the
@@ -28,6 +29,10 @@ class SpinningRefresh extends StatefulWidget {
 
   /// The scroll view to pull.
   final Widget child;
+
+  /// The circle under [mark]: its edge shows around it. The theme's surface
+  /// when null.
+  final Color? color;
 
   /// Shown in a circle of [size].
   final Widget mark;
@@ -60,7 +65,9 @@ class _SpinningRefreshState extends State<SpinningRefresh>
         _pulling ||
         _status == RefreshIndicatorStatus.snap ||
         _status == RefreshIndicatorStatus.refresh;
-    final reach = _pulling
+    // A cancelled pull fades where the finger left it. A scroll down from the
+    // top is one, with no pull: the mark stays above the list.
+    final reach = _pulling || _status == RefreshIndicatorStatus.canceled
         ? (_pull / SpinningRefresh.pullFor).clamp(0.0, 1.0)
         : 1.0;
     final turnByPull = _pull / SpinningRefresh.pullFor;
@@ -83,33 +90,38 @@ class _SpinningRefreshState extends State<SpinningRefresh>
             top:
                 -SpinningRefresh.size +
                 (SpinningRefresh.restsAt + SpinningRefresh.size) * reach,
-            child: IgnorePointer(
-              child: Center(
-                child: AnimatedOpacity(
-                  duration: motionDuration(
-                    context,
-                    const Duration(milliseconds: 200),
-                  ),
-                  // Faded out: out of the tree.
-                  onEnd: () {
-                    if (!shown) setState(() => _status = null);
-                  },
-                  opacity: shown ? 1 : 0,
-                  child: AnimatedBuilder(
-                    animation: _spin,
-                    builder: (context, child) => Transform.rotate(
-                      angle: reduced
-                          ? 0
-                          : 2 * math.pi * (turnByPull + _spin.value),
-                      child: child,
+            // With no pull, out of sight: its shadow would show under the top.
+            child: Offstage(
+              offstage: reach == 0,
+              child: IgnorePointer(
+                child: Center(
+                  child: AnimatedOpacity(
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 200),
                     ),
-                    child: Material(
-                      clipBehavior: Clip.antiAlias,
-                      elevation: 3,
-                      shape: const CircleBorder(),
-                      child: SizedBox.square(
-                        dimension: SpinningRefresh.size,
-                        child: widget.mark,
+                    // Faded out: out of the tree.
+                    onEnd: () {
+                      if (!shown) setState(() => _status = null);
+                    },
+                    opacity: shown ? 1 : 0,
+                    child: AnimatedBuilder(
+                      animation: _spin,
+                      builder: (context, child) => Transform.rotate(
+                        angle: reduced
+                            ? 0
+                            : 2 * math.pi * (turnByPull + _spin.value),
+                        child: child,
+                      ),
+                      child: Material(
+                        clipBehavior: Clip.antiAlias,
+                        color: widget.color,
+                        elevation: 3,
+                        shape: const CircleBorder(),
+                        child: SizedBox.square(
+                          dimension: SpinningRefresh.size,
+                          child: widget.mark,
+                        ),
                       ),
                     ),
                   ),

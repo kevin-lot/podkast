@@ -137,18 +137,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           appBar: SwitchingAppBar(
             child: selection == null
                 ? AppBar(
-                    actions: [
-                      // A copy to keep, for online podcasts.
-                      if (feed != null &&
-                          all.isNotEmpty &&
-                          !podcast.feedUrl.isScheme('file'))
-                        IconButton(
-                          icon: const Icon(Icons.save_alt),
-                          onPressed: () =>
-                              saveToDevice(context, ref, podcast, all),
-                          tooltip: 'Save to phone',
-                        ),
-                    ],
                     key: const ValueKey('podcast-bar'),
                     title: Text(widget.podcast.title),
                   )
@@ -250,7 +238,19 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                     child: CustomScrollView(
                       slivers: [
                         SliverToBoxAdapter(
-                          child: PodcastHeader(podcast: podcast),
+                          child: PodcastHeader(
+                            // A copy to keep, for online podcasts. A read-only
+                            // page downloads nothing.
+                            onSave:
+                                feed != null &&
+                                    all.isNotEmpty &&
+                                    !podcast.feedUrl.isScheme('file') &&
+                                    !widget.readOnly
+                                ? () => saveToDevice(context, ref, podcast, all)
+                                : null,
+                            podcast: podcast,
+                            saveEnabled: selection == null,
+                          ),
                         ),
                         // Online podcasts only: a local folder is on the phone.
                         if (feed != null && !podcast.feedUrl.isScheme('file'))
@@ -264,9 +264,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                           SliverToBoxAdapter(
                             child: PodcastStatsCard(podcast: podcast),
                           ),
-                        SliverToBoxAdapter(
-                          child: ArchiveBanner(podcast: podcast),
-                        ),
                         if (refreshFailed && feed?.cachedAt != null)
                           SliverToBoxAdapter(
                             child: _OfflineBanner(savedAt: feed!.cachedAt!),

@@ -1,4 +1,5 @@
-/// The top of a podcast’s page: artwork, author, Apple rating, subscribe button, description.
+/// The top of a podcast’s page: artwork, author, Apple rating, subscribe and
+/// save buttons, description.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,11 +11,24 @@ import '../artwork.dart';
 import '../formatting.dart';
 import '../motion.dart';
 import '../subscribe_button.dart';
+import 'save_to_device.dart';
 
 class PodcastHeader extends StatelessWidget {
-  const PodcastHeader({super.key, required this.podcast});
+  const PodcastHeader({
+    super.key,
+    required this.podcast,
+    this.onSave,
+    this.saveEnabled = true,
+  });
+
+  /// Saves the podcast to the phone; no save button when null.
+  final VoidCallback? onSave;
 
   final Podcast podcast;
+
+  /// False during a selection: the button stays, disabled, so the episodes
+  /// do not move under the finger.
+  final bool saveEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -51,13 +65,31 @@ class PodcastHeader extends StatelessWidget {
                     if (!podcast.feedUrl.isScheme('file')) ...[
                       _AppleRatingLine(podcast: podcast),
                       const SizedBox(height: 12),
-                      SubscribeButton(podcast: podcast),
+                      // On one line when they fit, else the save goes under.
+                      Wrap(
+                        crossAxisAlignment: .center,
+                        runSpacing: 8,
+                        spacing: 8,
+                        children: [
+                          SubscribeButton(podcast: podcast),
+                          if (onSave case final save?)
+                            // Outlined, as "Subscribed": a quiet action.
+                            IconButton.outlined(
+                              icon: const Icon(Icons.save_alt),
+                              onPressed: saveEnabled ? save : null,
+                              tooltip: 'Save to phone',
+                            ),
+                        ],
+                      ),
                     ],
                   ],
                 ),
               ),
             ],
           ),
+          // Under the save button: the progress of what it started.
+          if (!podcast.feedUrl.isScheme('file'))
+            ArchiveBanner(podcast: podcast),
           if (description != null) ...[
             const SizedBox(height: 16),
             Text(

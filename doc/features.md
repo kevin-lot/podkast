@@ -91,6 +91,9 @@ What Podkast does, screen by screen.
 - Between screens, the new one fades in from the right (Android 14's
   transition). The back gesture of Android shows the screen below as you
   swipe.
+- A pull on the podcasts turns the Podkast icon, in a disc that it fills.
+- A long press on a button shows its name above the finger, so the thumb
+  does not hide it. Near the top of the screen, the name goes below.
 - With the Android setting "Remove animations", nothing moves: each screen
   shows its end state at once.
 
@@ -114,11 +117,13 @@ What Podkast does, screen by screen.
 
 ## Save to phone
 
-The save icon on a podcast page copies every episode into the podcasts
-folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`, with `cover.jpg`. Use it
-when a podcast is over, to keep it if its server goes away. Before the
+The save button, right of Subscribe on a podcast page, copies every
+episode into the podcasts folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`,
+with `cover.jpg`. Use it when a podcast is over, to keep it if its server
+goes away. Before the
 save, the dialog shows the size and warns when the phone has too little
-free space. Saving again adds only the missing episodes. It waits 3 s
+free space. During the save, its progress and a Stop button show under
+the save button. Saving again adds only the missing episodes. It waits 3 s
 between files and tries again when a server says it is busy (HTTP 429).
 
 ## Local podcasts

@@ -16,6 +16,9 @@ push (`.github/workflows/ci.yml`). Locally, the same checks:
 mise run check
 ```
 
+After the tests, the check runs `test/support/failing_app.dart` alone. This
+test fails on purpose: the run must end, and not hang until the timeout.
+
 `flutter analyze` also checks the coding rules with the plugin of
 Hardening (`tools/hardening`, a git submodule): for example the named
 arguments in alphabetical order, and comments of 1 or 2 lines.

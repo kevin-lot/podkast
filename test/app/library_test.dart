@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
+import 'package:podkast/src/ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -199,6 +200,13 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
+    expect(
+      find.descendant(
+        matching: find.byIcon(Icons.crisis_alert_outlined),
+        of: find.byTooltip('Latest episodes'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Latest episodes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('No episodes yet'), findsOneWidget);
@@ -215,5 +223,46 @@ void main() {
     expect(find.text('Records and patterns'), findsOneWidget);
     // Each with its podcast.
     expect(find.textContaining('Dart Weekly ·'), findsNWidgets(2));
+  });
+
+  testWidgets('the refresh disc is the whole icon, with no dark edge', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      ),
+    );
+    // While the finger pulls: the refresh of the fakes ends at once.
+    final pull = await tester.startGesture(
+      tester.getCenter(find.text('Archive Talk').first),
+    );
+    for (var i = 0; i < 10; i++) {
+      await pull.moveBy(const Offset(0, 20));
+      await tester.pump();
+    }
+
+    final logo = find.descendant(
+      matching: find.byType(AppLogo),
+      of: find.byType(SpinningRefresh),
+    );
+    expect(tester.getSize(logo), const Size.square(SpinningRefresh.size));
+    final disc = tester.widget<Material>(
+      find.ancestor(matching: find.byType(Material), of: logo).first,
+    );
+    expect(disc.color, AppLogo.color);
+    await pull.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('tooltips go above the finger, in light and dark', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme!.tooltipTheme.preferBelow, isFalse);
+    expect(app.darkTheme!.tooltipTheme.preferBelow, isFalse);
   });
 }

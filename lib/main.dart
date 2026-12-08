@@ -42,6 +42,10 @@ import 'src/ratings/apple_ratings.dart';
 import 'src/ui/motion.dart';
 import 'src/ui/root_screen.dart';
 
+/// Above the finger: below, the thumb hides them. Below only when there is
+/// no room above, for example in the top bar.
+const tooltips = TooltipThemeData(preferBelow: false, verticalOffset: 32);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final support = await getApplicationSupportDirectory();
@@ -186,11 +190,13 @@ class PodkastApp extends StatelessWidget {
     darkTheme: ThemeData(
       colorScheme: .fromSeed(brightness: .dark, seedColor: Colors.deepPurple),
       pageTransitionsTheme: pageTransitions,
+      tooltipTheme: tooltips,
     ),
     home: const RootScreen(),
     theme: ThemeData(
       colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       pageTransitionsTheme: pageTransitions,
+      tooltipTheme: tooltips,
     ),
     title: 'Podkast',
   );
