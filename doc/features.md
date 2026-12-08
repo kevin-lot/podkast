@@ -60,6 +60,8 @@ What Podkast does, screen by screen.
   progress bar runs down its right edge, the full height of the screen.
 - In the full player, the same space separates the titles, the chapter, the
   seek bar with its times, and the buttons.
+- The buttons under the seek bar keep a space between them. Their
+  animations stay in the shape that shows under the finger.
 - Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB, Android only)
   are kept for each podcast.
 - Sleep timer: 5, 10, 15 minutes, or the end of the episode.

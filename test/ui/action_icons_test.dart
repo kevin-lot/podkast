@@ -32,6 +32,32 @@ void main() {
     expect(find.byType(Opacity), findsNothing);
   });
 
+  testWidgets('the ink of an action clips its animations and its squish', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(const LabelledIcon(icon: SpeedIcon(speed: 1.2), label: '1.2×')),
+    );
+    final clip = find.descendant(
+      matching: find.byType(ClipRRect),
+      of: find.byType(LabelledIcon),
+    );
+    expect(tester.widget<ClipRRect>(clip).borderRadius, LabelledIcon.inkRadius);
+    expect(
+      find.descendant(matching: find.byType(Squish), of: clip),
+      findsOneWidget,
+    );
+    // The wind stops at the edge of the ink: nothing drawn is cut there.
+    expect(
+      tester.getRect(find.byKey(const ValueKey('speed-wind'))).width,
+      24 + 2 * actionIconMargin,
+    );
+    expect(
+      tester.getSize(find.byType(LabelledIcon)).width,
+      greaterThanOrEqualTo(24 + 2 * actionIconMargin),
+    );
+  });
+
   testWidgets('the boost: still when off, waves while on', (tester) async {
     await tester.pumpWidget(host(const BoostIcon(level: 0)));
     expect(find.byIcon(Icons.volume_up_outlined), findsOneWidget);

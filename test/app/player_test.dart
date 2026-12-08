@@ -539,6 +539,52 @@ void main() {
     }
   });
 
+  for (final size in [const Size(412, 915), const Size(915, 412)]) {
+    testWidgets('the inks of the actions do not touch, at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          matching: find.text('Dart Weekly'),
+          of: find.byType(MiniPlayer),
+        ),
+      );
+      await settle(tester);
+      tester.view.physicalSize = size;
+      await settle(tester);
+
+      final actions = find
+          .descendant(
+            matching: find.byType(LabelledIcon),
+            of: find.byType(PlayerScreen),
+          )
+          .evaluate()
+          .toList();
+      expect(actions, hasLength(greaterThanOrEqualTo(4)));
+      final inks = [
+        for (final action in actions)
+          tester.getRect(find.byWidget(action.widget)),
+      ]..sort((a, b) => a.left.compareTo(b.left));
+      // The row gets smaller when it does not fit: the test font is wide.
+      final scale =
+          inks.first.width /
+          (actions.first.renderObject! as RenderBox).size.width;
+      for (var i = 1; i < inks.length; i++) {
+        expect(
+          inks[i].left - inks[i - 1].right,
+          greaterThanOrEqualTo(LabelledIcon.gap * scale - 0.01),
+        );
+      }
+    });
+  }
+
   testWidgets('tapping a queued episode plays it, current goes first', (
     tester,
   ) async {

@@ -8,6 +8,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../motion.dart';
 
+/// The space beside the icon of an action, in its ink. The animations stop
+/// at its edge: the clip of the ink cuts little that was drawn.
+const actionIconMargin = 12.0;
+
 /// The boost: a speaker whose [level] waves (from 0 to 3) pulse outward
 /// while it is on; the plain volume icon while it is off.
 class BoostIcon extends StatelessWidget {
@@ -134,8 +138,8 @@ class SpeedIcon extends StatelessWidget {
           // Wider than the icon: the wind comes from beside it.
           Positioned(
             bottom: 0,
-            left: -16,
-            right: -16,
+            left: -actionIconMargin,
+            right: -actionIconMargin,
             top: 0,
             child: IgnorePointer(
               child: CustomPaint(
@@ -325,10 +329,11 @@ class _ZsPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     for (var i = 0; i < _count; i++) {
       final p = (time.value + i / _count) % 1;
-      // From the top right of the icon, up and to the right, growing.
+      // From the top right of the icon, up and to the right, growing. The
+      // highest stays under the top of the ink (LabelledIcon.inset).
       final at = Offset(
         size.width * (0.7 + 0.45 * p),
-        size.height * (0.25 - 0.7 * p),
+        size.height * (0.25 - 0.65 * p),
       );
       final z = 3 + 3 * p;
       paint.color = color.withValues(alpha: color.a * math.sin(math.pi * p));

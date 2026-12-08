@@ -49,7 +49,7 @@ class BoostButton extends ConsumerWidget {
 }
 
 /// An action of the full player: its icon over its label. It sinks under
-/// the finger (see [Squish]).
+/// the finger (see [Squish]). Its ink clips the animations of the icon.
 class LabelledIcon extends StatelessWidget {
   const LabelledIcon({
     super.key,
@@ -59,11 +59,15 @@ class LabelledIcon extends StatelessWidget {
     this.enabled = true,
   });
 
+  /// The space between two inks.
+  static const gap = 8.0;
+
   /// The shape of the ink of every action, menu or not.
   static const inkRadius = BorderRadius.all(Radius.circular(12));
 
-  /// Above the icon: the ink is larger than what the eye sees.
-  static const inset = 8.0;
+  /// Above the icon: the ink is larger than what the eye sees. The animations
+  /// of the icon go there.
+  static const inset = 10.0;
 
   final bool active;
 
@@ -80,23 +84,33 @@ class LabelledIcon extends StatelessWidget {
     final color = active ? Theme.of(context).colorScheme.primary : null;
     final style = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: color);
-    final content = Padding(
-      // Five side by side fit the landscape player's column.
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: inset),
-      child: IconTheme.merge(
-        data: IconThemeData(color: color),
-        child: Column(
-          mainAxisSize: .min,
-          children: [
-            icon,
-            const SizedBox(height: 4),
-            Text(label, style: style),
-          ],
+    // At each frame of the icon's animation, only this action paints again.
+    final content = RepaintBoundary(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: actionIconMargin,
+          vertical: inset,
+        ),
+        child: IconTheme.merge(
+          data: IconThemeData(color: color),
+          child: Column(
+            mainAxisSize: .min,
+            children: [
+              icon,
+              const SizedBox(height: 4),
+              Text(label, style: style),
+            ],
+          ),
         ),
       ),
     );
-    if (!enabled) return Opacity(opacity: 0.38, child: content);
-    return Squish(child: content);
+    // Also cuts the bounce of the squish.
+    return ClipRRect(
+      borderRadius: inkRadius,
+      child: enabled
+          ? Squish(child: content)
+          : Opacity(opacity: 0.38, child: content),
+    );
   }
 }
 

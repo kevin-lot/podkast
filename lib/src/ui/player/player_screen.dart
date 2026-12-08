@@ -199,6 +199,7 @@ class _PlayerControls extends ConsumerWidget {
               constraints: BoxConstraints(minWidth: box.maxWidth),
               child: Row(
                 mainAxisAlignment: .spaceEvenly,
+                spacing: LabelledIcon.gap,
                 children: [
                   SpeedButton(playback: playback),
                   BoostButton(playback: playback),

@@ -9,6 +9,7 @@ import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
+import 'package:podkast/src/ui/player/player_actions.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/seek_bar.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
@@ -145,7 +146,21 @@ void main() {
       track.top - podcast.bottom,
       moreOrLessEquals(24, epsilon: _subPixel),
     );
-    expect(icons.top - times.bottom, moreOrLessEquals(24, epsilon: _subPixel));
+    // The test font is wide: the row of buttons gets smaller, its inset too.
+    final action = find.descendant(
+      matching: find.byType(LabelledIcon),
+      of: find.byTooltip('Playback speed'),
+    );
+    final scale =
+        tester.getRect(action).width /
+        tester.renderObject<RenderBox>(action).size.width;
+    expect(
+      icons.top - times.bottom,
+      moreOrLessEquals(
+        24 - LabelledIcon.inset * (1 - scale),
+        epsilon: _subPixel,
+      ),
+    );
     // The times are close under the track: one block.
     expect(times.top - track.bottom, moreOrLessEquals(6));
   });
