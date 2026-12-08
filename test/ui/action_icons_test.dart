@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/motion.dart';
@@ -56,6 +57,28 @@ void main() {
       tester.getSize(find.byType(LabelledIcon)).width,
       greaterThanOrEqualTo(24 + 2 * actionIconMargin),
     );
+  });
+
+  testWidgets('a finger on the blank corner of the ink sinks the action', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(const LabelledIcon(icon: Icon(Icons.speed), label: 'Speed')),
+    );
+    final finger = await tester.startGesture(
+      tester.getTopLeft(find.byType(LabelledIcon)) + const Offset(1, 1),
+    );
+    await tester.pump(kPressTimeout);
+    await tester.pumpAndSettle();
+    final transform = tester.widget<Transform>(
+      find.descendant(
+        matching: find.byType(Transform),
+        of: find.byType(Squish),
+      ),
+    );
+    // The x scale: the matrix keeps z at 1.
+    expect(transform.transform.storage[0], closeTo(Squish.pressed, 0.001));
+    await finger.up();
   });
 
   testWidgets('each animation stays in the ink of its action, at any frame', (
