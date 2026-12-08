@@ -14,3 +14,11 @@ dart format --output=none --set-exit-if-changed lib test
 # flutter analyze with the Dart plugin, then the other rules of Hardening.
 mise run hardening:check
 flutter test
+# A failed app test ends the run with status 1. A hang ends at the timeout.
+status=0
+timeout --kill-after=10 120 flutter test test/support/failing_app.dart \
+  >/dev/null 2>&1 || status=$?
+if ((status != 1)); then
+  echo "A failed app test did not end the run (status ${status})." >&2
+  exit 1
+fi
