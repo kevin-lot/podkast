@@ -10,6 +10,7 @@ import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
+import 'package:podkast/src/ui/player/seek_bar.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
 
@@ -166,6 +167,32 @@ void main() {
     await tester.tap(find.text('Welcome'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome'), findsNWidgets(2));
+  });
+
+  testWidgets('with a larger font, the seek bar grows: no time is cut', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final (player, _) = await openPlayer(
+      tester,
+      chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
+    );
+    Rect rectOf(Finder finder) =>
+        tester.getRect(find.descendant(matching: finder, of: player).first);
+    final seekBar = rectOf(find.byType(SeekBar));
+    final times = rectOf(find.text('0:00'));
+    expect(seekBar.height, greaterThan(SeekBar.height));
+    expect(times.bottom, lessThanOrEqualTo(seekBar.bottom));
+    // The block of the chapter holds all of its button.
+    final block = tester.getRect(
+      find
+          .ancestor(matching: find.byType(Stack), of: find.byType(SeekBar))
+          .first,
+    );
+    final chapter = rectOf(find.byTooltip('Chapters'));
+    expect(chapter.bottom, lessThanOrEqualTo(block.bottom));
+    expect(tester.takeException(), isNull);
   });
 
   for (final size in const [

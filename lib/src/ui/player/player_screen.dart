@@ -180,15 +180,25 @@ class _PlayerControls extends ConsumerWidget {
         _SeekBlock(playback: playback, spaced: withTitles),
         // To the icons: their ink is above them.
         const SizedBox(height: gap - LabelledIcon.inset),
-        Row(
-          mainAxisAlignment: .spaceEvenly,
-          children: [
-            SpeedButton(playback: playback),
-            BoostButton(playback: playback),
-            SleepTimerButton(playback: playback),
-            QueueButton(playback: playback),
-            CastButton(nowPlaying: nowPlaying, playback: playback),
-          ],
+        // With a larger font, the row gets smaller to fit, not past the
+        // screen. Else it takes the full width.
+        LayoutBuilder(
+          builder: (context, box) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: box.maxWidth),
+              child: Row(
+                mainAxisAlignment: .spaceEvenly,
+                children: [
+                  SpeedButton(playback: playback),
+                  BoostButton(playback: playback),
+                  SleepTimerButton(playback: playback),
+                  QueueButton(playback: playback),
+                  CastButton(nowPlaying: nowPlaying, playback: playback),
+                ],
+              ),
+            ),
+          ),
         ),
         switch (ref.watch(playbackStatusProvider.select((s) => s.error))) {
           null => SizedBox(height: withTitles ? gap : 0),
@@ -347,13 +357,10 @@ class _SeekBlock extends ConsumerWidget {
     final seek = SeekBar(playback: playback);
     final Widget block = hasChapters
         ? Stack(
+            // Neither is positioned: a larger font makes the block higher.
+            alignment: Alignment.topCenter,
             children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: ChapterLine(playback: playback),
-              ),
+              ChapterLine(playback: playback),
               // [gap] from the label to the track. The touch areas overlap
               // over the track: the slider, on top, gets the finger there.
               Padding(

@@ -18,7 +18,7 @@ class SeekBar extends ConsumerStatefulWidget {
   /// The touch height of a [Slider]; its track is in the middle.
   static const height = kMinInteractiveDimension;
 
-  /// The track of a Material 3 [Slider] (2023 design).
+  /// The track of the [Slider], set in its theme.
   static const trackHeight = 4.0;
 
   /// From the top of the seek bar to its visible track.
@@ -58,33 +58,42 @@ class _SeekBarState extends ConsumerState<SeekBar> {
     final remaining = Duration(milliseconds: (totalMs - positionMs).round());
     final text = Theme.of(context).textTheme.labelMedium;
 
-    return SizedBox(
-      height: SeekBar.height,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: SeekBar.height),
       child: Stack(
         children: [
           // The thumb glides to a new position (±10 s, a tap on the bar); it
           // follows the finger at once while dragging.
-          Positioned.fill(
+          Positioned(
+            height: SeekBar.height,
+            left: 0,
+            right: 0,
+            top: 0,
             child: TweenAnimationBuilder<double>(
-              builder: (context, shownMs, _) => Slider(
-                max: totalMs == 0 ? 1 : totalMs,
-                onChangeEnd: totalMs == 0
-                    ? null
-                    : (value) async {
-                        final to = Duration(milliseconds: value.round());
-                        await seekTo(ref, playback, to);
-                        if (mounted) setState(() => _dragMs = null);
-                      },
-                onChanged: totalMs == 0
-                    ? null
-                    : (value) => setState(() => _dragMs = value),
-                secondaryTrackValue: casting
-                    ? null
-                    : status.bufferedPosition.inMilliseconds.toDouble().clamp(
-                        0.0,
-                        totalMs == 0 ? 1 : totalMs,
-                      ),
-                value: shownMs.clamp(0.0, totalMs == 0 ? 1 : totalMs),
+              builder: (context, shownMs, _) => SliderTheme(
+                // Set, not a default: the gaps of the player depend on it.
+                data: SliderTheme.of(context)
+                    .copyWith(trackHeight: SeekBar.trackHeight),
+                child: Slider(
+                  max: totalMs == 0 ? 1 : totalMs,
+                  onChangeEnd: totalMs == 0
+                      ? null
+                      : (value) async {
+                          final to = Duration(milliseconds: value.round());
+                          await seekTo(ref, playback, to);
+                          if (mounted) setState(() => _dragMs = null);
+                        },
+                  onChanged: totalMs == 0
+                      ? null
+                      : (value) => setState(() => _dragMs = value),
+                  secondaryTrackValue: casting
+                      ? null
+                      : status.bufferedPosition.inMilliseconds.toDouble().clamp(
+                          0.0,
+                          totalMs == 0 ? 1 : totalMs,
+                        ),
+                  value: shownMs.clamp(0.0, totalMs == 0 ? 1 : totalMs),
+                ),
               ),
               curve: Curves.easeOutCubic,
               duration: _dragMs != null
@@ -94,10 +103,14 @@ class _SeekBarState extends ConsumerState<SeekBar> {
             ),
           ),
           // Close under the track, in the touch area: the finger still drags.
-          Positioned(
-            left: 24,
-            right: 24,
-            top: SeekBar.trackTop + SeekBar.trackHeight + _timesGap,
+          // Not positioned: a larger font makes the seek bar higher.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              24,
+              SeekBar.trackTop + SeekBar.trackHeight + _timesGap,
+              24,
+              0,
+            ),
             child: IgnorePointer(
               child: Row(
                 mainAxisAlignment: .spaceBetween,
