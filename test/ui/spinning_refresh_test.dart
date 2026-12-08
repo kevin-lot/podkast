@@ -64,6 +64,20 @@ void main() {
     expect(find.byKey(const ValueKey('mark')), findsNothing);
   });
 
+  testWidgets('a scroll down from the top shows no mark', (tester) async {
+    await pumpList(tester);
+    final mark = find.byKey(const ValueKey('mark'));
+
+    // From the top, the indicator starts a pull, then cancels it.
+    await tester.drag(find.text('Item 5'), const Offset(0, -300));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (mark.evaluate().isEmpty) continue;
+      // Off screen, above the list, while it fades.
+      expect(tester.getRect(mark).bottom, lessThanOrEqualTo(0));
+    }
+  });
+
   testWidgets('the circle under the mark takes the given color', (
     tester,
   ) async {

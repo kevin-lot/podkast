@@ -65,7 +65,9 @@ class _SpinningRefreshState extends State<SpinningRefresh>
         _pulling ||
         _status == RefreshIndicatorStatus.snap ||
         _status == RefreshIndicatorStatus.refresh;
-    final reach = _pulling
+    // A cancelled pull fades where the finger left it. A scroll down from the
+    // top is one, with no pull: the mark stays above the list.
+    final reach = _pulling || _status == RefreshIndicatorStatus.canceled
         ? (_pull / SpinningRefresh.pullFor).clamp(0.0, 1.0)
         : 1.0;
     final turnByPull = _pull / SpinningRefresh.pullFor;
