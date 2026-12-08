@@ -106,7 +106,8 @@ class _Label extends StatelessWidget {
         child: RichText(
           maxLines: 1,
           text: TextSpan(
-            // Bold as a Text is with the Android setting "Bold text".
+            // A Text is bold with the Android setting "Bold text": this label
+            // must be bold too.
             style: DefaultTextStyle.of(context).style.copyWith(
               fontWeight: MediaQuery.boldTextOf(context)
                   ? FontWeight.bold

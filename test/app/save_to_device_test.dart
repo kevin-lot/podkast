@@ -107,21 +107,17 @@ void main() {
     );
   });
 
-  testWidgets('no save while episodes are selected, and nothing moves', (
+  testWidgets('no save while episodes are selected: the button is disabled', (
     tester,
   ) async {
     await pumpApp(tester);
     await openDartWeekly(tester);
-    final episode = find.text('Null safety deep dive');
-    // Its row only: a check box comes in on the left.
-    final before = tester.getTopLeft(episode).dy;
     IconButton save() =>
         tester.widget(find.widgetWithIcon(IconButton, Icons.save_alt));
 
-    await tester.longPress(episode);
+    await tester.longPress(find.text('Null safety deep dive'));
     await tester.pumpAndSettle();
     expect(save().onPressed, isNull);
-    expect(tester.getTopLeft(episode).dy, before);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

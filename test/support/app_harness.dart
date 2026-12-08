@@ -192,6 +192,9 @@ Future<TestApp> pumpApp(
       child: const PodkastApp(),
     ),
   );
+  // After a failure flutter_test leaves the app mounted, and its open
+  // resources keep the test process alive. Runs before db.close.
+  addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
   await tester.pumpAndSettle();
   return TestApp(
     archive: archive,
