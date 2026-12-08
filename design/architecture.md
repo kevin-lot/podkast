@@ -40,9 +40,9 @@ All data is in SQLite (drift), in `podkast.sqlite` in the app's data folder.
   A feed is read again when its page opens (if older than 1 hour), on a
   pull, and at start for subscriptions older than 6 hours. Requests send
   `ETag` / `Last-Modified`: an unchanged feed costs a 304.
-- **An episode's key** is `feedUrl#id`. The id is the feed's `<guid>`, or if none,
-  `h1:` + a SHA-1 of the audio URL and the date. Progress, downloads and the
-  queue use this key.
+- **An episode's key** is `feedUrl#id`. The id is the feed's `<guid>`, or
+  if it has none, `h1:` + a SHA-1 of the audio URL and the date. Progress,
+  downloads and the queue use this key.
 - **Merging a feed**: new episodes are added, others updated. An episode gone
   from the feed is kept while it is in use (progress, download, queue,
   player); if not, deleted.
