@@ -159,8 +159,8 @@ class _PlayerControls extends ConsumerWidget {
     this.withTitles = true,
   });
 
-  /// The least space above the artwork, from the artwork to the titles,
-  /// and under the last row.
+  /// Between the blocks that the eye sees: the artwork, the titles, the seek
+  /// bar with its times, and the buttons. Also under the last row.
   static const gap = 24.0;
 
   final NowPlaying nowPlaying;
@@ -176,10 +176,10 @@ class _PlayerControls extends ConsumerWidget {
           // With the artwork's padding: [_PlayerControls.gap].
           const SizedBox(height: gap - _artworkPadding),
           _Titles(nowPlaying: nowPlaying),
-          const SizedBox(height: 12),
         ],
-        ChapterLine(playback: playback),
-        SeekBar(playback: playback),
+        _SeekBlock(playback: playback, spaced: withTitles),
+        // To the icons: their ink is above them.
+        const SizedBox(height: gap - LabelledIcon.inset),
         Row(
           mainAxisAlignment: .spaceEvenly,
           children: [
@@ -317,6 +317,63 @@ class _RestsInPause extends ConsumerWidget {
       duration: motionDuration(context, const Duration(milliseconds: 400)),
       scale: playing ? 1 : paused,
       child: child,
+    );
+  }
+}
+
+/// The chapter, if any, then the seek bar and its times. [spaced]: [gap]
+/// from the titles above to what the eye sees.
+class _SeekBlock extends ConsumerWidget {
+  const _SeekBlock({required this.playback, required this.spaced});
+
+  /// The touch height of the chapter's button.
+  static const chapterHeight = kMinInteractiveDimension;
+
+  /// One line of the chapter's label, in the middle of its button.
+  static const chapterLabelHeight = 20.0;
+
+  /// From the top of the chapter's button to its label.
+  static const chapterLabelTop = (chapterHeight - chapterLabelHeight) / 2;
+
+  final Playback playback;
+  final bool spaced;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const gap = _PlayerControls.gap;
+    final hasChapters = ref.watch(
+      chaptersProvider.select((chapters) => chapters.isNotEmpty),
+    );
+    final seek = SeekBar(playback: playback);
+    final Widget block = hasChapters
+        ? Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: ChapterLine(playback: playback),
+              ),
+              // [gap] from the label to the track. The touch areas overlap
+              // over the track: the slider, on top, gets the finger there.
+              Padding(
+                padding: EdgeInsets.only(
+                  top: chapterHeight - chapterLabelTop + gap - SeekBar.trackTop,
+                ),
+                child: seek,
+              ),
+            ],
+          )
+        : seek;
+    final above = hasChapters ? chapterLabelTop : SeekBar.trackTop;
+    return AnimatedSize(
+      alignment: Alignment.topCenter,
+      curve: Curves.easeOutCubic,
+      duration: motionDuration(context, const Duration(milliseconds: 300)),
+      child: Padding(
+        padding: EdgeInsets.only(top: spaced ? gap - above : 0),
+        child: block,
+      ),
     );
   }
 }

@@ -15,6 +15,15 @@ import 'controls.dart';
 class SeekBar extends ConsumerStatefulWidget {
   const SeekBar({super.key, required this.playback});
 
+  /// The touch height of a [Slider]; its track is in the middle.
+  static const height = kMinInteractiveDimension;
+
+  /// The track of a Material 3 [Slider] (2023 design).
+  static const trackHeight = 4.0;
+
+  /// From the top of the seek bar to its visible track.
+  static const trackTop = (height - trackHeight) / 2;
+
   final Playback playback;
 
   @override
@@ -24,6 +33,9 @@ class SeekBar extends ConsumerStatefulWidget {
 class _SeekBarState extends ConsumerState<SeekBar> {
   /// How long the thumb takes to reach a new position.
   static const glide = Duration(milliseconds: 250);
+
+  /// Between the track and the times.
+  static const _timesGap = 6.0;
 
   /// Position under the thumb while dragging, so it doesn't jump back.
   double? _dragMs;
@@ -46,51 +58,61 @@ class _SeekBarState extends ConsumerState<SeekBar> {
     final remaining = Duration(milliseconds: (totalMs - positionMs).round());
     final text = Theme.of(context).textTheme.labelMedium;
 
-    return Column(
-      children: [
-        // The thumb glides to a new position (±10 s, a tap on the bar); it
-        // follows the finger at once while dragging.
-        TweenAnimationBuilder<double>(
-          builder: (context, shownMs, _) => Slider(
-            max: totalMs == 0 ? 1 : totalMs,
-            onChangeEnd: totalMs == 0
-                ? null
-                : (value) async {
-                    final to = Duration(milliseconds: value.round());
-                    await seekTo(ref, playback, to);
-                    if (mounted) setState(() => _dragMs = null);
-                  },
-            onChanged: totalMs == 0
-                ? null
-                : (value) => setState(() => _dragMs = value),
-            secondaryTrackValue: casting
-                ? null
-                : status.bufferedPosition.inMilliseconds.toDouble().clamp(
-                    0.0,
-                    totalMs == 0 ? 1 : totalMs,
-                  ),
-            value: shownMs.clamp(0.0, totalMs == 0 ? 1 : totalMs),
-          ),
-          curve: Curves.easeOutCubic,
-          duration: _dragMs != null
-              ? Duration.zero
-              : motionDuration(context, glide),
-          tween: Tween(end: positionMs),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Row(
-            mainAxisAlignment: .spaceBetween,
-            children: [
-              Text(formatPosition(position), style: text),
-              Text(
-                totalMs == 0 ? '--:--' : '-${formatPosition(remaining)}',
-                style: text,
+    return SizedBox(
+      height: SeekBar.height,
+      child: Stack(
+        children: [
+          // The thumb glides to a new position (±10 s, a tap on the bar); it
+          // follows the finger at once while dragging.
+          Positioned.fill(
+            child: TweenAnimationBuilder<double>(
+              builder: (context, shownMs, _) => Slider(
+                max: totalMs == 0 ? 1 : totalMs,
+                onChangeEnd: totalMs == 0
+                    ? null
+                    : (value) async {
+                        final to = Duration(milliseconds: value.round());
+                        await seekTo(ref, playback, to);
+                        if (mounted) setState(() => _dragMs = null);
+                      },
+                onChanged: totalMs == 0
+                    ? null
+                    : (value) => setState(() => _dragMs = value),
+                secondaryTrackValue: casting
+                    ? null
+                    : status.bufferedPosition.inMilliseconds.toDouble().clamp(
+                        0.0,
+                        totalMs == 0 ? 1 : totalMs,
+                      ),
+                value: shownMs.clamp(0.0, totalMs == 0 ? 1 : totalMs),
               ),
-            ],
+              curve: Curves.easeOutCubic,
+              duration: _dragMs != null
+                  ? Duration.zero
+                  : motionDuration(context, glide),
+              tween: Tween(end: positionMs),
+            ),
           ),
-        ),
-      ],
+          // Close under the track, in the touch area: the finger still drags.
+          Positioned(
+            left: 24,
+            right: 24,
+            top: SeekBar.trackTop + SeekBar.trackHeight + _timesGap,
+            child: IgnorePointer(
+              child: Row(
+                mainAxisAlignment: .spaceBetween,
+                children: [
+                  Text(formatPosition(position), style: text),
+                  Text(
+                    totalMs == 0 ? '--:--' : '-${formatPosition(remaining)}',
+                    style: text,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

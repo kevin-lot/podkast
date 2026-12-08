@@ -57,7 +57,9 @@ What Podkast does, screen by screen.
 - In the mini, side and full players, an outline around the artwork fills
   clockwise from the top as the episode plays, also on a Cast speaker.
 - With the phone on its side, the player is a column on the left. Its thin
-  progress bar runs down its right edge, from the top.
+  progress bar runs down its right edge, the full height of the screen.
+- In the full player, the same space separates the titles, the chapter, the
+  seek bar with its times, and the buttons.
 - Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB, Android only)
   are kept for each podcast.
 - Sleep timer: 5, 10, 15 minutes, or the end of the episode.

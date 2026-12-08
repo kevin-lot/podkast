@@ -42,11 +42,16 @@ void main() {
     await tester.pump();
     expect(outlineIn(tester, mini), 0.5);
     // In the place of the old artwork: the bar keeps its height.
+    final miniOutline = find.descendant(
+      matching: find.byType(ProgressOutline),
+      of: mini,
+    );
+    expect(tester.getSize(miniOutline), const Size.square(56));
+    // Thin on the small artwork, thicker on the large one.
+    expect(tester.widget<ProgressOutline>(miniOutline).strokeWidth, 2);
     expect(
-      tester.getSize(
-        find.descendant(matching: find.byType(ProgressOutline), of: mini),
-      ),
-      const Size.square(56),
+      tester.getSize(find.descendant(matching: find.byType(Artwork), of: mini)),
+      const Size.square(48),
     );
 
     await tester.tap(mini);
@@ -61,6 +66,14 @@ void main() {
     );
     expect(artwork.center, outline.center);
     expect(artwork.width, lessThan(outline.width));
+    expect(
+      tester
+          .widget<ProgressOutline>(
+            find.descendant(matching: find.byType(ProgressOutline), of: player),
+          )
+          .strokeWidth,
+      4,
+    );
   });
 
   testWidgets('plays an episode and controls it from the mini player', (
@@ -226,6 +239,8 @@ void main() {
     void phoneOnItsSide(WidgetTester tester) {
       tester.view.physicalSize = const Size(900, 400);
       tester.view.devicePixelRatio = 1;
+      // The status bar on top, the gesture bar under.
+      tester.view.padding = const FakeViewPadding(bottom: 16, top: 24);
       addTearDown(tester.view.reset);
     }
 
@@ -260,7 +275,9 @@ void main() {
       final line = tester.getRect(bar);
       expect(line.width, 2);
       expect(line.right, side.right);
-      expect(line.height, greaterThan(side.height / 2));
+      // The full height: under the status bar and the gesture bar too.
+      expect(line.top, side.top);
+      expect(line.bottom, side.bottom);
       expect(
         tester
             .widget<RotatedBox>(

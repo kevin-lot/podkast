@@ -5,12 +5,16 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/models/chapter.dart';
+import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -74,6 +78,94 @@ void main() {
     expect(underArtwork, greaterThanOrEqualTo(24));
     expect(aboveArtwork, moreOrLessEquals(underArtwork));
     expect(underArtwork, moreOrLessEquals(underControls));
+  });
+
+  /// The full player of "Null safety deep dive" on a phone, with [chapters],
+  /// and the fake playback.
+  Future<(Finder, FakePlayback)> openPlayer(
+    WidgetTester tester, {
+    List<Chapter> chapters = const [],
+  }) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final episode = Episode(
+      audioUrl: nullSafetyEpisode.audioUrl,
+      chapters: chapters,
+      duration: nullSafetyEpisode.duration,
+      guid: nullSafetyEpisode.guid,
+      publishedAt: nullSafetyEpisode.publishedAt,
+      title: nullSafetyEpisode.title,
+    );
+    final app = await pumpApp(
+      tester,
+      feedFetcher: FakeFeedFetcher(
+        feed: PodcastFeed(episodes: [episode], podcast: dartPodcast),
+      ),
+    );
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        matching: find.text('Dart Weekly'),
+        of: find.byType(MiniPlayer),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (find.byType(PlayerScreen), app.playback);
+  }
+
+  testWidgets('the full player: the same gap between the titles, the seek '
+      'bar with its times, and the buttons', (tester) async {
+    final (player, _) = await openPlayer(tester);
+    Rect rectOf(Finder finder) =>
+        tester.getRect(find.descendant(matching: finder, of: player).first);
+    final podcast = rectOf(find.text('Dart Weekly'));
+    // The track: 4 px in the middle of the slider.
+    final track = Rect.fromCenter(
+      center: rectOf(find.byType(Slider)).center,
+      height: 4,
+      width: 1,
+    );
+    final times = rectOf(find.text('0:00'));
+    final icons = rectOf(
+      find.descendant(
+        matching: find.byType(Icon),
+        of: find.byTooltip('Playback speed'),
+      ),
+    );
+
+    expect(track.top - podcast.bottom, moreOrLessEquals(24));
+    expect(icons.top - times.bottom, moreOrLessEquals(24));
+    // The times are close under the track: one block.
+    expect(times.top - track.bottom, moreOrLessEquals(6));
+  });
+
+  testWidgets('the chapter is a block of its own, the same gap around it', (
+    tester,
+  ) async {
+    final (player, playback) = await openPlayer(
+      tester,
+      chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
+    );
+    Rect rectOf(Finder finder) =>
+        tester.getRect(find.descendant(matching: finder, of: player).first);
+    final podcast = rectOf(find.text('Dart Weekly'));
+    final chapter = rectOf(find.text('Welcome'));
+    final slider = rectOf(find.byType(Slider));
+    final trackTop = slider.center.dy - 2;
+
+    expect(chapter.top - podcast.bottom, moreOrLessEquals(24));
+    expect(trackTop - chapter.bottom, moreOrLessEquals(24));
+    // Under the chapter's button, the track is the slider's: a tap seeks.
+    await tester.tapAt(Offset(chapter.center.dx, slider.center.dy));
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, startsWith('seek'));
+    // The label opens the chapters.
+    await tester.tap(find.text('Welcome'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome'), findsNWidgets(2));
   });
 
   for (final size in const [

@@ -62,6 +62,9 @@ class LabelledIcon extends StatelessWidget {
   /// The shape of the ink of every action, menu or not.
   static const inkRadius = BorderRadius.all(Radius.circular(12));
 
+  /// Above the icon: the ink is larger than what the eye sees.
+  static const inset = 8.0;
+
   final bool active;
 
   /// Off: dimmed, and still under the finger, as a Material button off.
@@ -79,7 +82,7 @@ class LabelledIcon extends StatelessWidget {
         ?.copyWith(color: color);
     final content = Padding(
       // Five side by side fit the landscape player's column.
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: inset),
       child: IconTheme.merge(
         data: IconThemeData(color: color),
         child: Column(
