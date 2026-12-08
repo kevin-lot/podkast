@@ -10,8 +10,7 @@
 include: package:flutter_lints/flutter.yaml
 
 plugins:
-  # The rules of Hardening (tools/hardening, a git submodule). mise run hardening:update
-  # writes this entry: add a rule turned off under diagnostics, with its reason.
+  # >>> hardening
   hardening:
     path: tools/hardening/tools/dart
     diagnostics:
@@ -21,16 +20,19 @@ plugins:
       sorted_arguments: true
       sorted_functions: true
       sorted_parameters: true
+  # <<< hardening
   # Riverpod's own checks (missing ProviderScope, provider dependencies...).
   riverpod_lint: ^3.2.0
 
 analyzer:
   exclude:
+    # >>> hardening
+    - tools/hardening/**
+    # <<< hardening
     - android/**
     - build/**
     - ios/**
     - macos/**
-    - tools/hardening/**
     - web/**
     - windows/**
 

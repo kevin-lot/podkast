@@ -1,4 +1,6 @@
-@tools/hardening/rules/index.md
+<!-- >>> hardening -->
+Load the skill `/hardening` before you change code, and follow its last step when the change is done.
+<!-- <<< hardening -->
 
 # Podkast: notes for Claude
 

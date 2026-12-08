@@ -1,5 +1,5 @@
 ---
-# The update of the Dart and Flutter packages, started by hand for now. The agent job is read
+# The update of the Dart and Flutter packages, each Monday. The agent job is read
 # only: the code of the new package versions (build_runner, tests) runs without a write token,
 # and a separate job pushes the branch and opens the pull request. Its own branch and pull
 # request. Compile with `gh aw compile dependencies-github-agentic-workflow`
@@ -22,8 +22,8 @@ network:
     # git submodule update: the agent fetches tools/hardening after its merge of main.
     - github.com
 on:
-  # By hand only, until the repository has the ANTHROPIC_API_KEY secret. Then add the schedule
-  # again: `schedule: [{cron: "0 6 * * 1"}]`, every Monday at 06:00 UTC.
+  # Each Monday, and by hand. gh aw chooses a fixed time of the day for this repository.
+  schedule: weekly on monday
   workflow_dispatch:
 permissions:
   contents: read

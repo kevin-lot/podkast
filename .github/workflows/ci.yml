@@ -1,11 +1,18 @@
 # Keys are in alphabetical order, except: `jobs` is the last top-level key, and a job comes after
 # the jobs in its needs. Steps keep their execution order.
 
-# A new commit on a pull request cancels the run of the older one. Each push to main runs to
-# the end.
+# A new push to a pull request stops its old run. Each run of `main` has its own group: GitHub
+# keeps only one pending run in a group, and a new pending run replaces it.
 concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: >-
+    ${{ github.workflow }}-${{
+    github.event_name == 'pull_request' && github.ref || github.run_id }}
+
+env:
+  # Install only the files of mise.lock, with their checksums, in each step of jdx/mise-action.
+  # mise.lock also has the tools of the Hardening tasks: mise lock reads the includes of mise.toml.
+  MISE_LOCKED: "1"
 
 name: CI
 
@@ -31,9 +38,6 @@ jobs:
           persist-credentials: false
       # Only osv-scanner, at the version of mise.toml.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        env:
-          # Install only the files of mise.lock, with their checksums.
-          MISE_LOCKED: "1"
         with:
           install_args: osv-scanner
       - name: Audit
@@ -56,9 +60,6 @@ jobs:
       # after the job: the first `flutter` command builds the Flutter tool (about 40 s) inside
       # the SDK, so the cache keeps it built.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        env:
-          # Install only the files of mise.lock, with their checksums.
-          MISE_LOCKED: "1"
         with:
           cache_key_prefix: mise-built
           cache_save_post: true
@@ -78,17 +79,16 @@ jobs:
         run: mise run check
     timeout-minutes: 20
 
-  # The one check to wait for. It fails when a job before it did not pass (failure, cancelled
-  # or skipped): a new job only goes in its needs. It runs always: a skipped check would count
-  # as a pass.
-  ci-passed:
+  # The only check that the ruleset of main needs, so a new job needs no change of the ruleset.
+  # It always runs and fails if a job did not pass: a skipped required check counts as a pass.
+  check-all-jobs:
     if: always()
     needs: [audit, check]
     runs-on: ubuntu-latest
     steps:
-      - name: Every job passed
-        env:
+      - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+        name: Every job passed
         run: |
           echo "Results: ${RESULTS}"
           for result in ${RESULTS}; do
@@ -96,3 +96,4 @@ jobs:
               exit 1
             fi
           done
+    timeout-minutes: 5
