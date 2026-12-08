@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../layout.dart';
@@ -11,8 +12,8 @@ import '../queue_flight.dart';
 import 'controls.dart';
 import 'player_screen.dart';
 
-/// The compact player as a full-height column (landscape): artwork, titles,
-/// progress and controls. Tap it to open the full player.
+/// The compact player as a full-height column (landscape): artwork, titles
+/// and controls, with the progress down its right edge.
 class SidePlayer extends ConsumerWidget {
   const SidePlayer({super.key});
 
@@ -27,41 +28,61 @@ class SidePlayer extends ConsumerWidget {
         color: Theme.of(context).colorScheme.surfaceContainer,
         child: SafeArea(
           right: false,
-          child: InkWell(
-            onTap: idle
-                ? null
-                : () => Navigator.of(context).push(PlayerScreen.route(context)),
-            child: Padding(
-              // As much room below the controls as above the art,
-              // so the controls stay clear of the gesture bar.
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: Column(
-                crossAxisAlignment: .stretch,
-                mainAxisAlignment: .center,
-                children: [
-                  Flexible(
-                    child: FlightTarget(
-                      child: FittedArtwork(url: nowPlaying?.artworkUrl),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (idle)
-                    const IdleTitles()
-                  else
-                    NowPlayingTitles(
-                      nowPlaying: nowPlaying,
-                      playback: playback,
-                    ),
-                  const SizedBox(height: 8),
-                  if (idle)
-                    const SizedBox(height: 2)
-                  else
-                    PlaybackProgressBar(playback: playback),
-                  TransportButtons(playback: playback),
-                ],
+          child: Row(
+            crossAxisAlignment: .stretch,
+            children: [
+              Expanded(
+                child: _Column(nowPlaying: nowPlaying, playback: playback),
+              ),
+              // Along the column's edge, beside the screen it plays over.
+              if (idle)
+                const SizedBox(width: 2)
+              else
+                PlaybackProgressBar(axis: Axis.vertical, playback: playback),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The artwork, the titles and the buttons. A tap opens the full player.
+class _Column extends StatelessWidget {
+  const _Column({required this.nowPlaying, required this.playback});
+
+  final NowPlaying? nowPlaying;
+  final Playback playback;
+
+  @override
+  Widget build(BuildContext context) {
+    final nowPlaying = this.nowPlaying;
+    final idle = nowPlaying == null;
+    return InkWell(
+      onTap: idle
+          ? null
+          : () => Navigator.of(context).push(PlayerScreen.route(context)),
+      child: Padding(
+        // As much room below the controls as above the art,
+        // so the controls stay clear of the gesture bar.
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          crossAxisAlignment: .stretch,
+          mainAxisAlignment: .center,
+          children: [
+            Flexible(
+              child: FlightTarget(
+                child: FittedArtwork(url: nowPlaying?.artworkUrl),
               ),
             ),
-          ),
+            const SizedBox(height: 12),
+            if (idle)
+              const IdleTitles()
+            else
+              NowPlayingTitles(nowPlaying: nowPlaying, playback: playback),
+            const SizedBox(height: 10),
+            TransportButtons(playback: playback),
+          ],
         ),
       ),
     );

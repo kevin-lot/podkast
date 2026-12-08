@@ -250,6 +250,25 @@ void main() {
       app.playback.position.value = const Duration(minutes: 21);
       await tester.pump();
       expect(outlineIn(tester, find.byType(SidePlayer)), 0.5);
+      // The thin bar runs down the right edge, from the top.
+      final bar = find.descendant(
+        matching: find.byType(LinearProgressIndicator),
+        of: find.byType(SidePlayer),
+      );
+      expect(tester.widget<LinearProgressIndicator>(bar).value, 0.5);
+      final side = tester.getRect(find.byType(SidePlayer));
+      final line = tester.getRect(bar);
+      expect(line.width, 2);
+      expect(line.right, side.right);
+      expect(line.height, greaterThan(side.height / 2));
+      expect(
+        tester
+            .widget<RotatedBox>(
+              find.ancestor(matching: find.byType(RotatedBox), of: bar),
+            )
+            .quarterTurns,
+        1,
+      );
       expect(
         find.descendant(
           matching: find.text('Null safety deep dive'),

@@ -144,16 +144,27 @@ class NowPlayingTitles extends ConsumerWidget {
   }
 }
 
+/// A thin line of the played share. [Axis.vertical] fills from the top down.
 class PlaybackProgressBar extends ConsumerWidget {
-  const PlaybackProgressBar({super.key, required this.playback});
+  const PlaybackProgressBar({
+    super.key,
+    required this.playback,
+    this.axis = Axis.horizontal,
+  });
 
+  final Axis axis;
   final Playback playback;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => LinearProgressIndicator(
-    minHeight: 2,
-    value: ref.watch(playedFractionProvider),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bar = LinearProgressIndicator(
+      minHeight: 2,
+      value: ref.watch(playedFractionProvider),
+    );
+    if (axis == Axis.horizontal) return bar;
+    // A quarter turn clockwise: the start of the line goes to the top.
+    return RotatedBox(quarterTurns: 1, child: bar);
+  }
 }
 
 /// The artwork from [builder], in an outline that fills as the episode plays.
