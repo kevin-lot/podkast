@@ -33,8 +33,8 @@ check_shell() {
   find mise-tasks -type f -exec shfmt --diff {} +
 }
 
-# The workflows and their steps (.github/actionlint.yaml), then their
-# security offline (.github/zizmor.yml).
+# The workflows, without those of gh aw (.github/actionlint.yaml), then
+# their security offline (.github/zizmor.yml).
 check_workflows() {
   actionlint
   zizmor --offline .github/workflows
