@@ -63,4 +63,7 @@ checkout. Git ignores it.
 ## Conventions
 
 - Tests next to each change; `flutter analyze` must stay clean.
+- No `else` at all, stricter than the Hardening rule: also not in an `if`
+  that gives a value. Use a guard clause, a conditional expression or a
+  `switch`. Comments say "or" or "if not". Generated code is excluded.
 - UI text in simple English.
