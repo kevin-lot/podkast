@@ -38,7 +38,7 @@ class SidePlayer extends ConsumerWidget {
               if (idle)
                 const SizedBox(width: 2)
               else
-                PlaybackProgressBar(axis: Axis.vertical, playback: playback),
+                const PlaybackProgressBar(axis: Axis.vertical),
             ],
           ),
         ),

@@ -64,7 +64,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                   // Same height as the progress bar.
                   const SizedBox(height: 2)
                 else
-                  PlaybackProgressBar(playback: playback),
+                  const PlaybackProgressBar(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
                   child: Row(

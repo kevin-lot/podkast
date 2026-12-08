@@ -146,14 +146,9 @@ class NowPlayingTitles extends ConsumerWidget {
 
 /// A thin line of the played share. [Axis.vertical] fills from the top down.
 class PlaybackProgressBar extends ConsumerWidget {
-  const PlaybackProgressBar({
-    super.key,
-    required this.playback,
-    this.axis = Axis.horizontal,
-  });
+  const PlaybackProgressBar({super.key, this.axis = Axis.horizontal});
 
   final Axis axis;
-  final Playback playback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
