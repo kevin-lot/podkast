@@ -13,7 +13,7 @@ import '../motion.dart';
 import '../subscribe_button.dart';
 import 'save_to_device.dart';
 
-class PodcastHeader extends StatelessWidget {
+class PodcastHeader extends ConsumerWidget {
   const PodcastHeader({
     super.key,
     required this.podcast,
@@ -31,7 +31,7 @@ class PodcastHeader extends StatelessWidget {
   final bool saveEnabled;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final description = podcast.description;
     return Padding(
@@ -72,12 +72,12 @@ class PodcastHeader extends StatelessWidget {
                         spacing: 8,
                         children: [
                           SubscribeButton(podcast: podcast),
-                          if (onSave case final save?)
-                            // Outlined, as "Subscribed": a quiet action.
-                            IconButton.outlined(
-                              icon: const Icon(Icons.save_alt),
-                              onPressed: saveEnabled ? save : null,
-                              tooltip: 'Save to phone',
+                          // Not an empty child: it could wrap to a blank row.
+                          if (SaveButton.shownFor(ref, podcast, onSave))
+                            SaveButton(
+                              enabled: saveEnabled,
+                              onSave: onSave,
+                              podcast: podcast,
                             ),
                         ],
                       ),

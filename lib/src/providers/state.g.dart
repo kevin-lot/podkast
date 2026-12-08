@@ -9,24 +9,27 @@ part of 'state.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// The save to the device of [podcast] in progress, or null. A snapshot:
-/// the job itself changes in place.
+/// the job itself changes in place. [stopping]: Stop was tapped.
 
 @ProviderFor(archiveProgress)
 final archiveProgressProvider = ArchiveProgressFamily._();
 
 /// The save to the device of [podcast] in progress, or null. A snapshot:
-/// the job itself changes in place.
+/// the job itself changes in place. [stopping]: Stop was tapped.
 
 final class ArchiveProgressProvider
     extends
         $FunctionalProvider<
-          ({int handled, int total, DateTime? waitingUntil})?,
-          ({int handled, int total, DateTime? waitingUntil})?,
-          ({int handled, int total, DateTime? waitingUntil})?
+          ({int handled, bool stopping, int total, DateTime? waitingUntil})?,
+          ({int handled, bool stopping, int total, DateTime? waitingUntil})?,
+          ({int handled, bool stopping, int total, DateTime? waitingUntil})?
         >
-    with $Provider<({int handled, int total, DateTime? waitingUntil})?> {
+    with
+        $Provider<
+          ({int handled, bool stopping, int total, DateTime? waitingUntil})?
+        > {
   /// The save to the device of [podcast] in progress, or null. A snapshot:
-  /// the job itself changes in place.
+  /// the job itself changes in place. [stopping]: Stop was tapped.
   ArchiveProgressProvider._({
     required ArchiveProgressFamily super.from,
     required Podcast super.argument,
@@ -50,24 +53,28 @@ final class ArchiveProgressProvider
 
   @$internal
   @override
-  $ProviderElement<({int handled, int total, DateTime? waitingUntil})?>
+  $ProviderElement<
+    ({int handled, bool stopping, int total, DateTime? waitingUntil})?
+  >
   $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
-  ({int handled, int total, DateTime? waitingUntil})? create(Ref ref) {
+  ({int handled, bool stopping, int total, DateTime? waitingUntil})? create(
+    Ref ref,
+  ) {
     final argument = this.argument as Podcast;
     return archiveProgress(ref, argument);
   }
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(
-    ({int handled, int total, DateTime? waitingUntil})? value,
+    ({int handled, bool stopping, int total, DateTime? waitingUntil})? value,
   ) {
     return $ProviderOverride(
       origin: this,
       providerOverride:
           $SyncValueProvider<
-            ({int handled, int total, DateTime? waitingUntil})?
+            ({int handled, bool stopping, int total, DateTime? waitingUntil})?
           >(value),
     );
   }
@@ -83,15 +90,15 @@ final class ArchiveProgressProvider
   }
 }
 
-String _$archiveProgressHash() => r'1fb10d5abe215cc90464cf1e9f54d1dc1df1d288';
+String _$archiveProgressHash() => r'c7237d366f22bea9b7f25105b29e196cf3b9444c';
 
 /// The save to the device of [podcast] in progress, or null. A snapshot:
-/// the job itself changes in place.
+/// the job itself changes in place. [stopping]: Stop was tapped.
 
 final class ArchiveProgressFamily extends $Family
     with
         $FunctionalFamilyOverride<
-          ({int handled, int total, DateTime? waitingUntil})?,
+          ({int handled, bool stopping, int total, DateTime? waitingUntil})?,
           Podcast
         > {
   ArchiveProgressFamily._()
@@ -104,7 +111,7 @@ final class ArchiveProgressFamily extends $Family
       );
 
   /// The save to the device of [podcast] in progress, or null. A snapshot:
-  /// the job itself changes in place.
+  /// the job itself changes in place. [stopping]: Stop was tapped.
 
   ArchiveProgressProvider call(Podcast podcast) =>
       ArchiveProgressProvider._(argument: podcast, from: this);
@@ -694,180 +701,6 @@ final class NowPlayingProvider
 
 String _$nowPlayingHash() => r'27ac31ff98f5faa2c094ed42ffd147b0bcc0a78d';
 
-/// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
-
-@ProviderFor(PlayedEpisodes)
-final playedEpisodesProvider = PlayedEpisodesFamily._();
-
-/// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
-final class PlayedEpisodesProvider
-    extends $NotifierProvider<PlayedEpisodes, Set<String>> {
-  /// The guids of the finished episodes of [podcast], live. Only a different set
-  /// notifies, else the page rebuilds every 5 s while playing.
-  PlayedEpisodesProvider._({
-    required PlayedEpisodesFamily super.from,
-    required Podcast super.argument,
-  }) : super(
-         retry: null,
-         name: r'playedEpisodesProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$playedEpisodesHash();
-
-  @override
-  String toString() {
-    return r'playedEpisodesProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  PlayedEpisodes create() => PlayedEpisodes();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Set<String> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<Set<String>>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is PlayedEpisodesProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$playedEpisodesHash() => r'f1d912090e21a379ae9c605fe33b7c52991d5bd8';
-
-/// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
-
-final class PlayedEpisodesFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          PlayedEpisodes,
-          Set<String>,
-          Set<String>,
-          Set<String>,
-          Podcast
-        > {
-  PlayedEpisodesFamily._()
-    : super(
-        retry: null,
-        name: r'playedEpisodesProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// The guids of the finished episodes of [podcast], live. Only a different set
-  /// notifies, else the page rebuilds every 5 s while playing.
-
-  PlayedEpisodesProvider call(Podcast podcast) =>
-      PlayedEpisodesProvider._(argument: podcast, from: this);
-
-  @override
-  String toString() => r'playedEpisodesProvider';
-}
-
-/// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
-
-abstract class _$PlayedEpisodes extends $Notifier<Set<String>> {
-  late final _$args = ref.$arg as Podcast;
-  Podcast get podcast => _$args;
-
-  Set<String> build(Podcast podcast);
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<Set<String>, Set<String>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<Set<String>, Set<String>>,
-              Set<String>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, () => build(_$args));
-  }
-}
-
-/// Episode lists hide the played episodes: one choice for every podcast,
-/// kept across runs.
-
-@ProviderFor(HidePlayed)
-final hidePlayedProvider = HidePlayedProvider._();
-
-/// Episode lists hide the played episodes: one choice for every podcast,
-/// kept across runs.
-final class HidePlayedProvider extends $NotifierProvider<HidePlayed, bool> {
-  /// Episode lists hide the played episodes: one choice for every podcast,
-  /// kept across runs.
-  HidePlayedProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'hidePlayedProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$hidePlayedHash();
-
-  @$internal
-  @override
-  HidePlayed create() => HidePlayed();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$hidePlayedHash() => r'2b5db188812ea67206ac5ed04bde440fc4cc27b4';
-
-/// Episode lists hide the played episodes: one choice for every podcast,
-/// kept across runs.
-
-abstract class _$HidePlayed extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 /// Where playback is, updated several times a second.
 
 @ProviderFor(playbackPosition)
@@ -1151,3 +984,177 @@ final class UpNextProvider
 }
 
 String _$upNextHash() => r'637af537e93ca70b298a93028c4d4de90442396a';
+
+/// Episode lists hide the played episodes: one choice for every podcast,
+/// kept across runs.
+
+@ProviderFor(HidePlayed)
+final hidePlayedProvider = HidePlayedProvider._();
+
+/// Episode lists hide the played episodes: one choice for every podcast,
+/// kept across runs.
+final class HidePlayedProvider extends $NotifierProvider<HidePlayed, bool> {
+  /// Episode lists hide the played episodes: one choice for every podcast,
+  /// kept across runs.
+  HidePlayedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'hidePlayedProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$hidePlayedHash();
+
+  @$internal
+  @override
+  HidePlayed create() => HidePlayed();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$hidePlayedHash() => r'2b5db188812ea67206ac5ed04bde440fc4cc27b4';
+
+/// Episode lists hide the played episodes: one choice for every podcast,
+/// kept across runs.
+
+abstract class _$HidePlayed extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The guids of the finished episodes of [podcast], live. Only a different set
+/// notifies, else the page rebuilds every 5 s while playing.
+
+@ProviderFor(PlayedEpisodes)
+final playedEpisodesProvider = PlayedEpisodesFamily._();
+
+/// The guids of the finished episodes of [podcast], live. Only a different set
+/// notifies, else the page rebuilds every 5 s while playing.
+final class PlayedEpisodesProvider
+    extends $NotifierProvider<PlayedEpisodes, Set<String>> {
+  /// The guids of the finished episodes of [podcast], live. Only a different set
+  /// notifies, else the page rebuilds every 5 s while playing.
+  PlayedEpisodesProvider._({
+    required PlayedEpisodesFamily super.from,
+    required Podcast super.argument,
+  }) : super(
+         retry: null,
+         name: r'playedEpisodesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$playedEpisodesHash();
+
+  @override
+  String toString() {
+    return r'playedEpisodesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  PlayedEpisodes create() => PlayedEpisodes();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Set<String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Set<String>>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PlayedEpisodesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$playedEpisodesHash() => r'f1d912090e21a379ae9c605fe33b7c52991d5bd8';
+
+/// The guids of the finished episodes of [podcast], live. Only a different set
+/// notifies, else the page rebuilds every 5 s while playing.
+
+final class PlayedEpisodesFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          PlayedEpisodes,
+          Set<String>,
+          Set<String>,
+          Set<String>,
+          Podcast
+        > {
+  PlayedEpisodesFamily._()
+    : super(
+        retry: null,
+        name: r'playedEpisodesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The guids of the finished episodes of [podcast], live. Only a different set
+  /// notifies, else the page rebuilds every 5 s while playing.
+
+  PlayedEpisodesProvider call(Podcast podcast) =>
+      PlayedEpisodesProvider._(argument: podcast, from: this);
+
+  @override
+  String toString() => r'playedEpisodesProvider';
+}
+
+/// The guids of the finished episodes of [podcast], live. Only a different set
+/// notifies, else the page rebuilds every 5 s while playing.
+
+abstract class _$PlayedEpisodes extends $Notifier<Set<String>> {
+  late final _$args = ref.$arg as Podcast;
+  Podcast get podcast => _$args;
+
+  Set<String> build(Podcast podcast);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<String>, Set<String>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<String>, Set<String>>,
+              Set<String>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
+}

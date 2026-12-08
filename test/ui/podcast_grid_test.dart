@@ -182,6 +182,56 @@ void main() {
     );
   });
 
+  testWidgets('a podcast of the phone folder has a folder mark', (
+    tester,
+  ) async {
+    final local = Podcast(
+      feedUrl: Uri.file('/storage/emulated/0/Podcasts/Archive Talk'),
+      title: 'Archive Talk',
+    );
+    final online = Podcast(
+      feedUrl: Uri.parse('https://example.com/online.xml'),
+      title: 'Online',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playbackProvider.overrideWithValue(FakePlayback()),
+          listeningCountsProvider.overrideWith((_) => Stream.value({})),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: PodcastGrid(
+              tiles: [
+                for (final podcast in [local, online])
+                  PodcastTileData(onTap: () {}, podcast: podcast),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final mark = find.byKey(const ValueKey('local-mark'));
+    expect(mark, findsOneWidget);
+    // TalkBack says it once, from the tooltip: the icon has no label.
+    final icon = tester.widget<Icon>(
+      find.descendant(matching: find.byType(Icon), of: mark),
+    );
+    expect(icon.semanticLabel, isNull);
+    expect(
+      find.descendant(
+        matching: mark,
+        of: find.byTooltip('Archive Talk · on the phone'),
+      ),
+      findsOneWidget,
+    );
+    // On the artwork's top left: the new badge has the top right.
+    final art = tester.getRect(find.byType(Artwork).first);
+    expect(tester.getTopLeft(mark), art.topLeft + const Offset(6, 6));
+  });
+
   testWidgets('the marks take the cover colour', (tester) async {
     final cover = Uri.parse('https://example.com/cover.png');
     final podcast = Podcast(

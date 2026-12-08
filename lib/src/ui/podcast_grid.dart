@@ -94,9 +94,11 @@ class _PodcastTile extends ConsumerWidget {
       listeningCountsProvider.select((all) => all.value?[podcast.feedUrl]),
     );
     final colors = podcastColors(context, ref, podcast);
+    final local = podcast.feedUrl.isScheme('file');
     return Tooltip(
       message: [
         podcast.title,
+        if (local) 'on the phone',
         if (current) 'now playing',
         if (counts case (:final started, :final unplayed, :final fresh)) ...[
           if (fresh > 0) '$fresh new',
@@ -122,6 +124,12 @@ class _PodcastTile extends ConsumerWidget {
                       url: podcast.artworkUrl,
                     ),
                   ),
+                  if (local)
+                    Positioned(
+                      left: 6,
+                      top: 6,
+                      child: LocalMark(colors: colors),
+                    ),
                   if (counts?.fresh case final fresh? when fresh > 0)
                     Positioned(
                       right: 6,

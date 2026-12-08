@@ -231,10 +231,13 @@ class PodcastArchive extends ChangeNotifier {
   static String _withoutSlash(String path) =>
       path.endsWith('/') ? path.substring(0, path.length - 1) : path;
 
-  /// Stops after the episode being saved, or at once while waiting.
+  /// Stops after the episode being saved, or at once while waiting. Tells
+  /// the listeners at once: the page shows that it stops.
   void cancel(Podcast podcast) {
     final job = _jobs[podcast.feedUrl];
-    job?._session.cancel();
+    if (job == null || job.cancelled) return;
+    job._session.cancel();
+    notifyListeners();
   }
 
   /// The save of [podcast] in progress, if any.

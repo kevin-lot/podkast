@@ -1,5 +1,5 @@
 /// What a podcast's tile shows besides its artwork: the podcast playing,
-/// its new episodes, and the episodes left to listen to.
+/// its new episodes, a folder of the phone, and the episodes left to listen to.
 library;
 
 import 'dart:math' as math;
@@ -40,6 +40,25 @@ class EqualizerBars extends StatelessWidget {
     from: 0.2,
     period: period,
     running: playing,
+  );
+}
+
+/// On a tile's corner: the podcast is a folder of the phone, not a feed.
+class LocalMark extends StatelessWidget {
+  const LocalMark({super.key, required this.colors});
+
+  final ColorScheme colors;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: colors.secondaryContainer,
+      shape: BoxShape.circle,
+    ),
+    key: const ValueKey('local-mark'),
+    padding: const EdgeInsets.all(3),
+    // No label of its own: the tile's tooltip says "on the phone".
+    child: Icon(Icons.folder, color: colors.onSecondaryContainer, size: 14),
   );
 }
 

@@ -320,6 +320,28 @@ void main() {
     expect(saving.jobFor(_podcast), isNull);
   });
 
+  test('cancel tells the listeners at once, and only once', () async {
+    final saving = archive();
+    var told = 0;
+    var tapped = false;
+    saving.addListener(() {
+      if (tapped || (saving.jobFor(_podcast)?.saved ?? 0) != 1) return;
+      tapped = true;
+      final before = told;
+      saving.cancel(_podcast);
+      expect(told, before + 1);
+      // A second tap changes nothing.
+      saving.cancel(_podcast);
+      expect(told, before + 1);
+    });
+    saving.addListener(() => told++);
+
+    final job = await saving.save(_podcast, [
+      for (var i = 1; i <= 3; i++) _episode('$i', date: DateTime(2026, i)),
+    ], root: root);
+    expect(job.cancelled, isTrue);
+  });
+
   group('busy servers', () {
     /// 429 for [busyHost] the first [refusals] times, with [retryAfter].
     http.Client limiting({

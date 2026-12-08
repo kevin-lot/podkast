@@ -9,6 +9,7 @@ import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:podkast/src/ui/formatting.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart' show playedOpacity;
+import 'package:podkast/src/ui/podcast/save_to_device.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
@@ -183,7 +184,8 @@ void main() {
       expect(find.text(hint), findsOneWidget);
       expect(find.byTooltip('Play'), findsNothing);
       expect(find.byTooltip('More'), findsNothing);
-      expect(find.byTooltip('Save to phone'), findsNothing);
+      // Not even an empty one, which could take a row.
+      expect(find.byType(SaveButton), findsNothing);
       await tester.tap(find.text('Null safety deep dive'));
       await tester.pumpAndSettle();
       expect(playback.calls, isEmpty);

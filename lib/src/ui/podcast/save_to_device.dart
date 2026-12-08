@@ -1,5 +1,5 @@
 /// Saving a whole podcast into the device folder, from its page: see
-/// [saveToDevice] and [ArchiveBanner].
+/// [saveToDevice], [SaveButton] and [ArchiveBanner].
 library;
 
 import 'dart:async';
@@ -16,6 +16,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../library_screen.dart' show folderName;
+import '../progress_play_button.dart';
 
 /// "Save to phone": after a confirmation, copies the missing episodes into
 /// the device folder ([PodcastArchive]), then scans it.
@@ -85,7 +86,7 @@ String _outcome(ArchiveJob job, String where) {
   return '$saved saved to $where.';
 }
 
-/// Under the save button while the podcast is being saved: how far, and Stop.
+/// Under the save button while the podcast is being saved: how far.
 class ArchiveBanner extends ConsumerWidget {
   const ArchiveBanner({super.key, required this.podcast});
 
@@ -95,7 +96,7 @@ class ArchiveBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(archiveProgressProvider(podcast));
     if (progress == null) return const SizedBox.shrink();
-    final (:total, :handled, :waitingUntil) = progress;
+    final (:handled, :stopping, :total, :waitingUntil) = progress;
     final waiting = switch (waitingUntil) {
       final until? =>
         ' · server busy, next try at '
@@ -104,26 +105,83 @@ class ArchiveBanner extends ConsumerWidget {
     };
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: .start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                Text('Saving to phone · $handled / $total$waiting'),
-                const SizedBox(height: 4),
-                LinearProgressIndicator(
-                  value: total == 0 ? null : handled / total,
-                ),
-              ],
-            ),
+          Text(
+            '${stopping ? 'Stopping' : 'Saving to phone'} · '
+            '$handled / $total$waiting',
           ),
-          TextButton(
-            onPressed: () => ref.read(archiveProvider).cancel(podcast),
-            child: const Text('Stop'),
-          ),
+          const SizedBox(height: 4),
+          LinearProgressIndicator(value: total == 0 ? null : handled / total),
         ],
       ),
+    );
+  }
+}
+
+/// "Save to phone", then Stop in a ring that fills as the episodes arrive.
+/// Show it only when [shownFor] is true.
+class SaveButton extends ConsumerWidget {
+  const SaveButton({
+    super.key,
+    required this.podcast,
+    this.enabled = true,
+    this.onSave,
+  });
+
+  /// The size of an outlined [IconButton]: the ring takes its outline's place.
+  static const size = 40.0;
+
+  /// False during a selection: the button stays, disabled. Stop stays on.
+  final bool enabled;
+
+  final VoidCallback? onSave;
+  final Podcast podcast;
+
+  /// Whether the button has something to show: a save to start or to stop.
+  static bool shownFor(WidgetRef ref, Podcast podcast, VoidCallback? onSave) =>
+      onSave != null || ref.watch(archiveProgressProvider(podcast)) != null;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(archiveProgressProvider(podcast));
+    if (progress case (
+      :final handled,
+      :final stopping,
+      :final total,
+      waitingUntil: _,
+    )) {
+      final colors = Theme.of(context).colorScheme;
+      return IconButton(
+        icon: ProgressRing(
+          fraction: total == 0 ? 0 : handled / total,
+          size: size,
+          strokeWidth: 2,
+          // Greyed once tapped, as a disabled button: the tap was taken.
+          child: Icon(
+            Icons.stop,
+            color: stopping
+                ? colors.onSurface.withValues(alpha: 0.38)
+                : colors.primary,
+            size: 20,
+          ),
+        ),
+        // Once tapped, off until the file being saved ends.
+        onPressed: stopping
+            ? null
+            : () => ref.read(archiveProvider).cancel(podcast),
+        padding: EdgeInsets.zero,
+        tooltip: stopping ? 'Stopping' : 'Stop saving',
+      );
+    }
+    final save = onSave;
+    if (save == null) return const SizedBox.shrink();
+    // Outlined, as "Subscribed": a quiet action.
+    return IconButton.outlined(
+      icon: const Icon(Icons.save_alt),
+      onPressed: enabled ? save : null,
+      tooltip: 'Save to phone',
     );
   }
 }

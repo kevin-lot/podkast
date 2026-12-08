@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/podcast/feed_sources.dart';
+import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -33,11 +34,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openSaveDialog(WidgetTester tester, {Future<void>? hold}) async {
+  /// [wait]: before each answer of the server, to hold a download.
+  Future<void> openSaveDialog(
+    WidgetTester tester, {
+    Future<void> Function(http.Request request)? wait,
+  }) async {
     await pumpApp(
       tester,
-      downloadClient: MockClient((_) async {
-        await hold;
+      downloadClient: MockClient((request) async {
+        await wait?.call(request);
         return http.Response.bytes(List.filled(1024, 7), 200);
       }),
       library: (db) =>
@@ -162,7 +167,7 @@ void main() {
 
   testWidgets('the progress shows under the save button', (tester) async {
     final hold = Completer<void>();
-    await openSaveDialog(tester, hold: hold.future);
+    await openSaveDialog(tester, wait: (_) => hold.future);
     await tester.tap(find.widgetWithText(TextButton, 'Save'));
     final saving = find.textContaining('Saving to phone');
     await settleIo(tester, () => saving.evaluate().isNotEmpty);
@@ -171,7 +176,8 @@ void main() {
     final bar = find.byType(LinearProgressIndicator);
     expect(
       tester.getTopLeft(saving).dy,
-      greaterThan(tester.getBottomLeft(find.byTooltip('Save to phone')).dy),
+      // The save button is Stop while it saves.
+      greaterThan(tester.getBottomLeft(find.byTooltip('Stop saving')).dy),
     );
     expect(
       tester.getBottomLeft(bar).dy,
@@ -181,6 +187,101 @@ void main() {
     hold.complete();
     await settleIo(tester, () => saved.evaluate().isNotEmpty);
     expect(saving, findsNothing);
+  });
+
+  testWidgets('while it saves, the save button is Stop, in a ring', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    await openSaveDialog(tester, wait: (_) => hold.future);
+    final size = tester.getSize(
+      find.ancestor(
+        matching: find.byType(IconButton),
+        of: find.byTooltip('Save to phone'),
+      ),
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    final stop = find.byTooltip('Stop saving');
+    await settleIo(tester, () => stop.evaluate().isNotEmpty);
+    final button = find.ancestor(matching: find.byType(IconButton), of: stop);
+
+    expect(find.byTooltip('Save to phone'), findsNothing);
+    // The ring takes the outline's place: the button keeps its size.
+    expect(tester.getSize(button), size);
+    final ring = tester.widget<ProgressRing>(
+      find.descendant(matching: find.byType(ProgressRing), of: button),
+    );
+    expect(ring.fraction, 0);
+    // Stop is on the button only, no more beside the bar.
+    expect(find.widgetWithText(TextButton, 'Stop'), findsNothing);
+
+    // Taken at once, though the file being saved goes on.
+    await tester.tap(stop);
+    await tester.pump();
+    final stopping = find.byTooltip('Stopping');
+    expect(stopping, findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.ancestor(matching: find.byType(IconButton), of: stopping),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(find.textContaining('Stopping ·'), findsOneWidget);
+    final scheme = Theme.of(tester.element(stopping)).colorScheme;
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              matching: find.byIcon(Icons.stop),
+              of: find.ancestor(
+                matching: find.byType(IconButton),
+                of: stopping,
+              ),
+            ),
+          )
+          .color,
+      scheme.onSurface.withValues(alpha: 0.38),
+    );
+
+    hold.complete();
+    await settleIo(
+      tester,
+      () => find.textContaining('Stopped:').evaluate().isNotEmpty,
+    );
+    expect(find.textContaining('Stopped:'), findsOneWidget);
+    expect(find.byTooltip('Save to phone'), findsOneWidget);
+  });
+
+  testWidgets('the ring fills as the episodes arrive', (tester) async {
+    final second = Completer<void>();
+    var audio = 0;
+    await openSaveDialog(
+      tester,
+      // The first episode passes, the second waits.
+      wait: (request) async {
+        if (!request.url.path.endsWith('.mp3')) return;
+        if (++audio > 1) await second.future;
+      },
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    final half = find.textContaining('· 1 / 2');
+    await settleIo(tester, () => half.evaluate().isNotEmpty);
+
+    final ring = tester.widget<ProgressRing>(
+      find.descendant(
+        matching: find.byType(ProgressRing),
+        of: find.ancestor(
+          matching: find.byType(IconButton),
+          of: find.byTooltip('Stop saving'),
+        ),
+      ),
+    );
+    expect(ring.fraction, 0.5);
+
+    second.complete();
+    await settleIo(tester, () => saved.evaluate().isNotEmpty);
   });
 
   testWidgets('a podcast from the folder: nothing to save', (tester) async {
