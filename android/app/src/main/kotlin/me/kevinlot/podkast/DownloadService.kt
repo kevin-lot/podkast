@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.os.Build
 import android.os.IBinder
 
 // Android 15 cuts the network of an app in the background: this service keeps the app in the foreground.
@@ -34,10 +33,6 @@ class DownloadService : Service() {
                 return
             }
             val intent = Intent(context, DownloadService::class.java).putExtra(EXTRA_COUNT, count)
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                context.startService(intent)
-                return
-            }
             context.startForegroundService(intent)
         }
 
@@ -49,7 +44,6 @@ class DownloadService : Service() {
 
         // DEFAULT, with no sound and no vibration: design/notifications.md tells why.
         private fun createChannel(context: Context) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val channel = NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_DEFAULT)
             channel.enableVibration(false)
             channel.setSound(null, null)
@@ -62,26 +56,18 @@ class DownloadService : Service() {
         ): Notification {
             val text = if (count == 1) "Downloading 1 episode" else "Downloading $count episodes"
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            val builder = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                @Suppress("DEPRECATION")
-                Notification.Builder(context)
-            } else {
-                createChannel(context)
-                Notification.Builder(context, CHANNEL_ID)
-            }
-            builder
+            createChannel(context)
+            return Notification
+                .Builder(context, CHANNEL_ID)
                 .setContentIntent(open)
                 .setContentTitle(text)
+                // Shown at once: else Android waits 10 s, and short downloads show no notification.
+                .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
                 .setOngoing(true)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 // The text shows on the lock screen: it says nothing private.
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // Shown at once: else Android waits 10 s, and short downloads
-                // show no notification.
-                builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            }
-            return builder.build()
+                .build()
         }
     }
 
@@ -100,10 +86,6 @@ class DownloadService : Service() {
         val count = intent?.getIntExtra(EXTRA_COUNT, 1) ?: 1
         val notification = notification(this, count)
         running = true
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification)
-            return START_NOT_STICKY
-        }
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         // Not started again after the app is killed: Dart shows the
         // downloads cut short as failed.

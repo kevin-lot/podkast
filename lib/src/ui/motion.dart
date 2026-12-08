@@ -495,6 +495,8 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => Listener(
+    // Its full box: a finger on the blank space around the child sinks it too.
+    behavior: HitTestBehavior.translucent,
     onPointerCancel: _cancel,
     onPointerDown: _down,
     onPointerMove: _move,

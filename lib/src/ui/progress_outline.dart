@@ -96,7 +96,8 @@ class ProgressOutline extends StatelessWidget {
     this.strokeWidth = defaultStroke,
   });
 
-  static const defaultStroke = 3.0;
+  /// Thin on a small artwork: the mini and side players.
+  static const defaultStroke = 2.0;
 
   /// Between the artwork and the outline.
   static const gap = 2.0;

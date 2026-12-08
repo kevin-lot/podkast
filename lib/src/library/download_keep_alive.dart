@@ -17,8 +17,8 @@ abstract interface class DownloadKeepAlive {
   Future<void> release();
 }
 
-/// Android: a `dataSync` foreground service with a notification. From
-/// Android 13 the notification needs a permission (design/notifications.md).
+/// Android: a `dataSync` foreground service with a notification. The
+/// notification needs a permission (design/notifications.md).
 class AndroidDownloadKeepAlive implements DownloadKeepAlive {
   const AndroidDownloadKeepAlive();
 

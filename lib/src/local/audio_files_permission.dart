@@ -1,7 +1,6 @@
 /// Read access to the audio files of the podcasts folder.
 library;
 
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 /// Read access to audio files in shared storage.
@@ -17,16 +16,8 @@ abstract interface class AudioFilesPermission {
 /// Whether the app may read the folder's audio files.
 enum LocalAccess { unknown, granted, denied, permanentlyDenied }
 
-/// Android: `READ_MEDIA_AUDIO` from Android 13, `READ_EXTERNAL_STORAGE`
-/// before. Up to Android 10, `storage` also asks to write, for a save.
+/// Android: `READ_MEDIA_AUDIO`.
 class AndroidAudioFilesPermission implements AudioFilesPermission {
-  Future<Permission>? _permission;
-
-  Future<Permission> get _resolve => _permission ??= () async {
-    final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
-    return sdk >= 33 ? Permission.audio : Permission.storage;
-  }();
-
   static LocalAccess _map(PermissionStatus status) => switch (status) {
     PermissionStatus.granted || PermissionStatus.limited => LocalAccess.granted,
     PermissionStatus.permanentlyDenied ||
@@ -35,11 +26,11 @@ class AndroidAudioFilesPermission implements AudioFilesPermission {
   };
 
   @override
-  Future<LocalAccess> check() async => _map(await (await _resolve).status);
+  Future<LocalAccess> check() async => _map(await Permission.audio.status);
 
   @override
   Future<void> openSettings() => openAppSettings();
 
   @override
-  Future<LocalAccess> request() async => _map(await (await _resolve).request());
+  Future<LocalAccess> request() async => _map(await Permission.audio.request());
 }

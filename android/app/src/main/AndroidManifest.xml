@@ -7,23 +7,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Downloads with the screen off (DownloadService) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- The "Downloading" notification, from Android 13 -->
+    <!-- The "Downloading" notification -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Local podcasts: audio files in shared storage (Podcasts/) -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <!-- Save a podcast into Podcasts/: from Android 11, the app writes its own
-         audio files there without a permission -->
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="29" />
+    <!-- Save a podcast into Podcasts/: the app writes its own audio files
+         there without a permission -->
     <application
         android:label="Podkast"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

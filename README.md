@@ -1,6 +1,6 @@
 # Podkast
 
-A podcast app made with Flutter, for **Android**.
+A podcast app made with Flutter, for **Android 15** or later.
 
 It is a personal app: it is built for my own devices only, not published in
 a store.

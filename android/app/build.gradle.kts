@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "me.kevinlot.podkast"
     // At least 37: required by permission_handler_android (compile-time only;
-    // minSdk and targetSdk, which affect devices, are unchanged).
+    // targetSdk, which affects devices, is unchanged).
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
@@ -18,7 +18,8 @@ android {
 
     defaultConfig {
         applicationId = "me.kevinlot.podkast"
-        minSdk = flutter.minSdkVersion
+        // Android 15 and later only: design/decision/0005-android-15-minimum.md.
+        minSdk = 35
         targetSdk = flutter.targetSdkVersion
         // The mise tasks give the version and the build number from git (design/releases.md).
         versionCode = flutter.versionCode

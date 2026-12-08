@@ -57,7 +57,11 @@ What Podkast does, screen by screen.
 - In the mini, side and full players, an outline around the artwork fills
   clockwise from the top as the episode plays, also on a Cast speaker.
 - With the phone on its side, the player is a column on the left. Its thin
-  progress bar runs down its right edge, from the top.
+  progress bar runs down its right edge, the full height of the screen.
+- In the full player, the same space separates the titles, the chapter, the
+  seek bar with its times, and the buttons.
+- The buttons under the seek bar keep a space between them. Their
+  animations stay in the shape that shows under the finger.
 - Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB, Android only)
   are kept for each podcast.
 - Sleep timer: 5, 10, 15 minutes, or the end of the episode.
@@ -141,8 +145,8 @@ FLAC, WAV).
 - Each subfolder is a podcast. Files in the root are "Local files".
 - Title, artist and cover come from the tags, else from the file name. A
   `cover.jpg` (or `folder`, `artwork`, `front`) in the folder is the show
-  cover. On Android 13+, use covers in the tags: the audio permission does
-  not cover images.
+  cover. Use covers in the tags: the audio permission does not cover
+  images.
 - MP3 durations are read from the frame headers, like ffprobe.
 - The folder is scanned at start, on return to the app and on a pull. Only
   new or changed files are read again. A deleted file loses its progress

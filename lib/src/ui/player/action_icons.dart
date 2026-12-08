@@ -8,6 +8,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../motion.dart';
 
+/// The space beside the icon of an action, in its ink. The animations of the
+/// icon stay in the ink: its clip cuts nothing that was drawn.
+const actionIconMargin = 12.0;
+
 /// The boost: a speaker whose [level] waves (from 0 to 3) pulse outward
 /// while it is on; the plain volume icon while it is off.
 class BoostIcon extends StatelessWidget {
@@ -134,8 +138,8 @@ class SpeedIcon extends StatelessWidget {
           // Wider than the icon: the wind comes from beside it.
           Positioned(
             bottom: 0,
-            left: -16,
-            right: -16,
+            left: -actionIconMargin,
+            right: -actionIconMargin,
             top: 0,
             child: IgnorePointer(
               child: CustomPaint(
@@ -296,7 +300,9 @@ class _WindPainter extends CustomPainter {
       final p = (time.value + i * 0.618) % 1;
       // Lengths that differ from line to line, the same at each pass.
       final length = 6 + 6 * ((i * 37) % 5) / 4;
-      final head = size.width - (size.width + length) * p;
+      // From the right edge to the left edge, the round caps inside.
+      final room = size.width - length - paint.strokeWidth;
+      final head = paint.strokeWidth / 2 + room * (1 - p);
       final y = size.height * (i + 1) / (lines + 1);
       paint.color = color.withValues(alpha: color.a * math.sin(math.pi * p));
       canvas.drawLine(Offset(head, y), Offset(head + length, y), paint);
@@ -325,10 +331,11 @@ class _ZsPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     for (var i = 0; i < _count; i++) {
       final p = (time.value + i / _count) % 1;
-      // From the top right of the icon, up and to the right, growing.
+      // From the top right of the icon, up and a little to the right,
+      // growing: inside the round corner of the ink.
       final at = Offset(
-        size.width * (0.7 + 0.45 * p),
-        size.height * (0.25 - 0.7 * p),
+        size.width * (0.6 + 0.25 * p),
+        size.height * (0.25 - 0.6 * p),
       );
       final z = 3 + 3 * p;
       paint.color = color.withValues(alpha: color.a * math.sin(math.pi * p));

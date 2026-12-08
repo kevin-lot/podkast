@@ -32,7 +32,6 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
     value = SleepTimerState(
       endOfEpisode: state.endOfEpisode,
       remaining: remaining,
-      total: state.total,
     );
     return false;
   }
@@ -41,11 +40,7 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
 /// A running sleep timer.
 @immutable
 class SleepTimerState {
-  const SleepTimerState({
-    required this.remaining,
-    this.endOfEpisode = false,
-    Duration? total,
-  }) : total = total ?? remaining;
+  const SleepTimerState({required this.remaining, this.endOfEpisode = false});
 
   /// Pauses when the current episode ends, instead of after a set time.
   final bool endOfEpisode;
@@ -53,22 +48,12 @@ class SleepTimerState {
   /// Listening time left before pausing.
   final Duration remaining;
 
-  /// The listening time when it was set.
-  final Duration total;
-
   @override
-  int get hashCode => Object.hash(remaining, endOfEpisode, total);
-
-  /// From 1 when set to 0 when it pauses; 1 while the length is unknown
-  /// (end of an episode of unknown length).
-  double get left => total <= Duration.zero
-      ? 1
-      : (remaining.inMilliseconds / total.inMilliseconds).clamp(0, 1);
+  int get hashCode => Object.hash(remaining, endOfEpisode);
 
   @override
   bool operator ==(Object other) =>
       other is SleepTimerState &&
       other.remaining == remaining &&
-      other.endOfEpisode == endOfEpisode &&
-      other.total == total;
+      other.endOfEpisode == endOfEpisode;
 }

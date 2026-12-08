@@ -35,11 +35,7 @@ by hand, to keep it. `PodcastArchive` does this.
 - " (2)" after a long name still fits in 255 bytes: the title is cut more.
 - The save holds the download service (`DownloadKeepAlive`): it goes on
   with the screen off. The notification counts the episodes left.
-- Up to Android 10, the app asks for the storage write permission. From
-  Android 11, the app writes its own audio files without a permission.
-- Up to Android 10, the read and write permissions are one group. After
-  the update that added the write permission, the app asks for the group
-  again, also to read the folder.
+- The app writes its own audio files without a permission.
 - The episodes are saved one at a time. A failed episode is counted, and
   the others go on.
 - Servers limit downloads, so fetches go through a `PoliteFetcher`:

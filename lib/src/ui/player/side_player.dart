@@ -26,21 +26,22 @@ class SidePlayer extends ConsumerWidget {
       width: PlayerDock.sideWidth,
       child: Material(
         color: Theme.of(context).colorScheme.surfaceContainer,
-        child: SafeArea(
-          right: false,
-          child: Row(
-            crossAxisAlignment: .stretch,
-            children: [
-              Expanded(
+        child: Row(
+          crossAxisAlignment: .stretch,
+          children: [
+            Expanded(
+              child: SafeArea(
+                right: false,
                 child: _Column(nowPlaying: nowPlaying, playback: playback),
               ),
-              // Along the column's edge, beside the screen it plays over.
-              if (idle)
-                const SizedBox(width: 2)
-              else
-                const PlaybackProgressBar(axis: Axis.vertical),
-            ],
-          ),
+            ),
+            // The full height of the screen, out of the safe area: under
+            // the status bar and the gesture bar too.
+            if (idle)
+              const SizedBox(width: 2)
+            else
+              const PlaybackProgressBar(axis: Axis.vertical),
+          ],
         ),
       ),
     );

@@ -2,6 +2,8 @@
 /// and Cast.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +26,14 @@ const _artworkPadding = 8.0;
 
 /// Thicker than in the mini player: the artwork is larger.
 const _outlineStroke = 4.0;
+
+/// The height of one line of [style] at the user's font size. From the font
+/// size: Android 14 scales a small font more than a large one.
+@visibleForTesting
+double scaledLineHeight(TextScaler scaler, TextStyle style) {
+  final fontSize = style.fontSize ?? 14;
+  return scaler.scale(fontSize) * (style.height ?? 1);
+}
 
 /// Full-screen player that never scrolls: the artwork takes the room left by
 /// the controls. Play/pause and skips sit on it, to give it more room.
@@ -159,8 +169,8 @@ class _PlayerControls extends ConsumerWidget {
     this.withTitles = true,
   });
 
-  /// The least space above the artwork, from the artwork to the titles,
-  /// and under the last row.
+  /// Between the blocks that the eye sees: the artwork, the titles, the seek
+  /// bar with its times, and the buttons. Also under the last row.
   static const gap = 24.0;
 
   final NowPlaying nowPlaying;
@@ -176,19 +186,30 @@ class _PlayerControls extends ConsumerWidget {
           // With the artwork's padding: [_PlayerControls.gap].
           const SizedBox(height: gap - _artworkPadding),
           _Titles(nowPlaying: nowPlaying),
-          const SizedBox(height: 12),
         ],
-        ChapterLine(playback: playback),
-        SeekBar(playback: playback),
-        Row(
-          mainAxisAlignment: .spaceEvenly,
-          children: [
-            SpeedButton(playback: playback),
-            BoostButton(playback: playback),
-            SleepTimerButton(playback: playback),
-            QueueButton(playback: playback),
-            CastButton(nowPlaying: nowPlaying, playback: playback),
-          ],
+        _SeekBlock(playback: playback, spaced: withTitles),
+        // To the icons: their ink is above them.
+        const SizedBox(height: gap - LabelledIcon.inset),
+        // With a larger font, the row gets smaller to fit, not past the
+        // screen. Else it takes the full width.
+        LayoutBuilder(
+          builder: (context, box) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: box.maxWidth),
+              child: Row(
+                mainAxisAlignment: .spaceEvenly,
+                spacing: LabelledIcon.gap,
+                children: [
+                  SpeedButton(playback: playback),
+                  BoostButton(playback: playback),
+                  SleepTimerButton(playback: playback),
+                  QueueButton(playback: playback),
+                  CastButton(nowPlaying: nowPlaying, playback: playback),
+                ],
+              ),
+            ),
+          ),
         ),
         switch (ref.watch(playbackStatusProvider.select((s) => s.error))) {
           null => SizedBox(height: withTitles ? gap : 0),
@@ -317,6 +338,60 @@ class _RestsInPause extends ConsumerWidget {
       duration: motionDuration(context, const Duration(milliseconds: 400)),
       scale: playing ? 1 : paused,
       child: child,
+    );
+  }
+}
+
+/// The chapter, if any, then the seek bar and its times. [spaced]: [gap]
+/// from the titles above to what the eye sees.
+class _SeekBlock extends ConsumerWidget {
+  const _SeekBlock({required this.playback, required this.spaced});
+
+  /// The touch height of the chapter's button.
+  static const chapterHeight = kMinInteractiveDimension;
+
+  final Playback playback;
+  final bool spaced;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const gap = _PlayerControls.gap;
+    final hasChapters = ref.watch(
+      chaptersProvider.select((chapters) => chapters.isNotEmpty),
+    );
+    final seek = SeekBar(playback: playback);
+    // A larger font makes the label higher in a button of the same height.
+    final label = scaledLineHeight(
+      MediaQuery.textScalerOf(context),
+      Theme.of(context).textTheme.labelLarge ?? const TextStyle(),
+    );
+    final labelTop = (math.max(chapterHeight, label) - label) / 2;
+    final Widget block = hasChapters
+        ? Stack(
+            // Neither is positioned: a larger font makes the block higher.
+            alignment: Alignment.topCenter,
+            children: [
+              ChapterLine(playback: playback),
+              // [gap] from the label to the track. The touch areas overlap
+              // above the track: there, the slider is on top.
+              Padding(
+                padding: EdgeInsets.only(
+                  top: labelTop + label + gap - SeekBar.trackTop,
+                ),
+                child: seek,
+              ),
+            ],
+          )
+        : seek;
+    final above = hasChapters ? labelTop : SeekBar.trackTop;
+    return AnimatedSize(
+      alignment: Alignment.topCenter,
+      curve: Curves.easeOutCubic,
+      duration: motionDuration(context, const Duration(milliseconds: 300)),
+      child: Padding(
+        padding: EdgeInsets.only(top: spaced ? gap - above : 0),
+        child: block,
+      ),
     );
   }
 }

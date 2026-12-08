@@ -23,7 +23,7 @@ void main() {
     tester,
   ) async {
     const size = 56.0;
-    final inner = ProgressOutline.innerSide(size, 3);
+    final inner = ProgressOutline.innerSide(size, 2);
     await tester.pumpWidget(
       MaterialApp(
         home: Center(
@@ -40,7 +40,7 @@ void main() {
     final artwork = tester.getRect(find.byType(Artwork));
     expect(outline.size, const Size.square(size));
     expect(artwork.center, outline.center);
-    expect(artwork.width, size - 2 * (3 + ProgressOutline.gap));
+    expect(artwork.width, size - 2 * (2 + ProgressOutline.gap));
     final painter =
         tester
                 .widget<CustomPaint>(
@@ -54,7 +54,7 @@ void main() {
     expect(painter.fraction, 0.3);
     expect(
       painter.radius,
-      Artwork.radiusOf(inner) + ProgressOutline.gap + 3 / 2,
+      Artwork.radiusOf(inner) + ProgressOutline.gap + 2 / 2,
     );
   });
 }

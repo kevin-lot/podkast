@@ -42,11 +42,16 @@ void main() {
     await tester.pump();
     expect(outlineIn(tester, mini), 0.5);
     // In the place of the old artwork: the bar keeps its height.
+    final miniOutline = find.descendant(
+      matching: find.byType(ProgressOutline),
+      of: mini,
+    );
+    expect(tester.getSize(miniOutline), const Size.square(56));
+    // Thin on the small artwork, thicker on the large one.
+    expect(tester.widget<ProgressOutline>(miniOutline).strokeWidth, 2);
     expect(
-      tester.getSize(
-        find.descendant(matching: find.byType(ProgressOutline), of: mini),
-      ),
-      const Size.square(56),
+      tester.getSize(find.descendant(matching: find.byType(Artwork), of: mini)),
+      const Size.square(48),
     );
 
     await tester.tap(mini);
@@ -61,6 +66,14 @@ void main() {
     );
     expect(artwork.center, outline.center);
     expect(artwork.width, lessThan(outline.width));
+    expect(
+      tester
+          .widget<ProgressOutline>(
+            find.descendant(matching: find.byType(ProgressOutline), of: player),
+          )
+          .strokeWidth,
+      4,
+    );
   });
 
   testWidgets('plays an episode and controls it from the mini player', (
@@ -226,6 +239,8 @@ void main() {
     void phoneOnItsSide(WidgetTester tester) {
       tester.view.physicalSize = const Size(900, 400);
       tester.view.devicePixelRatio = 1;
+      // The status bar on top, the gesture bar under.
+      tester.view.padding = const FakeViewPadding(bottom: 16, top: 24);
       addTearDown(tester.view.reset);
     }
 
@@ -260,7 +275,9 @@ void main() {
       final line = tester.getRect(bar);
       expect(line.width, 2);
       expect(line.right, side.right);
-      expect(line.height, greaterThan(side.height / 2));
+      // The full height: under the status bar and the gesture bar too.
+      expect(line.top, side.top);
+      expect(line.bottom, side.bottom);
       expect(
         tester
             .widget<RotatedBox>(
@@ -468,12 +485,14 @@ void main() {
     await settle(tester);
     expect(playback.calls.last, 'setSleepTimer 15');
     expect(find.text('15:00'), findsOneWidget);
-    // An arc around its icon: all the time is left.
-    final ring = find.descendant(
-      matching: find.byType(ProgressRing),
-      of: timer,
+    // The moon alone, at its full size: no ring around it.
+    final moon = find.descendant(matching: find.byType(Icon), of: timer);
+    expect(tester.widget<Icon>(moon).icon, Icons.bedtime);
+    expect(tester.getSize(moon), const Size.square(24));
+    expect(
+      find.descendant(matching: find.byType(ProgressRing), of: timer),
+      findsNothing,
     );
-    expect(tester.widget<ProgressRing>(ring).fraction, 1);
 
     await tester.tap(timer);
     await settle(tester);
@@ -487,6 +506,7 @@ void main() {
     await settle(tester);
     expect(playback.calls.last, 'cancelSleepTimer');
     expect(find.text('Sleep'), findsOneWidget);
+    expect(tester.widget<Icon>(moon).icon, Icons.bedtime_outlined);
   });
 
   testWidgets('the actions of the full player have one ink shape', (
@@ -521,6 +541,52 @@ void main() {
       );
     }
   });
+
+  for (final size in [const Size(412, 915), const Size(915, 412)]) {
+    testWidgets('the inks of the actions do not touch, at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          matching: find.text('Dart Weekly'),
+          of: find.byType(MiniPlayer),
+        ),
+      );
+      await settle(tester);
+      tester.view.physicalSize = size;
+      await settle(tester);
+
+      final actions = find
+          .descendant(
+            matching: find.byType(LabelledIcon),
+            of: find.byType(PlayerScreen),
+          )
+          .evaluate()
+          .toList();
+      expect(actions, hasLength(greaterThanOrEqualTo(4)));
+      final inks = [
+        for (final action in actions)
+          tester.getRect(find.byWidget(action.widget)),
+      ]..sort((a, b) => a.left.compareTo(b.left));
+      // The row gets smaller when it does not fit: the test font is wide.
+      final scale =
+          inks.first.width /
+          (actions.first.renderObject! as RenderBox).size.width;
+      for (var i = 1; i < inks.length; i++) {
+        expect(
+          inks[i].left - inks[i - 1].right,
+          greaterThanOrEqualTo(LabelledIcon.gap * scale - 0.01),
+        );
+      }
+    });
+  }
 
   testWidgets('tapping a queued episode plays it, current goes first', (
     tester,
