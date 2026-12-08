@@ -96,7 +96,7 @@ class ArchiveBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(archiveProgressProvider(podcast));
     if (progress == null) return const SizedBox.shrink();
-    final (:total, :handled, :waitingUntil) = progress;
+    final (:total, :handled, :stopping, :waitingUntil) = progress;
     final waiting = switch (waitingUntil) {
       final until? =>
         ' · server busy, next try at '
@@ -108,7 +108,10 @@ class ArchiveBanner extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: .start,
         children: [
-          Text('Saving to phone · $handled / $total$waiting'),
+          Text(
+            '${stopping ? 'Stopping' : 'Saving to phone'} · '
+            '$handled / $total$waiting',
+          ),
           const SizedBox(height: 4),
           LinearProgressIndicator(value: total == 0 ? null : handled / total),
         ],
@@ -117,8 +120,8 @@ class ArchiveBanner extends ConsumerWidget {
   }
 }
 
-/// "Save to phone", and Stop while it saves: a ring around it fills as the
-/// episodes arrive. Nothing when [onSave] is null and no save runs.
+/// "Save to phone", then Stop in a ring that fills as the episodes arrive.
+/// Show it only when [shownFor] is true.
 class SaveButton extends ConsumerWidget {
   const SaveButton({
     super.key,
@@ -136,10 +139,19 @@ class SaveButton extends ConsumerWidget {
   final VoidCallback? onSave;
   final Podcast podcast;
 
+  /// Whether the button has something to show: a save to start or to stop.
+  static bool shownFor(WidgetRef ref, Podcast podcast, VoidCallback? onSave) =>
+      onSave != null || ref.watch(archiveProgressProvider(podcast)) != null;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(archiveProgressProvider(podcast));
-    if (progress case (:final total, :final handled, waitingUntil: _)) {
+    if (progress case (
+      :final total,
+      :final handled,
+      :final stopping,
+      waitingUntil: _,
+    )) {
       return IconButton(
         icon: ProgressRing(
           fraction: total == 0 ? 0 : handled / total,
@@ -151,9 +163,12 @@ class SaveButton extends ConsumerWidget {
             size: 20,
           ),
         ),
-        onPressed: () => ref.read(archiveProvider).cancel(podcast),
+        // Once tapped, off until the file being saved ends.
+        onPressed: stopping
+            ? null
+            : () => ref.read(archiveProvider).cancel(podcast),
         padding: EdgeInsets.zero,
-        tooltip: 'Stop saving',
+        tooltip: stopping ? 'Stopping' : 'Stop saving',
       );
     }
     final save = onSave;

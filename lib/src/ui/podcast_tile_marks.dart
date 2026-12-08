@@ -57,12 +57,8 @@ class LocalMark extends StatelessWidget {
     ),
     key: const ValueKey('local-mark'),
     padding: const EdgeInsets.all(3),
-    child: Icon(
-      Icons.folder,
-      color: colors.onSecondaryContainer,
-      semanticLabel: 'On the phone',
-      size: 14,
-    ),
+    // No label of its own: the tile's tooltip says "on the phone".
+    child: Icon(Icons.folder, color: colors.onSecondaryContainer, size: 14),
   );
 }
 

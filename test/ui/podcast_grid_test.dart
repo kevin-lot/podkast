@@ -215,6 +215,11 @@ void main() {
 
     final mark = find.byKey(const ValueKey('local-mark'));
     expect(mark, findsOneWidget);
+    // TalkBack says it once, from the tooltip: the icon has no label.
+    final icon = tester.widget<Icon>(
+      find.descendant(matching: find.byType(Icon), of: mark),
+    );
+    expect(icon.semanticLabel, isNull);
     expect(
       find.descendant(
         matching: mark,
