@@ -72,13 +72,11 @@ class PodcastHeader extends StatelessWidget {
                         spacing: 8,
                         children: [
                           SubscribeButton(podcast: podcast),
-                          if (onSave case final save?)
-                            // Outlined, as "Subscribed": a quiet action.
-                            IconButton.outlined(
-                              icon: const Icon(Icons.save_alt),
-                              onPressed: saveEnabled ? save : null,
-                              tooltip: 'Save to phone',
-                            ),
+                          SaveButton(
+                            enabled: saveEnabled,
+                            onSave: onSave,
+                            podcast: podcast,
+                          ),
                         ],
                       ),
                     ],

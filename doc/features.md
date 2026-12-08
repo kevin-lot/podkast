@@ -21,7 +21,8 @@ What Podkast does, screen by screen.
 - One grid with the subscriptions and the shows of the podcasts folder,
   sorted by title. Under each tile: episodes in progress and episodes left.
   A badge counts the new episodes: those that came since the podcast's page
-  was last open, not started.
+  was last open, not started. A folder mark shows the podcasts of the
+  podcasts folder of the phone.
 - "Latest episodes" (top bar): the 100 latest episodes of all
   subscriptions, newest first.
 - A podcast's colours come from its cover.
@@ -122,8 +123,9 @@ episode into the podcasts folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`,
 with `cover.jpg`. Use it when a podcast is over, to keep it if its server
 goes away. Before the
 save, the dialog shows the size and warns when the phone has too little
-free space. During the save, its progress and a Stop button show under
-the save button. Saving again adds only the missing episodes. It waits 3 s
+free space. During the save, the save button becomes Stop, in a ring that
+fills as the episodes arrive, and the progress shows under it. Saving again
+adds only the missing episodes. It waits 3 s
 between files and tries again when a server says it is busy (HTTP 429).
 
 ## Local podcasts

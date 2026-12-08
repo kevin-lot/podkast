@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/podcast/feed_sources.dart';
+import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -171,7 +172,8 @@ void main() {
     final bar = find.byType(LinearProgressIndicator);
     expect(
       tester.getTopLeft(saving).dy,
-      greaterThan(tester.getBottomLeft(find.byTooltip('Save to phone')).dy),
+      // The save button is Stop while it saves.
+      greaterThan(tester.getBottomLeft(find.byTooltip('Stop saving')).dy),
     );
     expect(
       tester.getBottomLeft(bar).dy,
@@ -181,6 +183,36 @@ void main() {
     hold.complete();
     await settleIo(tester, () => saved.evaluate().isNotEmpty);
     expect(saving, findsNothing);
+  });
+
+  testWidgets('while it saves, the save button is Stop, in a ring', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    await openSaveDialog(tester, hold: hold.future);
+    final size = tester.getSize(find.byTooltip('Save to phone'));
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    final stop = find.byTooltip('Stop saving');
+    await settleIo(tester, () => stop.evaluate().isNotEmpty);
+
+    expect(find.byTooltip('Save to phone'), findsNothing);
+    // The ring takes the outline's place: the button keeps its size.
+    expect(tester.getSize(stop), size);
+    final ring = tester.widget<ProgressRing>(
+      find.descendant(matching: find.byType(ProgressRing), of: stop),
+    );
+    expect(ring.fraction, 0);
+    // Stop is on the button only, no more beside the bar.
+    expect(find.widgetWithText(TextButton, 'Stop'), findsNothing);
+
+    await tester.tap(stop);
+    hold.complete();
+    await settleIo(
+      tester,
+      () => find.textContaining('Stopped:').evaluate().isNotEmpty,
+    );
+    expect(find.textContaining('Stopped:'), findsOneWidget);
+    expect(find.byTooltip('Save to phone'), findsOneWidget);
   });
 
   testWidgets('a podcast from the folder: nothing to save', (tester) async {
