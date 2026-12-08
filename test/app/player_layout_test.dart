@@ -169,31 +169,38 @@ void main() {
     expect(find.text('Welcome'), findsNWidgets(2));
   });
 
-  testWidgets('with a larger font, the seek bar grows: no time is cut', (
-    tester,
-  ) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final (player, _) = await openPlayer(
+  for (final scale in const [1.3, 1.5]) {
+    testWidgets('font at $scale×: no time is cut, the chapter stays apart', (
       tester,
-      chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
-    );
-    Rect rectOf(Finder finder) =>
-        tester.getRect(find.descendant(matching: finder, of: player).first);
-    final seekBar = rectOf(find.byType(SeekBar));
-    final times = rectOf(find.text('0:00'));
-    expect(seekBar.height, greaterThan(SeekBar.height));
-    expect(times.bottom, lessThanOrEqualTo(seekBar.bottom));
-    // The block of the chapter holds all of its button.
-    final block = tester.getRect(
-      find
-          .ancestor(matching: find.byType(Stack), of: find.byType(SeekBar))
-          .first,
-    );
-    final chapter = rectOf(find.byTooltip('Chapters'));
-    expect(chapter.bottom, lessThanOrEqualTo(block.bottom));
-    expect(tester.takeException(), isNull);
-  });
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final (player, _) = await openPlayer(
+        tester,
+        chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
+      );
+      Rect rectOf(Finder finder) =>
+          tester.getRect(find.descendant(matching: finder, of: player).first);
+      final seekBar = rectOf(find.byType(SeekBar));
+      final times = rectOf(find.text('0:00'));
+      expect(seekBar.height, greaterThan(SeekBar.height));
+      expect(times.bottom, lessThanOrEqualTo(seekBar.bottom));
+      expect(tester.takeException(), isNull);
+
+      // The seek bar starts under the label: all of the label opens the
+      // chapters, and the gap to the track stays.
+      final chapter = rectOf(find.text('Welcome'));
+      final slider = rectOf(find.byType(Slider));
+      expect(slider.top, greaterThanOrEqualTo(chapter.bottom));
+      expect(
+        slider.center.dy - SeekBar.trackHeight / 2 - chapter.bottom,
+        moreOrLessEquals(24),
+      );
+      await tester.tapAt(chapter.bottomCenter - const Offset(0, 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome'), findsNWidgets(2));
+    });
+  }
 
   for (final size in const [
     Size(412, 915), // A phone.

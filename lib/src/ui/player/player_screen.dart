@@ -2,6 +2,8 @@
 /// and Cast.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -339,11 +341,9 @@ class _SeekBlock extends ConsumerWidget {
   /// The touch height of the chapter's button.
   static const chapterHeight = kMinInteractiveDimension;
 
-  /// One line of the chapter's label, in the middle of its button.
+  /// One line of the chapter's label at the normal font size, in the middle
+  /// of its button.
   static const chapterLabelHeight = 20.0;
-
-  /// From the top of the chapter's button to its label.
-  static const chapterLabelTop = (chapterHeight - chapterLabelHeight) / 2;
 
   final Playback playback;
   final bool spaced;
@@ -355,6 +355,9 @@ class _SeekBlock extends ConsumerWidget {
       chaptersProvider.select((chapters) => chapters.isNotEmpty),
     );
     final seek = SeekBar(playback: playback);
+    // A larger font makes the label higher in a button of the same height.
+    final label = MediaQuery.textScalerOf(context).scale(chapterLabelHeight);
+    final labelTop = (math.max(chapterHeight, label) - label) / 2;
     final Widget block = hasChapters
         ? Stack(
             // Neither is positioned: a larger font makes the block higher.
@@ -365,14 +368,14 @@ class _SeekBlock extends ConsumerWidget {
               // over the track: the slider, on top, gets the finger there.
               Padding(
                 padding: EdgeInsets.only(
-                  top: chapterHeight - chapterLabelTop + gap - SeekBar.trackTop,
+                  top: labelTop + label + gap - SeekBar.trackTop,
                 ),
                 child: seek,
               ),
             ],
           )
         : seek;
-    final above = hasChapters ? chapterLabelTop : SeekBar.trackTop;
+    final above = hasChapters ? labelTop : SeekBar.trackTop;
     return AnimatedSize(
       alignment: Alignment.topCenter,
       curve: Curves.easeOutCubic,
