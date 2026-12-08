@@ -54,20 +54,6 @@ void main() {
   });
 
   group('SleepTimer', () {
-    test('the part left: from 1 to 0, full while the length is unknown', () {
-      final timer = SleepTimer()..start(const Duration(minutes: 10));
-      expect(timer.value!.left, 1);
-      timer.tick(const Duration(minutes: 5));
-      expect(timer.value!.left, 0.5);
-      expect(
-        const SleepTimerState(
-          endOfEpisode: true,
-          remaining: Duration.zero,
-        ).left,
-        1,
-      );
-    });
-
     test('end of episode with an unknown length waits for the end', () {
       final timer = SleepTimer()..startEndOfEpisode(Duration.zero);
       expect(timer.tick(const Duration(minutes: 5)), isFalse);

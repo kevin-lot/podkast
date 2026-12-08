@@ -11,7 +11,6 @@ import '../../playback/sleep_timer.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../motion.dart';
-import '../progress_play_button.dart';
 import 'action_icons.dart';
 import 'queue_screen.dart';
 
@@ -180,16 +179,7 @@ class SleepTimerButton extends ConsumerWidget {
         active: timer != null,
         icon: SleepZs(
           running: timer != null,
-          child: switch (timer?.left) {
-            null => const Icon(Icons.bedtime_outlined),
-            // As large as the icon: the row keeps its height.
-            final left => ProgressRing(
-              fraction: left,
-              size: 24,
-              strokeWidth: 2,
-              child: const Icon(Icons.bedtime, size: 14),
-            ),
-          },
+          child: Icon(timer == null ? Icons.bedtime_outlined : Icons.bedtime),
         ),
         label: label,
       ),

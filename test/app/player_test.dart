@@ -485,12 +485,14 @@ void main() {
     await settle(tester);
     expect(playback.calls.last, 'setSleepTimer 15');
     expect(find.text('15:00'), findsOneWidget);
-    // An arc around its icon: all the time is left.
-    final ring = find.descendant(
-      matching: find.byType(ProgressRing),
-      of: timer,
+    // The moon alone, at its full size: no ring around it.
+    final moon = find.descendant(matching: find.byType(Icon), of: timer);
+    expect(tester.widget<Icon>(moon).icon, Icons.bedtime);
+    expect(tester.getSize(moon), const Size.square(24));
+    expect(
+      find.descendant(matching: find.byType(ProgressRing), of: timer),
+      findsNothing,
     );
-    expect(tester.widget<ProgressRing>(ring).fraction, 1);
 
     await tester.tap(timer);
     await settle(tester);
@@ -504,6 +506,7 @@ void main() {
     await settle(tester);
     expect(playback.calls.last, 'cancelSleepTimer');
     expect(find.text('Sleep'), findsOneWidget);
+    expect(tester.widget<Icon>(moon).icon, Icons.bedtime_outlined);
   });
 
   testWidgets('the actions of the full player have one ink shape', (
