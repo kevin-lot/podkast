@@ -19,7 +19,7 @@ All the docs: [doc/DOC.md](doc/DOC.md).
 ## Setup
 
 1. Get the plugin that checks the coding rules (`tools/hardening`, a
-   git submodule). Its repository is private: git needs SSH access to it.
+   git submodule).
 
    ```bash
    git submodule update --init

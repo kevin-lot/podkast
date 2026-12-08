@@ -19,6 +19,8 @@ network:
     - api.osv.dev
     - dart
     - defaults
+    # git submodule update: the agent fetches tools/hardening after its merge of main.
+    - github.com
 on:
   # By hand only, until the repository has the ANTHROPIC_API_KEY secret. Then add the schedule
   # again: `schedule: [{cron: "0 6 * * 1"}]`, every Monday at 06:00 UTC.
@@ -58,17 +60,9 @@ steps:
     run: |
       sudo apt-get --quiet=2 update
       sudo apt-get --quiet=2 install --yes libsqlite3-dev
-  # The plugin of the coding rules (tools/hardening), for `mise run check`. Its repository is
-  # private: a read-only deploy key, deleted at the end of the step, before the agent runs.
-  - env:
-      HARDENING_DEPLOY_KEY: ${{ secrets.HARDENING_DEPLOY_KEY }}
-    name: Hardening
-    run: |
-      key_path="${RUNNER_TEMP}/hardening_deploy_key"
-      trap 'rm --force "${key_path}"' EXIT
-      install --mode=600 /dev/null "${key_path}"
-      printf '%s\n' "${HARDENING_DEPLOY_KEY}" > "${key_path}"
-      GIT_SSH_COMMAND="ssh -i ${key_path} -o IdentitiesOnly=yes" git submodule update --depth=1 --init
+  # The plugin of the coding rules (tools/hardening), for `mise run check`.
+  - name: Hardening
+    run: git submodule update --depth=1 --init
   - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
     env:
       # Install only the files of mise.lock, with their checksums.
@@ -82,6 +76,7 @@ tools:
     - "dart format:*"
     - "dart run build_runner:*"
     - "flutter pub:*"
+    - "git submodule update --depth=1 --init"
     - "mise run audit"
     - "mise run check"
   edit:
@@ -96,6 +91,9 @@ Read CLAUDE.md first and follow it. Your branch is `deps/github-agentic-workflow
    - If there is one, run `git checkout deps/github-agentic-workflow`, then
      `git merge origin/main`. You add your commits to this pull request.
    - If there is none, run `git checkout -B deps/github-agentic-workflow origin/main`.
+   - Then run `git submodule update --depth=1 --init`: the branch can pin another commit of
+     Hardening (`tools/hardening`), the plugin of `mise run check`. Never change
+     `tools/hardening` yourself: only the merge of main moves it.
 2. Run `flutter pub upgrade`. If pubspec.lock changes, run `dart run build_runner build -d`,
    then `mise run check`. When it passes, commit with the message "build(deps): update the
    packages to their compatible versions".

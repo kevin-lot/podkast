@@ -46,21 +46,12 @@ jobs:
     name: Analyze and test
     runs-on: ubuntu-latest
     steps:
-      # No token left in .git: nothing here pushes.
+      # No token left in .git: nothing here pushes. The submodule tools/hardening holds the
+      # analyzer plugin of the coding rules.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The analyzer plugin of the coding rules (tools/hardening). Its repository is private: a
-      # read-only deploy key, deleted at the end of the step.
-      - env:
-          HARDENING_DEPLOY_KEY: ${{ secrets.HARDENING_DEPLOY_KEY }}
-        name: Hardening
-        run: |
-          key_path="${RUNNER_TEMP}/hardening_deploy_key"
-          trap 'rm --force "${key_path}"' EXIT
-          install --mode=600 /dev/null "${key_path}"
-          printf '%s\n' "${HARDENING_DEPLOY_KEY}" > "${key_path}"
-          GIT_SSH_COMMAND="ssh -i ${key_path} -o IdentitiesOnly=yes" git submodule update --depth=1 --init
+          submodules: true
       # Flutter and the tools at the versions pinned in mise.toml, cached between runs. Saved
       # after the job: the first `flutter` command builds the Flutter tool (about 40 s) inside
       # the SDK, so the cache keeps it built.
