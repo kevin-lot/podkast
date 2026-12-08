@@ -64,18 +64,53 @@ void main() {
     expect(find.byKey(const ValueKey('mark')), findsNothing);
   });
 
+  /// No frame shows the mark. It must be built at least once, off stage:
+  /// else the indicator started no pull, and nothing was tested.
+  Future<void> expectNoMarkWhile(
+    WidgetTester tester,
+    Future<void> Function() scroll,
+  ) async {
+    final shown = find.byKey(const ValueKey('mark'));
+    final built = find.byKey(const ValueKey('mark'), skipOffstage: false);
+    var wasBuilt = false;
+    Future<void> frame() async {
+      expect(shown, findsNothing);
+      wasBuilt |= built.evaluate().isNotEmpty;
+    }
+
+    await scroll();
+    await frame();
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await frame();
+    }
+    expect(wasBuilt, isTrue);
+  }
+
+  // From the top, the indicator starts a pull, then cancels it.
   testWidgets('a scroll down from the top shows no mark', (tester) async {
     await pumpList(tester);
-    final mark = find.byKey(const ValueKey('mark'));
+    await expectNoMarkWhile(tester, () async {
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Item 5')),
+      );
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(0, -30));
+        await tester.pump();
+        expect(find.byKey(const ValueKey('mark')), findsNothing);
+      }
+      await finger.up();
+    });
+  });
 
-    // From the top, the indicator starts a pull, then cancels it.
-    await tester.drag(find.text('Item 5'), const Offset(0, -300));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-      if (mark.evaluate().isEmpty) continue;
-      // Off screen, above the list, while it fades.
-      expect(tester.getRect(mark).bottom, lessThanOrEqualTo(0));
-    }
+  // The cancel comes when the list stops, at its bottom.
+  testWidgets('a fling down from the top shows no mark', (tester) async {
+    await pumpList(tester);
+    await expectNoMarkWhile(
+      tester,
+      () => tester.fling(find.text('Item 5'), const Offset(0, -2000), 3000),
+    );
+    expect(find.text('Item 29'), findsOneWidget);
   });
 
   testWidgets('the circle under the mark takes the given color', (
