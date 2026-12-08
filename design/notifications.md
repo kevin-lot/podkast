@@ -20,10 +20,10 @@ Notifications*.
   After that, the user controls it: the app can lower it but cannot raise
   it. Only a new channel id, or an uninstall, applies a higher importance.
 - An uninstall deletes all the channels, with the data of the app.
-- From Android 13, an app needs the `POST_NOTIFICATIONS` permission, asked
-  at run time. Without it, its notifications do not show at all, at all
-  importances. A foreground service still runs: its notification shows
-  only in the system's list of active apps.
+- An app needs the `POST_NOTIFICATIONS` permission, asked at run time.
+  Without it, its notifications do not show at all, at all importances. A
+  foreground service still runs: its notification shows only in the
+  system's list of active apps.
 - A media notification (a player with a media session) does not follow
   this table. Android shows it in the media player area: at the top of the
   shade and on the lock screen, at all importances. The user can hide
