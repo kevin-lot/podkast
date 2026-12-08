@@ -11,6 +11,7 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/podcast/podcast_screen.dart';
+import 'package:podkast/src/ui/progress_outline.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
@@ -18,6 +19,49 @@ import '../support/fakes.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  /// The played share shown by the outline of the artwork under [of].
+  double outlineIn(WidgetTester tester, Finder of) => tester
+      .widget<ProgressOutline>(
+        find.descendant(matching: find.byType(ProgressOutline), of: of),
+      )
+      .fraction;
+
+  testWidgets('the artwork outline fills as the episode plays', (tester) async {
+    final app = await pumpApp(tester);
+    final mini = find.byType(MiniPlayer);
+    expect(outlineIn(tester, mini), 0);
+
+    await openDartWeekly(tester);
+    await tester.tap(find.text('Null safety deep dive'));
+    await settle(tester);
+    expect(outlineIn(tester, mini), 0);
+
+    // Half of the 42 minutes.
+    app.playback.position.value = const Duration(minutes: 21);
+    await tester.pump();
+    expect(outlineIn(tester, mini), 0.5);
+    // In the place of the old artwork: the bar keeps its height.
+    expect(
+      tester.getSize(
+        find.descendant(matching: find.byType(ProgressOutline), of: mini),
+      ),
+      const Size.square(56),
+    );
+
+    await tester.tap(mini);
+    await settle(tester);
+    final player = find.byType(PlayerScreen);
+    expect(outlineIn(tester, player), 0.5);
+    final outline = tester.getRect(
+      find.descendant(matching: find.byType(ProgressOutline), of: player),
+    );
+    final artwork = tester.getRect(
+      find.descendant(matching: find.byType(Artwork), of: player),
+    );
+    expect(artwork.center, outline.center);
+    expect(artwork.width, lessThan(outline.width));
+  });
 
   testWidgets('plays an episode and controls it from the mini player', (
     tester,
@@ -189,7 +233,7 @@ void main() {
       tester,
     ) async {
       phoneOnItsSide(tester);
-      await pumpApp(tester);
+      final app = await pumpApp(tester);
       expect(find.byType(SidePlayer), findsOneWidget);
       expect(find.byType(MiniPlayer), findsNothing);
       expect(find.text('Nothing playing'), findsOneWidget);
@@ -203,6 +247,9 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull);
       expect(find.byType(SidePlayer), findsOneWidget);
+      app.playback.position.value = const Duration(minutes: 21);
+      await tester.pump();
+      expect(outlineIn(tester, find.byType(SidePlayer)), 0.5);
       expect(
         find.descendant(
           matching: find.text('Null safety deep dive'),

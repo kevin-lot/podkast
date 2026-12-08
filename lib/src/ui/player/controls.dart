@@ -11,6 +11,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
 import '../motion.dart';
+import '../progress_outline.dart';
 
 /// Icon size of the mini player's buttons.
 const miniIconSize = 32.0;
@@ -42,7 +43,7 @@ Future<void> togglePlay(WidgetRef ref, Playback playback) async {
   await playback.play();
 }
 
-/// Square artwork as large as the space it's given.
+/// Square artwork as large as the space it's given, in a [PlayedOutline].
 class FittedArtwork extends StatelessWidget {
   const FittedArtwork({super.key, required this.url});
 
@@ -50,7 +51,10 @@ class FittedArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FittedSquare(
-    builder: (side) => Artwork(size: side, url: url),
+    builder: (side) => PlayedOutline(
+      builder: (inner) => Artwork(size: inner, url: url),
+      size: side,
+    ),
   );
 }
 
@@ -146,18 +150,40 @@ class PlaybackProgressBar extends ConsumerWidget {
   final Playback playback;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cast = ref.watch(castStateProvider);
-    final casting = cast.castingTo != null;
-    final total =
-        (casting
-                ? cast.duration
-                : ref.watch(playbackStatusProvider.select((s) => s.duration)))
-            ?.inMilliseconds ??
-        0;
-    final at = casting ? cast.position : ref.watch(playbackPositionProvider);
-    final value = total == 0 ? 0.0 : at.inMilliseconds / total;
-    return LinearProgressIndicator(minHeight: 2, value: value.clamp(0.0, 1.0));
+  Widget build(BuildContext context, WidgetRef ref) => LinearProgressIndicator(
+    minHeight: 2,
+    value: ref.watch(playedFractionProvider),
+  );
+}
+
+/// The artwork from [builder], in an outline that fills as the episode plays.
+class PlayedOutline extends StatelessWidget {
+  const PlayedOutline({
+    super.key,
+    required this.builder,
+    required this.size,
+    this.strokeWidth = ProgressOutline.defaultStroke,
+  });
+
+  /// The artwork, at the side that it gets.
+  final Widget Function(double side) builder;
+
+  final double size;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    // Built once: the position changes only the outline.
+    final artwork = builder(ProgressOutline.innerSide(size, strokeWidth));
+    return Consumer(
+      builder: (context, ref, artwork) => ProgressOutline(
+        fraction: ref.watch(playedFractionProvider),
+        size: size,
+        strokeWidth: strokeWidth,
+        child: artwork!,
+      ),
+      child: artwork,
+    );
   }
 }
 

@@ -54,6 +54,8 @@ What Podkast does, screen by screen.
 
 - Mini player at the bottom, full player as a sheet (tap or drag the mini
   player up).
+- In the mini, side and full players, an outline around the artwork fills
+  clockwise from the top as the episode plays, also on a Cast speaker.
 - Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB, Android only)
   are kept for each podcast.
 - Sleep timer: 5, 10, 15 minutes, or the end of the episode.

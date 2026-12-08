@@ -788,6 +788,55 @@ final class PlaybackStatusProvider
 
 String _$playbackStatusHash() => r'177b80ad9aeb7ebef3fc6ce2a8ad030cc4e3447c';
 
+/// The played share of the episode, 0 to 1, on the phone or on the Cast
+/// speaker. 0 while the length is not known.
+
+@ProviderFor(playedFraction)
+final playedFractionProvider = PlayedFractionProvider._();
+
+/// The played share of the episode, 0 to 1, on the phone or on the Cast
+/// speaker. 0 while the length is not known.
+
+final class PlayedFractionProvider
+    extends $FunctionalProvider<double, double, double>
+    with $Provider<double> {
+  /// The played share of the episode, 0 to 1, on the phone or on the Cast
+  /// speaker. 0 while the length is not known.
+  PlayedFractionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'playedFractionProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$playedFractionHash();
+
+  @$internal
+  @override
+  $ProviderElement<double> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  double create(Ref ref) {
+    return playedFraction(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(double value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<double>(value),
+    );
+  }
+}
+
+String _$playedFractionHash() => r'e3d1d5d100a89379f1c6a1b70c9ec2d53e17dc09';
+
 /// The user's Podcast Index key; null when not set.
 
 @ProviderFor(podcastIndexCredentials)

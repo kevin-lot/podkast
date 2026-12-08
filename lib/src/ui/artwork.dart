@@ -30,6 +30,9 @@ class Artwork extends StatefulWidget {
   final double size;
   final Uri? url;
 
+  /// The corner radius of an artwork of [size].
+  static double radiusOf(double size) => size / 8;
+
   @override
   State<Artwork> createState() => _ArtworkState();
 }
@@ -104,7 +107,7 @@ class _ArtworkState extends State<Artwork> {
     final image = url == null ? null : artworkImage(url);
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(size / 8),
+      borderRadius: BorderRadius.circular(Artwork.radiusOf(size)),
       child: SizedBox.square(
         dimension: size,
         child: image == null

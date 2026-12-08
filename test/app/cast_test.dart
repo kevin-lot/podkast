@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
+import 'package:podkast/src/ui/progress_outline.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -69,6 +70,18 @@ void main() {
       expect(caster.calls.sublist(3), ['pause', 'seekTo 20']);
       expect(playback.calls.length, phoneCalls);
       expect(find.text('0:20'), findsOneWidget);
+      // The outline follows the speaker: 20 s of its 42 minutes.
+      expect(
+        tester
+            .widget<ProgressOutline>(
+              find.descendant(
+                matching: find.byType(ProgressOutline),
+                of: find.byType(PlayerScreen),
+              ),
+            )
+            .fraction,
+        20 / (42 * 60),
+      );
 
       // Stop casting: the phone resumes where the speaker was.
       await tester.tap(find.byIcon(Icons.cast_connected));
