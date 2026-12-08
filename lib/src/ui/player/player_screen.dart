@@ -27,6 +27,14 @@ const _artworkPadding = 8.0;
 /// Thicker than in the mini player: the artwork is larger.
 const _outlineStroke = 4.0;
 
+/// The height of one line of [style] at the user's font size. From the font
+/// size: Android 14 scales a small font more than a large one.
+@visibleForTesting
+double scaledLineHeight(TextScaler scaler, TextStyle style) {
+  final fontSize = style.fontSize ?? 14;
+  return scaler.scale(fontSize) * (style.height ?? 1);
+}
+
 /// Full-screen player that never scrolls: the artwork takes the room left by
 /// the controls. Play/pause and skips sit on it, to give it more room.
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -341,10 +349,6 @@ class _SeekBlock extends ConsumerWidget {
   /// The touch height of the chapter's button.
   static const chapterHeight = kMinInteractiveDimension;
 
-  /// One line of the chapter's label at the normal font size, in the middle
-  /// of its button.
-  static const chapterLabelHeight = 20.0;
-
   final Playback playback;
   final bool spaced;
 
@@ -356,7 +360,10 @@ class _SeekBlock extends ConsumerWidget {
     );
     final seek = SeekBar(playback: playback);
     // A larger font makes the label higher in a button of the same height.
-    final label = MediaQuery.textScalerOf(context).scale(chapterLabelHeight);
+    final label = scaledLineHeight(
+      MediaQuery.textScalerOf(context),
+      Theme.of(context).textTheme.labelLarge ?? const TextStyle(),
+    );
     final labelTop = (math.max(chapterHeight, label) - label) / 2;
     final Widget block = hasChapters
         ? Stack(
@@ -365,7 +372,7 @@ class _SeekBlock extends ConsumerWidget {
             children: [
               ChapterLine(playback: playback),
               // [gap] from the label to the track. The touch areas overlap
-              // over the track: the slider, on top, gets the finger there.
+              // above the track: there, the slider is on top.
               Padding(
                 padding: EdgeInsets.only(
                   top: labelTop + label + gap - SeekBar.trackTop,

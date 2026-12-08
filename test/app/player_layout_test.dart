@@ -17,6 +17,10 @@ import 'package:podkast/src/ui/progress_outline.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 
+/// The theme's line height of a label, 1.43 × 14 sp, is 20.02 px: the test
+/// font draws it in 20 px.
+const _subPixel = 0.1;
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -137,8 +141,11 @@ void main() {
       ),
     );
 
-    expect(track.top - podcast.bottom, moreOrLessEquals(24));
-    expect(icons.top - times.bottom, moreOrLessEquals(24));
+    expect(
+      track.top - podcast.bottom,
+      moreOrLessEquals(24, epsilon: _subPixel),
+    );
+    expect(icons.top - times.bottom, moreOrLessEquals(24, epsilon: _subPixel));
     // The times are close under the track: one block.
     expect(times.top - track.bottom, moreOrLessEquals(6));
   });
@@ -157,8 +164,11 @@ void main() {
     final slider = rectOf(find.byType(Slider));
     final trackTop = slider.center.dy - 2;
 
-    expect(chapter.top - podcast.bottom, moreOrLessEquals(24));
-    expect(trackTop - chapter.bottom, moreOrLessEquals(24));
+    expect(
+      chapter.top - podcast.bottom,
+      moreOrLessEquals(24, epsilon: _subPixel),
+    );
+    expect(trackTop - chapter.bottom, moreOrLessEquals(24, epsilon: _subPixel));
     // Under the chapter's button, the track is the slider's: a tap seeks.
     await tester.tapAt(Offset(chapter.center.dx, slider.center.dy));
     await tester.pumpAndSettle();
@@ -194,7 +204,7 @@ void main() {
       expect(slider.top, greaterThanOrEqualTo(chapter.bottom));
       expect(
         slider.center.dy - SeekBar.trackHeight / 2 - chapter.bottom,
-        moreOrLessEquals(24),
+        moreOrLessEquals(24, epsilon: _subPixel),
       );
       await tester.tapAt(chapter.bottomCenter - const Offset(0, 1));
       await tester.pumpAndSettle();
