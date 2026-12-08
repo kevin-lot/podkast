@@ -95,16 +95,18 @@ class EpisodeTile extends ConsumerWidget {
     final inProgress = !finished && progress?.resumePosition != null;
     final left = inProgress ? _remaining(progress!) : null;
 
+    // The duration measured by the player beats the one from tags.
+    final duration = progress?.duration ?? episode.duration;
+    final length = switch ((finished, left, duration)) {
+      (true, _, _) => 'Played',
+      (_, final left?, _) => '${formatDuration(left)} left',
+      (_, _, final duration?) => formatDuration(duration),
+      _ => null,
+    };
     final meta = [
       if (showPodcast) podcast.title,
       if (episode.publishedAt case final date?) formatDate(date),
-      if (finished)
-        'Played'
-      else if (left != null)
-        '${formatDuration(left)} left'
-      // The duration measured by the player beats the one from tags.
-      else if ((progress?.duration ?? episode.duration) case final duration?)
-        formatDuration(duration),
+      ?length,
     ].join(' · ');
 
     final selection = this.selection;

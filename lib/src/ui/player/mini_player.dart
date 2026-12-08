@@ -60,11 +60,8 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
             child: Column(
               mainAxisSize: .min,
               children: [
-                if (idle)
-                  // Same height as the progress bar.
-                  const SizedBox(height: 2)
-                else
-                  const PlaybackProgressBar(),
+                // Idle: the same height as the progress bar.
+                idle ? const SizedBox(height: 2) : const PlaybackProgressBar(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
                   child: Row(

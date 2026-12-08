@@ -17,7 +17,7 @@ import '../progress_outline.dart';
 const miniIconSize = 32.0;
 
 /// Seeks wherever the episode plays: on the Cast speaker while casting,
-/// else on the phone.
+/// on the phone when not.
 Future<void> seekBy(WidgetRef ref, Playback playback, Duration by) {
   final caster = ref.read(casterProvider);
   return caster.isCasting ? caster.seekBy(by) : playback.seekBy(by);
@@ -30,7 +30,7 @@ Future<void> seekTo(WidgetRef ref, Playback playback, Duration position) {
 }
 
 /// Plays or pauses wherever the episode plays: on the Cast speaker while
-/// casting, else on the phone. Nothing while the episode loads.
+/// casting, on the phone when not. Nothing while the episode loads.
 Future<void> togglePlay(WidgetRef ref, Playback playback) async {
   final cast = ref.read(castStateProvider);
   if (cast.onSpeaker) {
@@ -299,15 +299,14 @@ class TransportButtons extends ConsumerWidget {
           tooltip: 'Back ${rewindInterval.inSeconds} seconds',
         ),
         gap,
-        if (idle)
-          IconButton(
-            icon: const Icon(Icons.play_arrow),
-            iconSize: iconSize,
-            onPressed: null,
-            tooltip: 'Nothing to play',
-          )
-        else
-          PlayPauseButton(large: large, playback: playback),
+        idle
+            ? IconButton(
+                icon: const Icon(Icons.play_arrow),
+                iconSize: iconSize,
+                onPressed: null,
+                tooltip: 'Nothing to play',
+              )
+            : PlayPauseButton(large: large, playback: playback),
         gap,
         NudgeIconButton(
           icon: Icons.forward_10,

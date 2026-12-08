@@ -448,7 +448,7 @@ class PodkastAudioHandler extends BaseAudioHandler
       (history.progressOf(item.podcast, item.episode)?.isFinished ?? false);
 
   /// The current episode leaves the player: the next queued one takes its
-  /// place, playing if it was playing, else paused; or the player empties.
+  /// place, playing if it was playing, paused if not; or the player empties.
   Future<void> _leavePlayer() async {
     if (upNext.value.isEmpty) return _empty();
     if (_player.playing) return skipToNext();
@@ -561,8 +561,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     });
   }
 
-  /// Where [item] plays from: its download, else its fetched file (see
-  /// [NextPreloader]), else its URL.
+  /// Where [item] plays from: its download, or its fetched file (see
+  /// [NextPreloader]), or its URL.
   Uri _uriOf(NowPlaying item) {
     final uri = _audioUriFor(item.podcast, item.episode);
     if (uri.isScheme('file')) return uri;

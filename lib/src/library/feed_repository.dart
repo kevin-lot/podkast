@@ -240,7 +240,7 @@ class FeedRepository implements EpisodeSource {
         (batch) => batch.insertAllOnConflictUpdate(_db.episodes, rows),
       );
 
-      // Gone from the feed: kept while in use, else deleted.
+      // Gone from the feed: kept while in use, deleted when not.
       if (existing.isNotEmpty) {
         changed = true;
         final inUse = await _inUse(existing.keys);

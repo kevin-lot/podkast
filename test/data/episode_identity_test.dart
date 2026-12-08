@@ -13,7 +13,7 @@ void main() {
       );
     });
 
-    test('else h1: and the full SHA-1 of audio URL and date', () {
+    test('or h1: and the full SHA-1 of audio URL and date', () {
       final id = episodeIdFor(
         audioUrl: Uri.parse('https://x/a.mp3'),
         guid: null,

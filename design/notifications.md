@@ -50,7 +50,7 @@ Podkast sends no other notification: not for new episodes, not for errors.
   notification shows in the "Notifications" section, on the lock screen
   (whatever the "show silent notifications" setting) and in the status
   bar, with no banner. It shows at once (`FOREGROUND_SERVICE_IMMEDIATE`):
-  else Android waits up to 10 s, and short downloads show no notification.
+  without it, Android waits up to 10 s, and short downloads show no notification.
   Its text is public on the lock screen: it says nothing private.
 - **Not chosen**:
   - HIGH: a banner at each download is too much.

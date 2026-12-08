@@ -12,35 +12,34 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         // Free space where downloads are saved (DeviceStorageSpace).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/storage").setMethodCallHandler { call, result ->
-            when (call.method) {
-                "freeBytes" -> {
-                    try {
-                        val path = call.argument<String>("path") ?: filesDir.path
-                        result.success(StatFs(existingParent(path)).availableBytes)
-                    } catch (e: IllegalArgumentException) {
-                        result.error("unavailable", e.message, null)
-                    }
-                }
-                else -> result.notImplemented()
+            if (call.method != "freeBytes") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            try {
+                val path = call.argument<String>("path") ?: filesDir.path
+                result.success(StatFs(existingParent(path)).availableBytes)
+            } catch (e: IllegalArgumentException) {
+                result.error("unavailable", e.message, null)
             }
         }
         // The foreground service while episodes download (DownloadKeepAlive).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/downloads").setMethodCallHandler { call, result ->
-            when (call.method) {
-                "hold" -> {
-                    try {
-                        DownloadService.hold(applicationContext, call.argument<Int>("count") ?: 1)
-                        result.success(null)
-                    } catch (e: IllegalStateException) {
-                        // ForegroundServiceStartNotAllowedException: in the background.
-                        result.error("refused", e.message, null)
-                    }
-                }
-                "release" -> {
-                    DownloadService.release(applicationContext)
-                    result.success(null)
-                }
-                else -> result.notImplemented()
+            if (call.method == "release") {
+                DownloadService.release(applicationContext)
+                result.success(null)
+                return@setMethodCallHandler
+            }
+            if (call.method != "hold") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            try {
+                DownloadService.hold(applicationContext, call.argument<Int>("count") ?: 1)
+                result.success(null)
+            } catch (e: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException: in the background.
+                result.error("refused", e.message, null)
             }
         }
     }

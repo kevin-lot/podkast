@@ -835,7 +835,7 @@ final class PlayedFractionProvider
   }
 }
 
-String _$playedFractionHash() => r'e3d1d5d100a89379f1c6a1b70c9ec2d53e17dc09';
+String _$playedFractionHash() => r'bd2d50c7f3e567a94070f3ff9949154cc7aa40e0';
 
 /// The user's Podcast Index key; null when not set.
 
@@ -1096,17 +1096,17 @@ abstract class _$HidePlayed extends $Notifier<bool> {
 }
 
 /// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
+/// notifies: the page must not rebuild every 5 s while playing.
 
 @ProviderFor(PlayedEpisodes)
 final playedEpisodesProvider = PlayedEpisodesFamily._();
 
 /// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
+/// notifies: the page must not rebuild every 5 s while playing.
 final class PlayedEpisodesProvider
     extends $NotifierProvider<PlayedEpisodes, Set<String>> {
   /// The guids of the finished episodes of [podcast], live. Only a different set
-  /// notifies, else the page rebuilds every 5 s while playing.
+  /// notifies: the page must not rebuild every 5 s while playing.
   PlayedEpisodesProvider._({
     required PlayedEpisodesFamily super.from,
     required Podcast super.argument,
@@ -1154,7 +1154,7 @@ final class PlayedEpisodesProvider
 String _$playedEpisodesHash() => r'f1d912090e21a379ae9c605fe33b7c52991d5bd8';
 
 /// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
+/// notifies: the page must not rebuild every 5 s while playing.
 
 final class PlayedEpisodesFamily extends $Family
     with
@@ -1175,7 +1175,7 @@ final class PlayedEpisodesFamily extends $Family
       );
 
   /// The guids of the finished episodes of [podcast], live. Only a different set
-  /// notifies, else the page rebuilds every 5 s while playing.
+  /// notifies: the page must not rebuild every 5 s while playing.
 
   PlayedEpisodesProvider call(Podcast podcast) =>
       PlayedEpisodesProvider._(argument: podcast, from: this);
@@ -1185,7 +1185,7 @@ final class PlayedEpisodesFamily extends $Family
 }
 
 /// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
+/// notifies: the page must not rebuild every 5 s while playing.
 
 abstract class _$PlayedEpisodes extends $Notifier<Set<String>> {
   late final _$args = ref.$arg as Podcast;

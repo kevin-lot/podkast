@@ -111,14 +111,15 @@ class FakeScanner extends LocalScanner {
     ];
     final result = [
       for (final file in files)
-        if (known[file.path] case final before?
-            when before.isCurrent(file.sizeInBytes, file.modified))
-          before
-        else
-          () {
+        switch (known[file.path]) {
+          final before?
+              when before.isCurrent(file.sizeInBytes, file.modified) =>
+            before,
+          _ => () {
             read++;
             return file;
           }(),
+        },
     ];
     return ScannedShow(files: result, filesRead: read, podcast: show.podcast);
   }

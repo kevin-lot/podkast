@@ -81,7 +81,7 @@ What Podkast does, screen by screen.
   its page, and back.
 - Drag the mini player up: the full player follows the finger, its
   artwork growing under the handle. Let go past 40 % of the screen, or
-  flick, and it opens; else it goes back down.
+  flick, and it opens; if not, it goes back down.
 - The colours of a podcast fade in when its page opens, and from one
   podcast to the next in the player.
 - When a screen opens, the tiles of the grid and the episodes come in one
@@ -143,7 +143,7 @@ FLAC, WAV).
 
 - Folder: `Podcasts/` on the phone. Change it in the settings.
 - Each subfolder is a podcast. Files in the root are "Local files".
-- Title, artist and cover come from the tags, else from the file name. A
+- Title, artist and cover come from the tags, or from the file name. A
   `cover.jpg` (or `folder`, `artwork`, `front`) in the folder is the show
   cover. Use covers in the tags: the audio permission does not cover
   images.

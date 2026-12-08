@@ -83,7 +83,7 @@ class Episodes extends Table {
   TextColumn get episodeKey => text()();
   TextColumn get feedUrl => text()();
 
-  /// Identifier within the feed: `<guid>`, else computed (`h1:`).
+  /// Identifier within the feed: `<guid>`, or computed (`h1:`).
   TextColumn get guid => text()();
   TextColumn get title => text()();
   TextColumn get audioUrl => text()();

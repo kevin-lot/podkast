@@ -1477,7 +1477,7 @@ class EpisodeRow extends DataClass implements Insertable<EpisodeRow> {
   final String episodeKey;
   final String feedUrl;
 
-  /// Identifier within the feed: `<guid>`, else computed (`h1:`).
+  /// Identifier within the feed: `<guid>`, or computed (`h1:`).
   final String guid;
   final String title;
   final String audioUrl;

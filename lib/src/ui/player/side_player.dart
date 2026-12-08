@@ -37,10 +37,9 @@ class SidePlayer extends ConsumerWidget {
             ),
             // The full height of the screen, out of the safe area: under
             // the status bar and the gesture bar too.
-            if (idle)
-              const SizedBox(width: 2)
-            else
-              const PlaybackProgressBar(axis: Axis.vertical),
+            idle
+                ? const SizedBox(width: 2)
+                : const PlaybackProgressBar(axis: Axis.vertical),
           ],
         ),
       ),
@@ -77,10 +76,9 @@ class _Column extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            if (idle)
-              const IdleTitles()
-            else
-              NowPlayingTitles(nowPlaying: nowPlaying, playback: playback),
+            idle
+                ? const IdleTitles()
+                : NowPlayingTitles(nowPlaying: nowPlaying, playback: playback),
             const SizedBox(height: 10),
             TransportButtons(playback: playback),
           ],

@@ -235,7 +235,7 @@ class HidePlayed extends _$HidePlayed {
 }
 
 /// The guids of the finished episodes of [podcast], live. Only a different set
-/// notifies, else the page rebuilds every 5 s while playing.
+/// notifies: the page must not rebuild every 5 s while playing.
 @riverpod
 class PlayedEpisodes extends _$PlayedEpisodes {
   @override

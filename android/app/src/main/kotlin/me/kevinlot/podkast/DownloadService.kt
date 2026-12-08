@@ -54,20 +54,24 @@ class DownloadService : Service() {
             context: Context,
             count: Int,
         ): Notification {
-            val text = if (count == 1) "Downloading 1 episode" else "Downloading $count episodes"
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             createChannel(context)
             return Notification
                 .Builder(context, CHANNEL_ID)
                 .setContentIntent(open)
-                .setContentTitle(text)
-                // Shown at once: else Android waits 10 s, and short downloads show no notification.
+                .setContentTitle(title(count))
+                // Shown at once: without it, Android waits 10 s, and short downloads show no notification.
                 .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
                 .setOngoing(true)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 // The text shows on the lock screen: it says nothing private.
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .build()
+        }
+
+        private fun title(count: Int): String {
+            if (count == 1) return "Downloading 1 episode"
+            return "Downloading $count episodes"
         }
     }
 

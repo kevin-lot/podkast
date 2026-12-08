@@ -118,7 +118,7 @@ class NudgeIconButton extends StatefulWidget {
     this.iconSize,
   });
 
-  /// [AxisDirection.left]: counter-clockwise (back), else clockwise.
+  /// [AxisDirection.left]: counter-clockwise (back); the others clockwise.
   final AxisDirection direction;
 
   final IconData icon;
