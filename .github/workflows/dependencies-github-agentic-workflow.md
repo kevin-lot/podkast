@@ -19,6 +19,8 @@ network:
     - api.osv.dev
     - dart
     - defaults
+    # git submodule update: the agent fetches tools/hardening after its merge of main.
+    - github.com
 on:
   # By hand only, until the repository has the ANTHROPIC_API_KEY secret. Then add the schedule
   # again: `schedule: [{cron: "0 6 * * 1"}]`, every Monday at 06:00 UTC.
