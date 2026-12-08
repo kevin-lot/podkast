@@ -47,7 +47,7 @@ void main() {
       find.descendant(matching: find.byType(Squish), of: clip),
       findsOneWidget,
     );
-    // The wind stops at the edge of the ink: nothing drawn is cut there.
+    // The wind goes from one edge of the ink to the other.
     expect(
       tester.getRect(find.byKey(const ValueKey('speed-wind'))).width,
       24 + 2 * actionIconMargin,
@@ -56,6 +56,58 @@ void main() {
       tester.getSize(find.byType(LabelledIcon)).width,
       greaterThanOrEqualTo(24 + 2 * actionIconMargin),
     );
+  });
+
+  testWidgets('each animation stays in the ink of its action, at any frame', (
+    tester,
+  ) async {
+    // The painter's key, the icon, and its loop.
+    final animations = <(String, Widget, Duration)>[
+      ('boost-waves', const BoostIcon(level: 3), BoostIcon.period),
+      (
+        'cast-connecting',
+        const CastConnectingIcon(),
+        CastConnectingIcon.period,
+      ),
+      ('queue-icon', const QueueIcon(running: true), QueueIcon.period),
+      (
+        'sleep-zs',
+        const SleepZs(running: true, child: Icon(Icons.bedtime)),
+        SleepZs.period,
+      ),
+      ('speed-wind', const SpeedIcon(speed: 1.3), SpeedIcon.period),
+    ];
+    for (final (key, icon, period) in animations) {
+      // No label: the narrowest ink.
+      await tester.pumpWidget(host(LabelledIcon(icon: icon, label: '')));
+      final ink = RRect.fromRectAndRadius(
+        tester.getRect(find.byType(LabelledIcon)),
+        LabelledIcon.inkRadius.topLeft,
+      ).inflate(0.01);
+      final paint = find.byKey(ValueKey(key));
+      final widget = tester.widget<CustomPaint>(paint);
+      final painter = widget.foregroundPainter ?? widget.painter!;
+      final box = tester.getRect(paint);
+      for (var step = 0; step < 40; step++) {
+        await tester.pump(period ~/ 40);
+        final canvas = _BoundsCanvas();
+        painter.paint(canvas, box.size);
+        for (final drawn in canvas.bounds.map((r) => r.shift(box.topLeft))) {
+          for (final corner in [
+            drawn.topLeft,
+            drawn.topRight,
+            drawn.bottomLeft,
+            drawn.bottomRight,
+          ]) {
+            expect(
+              ink.contains(corner),
+              isTrue,
+              reason: '$key, step $step: $corner is out of $ink',
+            );
+          }
+        }
+      }
+    }
   });
 
   testWidgets('the boost: still when off, waves while on', (tester) async {
@@ -128,4 +180,49 @@ void main() {
     );
     expect(tester.hasRunningAnimations, isFalse);
   });
+}
+
+/// Keeps the bounds of what a painter draws, with the width of the strokes.
+class _BoundsCanvas implements Canvas {
+  final bounds = <Rect>[];
+
+  double _scale = 1;
+
+  @override
+  void drawArc(
+    Rect rect,
+    double startAngle,
+    double sweepAngle,
+    bool useCenter,
+    Paint paint,
+  ) => _add(rect, paint);
+
+  @override
+  void drawCircle(Offset c, double radius, Paint paint) =>
+      _add(Rect.fromCircle(center: c, radius: radius), paint);
+
+  @override
+  void drawLine(Offset p1, Offset p2, Paint paint) =>
+      _add(Rect.fromPoints(p1, p2), paint);
+
+  @override
+  void drawPath(Path path, Paint paint) => _add(path.getBounds(), paint);
+
+  @override
+  void drawRect(Rect rect, Paint paint) => _add(rect, paint);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  void scale(double sx, [double? sy]) => _scale *= sx;
+
+  void _add(Rect rect, Paint paint) => bounds.add(
+    Rect.fromLTRB(
+      rect.left * _scale,
+      rect.top * _scale,
+      rect.right * _scale,
+      rect.bottom * _scale,
+    ).inflate(paint.strokeWidth * _scale / 2),
+  );
 }

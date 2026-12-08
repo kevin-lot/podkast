@@ -59,8 +59,8 @@ class LabelledIcon extends StatelessWidget {
     this.enabled = true,
   });
 
-  /// The space between two inks.
-  static const gap = 8.0;
+  /// The least space between two inks: the row spreads them when it has room.
+  static const gap = 4.0;
 
   /// The shape of the ink of every action, menu or not.
   static const inkRadius = BorderRadius.all(Radius.circular(12));
@@ -68,6 +68,9 @@ class LabelledIcon extends StatelessWidget {
   /// Above the icon: the ink is larger than what the eye sees. The animations
   /// of the icon go there.
   static const inset = 10.0;
+
+  /// Beside the label, in the ink.
+  static const _side = 8.0;
 
   final bool active;
 
@@ -87,16 +90,19 @@ class LabelledIcon extends StatelessWidget {
     // At each frame of the icon's animation, only this action paints again.
     final content = RepaintBoundary(
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: actionIconMargin,
-          vertical: inset,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: _side, vertical: inset),
         child: IconTheme.merge(
           data: IconThemeData(color: color),
           child: Column(
             mainAxisSize: .min,
             children: [
-              icon,
+              // A wide label already gives the animations their room.
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: actionIconMargin - _side,
+                ),
+                child: icon,
+              ),
               const SizedBox(height: 4),
               Text(label, style: style),
             ],
