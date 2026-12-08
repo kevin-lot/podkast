@@ -229,6 +229,21 @@ void main() {
       isNull,
     );
     expect(find.textContaining('Stopping ·'), findsOneWidget);
+    final scheme = Theme.of(tester.element(stopping)).colorScheme;
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              matching: find.byIcon(Icons.stop),
+              of: find.ancestor(
+                matching: find.byType(IconButton),
+                of: stopping,
+              ),
+            ),
+          )
+          .color,
+      scheme.onSurface.withValues(alpha: 0.38),
+    );
 
     hold.complete();
     await settleIo(

@@ -152,14 +152,18 @@ class SaveButton extends ConsumerWidget {
       :final stopping,
       waitingUntil: _,
     )) {
+      final colors = Theme.of(context).colorScheme;
       return IconButton(
         icon: ProgressRing(
           fraction: total == 0 ? 0 : handled / total,
           size: size,
           strokeWidth: 2,
+          // Greyed once tapped, as a disabled button: the tap was taken.
           child: Icon(
             Icons.stop,
-            color: Theme.of(context).colorScheme.primary,
+            color: stopping
+                ? colors.onSurface.withValues(alpha: 0.38)
+                : colors.primary,
             size: 20,
           ),
         ),
