@@ -94,14 +94,13 @@ class AppleRatings {
   final ItunesIdLookup _lookup;
   final AppleRatingSource _source;
 
-  static AppleRating? _ratingOf(AppleRatingRow row) =>
-      switch ((row.average, row.count)) {
-        (final average?, final count?) => AppleRating(
-          average: average,
-          count: count,
-        ),
-        _ => null,
-      };
+  static AppleRating? _ratingOf(AppleRatingRow? row) => switch (row) {
+    AppleRatingRow(:final average?, :final count?) => AppleRating(
+      average: average,
+      count: count,
+    ),
+    _ => null,
+  };
 
   /// The rating of [podcast], or null (none, local podcast, offline with
   /// nothing cached).
@@ -137,7 +136,7 @@ class AppleRatings {
     } on Exception catch (e) {
       // Offline or Apple changed: keep the last known rating.
       debugPrint('Apple rating for ${podcast.title}: $e');
-      return cached == null ? null : _ratingOf(cached);
+      return _ratingOf(cached);
     }
   }
 }

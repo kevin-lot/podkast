@@ -4,6 +4,8 @@ import 'chapter.dart';
 /// its feed and its identifier within the feed.
 String episodeKey(Uri feedUrl, String guid) => '$feedUrl#$guid';
 
+Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;
+
 /// A single podcast episode, read from an RSS `<item>`.
 class Episode {
   const Episode({
@@ -29,14 +31,8 @@ class Episode {
       _ => null,
     },
     guid: json['guid']! as String,
-    imageUrl: switch (json['imageUrl']) {
-      final String url => Uri.tryParse(url),
-      _ => null,
-    },
-    link: switch (json['link']) {
-      final String url => Uri.tryParse(url),
-      _ => null,
-    },
+    imageUrl: _uri(json['imageUrl']),
+    link: _uri(json['link']),
     mimeType: json['mimeType'] as String?,
     publishedAt: switch (json['publishedAt']) {
       final String date => DateTime.tryParse(date),

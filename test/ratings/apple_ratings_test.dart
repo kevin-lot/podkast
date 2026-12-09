@@ -124,6 +124,12 @@ void main() {
       expect(await ratings().ratingFor(known), source.ratings[1200361736]);
     });
 
+    test('offline with nothing cached: none', () async {
+      source.fail = true;
+      expect(await ratings().ratingFor(known), isNull);
+      expect(source.asked, [1200361736]);
+    });
+
     test('local podcasts have none', () async {
       final local = Podcast(feedUrl: Uri.file('/music/L'), title: 'L');
       expect(await ratings().ratingFor(local), isNull);

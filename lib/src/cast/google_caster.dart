@@ -169,12 +169,13 @@ class GoogleCaster extends Caster {
       )
       ..add(
         GoogleCastRemoteMediaClient.instance.mediaStatusStream.listen((s) {
+          final state = s?.playerState;
           _playing =
-              s?.playerState == CastMediaPlayerState.playing ||
-              s?.playerState == CastMediaPlayerState.buffering;
+              state == CastMediaPlayerState.playing ||
+              state == CastMediaPlayerState.buffering;
           _duration = s?.mediaInformation?.duration ?? _duration;
-          debugPrint('Cast status: ${s?.playerState} ${s?.idleReason}');
-          if (s?.playerState == CastMediaPlayerState.idle &&
+          debugPrint('Cast status: $state ${s?.idleReason}');
+          if (state == CastMediaPlayerState.idle &&
               s?.idleReason == GoogleCastMediaIdleReason.finished) {
             if (item case final ended?) {
               // Once: the next load replaces it.
@@ -208,8 +209,9 @@ class GoogleCaster extends Caster {
 
   @override
   Future<void> setVolume(double volume) async {
-    GoogleCastSessionManager.instance.setDeviceVolume(volume.clamp(0, 1));
-    _volume = volume.clamp(0, 1);
+    final clamped = volume.clamp(0.0, 1.0);
+    GoogleCastSessionManager.instance.setDeviceVolume(clamped);
+    _volume = clamped;
     notifyListeners();
   }
 
