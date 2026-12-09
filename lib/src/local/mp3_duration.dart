@@ -54,9 +54,9 @@ Duration? _duration(RandomAccessFile raf) {
 
   // Xing/Info sits right after the side information; VBRI at a fixed 32.
   final tagOffset = offset + 4 + header.sideInfoSize;
+  final vbriOffset = offset + 36;
   final frames =
-      _xingFrameCount(window, tagOffset) ??
-      _vbriFrameCount(window, offset + 36);
+      _xingFrameCount(window, tagOffset) ?? _vbriFrameCount(window, vbriOffset);
   if (frames != null && frames > 0) {
     // LAME stores the silence it added at both ends; drop it to match the
     // decoded length (what ffprobe and the players report).
@@ -69,7 +69,7 @@ Duration? _duration(RandomAccessFile raf) {
   // count, its bitrate may differ, so measure from the next frame.
   var dataStart = audioStart + offset;
   var bitrate = header.bitrate;
-  if (_hasTag(window, tagOffset) || _hasVbri(window, offset + 36)) {
+  if (_hasTag(window, tagOffset) || _hasVbri(window, vbriOffset)) {
     final next = _findFrame(window, offset + header.frameLength);
     if (next == null) return null;
     dataStart = audioStart + next.$1;
@@ -99,8 +99,7 @@ Duration? _duration(RandomAccessFile raf) {
 bool _hasId3v1(RandomAccessFile raf, int length) {
   if (length < 128) return false;
   raf.setPositionSync(length - 128);
-  final t = raf.readSync(3);
-  return t.length == 3 && t[0] == 0x54 && t[1] == 0x41 && t[2] == 0x47;
+  return _matches(raf.readSync(3), 0, 'TAG');
 }
 
 bool _hasTag(Uint8List b, int at) =>
@@ -111,7 +110,7 @@ bool _hasVbri(Uint8List b, int at) => _matches(b, at, 'VBRI');
 int _id3v2Size(RandomAccessFile raf) {
   raf.setPositionSync(0);
   final h = raf.readSync(10);
-  if (h.length < 10 || h[0] != 0x49 || h[1] != 0x44 || h[2] != 0x33) return 0;
+  if (h.length < 10 || !_matches(h, 0, 'ID3')) return 0;
   final size = (h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9];
   final hasFooter = h[5] & 0x10 != 0;
   return 10 + size + (hasFooter ? 10 : 0);
@@ -127,12 +126,8 @@ int _lameGapSamples(Uint8List b, int at) {
   if (flags & 0x2 != 0) lame += 4;
   if (flags & 0x4 != 0) lame += 100;
   if (flags & 0x8 != 0) lame += 4;
-  if (!(_matches(b, lame, 'LAME') ||
-          _matches(b, lame, 'Lavc') ||
-          _matches(b, lame, 'Lavf')) ||
-      lame + 24 > b.length) {
-    return 0;
-  }
+  if (lame + 24 > b.length) return 0;
+  if (!['LAME', 'Lavc', 'Lavf'].any((tag) => _matches(b, lame, tag))) return 0;
   // 12-bit delay and 12-bit padding, 21 bytes into the extension.
   final d = lame + 21;
   final delay = (b[d] << 4) | (b[d + 1] >> 4);
@@ -200,8 +195,12 @@ class _FrameHeader {
   };
 
   /// Layer III side information, between the header and the Xing tag.
-  int get sideInfoSize =>
-      version == _Version.mpeg1 ? (mono ? 17 : 32) : (mono ? 9 : 17);
+  int get sideInfoSize => switch ((version, mono)) {
+    (_Version.mpeg1, true) => 17,
+    (_Version.mpeg1, false) => 32,
+    (_, true) => 9,
+    (_, false) => 17,
+  };
 
   static _FrameHeader? parse(Uint8List b, int at) {
     if (at + 4 > b.length || b[at] != 0xFF || b[at + 1] & 0xE0 != 0xE0) {

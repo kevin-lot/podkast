@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter/foundation.dart' show immutable;
 
-import '../data/rss_feed.dart' show PodcastFeed;
 import '../models/episode.dart';
 import '../models/podcast.dart';
 
@@ -66,6 +65,4 @@ class ScannedShow {
   final Podcast podcast;
 
   List<Episode> get episodes => [for (final file in files) file.episode];
-
-  PodcastFeed get feed => PodcastFeed(episodes: episodes, podcast: podcast);
 }

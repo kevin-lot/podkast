@@ -187,11 +187,11 @@ int _syncsafe(Uint8List bytes, int at) =>
 
 /// The size of the tag after its header, for ID3v2.3 and v2.4 only: v2.2
 /// has no chapters.
-int? _tagSize(List<int> header) {
+int? _tagSize(Uint8List header) {
   if (header.length < 10) return null;
   if (latin1.decode(header.sublist(0, 3)) != 'ID3') return null;
   if (header[3] != 3 && header[3] != 4) return null;
-  final size = _syncsafe(Uint8List.fromList(header), 6);
+  final size = _syncsafe(header, 6);
   return size > _maxTagBytes ? null : size;
 }
 
@@ -231,16 +231,11 @@ _Toc? _toc(Uint8List data) {
 
 /// UTF-16: a byte order mark first, or [bigEndian].
 String _utf16(Uint8List bytes, {required bool bigEndian}) {
-  var big = bigEndian;
-  var start = 0;
-  if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
-    big = false;
-    start = 2;
-  }
-  if (bytes.length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) {
-    big = true;
-    start = 2;
-  }
+  final (big, start) = switch (bytes) {
+    [0xFF, 0xFE, ...] => (false, 2),
+    [0xFE, 0xFF, ...] => (true, 2),
+    _ => (bigEndian, 0),
+  };
   final units = [
     for (var i = start; i + 1 < bytes.length; i += 2)
       big ? bytes[i] << 8 | bytes[i + 1] : bytes[i + 1] << 8 | bytes[i],

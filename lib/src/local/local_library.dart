@@ -125,22 +125,17 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     notifyListeners();
     try {
       final prefix = folderUrl(folder);
-      final known = await _rows.knownFiles((feed) => feed.startsWith(prefix));
+      bool inFolder(String feed) => feed.startsWith(prefix);
+      final known = await _rows.knownFiles(inFolder);
       final shows = await _scanner.scanAll(folder, known: known);
       await _db.transaction(() async {
         for (final show in shows) {
           await _rows.store(show);
         }
         final found = {for (final s in shows) s.podcast.feedUrl.toString()};
-        await _rows.delete(
-          (feed) => feed.startsWith(prefix) && !found.contains(feed),
-        );
+        await _rows.delete((feed) => inFolder(feed) && !found.contains(feed));
       });
-      await _forgetGone(
-        found: shows,
-        inFeed: (feed) => feed.startsWith(prefix),
-        known: known,
-      );
+      await _forgetGone(found: shows, inFeed: inFolder, known: known);
       _shows = await _rows.storedShows(folder);
       _folderMissing = false;
     } on LocalFolderMissing {
