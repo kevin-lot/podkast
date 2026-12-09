@@ -433,6 +433,37 @@ void main() {
     expect(await repo.storedFeeds(), isEmpty);
     expect(await rows(), isEmpty);
   });
+
+  test('forgetAll deletes the feeds, but not the episodes in use', () async {
+    final repo = repository();
+    final browsed = Uri.parse('https://example.com/browsed.xml');
+    final kept = Uri.parse('https://example.com/kept.xml');
+    for (final url in [dartPodcast.feedUrl, browsed, kept]) {
+      await repo.refresh(Podcast(feedUrl: url, title: 'Show'));
+    }
+    final queued = episodeKey(dartPodcast.feedUrl, olderEpisode.guid);
+    await db
+        .into(db.queueItems)
+        .insert(QueueItemsCompanion.insert(episodeKey: queued, position: 0));
+
+    await repo.forgetAll(const []);
+    expect(await repo.storedFeeds(), hasLength(3));
+
+    await repo.forgetAll([dartPodcast.feedUrl, browsed]);
+    // The queued episode keeps its podcast's row.
+    expect(
+      await repo.storedFeeds(),
+      unorderedEquals([dartPodcast.feedUrl, kept]),
+    );
+    expect(
+      (await rows()).map((r) => r.episodeKey),
+      unorderedEquals([
+        queued,
+        episodeKey(kept, nullSafetyEpisode.guid),
+        episodeKey(kept, olderEpisode.guid),
+      ]),
+    );
+  });
 }
 
 /// Holds every download until [gate] opens, counting them.
