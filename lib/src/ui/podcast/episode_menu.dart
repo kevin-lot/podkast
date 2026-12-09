@@ -13,6 +13,15 @@ import '../../providers/services.dart';
 import '../queue_flight.dart';
 import 'download_episodes.dart';
 
+PopupMenuItem<_EpisodeAction> _item(
+  _EpisodeAction action,
+  IconData icon,
+  String label,
+) => PopupMenuItem(
+  value: action,
+  child: ListTile(leading: Icon(icon), title: Text(label)),
+);
+
 /// Queue and download actions for one episode.
 class EpisodeMenu extends ConsumerWidget {
   const EpisodeMenu({
@@ -32,79 +41,59 @@ class EpisodeMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final playback = ref.watch(playbackProvider);
     final downloads = ref.watch(downloadsProvider);
-    final status = download?.status;
-    // When the menu opens: the queue may have changed since this built.
-    bool isQueued() => playback.upNext.value.contains(
-      NowPlaying(episode: episode, podcast: podcast),
-    );
+    final item = NowPlaying(episode: episode, podcast: podcast);
 
     return PopupMenuButton<_EpisodeAction>(
-      itemBuilder: (_) => [
-        // A queued episode is taken out, another is put first.
-        // None for the episode in the player: it already plays.
-        if (isQueued())
-          const PopupMenuItem(
-            value: _EpisodeAction.removeFromQueue,
-            child: ListTile(
-              leading: Icon(Icons.playlist_remove),
-              title: Text('Remove from queue'),
+      itemBuilder: (_) {
+        // When the menu opens: the queue may have changed since this built.
+        final queued = playback.upNext.value.contains(item);
+        return [
+          // A queued episode is taken out, another is put first.
+          // None for the episode in the player: it already plays.
+          if (queued)
+            _item(
+              _EpisodeAction.removeFromQueue,
+              Icons.playlist_remove,
+              'Remove from queue',
             ),
-          ),
-        if (!isQueued() && playback.nowPlaying.value?.episode != episode)
-          const PopupMenuItem(
-            value: _EpisodeAction.playNext,
-            child: ListTile(
-              leading: Icon(Icons.playlist_play),
-              title: Text('Play next'),
-            ),
-          ),
-        (playback.history.progressOf(podcast, episode)?.isFinished ?? false)
-            ? const PopupMenuItem(
-                value: _EpisodeAction.markUnplayed,
-                child: ListTile(
-                  leading: Icon(Icons.remove_done),
-                  title: Text('Mark as unplayed'),
+          if (!queued && playback.nowPlaying.value?.episode != episode)
+            _item(_EpisodeAction.playNext, Icons.playlist_play, 'Play next'),
+          (playback.history.progressOf(podcast, episode)?.isFinished ?? false)
+              ? _item(
+                  _EpisodeAction.markUnplayed,
+                  Icons.remove_done,
+                  'Mark as unplayed',
+                )
+              : _item(
+                  _EpisodeAction.markPlayed,
+                  Icons.done_all,
+                  'Mark as played',
                 ),
-              )
-            : const PopupMenuItem(
-                value: _EpisodeAction.markPlayed,
-                child: ListTile(
-                  leading: Icon(Icons.done_all),
-                  title: Text('Mark as played'),
-                ),
+          if (canDownload)
+            switch (download?.status) {
+              null => _item(
+                _EpisodeAction.download,
+                Icons.download,
+                'Download',
               ),
-        if (canDownload)
-          switch (status) {
-            null => const PopupMenuItem(
-              value: _EpisodeAction.download,
-              child: ListTile(
-                leading: Icon(Icons.download),
-                title: Text('Download'),
+              DownloadStatus.failed => _item(
+                _EpisodeAction.download,
+                Icons.refresh,
+                'Retry download',
               ),
-            ),
-            DownloadStatus.failed => const PopupMenuItem(
-              value: _EpisodeAction.download,
-              child: ListTile(
-                leading: Icon(Icons.refresh),
-                title: Text('Retry download'),
+              DownloadStatus.downloading => _item(
+                _EpisodeAction.cancelDownload,
+                Icons.cancel_outlined,
+                'Cancel download',
               ),
-            ),
-            DownloadStatus.downloading => const PopupMenuItem(
-              value: _EpisodeAction.cancelDownload,
-              child: ListTile(
-                leading: Icon(Icons.cancel_outlined),
-                title: Text('Cancel download'),
+              DownloadStatus.done => _item(
+                _EpisodeAction.delete,
+                Icons.delete_outline,
+                'Remove download',
               ),
-            ),
-            DownloadStatus.done => const PopupMenuItem(
-              value: _EpisodeAction.delete,
-              child: ListTile(
-                leading: Icon(Icons.delete_outline),
-                title: Text('Remove download'),
-              ),
-            ),
-          },
-      ],
+            },
+        ];
+      },
       onSelected: (action) => switch (action) {
         // It flies to the compact player: where it went.
         _EpisodeAction.playNext => () {
@@ -118,9 +107,7 @@ class EpisodeMenu extends ConsumerWidget {
           episode,
         ),
         _EpisodeAction.removeFromQueue => playback.removeFromQueue(
-          playback.upNext.value.indexOf(
-            NowPlaying(episode: episode, podcast: podcast),
-          ),
+          playback.upNext.value.indexOf(item),
         ),
         // The same path as downloading a selection: space checked first.
         _EpisodeAction.download => downloadEpisodes(context, ref, podcast, [

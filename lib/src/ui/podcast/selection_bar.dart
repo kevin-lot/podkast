@@ -109,11 +109,9 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     List<Episode> episodes,
   ) async {
     final started = await downloadEpisodes(context, ref, podcast, episodes);
-    return switch (started) {
-      0 => 'Nothing to download',
-      1 => 'Downloading 1 episode',
-      _ => 'Downloading $started episodes',
-    };
+    return started == 0
+        ? 'Nothing to download'
+        : 'Downloading ${_count(started)}';
   }
 
   Future<String> _markPlayed(

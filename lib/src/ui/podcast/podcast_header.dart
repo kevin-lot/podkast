@@ -33,7 +33,9 @@ class PodcastHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final author = podcast.author;
     final description = podcast.description;
+    final online = !podcast.feedUrl.isScheme('file');
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -57,12 +59,12 @@ class PodcastHeader extends ConsumerWidget {
                   crossAxisAlignment: .start,
                   children: [
                     Text(podcast.title, style: text.titleLarge),
-                    if (podcast.author != null) ...[
+                    if (author != null) ...[
                       const SizedBox(height: 4),
-                      Text(podcast.author!, style: text.bodyMedium),
+                      Text(author, style: text.bodyMedium),
                     ],
                     // Online podcasts only: local folders aren't feeds.
-                    if (!podcast.feedUrl.isScheme('file')) ...[
+                    if (online) ...[
                       _AppleRatingLine(podcast: podcast),
                       const SizedBox(height: 12),
                       // On one line when they fit; if not, the save goes under.
@@ -88,8 +90,7 @@ class PodcastHeader extends ConsumerWidget {
             ],
           ),
           // Under the save button: the progress of what it started.
-          if (!podcast.feedUrl.isScheme('file'))
-            ArchiveBanner(podcast: podcast),
+          if (online) ArchiveBanner(podcast: podcast),
           if (description != null) ...[
             const SizedBox(height: 16),
             Text(
