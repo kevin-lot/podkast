@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// Closes the sheet of [context] and all routes above it: "Up next", a
-/// menu, a dialog.
+/// Closes the sheet or the slide-in page of [context] and all routes above
+/// it: "Up next", a menu, a dialog.
 void closeSlideUps(BuildContext context) {
   final sheet = ModalRoute.of(context);
+  if (sheet is! _SlideUpRoute && sheet is! _SlideInRoute) return;
   // Already closing: popUntil would not meet it and would close more.
-  if (sheet is! _SlideUpRoute || !sheet.isActive) return;
+  if (!sheet!.isActive) return;
   var closed = false;
   Navigator.of(context).popUntil((route) {
     if (closed) return true;
@@ -15,6 +16,14 @@ void closeSlideUps(BuildContext context) {
     return false;
   });
 }
+
+/// Opens a screen that slides in from the left edge, where the side player
+/// is (landscape). A swipe to the left closes it.
+Route<void> slideInRoute(BuildContext context, WidgetBuilder builder) =>
+    _SlideInRoute(
+      builder: builder,
+      transitionDuration: motionDuration(context, _SlideInRoute.duration),
+    );
 
 /// Opens a screen as a full-height sheet that slides up. A [controller] lets
 /// the mini player move it; the route disposes of it.
@@ -133,6 +142,102 @@ class _PullDownToCloseState extends State<PullDownToClose> {
         break;
     }
     return false;
+  }
+}
+
+/// A full page that follows a horizontal swipe, as a sheet follows a vertical
+/// one (see [slideInRoute]).
+class _SlideInRoute extends PageRoute<void> {
+  _SlideInRoute({required this.builder, required this.transitionDuration});
+
+  static const duration = Duration(milliseconds: 300);
+
+  /// In logical pixels per second, as for a bottom sheet.
+  static const _flingVelocity = 700.0;
+
+  static final _fromLeft = Tween(begin: const Offset(-1, 0), end: Offset.zero);
+
+  /// The page follows the finger: from the start to the end of a drag.
+  var _dragging = false;
+
+  final WidgetBuilder builder;
+
+  @override
+  final Duration transitionDuration;
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  String? get barrierLabel => null;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    final width = MediaQuery.sizeOf(context).width;
+    return GestureDetector(
+      onHorizontalDragEnd: _release,
+      onHorizontalDragStart: (_) => _grab(),
+      onHorizontalDragUpdate: (details) => _drag(details, width),
+      child: builder(context),
+    );
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    // Linear under the finger, so the page does not lag behind it.
+    final moves = navigator?.userGestureInProgress ?? false
+        ? animation
+        : animation.drive(CurveTween(curve: Easing.emphasizedDecelerate));
+    return SlideTransition(position: moves.drive(_fromLeft), child: child);
+  }
+
+  void _drag(DragUpdateDetails details, double width) {
+    if (!_dragging) return;
+    controller!.value += details.primaryDelta! / width;
+  }
+
+  void _grab() {
+    // Already closing, or under "Up next": the swipe is not for this page.
+    if (!isCurrent) return;
+    _dragging = true;
+    navigator!.didStartUserGesture();
+  }
+
+  void _release(DragEndDetails details) {
+    if (!_dragging) return;
+    _dragging = false;
+    final controller = this.controller!;
+    final navigator = this.navigator!;
+    final velocity = details.primaryVelocity ?? 0;
+    final closes = velocity.abs() >= _flingVelocity
+        ? velocity < 0
+        : controller.value < 0.5;
+    if (closes) navigator.pop();
+    if (!closes) controller.forward();
+    if (!controller.isAnimating) {
+      navigator.didStopUserGesture();
+      return;
+    }
+    // Linear to the end too: a curve from here would make the page jump.
+    void ended(AnimationStatus status) {
+      if (status.isAnimating) return;
+      controller.removeStatusListener(ended);
+      navigator.didStopUserGesture();
+    }
+
+    controller.addStatusListener(ended);
   }
 }
 

@@ -371,6 +371,85 @@ void main() {
       expect(tester.getBottomLeft(cast).dy, lessThanOrEqualTo(400));
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('the full player comes from the left; a swipe left closes it', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+      final art = find.descendant(matching: find.byType(Artwork), of: player);
+      Future<void> open() async {
+        await tester.tap(find.byType(SidePlayer));
+        await settle(tester);
+      }
+
+      await tester.tap(find.byType(SidePlayer));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // On its way in: from the left, not from below.
+      expect(tester.getTopLeft(player).dx, lessThan(0));
+      expect(tester.getTopLeft(player).dy, 0);
+      await settle(tester);
+      expect(tester.getTopLeft(player), Offset.zero);
+
+      // A slow swipe of less than half the width: the player comes back.
+      await tester.timedDrag(art, const Offset(-300, 0), Durations.long4);
+      await settle(tester);
+      expect(tester.getTopLeft(player), Offset.zero);
+
+      // A slow swipe of more than half the width closes it.
+      await tester.timedDrag(art, const Offset(-600, 0), Durations.extralong4);
+      await settle(tester);
+      expect(player, findsNothing);
+      expect(find.byType(SidePlayer), findsOneWidget);
+
+      await open();
+      await tester.fling(art, const Offset(-200, 0), 1500);
+      await settle(tester);
+      expect(player, findsNothing);
+
+      // The seek bar keeps its own swipes.
+      await open();
+      await tester.drag(
+        find.descendant(matching: find.byType(Slider), of: player),
+        const Offset(-200, 0),
+      );
+      await settle(tester);
+      expect(tester.getTopLeft(player), Offset.zero);
+
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(player, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the player from the left: at once without animations, and '
+        'it closes when it empties', (tester) async {
+      phoneOnItsSide(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+
+      await tester.tap(find.byType(SidePlayer));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(PlayerScreen)), Offset.zero);
+
+      app.playback.nowPlaying.value = null;
+      await settle(tester);
+      expect(find.byType(PlayerScreen), findsNothing);
+      expect(find.text('Nothing playing'), findsOneWidget);
+    });
   });
 
   testWidgets('the artwork rests in pause; the thumb glides on +10 s', (

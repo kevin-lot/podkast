@@ -24,6 +24,7 @@ One behaviour in each file, with its rules and examples.
 - [Device folder](feature/device-folder.md)
 - [Downloads in the background](feature/background-downloads.md)
 - [Feeds](feature/feeds.md)
+- [Full player opening](feature/full-player-opening.md)
 - [MP3 duration](feature/mp3-duration.md)
 - [Playback service](feature/playback-service.md)
 - [Save a podcast to the device](feature/save-to-device.md)
