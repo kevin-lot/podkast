@@ -66,6 +66,37 @@ void main() {
       expect(f.handler.upNext.value, isEmpty);
     });
 
+    test('an episode marked played in a list is not requeued', () async {
+      await f.handler.playEpisode(anEpisode('x'), podcast);
+      await f.history.markPlayed(podcast, anEpisode('x'));
+
+      await f.handler.playEpisode(anEpisode('y'), podcast);
+      expect(f.handler.upNext.value, isEmpty);
+    });
+
+    test('an episode that failed is not requeued', () async {
+      await f.handler.playEpisode(anEpisode('x'), podcast);
+      f.platform.players.last.fail();
+      await pumpEventQueue();
+
+      await f.handler.playEpisode(anEpisode('y'), podcast);
+      expect(f.handler.upNext.value, isEmpty);
+    });
+
+    test('an episode at its end is not requeued, also when unplayed', () async {
+      await f.handler.playEpisode(anEpisode('x'), podcast);
+      await f.handler.addToQueue(anEpisode('a'), podcast);
+      // The sleep timer keeps x in the player, at its end.
+      f.handler.setSleepTimerToEndOfEpisode();
+      f.platform.player.complete();
+      await pumpEventQueue();
+      // Only the end in the player tells that x needs no resuming.
+      await f.history.markUnplayed(podcast, anEpisode('x'));
+
+      await f.handler.playEpisode(anEpisode('y'), podcast);
+      expect(f.handler.upNext.value.map((i) => i.episode.guid), ['a']);
+    });
+
     test('"next" moves on without requeueing the current episode', () async {
       await f.handler.playEpisode(anEpisode('x'), podcast);
       await f.handler.addToQueue(anEpisode('a'), podcast);

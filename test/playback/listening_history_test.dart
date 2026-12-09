@@ -234,6 +234,55 @@ void main() {
       expect(history.progressOf(_podcast, _episode)!.isFinished, isTrue);
     });
 
+    test('marking played puts the position at the best known end', () async {
+      final history = ListeningHistory(
+        InMemoryProgressStore(),
+        clock: () => _now,
+      );
+      final noLength = Episode(
+        audioUrl: Uri.parse('https://example.com/2.mp3'),
+        guid: 'ep-2',
+        title: 'Episode 2',
+      );
+      final measured = Episode(
+        audioUrl: Uri.parse('https://example.com/3.mp3'),
+        duration: const Duration(minutes: 30),
+        guid: 'ep-3',
+        title: 'Episode 3',
+      );
+      // The length that the player measured wins over the length of the feed.
+      await history.record(
+        _podcast,
+        measured,
+        duration: const Duration(minutes: 31),
+        position: const Duration(minutes: 1),
+      );
+      final episodes = [_episode, noLength, measured];
+      void expectAtEnd() {
+        expect(
+          [
+            for (final episode in episodes)
+              history.progressOf(_podcast, episode)?.position,
+          ],
+          [
+            const Duration(minutes: 30),
+            Duration.zero,
+            const Duration(minutes: 31),
+          ],
+        );
+        expect(history.finishedGuidsOf(_podcast), hasLength(3));
+      }
+
+      for (final episode in episodes) {
+        await history.markPlayed(_podcast, episode);
+      }
+      expectAtEnd();
+
+      await history.markAllUnplayed(_podcast, episodes);
+      await history.markAllPlayed(_podcast, episodes);
+      expectAtEnd();
+    });
+
     test('defaults to 50 000 episodes', () {
       expect(ListeningHistory(InMemoryProgressStore()).maxEntries, 50000);
     });
