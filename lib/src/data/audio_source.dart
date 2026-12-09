@@ -14,6 +14,7 @@ String audioHost(Uri audioUrl) {
   var url = audioUrl;
   while (true) {
     final segments = url.pathSegments;
+    if (segments.isEmpty) break;
     // The last segment is the file name ("a.mp3"), never a host.
     final at = segments
         .take(segments.length - 1)

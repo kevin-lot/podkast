@@ -37,6 +37,12 @@ void main() {
     );
   });
 
+  test('a URL without a path gives its host', () {
+    expect(host('https://example.com'), 'example.com');
+    expect(host('https://www.example.com?f=1'), 'example.com');
+    expect(host('https://example.com/'), 'example.com');
+  });
+
   test('hosts by episode count, the most used first', () {
     Episode episode(String url) =>
         Episode(audioUrl: Uri.parse(url), guid: url, title: url);
