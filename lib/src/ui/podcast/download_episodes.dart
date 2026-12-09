@@ -61,11 +61,10 @@ class _LowSpaceDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = plan.episodes.length;
     final what = count == 1 ? 'This episode' : '$count episodes';
+    final freeBytes = plan.freeBytes!;
     final size = formatBytes(plan.bytes);
-    final free = formatBytes(plan.freeBytes!);
-    final left = formatBytes(
-      (plan.freeBytes! - plan.bytes).clamp(0, plan.freeBytes!),
-    );
+    final free = formatBytes(freeBytes);
+    final left = formatBytes((freeBytes - plan.bytes).clamp(0, freeBytes));
     return AlertDialog(
       actions: [
         TextButton(

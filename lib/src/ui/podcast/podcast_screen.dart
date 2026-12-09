@@ -125,6 +125,66 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
         : all;
     // The colours of the podcast's tile.
     final look = widget.podcast.artworkUrl == null ? podcast : widget.podcast;
+    final local = podcast.feedUrl.isScheme('file');
+
+    Widget episodes() {
+      Widget fill(Widget child) => SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(child: child),
+      );
+      if (feed == null && failed) {
+        return fill(
+          Column(
+            mainAxisSize: .min,
+            children: [
+              const Text('Could not load episodes.'),
+              const SizedBox(height: 16),
+              FilledButton.tonal(onPressed: _retry, child: const Text('Retry')),
+            ],
+          ),
+        );
+      }
+      // Never read yet: the first refresh is on its way.
+      if (feed == null) return fill(const CircularProgressIndicator());
+      if (all.isEmpty) return fill(const Text('No episodes yet.'));
+      if (items.isEmpty) {
+        return fill(
+          Column(
+            mainAxisSize: .min,
+            children: [
+              const Text('Every episode is played.'),
+              TextButton(
+                onPressed: ref.read(hidePlayedProvider.notifier).toggle,
+                child: Text('Show $playedCount played'),
+              ),
+            ],
+          ),
+        );
+      }
+      return SliverList.separated(
+        itemBuilder: (_, i) {
+          final episode = items[i];
+          return Entrance(
+            index: i,
+            child: EpisodeTile(
+              episode: episode,
+              onLongPress: widget.readOnly ? null : () => _select(episode),
+              podcast: podcast,
+              readOnly: widget.readOnly,
+              selection: selection == null
+                  ? null
+                  : (
+                      selected: selection.contains(episode),
+                      onToggle: () => _select(episode),
+                      onRange: () => _selectRange(items, episode),
+                    ),
+            ),
+          );
+        },
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const ListDivider(),
+      );
+    }
 
     return PlayerFrame(
       builder: (context, bottomBar) => PopScope(
@@ -148,135 +208,52 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                     selected: selection,
                   ),
           ),
-          body: Builder(
-            builder: (context) {
-              Widget episodes() {
-                if (feed == null && failed) {
-                  return SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: .min,
-                        children: [
-                          const Text('Could not load episodes.'),
-                          const SizedBox(height: 16),
-                          FilledButton.tonal(
-                            onPressed: _retry,
-                            child: const Text('Retry'),
-                          ),
-                        ],
+          body: SpinningRefresh(
+            mark: Artwork(
+              fallbackTitle: podcast.title,
+              size: SpinningRefresh.size,
+              url: podcast.artworkUrl,
+            ),
+            onRefresh: _refresher.refresh,
+            child: PodcastColors(
+              podcast: look,
+              child: EntranceStagger(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: PodcastHeader(
+                        // A copy to keep, for online podcasts. A read-only
+                        // page downloads nothing.
+                        onSave: all.isNotEmpty && !local && !widget.readOnly
+                            ? () => saveToDevice(context, ref, podcast, all)
+                            : null,
+                        podcast: podcast,
+                        saveEnabled: selection == null,
                       ),
                     ),
-                  );
-                }
-                if (feed == null) {
-                  // Never read yet: the first refresh is on its way.
-                  return const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (feed.episodes.isEmpty) {
-                  return const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: Text('No episodes yet.')),
-                  );
-                }
-                if (items.isEmpty) {
-                  return SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: .min,
-                        children: [
-                          const Text('Every episode is played.'),
-                          TextButton(
-                            onPressed: ref
-                                .read(hidePlayedProvider.notifier)
-                                .toggle,
-                            child: Text('Show $playedCount played'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-                return SliverList.separated(
-                  itemBuilder: (_, i) => Entrance(
-                    index: i,
-                    child: EpisodeTile(
-                      episode: items[i],
-                      onLongPress: widget.readOnly
-                          ? null
-                          : () => _select(items[i]),
-                      podcast: podcast,
-                      readOnly: widget.readOnly,
-                      selection: selection == null
-                          ? null
-                          : (
-                              selected: selection.contains(items[i]),
-                              onToggle: () => _select(items[i]),
-                              onRange: () => _selectRange(items, items[i]),
-                            ),
-                    ),
-                  ),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const ListDivider(),
-                );
-              }
-
-              return SpinningRefresh(
-                mark: Artwork(
-                  fallbackTitle: podcast.title,
-                  size: SpinningRefresh.size,
-                  url: podcast.artworkUrl,
-                ),
-                onRefresh: _refresher.refresh,
-                child: PodcastColors(
-                  podcast: look,
-                  child: EntranceStagger(
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: PodcastHeader(
-                            // A copy to keep, for online podcasts. A read-only
-                            // page downloads nothing.
-                            onSave:
-                                feed != null &&
-                                    all.isNotEmpty &&
-                                    !podcast.feedUrl.isScheme('file') &&
-                                    !widget.readOnly
-                                ? () => saveToDevice(context, ref, podcast, all)
-                                : null,
-                            podcast: podcast,
-                            saveEnabled: selection == null,
-                          ),
+                    // Online podcasts only: a local folder is on the phone.
+                    if (feed != null && !local)
+                      SliverToBoxAdapter(
+                        child: FeedSources(
+                          episodes: all,
+                          feedUrl: podcast.feedUrl,
                         ),
-                        // Online podcasts only: a local folder is on the phone.
-                        if (feed != null && !podcast.feedUrl.isScheme('file'))
-                          SliverToBoxAdapter(
-                            child: FeedSources(
-                              episodes: all,
-                              feedUrl: podcast.feedUrl,
-                            ),
-                          ),
-                        if (feed != null && feed.episodes.isNotEmpty)
-                          SliverToBoxAdapter(
-                            child: PodcastStatsCard(podcast: podcast),
-                          ),
-                        if (refreshFailed && feed?.cachedAt != null)
-                          SliverToBoxAdapter(
-                            child: _OfflineBanner(savedAt: feed!.cachedAt!),
-                          ),
-                        if (widget.readOnly)
-                          const SliverToBoxAdapter(child: _ReadOnlyHint()),
-                        episodes(),
-                      ],
-                    ),
-                  ),
+                      ),
+                    if (all.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: PodcastStatsCard(podcast: podcast),
+                      ),
+                    if (feed?.cachedAt case final savedAt? when refreshFailed)
+                      SliverToBoxAdapter(
+                        child: _OfflineBanner(savedAt: savedAt),
+                      ),
+                    if (widget.readOnly)
+                      const SliverToBoxAdapter(child: _ReadOnlyHint()),
+                    episodes(),
+                  ],
                 ),
-              );
-            },
+              ),
+            ),
           ),
           bottomNavigationBar: bottomBar,
         ),

@@ -90,7 +90,6 @@ class EpisodeTile extends ConsumerWidget {
         isCurrent &&
         ref.watch(playbackStatusProvider.select((status) => status.playing));
     final progress = ref.watch(episodeProgressProvider(podcast, episode));
-    final enabled = !readOnly;
     final finished = progress?.isFinished ?? false;
     final inProgress = !finished && progress?.resumePosition != null;
     final left = inProgress ? _remaining(progress!) : null;
@@ -133,7 +132,7 @@ class EpisodeTile extends ConsumerWidget {
       onLongPress: selection?.onRange ?? onLongPress,
       onTap: switch (selection) {
         final selection? => selection.onToggle,
-        null when enabled => () => playback.playEpisode(episode, podcast),
+        null when !readOnly => () => playback.playEpisode(episode, podcast),
         null => null,
       },
       selected: selection?.selected ?? isCurrent,
@@ -152,7 +151,7 @@ class EpisodeTile extends ConsumerWidget {
         ),
       ),
       title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: !enabled || selection != null
+      trailing: readOnly || selection != null
           ? null
           : Row(
               mainAxisSize: .min,
@@ -193,8 +192,8 @@ class EpisodeTile extends ConsumerWidget {
               ],
             ),
     );
-    // The row's own surface. Else the ListTile paints on the page's Material,
-    // which does not stretch with the row past an end.
+    // The row's own surface. If not, the ListTile paints on the page's
+    // Material, which does not stretch with the row past an end.
     final row = Material(type: MaterialType.transparency, child: tile);
     // Played: the whole row fades, text and buttons, so it stands out
     // (buttons still work). Not while it's the episode in the player.
