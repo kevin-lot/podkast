@@ -103,14 +103,9 @@ class IdleTitles extends StatelessWidget {
 }
 
 class NowPlayingTitles extends ConsumerWidget {
-  const NowPlayingTitles({
-    super.key,
-    required this.nowPlaying,
-    required this.playback,
-  });
+  const NowPlayingTitles({super.key, required this.nowPlaying});
 
   final NowPlaying nowPlaying;
-  final Playback playback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -203,15 +198,16 @@ class PlayPauseButton extends ConsumerWidget {
   final bool large;
   final Playback playback;
 
-  static Widget _button({
-    required bool large,
-    required VoidCallback onPressed,
-    required bool playing,
-    required double size,
-    bool loading = false,
-  }) {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Large: filled, a little larger than the 10 s skips.
+    final size = large ? 36.0 : miniIconSize;
+    final cast = ref.watch(castStateProvider);
+    final status = ref.watch(playbackStatusProvider);
+    final loading = cast.onSpeaker ? cast.isConnecting : status.isLoading;
     if (loading) {
       return SizedBox.square(
+        // Same footprint as the IconButton it replaces (8 px padding).
         dimension: size + 16,
         child: Padding(
           padding: EdgeInsets.all(large ? 14 : 12),
@@ -219,8 +215,10 @@ class PlayPauseButton extends ConsumerWidget {
         ),
       );
     }
-    final tooltip = playing ? 'Pause' : 'Play';
+    final playing = cast.onSpeaker ? cast.isPlaying : status.playing;
     final icon = SwapIcon(playing ? Icons.pause : Icons.play_arrow);
+    final tooltip = playing ? 'Pause' : 'Play';
+    void onPressed() => togglePlay(ref, playback);
     return large
         ? IconButton.filled(
             icon: icon,
@@ -234,39 +232,6 @@ class PlayPauseButton extends ConsumerWidget {
             onPressed: onPressed,
             tooltip: tooltip,
           );
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Large: filled, a little larger than the 10 s skips.
-    final size = large ? 36.0 : miniIconSize;
-    final cast = ref.watch(castStateProvider);
-    final status = ref.watch(playbackStatusProvider);
-    if (cast.onSpeaker) {
-      return _button(
-        large: large,
-        loading: cast.isConnecting,
-        onPressed: () => togglePlay(ref, playback),
-        playing: cast.isPlaying,
-        size: size,
-      );
-    }
-    if (status.isLoading) {
-      return SizedBox.square(
-        // Same footprint as the IconButton it replaces (8 px padding).
-        dimension: size + 16,
-        child: Padding(
-          padding: EdgeInsets.all(large ? 14 : 12),
-          child: const CircularProgressIndicator(strokeWidth: 2.5),
-        ),
-      );
-    }
-    return _button(
-      large: large,
-      onPressed: () => togglePlay(ref, playback),
-      playing: status.playing,
-      size: size,
-    );
   }
 }
 
@@ -285,7 +250,6 @@ class TransportButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final idle = ref.watch(nowPlayingProvider) == null;
-    final iconSize = miniIconSize;
     final gap = SizedBox(width: large ? 16 : 0);
     return Row(
       mainAxisAlignment: .center,
@@ -294,7 +258,7 @@ class TransportButtons extends ConsumerWidget {
         NudgeIconButton(
           direction: AxisDirection.left,
           icon: Icons.replay_10,
-          iconSize: iconSize,
+          iconSize: miniIconSize,
           onPressed: idle ? null : () => seekBy(ref, playback, -rewindInterval),
           tooltip: 'Back ${rewindInterval.inSeconds} seconds',
         ),
@@ -302,7 +266,7 @@ class TransportButtons extends ConsumerWidget {
         idle
             ? IconButton(
                 icon: const Icon(Icons.play_arrow),
-                iconSize: iconSize,
+                iconSize: miniIconSize,
                 onPressed: null,
                 tooltip: 'Nothing to play',
               )
@@ -310,7 +274,7 @@ class TransportButtons extends ConsumerWidget {
         gap,
         NudgeIconButton(
           icon: Icons.forward_10,
-          iconSize: iconSize,
+          iconSize: miniIconSize,
           onPressed: idle
               ? null
               : () => seekBy(ref, playback, fastForwardInterval),

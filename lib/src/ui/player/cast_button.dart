@@ -30,24 +30,23 @@ class CastButton extends ConsumerWidget {
     final caster = ref.read(casterProvider);
     final speaker = cast.castingTo;
     final enabled = speaker != null || canCast(nowPlaying);
-    final button = LabelledIcon(
-      active: speaker != null,
-      enabled: enabled,
-      icon: cast.isConnecting
-          ? const CastConnectingIcon()
-          : Icon(speaker != null ? Icons.cast_connected : Icons.cast),
-      label: speaker?.name ?? 'Cast',
-    );
     return Tooltip(
       message: enabled ? 'Cast' : 'Can\u2019t cast episodes on the device',
       child: InkWell(
         borderRadius: LabelledIcon.inkRadius,
-        onTap: !enabled
-            ? null
-            : speaker != null
-            ? () => _confirmStop(context, caster, speaker)
-            : () => _pickSpeaker(context, caster),
-        child: button,
+        onTap: switch (speaker) {
+          final speaker? => () => _confirmStop(context, caster, speaker),
+          null when enabled => () => _pickSpeaker(context, caster),
+          null => null,
+        },
+        child: LabelledIcon(
+          active: speaker != null,
+          enabled: enabled,
+          icon: cast.isConnecting
+              ? const CastConnectingIcon()
+              : Icon(speaker != null ? Icons.cast_connected : Icons.cast),
+          label: speaker?.name ?? 'Cast',
+        ),
       ),
     );
   }
@@ -85,31 +84,37 @@ class CastButton extends ConsumerWidget {
     if (!context.mounted) return;
     final target = await showModalBottomSheet<CastTarget>(
       builder: (context) => Consumer(
-        builder: (context, ref, _) => SafeArea(
-          child: Column(
-            crossAxisAlignment: .stretch,
-            mainAxisSize: .min,
-            children: [
-              const ListTile(title: Text('Play on')),
-              if (ref.watch(castStateProvider).targets.isEmpty)
-                const ListTile(
-                  leading: SizedBox.square(
-                    dimension: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
+        builder: (context, ref, _) {
+          final targets = ref.watch(castStateProvider).targets;
+          return SafeArea(
+            child: Column(
+              crossAxisAlignment: .stretch,
+              mainAxisSize: .min,
+              children: [
+                const ListTile(title: Text('Play on')),
+                if (targets.isEmpty)
+                  const ListTile(
+                    leading: SizedBox.square(
+                      dimension: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                    subtitle: Text('On the same Wi-Fi as this phone'),
+                    title: Text('Searching for speakers…'),
                   ),
-                  subtitle: Text('On the same Wi-Fi as this phone'),
-                  title: Text('Searching for speakers…'),
-                ),
-              for (final target in ref.watch(castStateProvider).targets)
-                ListTile(
-                  leading: const Icon(Icons.speaker),
-                  onTap: () => Navigator.of(context).pop(target),
-                  subtitle: target.model == null ? null : Text(target.model!),
-                  title: Text(target.name),
-                ),
-            ],
-          ),
-        ),
+                for (final target in targets)
+                  ListTile(
+                    leading: const Icon(Icons.speaker),
+                    onTap: () => Navigator.of(context).pop(target),
+                    subtitle: switch (target.model) {
+                      final model? => Text(model),
+                      null => null,
+                    },
+                    title: Text(target.name),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
       context: context,
       showDragHandle: true,

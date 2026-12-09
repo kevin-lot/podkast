@@ -26,6 +26,45 @@ class QueueScreen extends ConsumerStatefulWidget {
   ConsumerState<QueueScreen> createState() => _QueueScreenState();
 }
 
+/// A row of [item] in its podcast's colours (from the [Theme] above it): a
+/// strip on the left, and its icons.
+class _EpisodeRow extends StatelessWidget {
+  const _EpisodeRow({required this.item, this.onTap, this.trailing});
+
+  final NowPlaying item;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: primary, width: 4)),
+      ),
+      key: const ValueKey('podcast-strip'),
+      child: ListTileTheme.merge(
+        iconColor: primary,
+        child: ListTile(
+          leading: Artwork(size: 48, url: item.artworkUrl),
+          onTap: onTap,
+          subtitle: Text(
+            item.podcast.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          title: Text(
+            item.episode.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: trailing,
+        ),
+      ),
+    );
+  }
+}
+
 /// The episode playing, above the queue: tapping a queued one swaps them.
 /// Then the "Up next" heading, with the button that clears the queue.
 class _NowPlayingHeader extends ConsumerWidget {
@@ -45,21 +84,7 @@ class _NowPlayingHeader extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: Text('Now playing', style: heading),
           ),
-          _PodcastStrip(
-            child: ListTile(
-              leading: Artwork(size: 48, url: current.artworkUrl),
-              subtitle: Text(
-                current.podcast.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              title: Text(
-                current.episode.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
+          _EpisodeRow(item: current),
         ],
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
@@ -74,26 +99,6 @@ class _NowPlayingHeader extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// A row in its podcast's colours (from the [Theme] above it): a strip on
-/// the left, and its icons.
-class _PodcastStrip extends StatelessWidget {
-  const _PodcastStrip({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: primary, width: 4)),
-      ),
-      key: const ValueKey('podcast-strip'),
-      child: ListTileTheme.merge(iconColor: primary, child: child),
     );
   }
 }
@@ -201,39 +206,27 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                     children: [
                       PodcastColors(
                         podcast: item.podcast,
-                        child: _PodcastStrip(
-                          child: ListTile(
-                            leading: Artwork(size: 48, url: item.artworkUrl),
-                            // Plays it now; the current episode goes first in
-                            // line.
-                            onTap: () => playback.playFromQueue(index),
-                            subtitle: Text(
-                              item.podcast.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            title: Text(
-                              item.episode.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: Row(
-                              mainAxisSize: .min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.remove_circle_outline),
-                                  onPressed: remove,
-                                  tooltip: 'Remove from queue',
+                        child: _EpisodeRow(
+                          item: item,
+                          // Plays it now; the current episode goes first in
+                          // line.
+                          onTap: () => playback.playFromQueue(index),
+                          trailing: Row(
+                            mainAxisSize: .min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.remove_circle_outline),
+                                onPressed: remove,
+                                tooltip: 'Remove from queue',
+                              ),
+                              ReorderableDragStartListener(
+                                index: index,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(8),
+                                  child: Icon(Icons.drag_handle),
                                 ),
-                                ReorderableDragStartListener(
-                                  index: index,
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(8),
-                                    child: Icon(Icons.drag_handle),
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
