@@ -132,8 +132,8 @@ class _ArtworkWithControls extends ConsumerWidget {
   }
 }
 
-/// The artwork grows from the top of the sheet as it rises. So it shows while
-/// the finger drags the mini player up.
+/// The artwork grows as its route opens: a sheet, or a page from the left.
+/// So it shows while the finger drags the mini player up.
 class _GrowsWithSheet extends StatelessWidget {
   const _GrowsWithSheet({required this.child, required this.sheet});
 

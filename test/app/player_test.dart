@@ -427,6 +427,68 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a swipe while the player comes in: it does not jump', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+
+      await tester.tap(find.byType(SidePlayer));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final before = tester.getTopLeft(player).dx;
+      final finger = await tester.startGesture(const Offset(700, 200));
+      await finger.moveBy(const Offset(-30, 0));
+      await tester.pump();
+      expect(
+        tester.getTopLeft(player).dx,
+        inInclusiveRange(before - 31, before),
+      );
+      await finger.up();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final animated in [true, false]) {
+      testWidgets('the player empties during a swipe: it closes, and the '
+          'swipe ends (animations: $animated)', (tester) async {
+        phoneOnItsSide(tester);
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: !animated);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final app = await pumpApp(tester);
+        await openDartWeekly(tester);
+        await tester.tap(find.text('Null safety deep dive'));
+        await settle(tester);
+        await tester.tap(find.byType(SidePlayer));
+        await settle(tester);
+
+        final finger = await tester.startGesture(const Offset(700, 200));
+        await finger.moveBy(const Offset(-40, 0));
+        await tester.pump();
+        app.playback.nowPlaying.value = null;
+        await tester.pump();
+        await finger.moveBy(const Offset(40, 0));
+        await tester.pump();
+        await finger.up();
+        await settle(tester);
+        expect(find.byType(PlayerScreen), findsNothing);
+        expect(
+          tester
+              .state<NavigatorState>(find.byType(Navigator).first)
+              .userGestureInProgress,
+          isFalse,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('the player from the left: at once without animations, and '
         'it closes when it empties', (tester) async {
       phoneOnItsSide(tester);

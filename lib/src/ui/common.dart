@@ -152,6 +152,8 @@ class _SlideInRoute extends PageRoute<void> {
 
   static const duration = Duration(milliseconds: 300);
 
+  static const _curve = Easing.emphasizedDecelerate;
+
   /// In logical pixels per second, as for a bottom sheet.
   static const _flingVelocity = 700.0;
 
@@ -199,12 +201,20 @@ class _SlideInRoute extends PageRoute<void> {
     // Linear under the finger, so the page does not lag behind it.
     final moves = navigator?.userGestureInProgress ?? false
         ? animation
-        : animation.drive(CurveTween(curve: Easing.emphasizedDecelerate));
+        : animation.drive(CurveTween(curve: _curve));
     return SlideTransition(position: moves.drive(_fromLeft), child: child);
   }
 
+  @override
+  void dispose() {
+    // Removed during a swipe: the end of the drag never comes.
+    if (_dragging) navigator?.didStopUserGesture();
+    super.dispose();
+  }
+
   void _drag(DragUpdateDetails details, double width) {
-    if (!_dragging) return;
+    // Closed by the app during the swipe: its exit animation goes on.
+    if (!_dragging || !isCurrent) return;
     controller!.value += details.primaryDelta! / width;
   }
 
@@ -212,7 +222,12 @@ class _SlideInRoute extends PageRoute<void> {
     // Already closing, or under "Up next": the swipe is not for this page.
     if (!isCurrent) return;
     _dragging = true;
-    navigator!.didStartUserGesture();
+    final navigator = this.navigator!;
+    // Where the curve put the page, so it does not jump while it opens.
+    if (!navigator.userGestureInProgress) {
+      controller!.value = _curve.transform(controller!.value);
+    }
+    navigator.didStartUserGesture();
   }
 
   void _release(DragEndDetails details) {
@@ -221,10 +236,13 @@ class _SlideInRoute extends PageRoute<void> {
     final controller = this.controller!;
     final navigator = this.navigator!;
     final velocity = details.primaryVelocity ?? 0;
-    final closes = velocity.abs() >= _flingVelocity
-        ? velocity < 0
-        : controller.value < 0.5;
-    if (closes) navigator.pop();
+    final closes = switch ((isCurrent, velocity.abs() >= _flingVelocity)) {
+      // Closed by the app, or covered by a new route, during the swipe.
+      (false, _) => !isActive,
+      (true, true) => velocity < 0,
+      (true, false) => controller.value < 0.5,
+    };
+    if (closes && isCurrent) navigator.pop();
     if (!closes) controller.forward();
     if (!controller.isAnimating) {
       navigator.didStopUserGesture();
