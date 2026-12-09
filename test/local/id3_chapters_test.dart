@@ -65,6 +65,30 @@ void main() {
     expect(parseId3Chapters(tag).map((c) => c.title), ['Titled']);
   });
 
+  test('UTF-16 titles: the byte order mark wins over the encoding', () {
+    List<int> titled(String element, int startMs, List<int> title) =>
+        _frame('CHAP', [
+          ...latin1.encode(element), 0, //
+          ..._u32(startMs), ..._u32(startMs + 1000),
+          ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
+          ..._frame('TIT2', title),
+        ]);
+    final tag = _tag(3, [
+      titled('a', 0, [1, 0xFF, 0xFE, 0x41, 0x00]),
+      titled('b', 1000, [1, 0xFE, 0xFF, 0x00, 0x42]),
+      titled('c', 2000, [2, 0xFF, 0xFE, 0x43, 0x00]),
+      titled('d', 3000, [1, 0x44, 0x00]),
+      titled('e', 4000, [2, 0x00, 0x45]),
+    ]);
+    expect(parseId3Chapters(tag).map((c) => c.title), [
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+    ]);
+  });
+
   test('a version 2.4 tag with a plain frame size, as some writers do', () {
     // 200 bytes: plain 00 00 00 C8, not a syncsafe size.
     final cover = _frame('APIC', List.filled(200, 0x01));

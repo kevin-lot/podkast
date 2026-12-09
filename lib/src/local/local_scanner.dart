@@ -156,13 +156,14 @@ void _deleteUnusedCovers(
 }) {
   final folder = Directory(cachePath);
   if (!folder.existsSync()) return;
-  final used = {
-    for (final show in shows) ...[
-      ?show.podcast.artworkUrl,
-      for (final episode in show.episodes) ?episode.imageUrl,
-    ],
-  }.where((url) => url.isScheme('file')).map((url) => url.toFilePath());
-  final keep = used.toSet();
+  final keep = {
+    for (final show in shows)
+      for (final url in [
+        ?show.podcast.artworkUrl,
+        for (final episode in show.episodes) ?episode.imageUrl,
+      ])
+        if (url.isScheme('file')) url.toFilePath(),
+  };
   // A margin for file systems that keep the time in whole seconds.
   final limit = before.subtract(const Duration(seconds: 2));
   for (final entry in folder.listSync()) {
