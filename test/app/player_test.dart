@@ -427,6 +427,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the phone turned with the player from the left open: a '
+        'swipe left still closes it', (tester) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      await tester.tap(find.byType(SidePlayer));
+      await settle(tester);
+
+      tester.view.physicalSize = const Size(400, 900);
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+      expect(tester.getTopLeft(player), Offset.zero);
+      await tester.fling(
+        find.descendant(matching: find.byType(Artwork), of: player),
+        const Offset(-200, 0),
+        1500,
+      );
+      await settle(tester);
+      expect(player, findsNothing);
+      expect(find.byType(MiniPlayer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a swipe while the player comes in: it does not jump', (
       tester,
     ) async {
