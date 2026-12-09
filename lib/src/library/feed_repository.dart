@@ -69,14 +69,8 @@ class FeedRepository implements EpisodeSource {
   /// Forgets a feed and its episodes (unsubscribed, or browsed only).
   Future<void> forget(Uri feedUrl) => forgetAll([feedUrl]);
 
-  Future<void> forgetAll(Iterable<Uri> feedUrls) async {
-    final urls = [for (final url in feedUrls) url.toString()];
-    if (urls.isEmpty) return;
-    final marks = List.filled(urls.length, '?').join(', ');
-    await _stored.forgetFeeds('feed_url IN ($marks)', [
-      for (final url in urls) Variable<String>(url),
-    ]);
-  }
+  Future<void> forgetAll(Iterable<Uri> feedUrls) =>
+      _stored.forgetFeeds(feedUrls);
 
   /// Its page is open: the episodes stored so far are no longer new.
   Future<void> markSeen(Uri feedUrl) =>

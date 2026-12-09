@@ -86,27 +86,34 @@ class StoredFeeds {
     title: episode.title,
   );
 
+  /// One `?` for each value of [variables].
+  static String _marks(List<Variable<String>> variables) =>
+      List.filled(variables.length, '?').join(', ');
+
   static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
 
-  /// Deletes the feeds that match the SQL condition [where], and their
-  /// episodes. What the queue, the player or a download points at stays.
-  Future<void> forgetFeeds(String where, List<Variable<String>> variables) =>
-      _db.transaction(() async {
-        await _db.customUpdate(
-          'DELETE FROM episodes WHERE $where '
-          'AND episode_key NOT IN ($inUseKeysSql)',
-          updateKind: UpdateKind.delete,
-          updates: {_db.episodes},
-          variables: variables,
-        );
-        await _db.customUpdate(
-          'DELETE FROM podcasts WHERE $where '
-          'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
-          updateKind: UpdateKind.delete,
-          updates: {_db.podcasts},
-          variables: variables,
-        );
-      });
+  static List<Variable<String>> _variables(Iterable<Uri> urls) => [
+    for (final url in urls) Variable<String>(url.toString()),
+  ];
+
+  /// Deletes the feeds of [feedUrls] and their episodes. What the queue, the
+  /// player or a download points at stays.
+  Future<void> forgetFeeds(Iterable<Uri> feedUrls) async {
+    final urls = _variables(feedUrls);
+    if (urls.isEmpty) return;
+    await _forget('feed_url IN (${_marks(urls)})', urls);
+  }
+
+  /// Deletes the online feeds that are not in [kept], and their episodes. The
+  /// `file:` shows belong to the local library. What is in use stays.
+  Future<void> forgetOnlineFeedsExcept(Iterable<Uri> kept) {
+    final urls = _variables(kept);
+    const online = "feed_url NOT LIKE 'file:%'";
+    return _forget(
+      urls.isEmpty ? online : 'feed_url NOT IN (${_marks(urls)}) AND $online',
+      urls,
+    );
+  }
 
   /// The stored episodes of [keys], with their podcasts, by key; keys
   /// without a row are left out.
@@ -345,6 +352,25 @@ class StoredFeeds {
       podcast: podcastOf(row),
     );
   }
+
+  /// [where] is built here from fixed text and `?` marks only.
+  Future<void> _forget(String where, List<Variable<String>> variables) =>
+      _db.transaction(() async {
+        await _db.customUpdate(
+          'DELETE FROM episodes WHERE $where '
+          'AND episode_key NOT IN ($inUseKeysSql)',
+          updateKind: UpdateKind.delete,
+          updates: {_db.episodes},
+          variables: variables,
+        );
+        await _db.customUpdate(
+          'DELETE FROM podcasts WHERE $where '
+          'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
+          updateKind: UpdateKind.delete,
+          updates: {_db.podcasts},
+          variables: variables,
+        );
+      });
 
   ({Podcast podcast, Episode episode}) _itemOf(TypedResult row) => (
     podcast: podcastOf(row.readTable(_db.podcasts)),
