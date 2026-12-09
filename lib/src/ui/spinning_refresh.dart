@@ -65,13 +65,13 @@ class _SpinningRefreshState extends State<SpinningRefresh>
         _pulling ||
         _status == RefreshIndicatorStatus.snap ||
         _status == RefreshIndicatorStatus.refresh;
+    final pulled = _pull / SpinningRefresh.pullFor;
     // A cancelled pull fades where the finger left it. A scroll down from the
     // top is one, with no pull: the mark stays above the list.
     final reach = _pulling || _status == RefreshIndicatorStatus.canceled
-        ? (_pull / SpinningRefresh.pullFor).clamp(0.0, 1.0)
+        ? pulled.clamp(0.0, 1.0)
         : 1.0;
-    final turnByPull = _pull / SpinningRefresh.pullFor;
-    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduced = animationsOff(context);
     return Stack(
       children: [
         RefreshIndicator.noSpinner(
@@ -110,7 +110,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
                       builder: (context, child) => Transform.rotate(
                         angle: reduced
                             ? 0
-                            : 2 * math.pi * (turnByPull + _spin.value),
+                            : 2 * math.pi * (pulled + _spin.value),
                         child: child,
                       ),
                       child: Material(
@@ -163,9 +163,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
       // Snap comes just before the refresh, and the indicator does not
       // always tell the refresh: it spins from the snap.
       case RefreshIndicatorStatus.snap || RefreshIndicatorStatus.refresh:
-        if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
-          _spin.repeat();
-        }
+        if (!animationsOff(context)) _spin.repeat();
       case RefreshIndicatorStatus.armed ||
           RefreshIndicatorStatus.done ||
           RefreshIndicatorStatus.canceled ||

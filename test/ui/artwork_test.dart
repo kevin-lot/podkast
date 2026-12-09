@@ -50,4 +50,32 @@ void main() {
     expect(find.byIcon(Icons.podcasts), findsNothing);
     expect(find.byType(AnimatedOpacity), findsNothing);
   });
+
+  group('without a URL', () {
+    Future<void> pump(WidgetTester tester, {String? fallbackTitle}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: Artwork(
+                fallbackTitle: fallbackTitle,
+                size: 100,
+                url: null,
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('a podcast icon on a colour', (tester) async {
+      await pump(tester);
+      expect(find.byIcon(Icons.podcasts), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+    });
+
+    testWidgets('the fallback title on its colour', (tester) async {
+      await pump(tester, fallbackTitle: 'Dart Weekly');
+      expect(find.byType(TitleArtwork), findsOneWidget);
+      expect(find.text('Dart Weekly'), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+    });
+  });
 }

@@ -16,6 +16,7 @@ import 'podcast_tile_marks.dart';
 class PodcastGrid extends StatelessWidget {
   const PodcastGrid({super.key, required this.tiles, this.physics});
 
+  static const _maxColumns = 10;
   static const _minColumnsLandscape = 5;
   static const _minColumnsPortrait = 4;
   static const _padding = 12.0;
@@ -35,7 +36,7 @@ class PodcastGrid extends StatelessWidget {
         final available = constraints.maxWidth - 2 * _padding;
         final columns = (available / _targetWidth).floor().clamp(
           minColumns,
-          10,
+          _maxColumns,
         );
         final tileWidth = (available - (columns - 1) * _spacing) / columns;
         return EntranceStagger(
@@ -82,7 +83,7 @@ class _PodcastTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final podcast = data.podcast;
-    final radius = BorderRadius.circular(size / 8);
+    final radius = BorderRadius.circular(Artwork.radiusOf(size));
     final current = ref.watch(
       nowPlayingProvider.select(
         (now) => now?.podcast.feedUrl == podcast.feedUrl,

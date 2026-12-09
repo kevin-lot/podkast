@@ -64,6 +64,10 @@ void main() {
     expect(await columnsOn(tester, 1200, 800), 10);
   });
 
+  testWidgets('at most 10 per row', (tester) async {
+    expect(await columnsOn(tester, 2000, 800), 10);
+  });
+
   testWidgets('marks the podcast in the player, playing or paused', (
     tester,
   ) async {
@@ -290,5 +294,39 @@ void main() {
       ring.map((box) => (box.decoration as BoxDecoration).border?.top.color),
       contains(scheme.primary),
     );
+    // The ring follows the artwork's corners.
+    final size = tester.widget<Artwork>(find.byType(Artwork)).size;
+    expect(
+      ring.map((box) => (box.decoration as BoxDecoration).borderRadius),
+      contains(BorderRadius.circular(Artwork.radiusOf(size))),
+    );
+  });
+
+  group('the counts on a tile: 9+ from 10', () {
+    Future<void> pump(WidgetTester tester, Widget mark) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: Center(child: mark)),
+      ),
+    );
+
+    final colors = ColorScheme.fromSeed(seedColor: Colors.purple);
+
+    for (final (count, shown) in [(9, '9'), (10, '9+')]) {
+      testWidgets('new episodes: $count shows $shown', (tester) async {
+        await pump(tester, NewBadge(colors: colors, count: count));
+        expect(find.text(shown), findsOneWidget);
+      });
+
+      testWidgets('started and unplayed: $count shows $shown', (tester) async {
+        await pump(
+          tester,
+          TileCounts(
+            colors: colors,
+            counts: (started: count, unplayed: count, fresh: 0),
+          ),
+        );
+        expect(find.text(shown), findsNWidgets(2));
+      });
+    }
   });
 }

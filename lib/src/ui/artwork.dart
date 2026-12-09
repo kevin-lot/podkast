@@ -91,7 +91,7 @@ class _ArtworkState extends State<Artwork> {
 
   @override
   Widget build(BuildContext context) {
-    final Artwork(:size, :fallbackTitle) = widget;
+    final Artwork(:size, :fallbackTitle, :url) = widget;
     final colors = Theme.of(context).colorScheme;
     final Widget placeholder = switch (fallbackTitle) {
       final title? => TitleArtwork(size: size, title: title),
@@ -102,15 +102,11 @@ class _ArtworkState extends State<Artwork> {
     };
 
     final cacheWidth = (size * MediaQuery.devicePixelRatioOf(context)).round();
-    final url = widget.url;
-
-    final image = url == null ? null : artworkImage(url);
-
     return ClipRRect(
       borderRadius: BorderRadius.circular(Artwork.radiusOf(size)),
       child: SizedBox.square(
         dimension: size,
-        child: image == null
+        child: url == null
             ? placeholder
             : Image(
                 errorBuilder: (_, _, _) => placeholder,
@@ -137,7 +133,7 @@ class _ArtworkState extends State<Artwork> {
                 // return, keep the old frame while it reloads: no flash.
                 gaplessPlayback: true,
                 // Decoded at display size.
-                image: ResizeImage(image, width: cacheWidth),
+                image: ResizeImage(artworkImage(url), width: cacheWidth),
               ),
       ),
     );

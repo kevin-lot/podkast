@@ -7,11 +7,12 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'artwork.dart';
+import 'motion.dart';
 
 /// Flies [artworkUrl] from [from] to the compact player. Nothing without
 /// animations or without a compact player on screen.
 void flyToPlayer(BuildContext from, Uri? artworkUrl) {
-  if (MediaQuery.maybeDisableAnimationsOf(from) ?? false) return;
+  if (animationsOff(from)) return;
   final target = _FlightTargetState.current;
   final start = _rectOf(from);
   final end = target?.rect;
