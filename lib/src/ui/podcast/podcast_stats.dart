@@ -55,9 +55,13 @@ class _Fact extends StatelessWidget {
       children: [
         Icon(icon, color: muted, size: 14),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
+        // Wider than the page with a large font: it goes on two lines.
+        Flexible(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: muted),
+          ),
         ),
       ],
     );

@@ -18,6 +18,22 @@ import '../support/fakes.dart';
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
+  for (final scale in const [1.5, 2.0]) {
+    testWidgets('font at $scale×: the empty library and a podcast page fit '
+        'a phone', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester);
+      expect(find.textContaining('No podcasts yet.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await openDartWeekly(tester);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('podcast page sums up the listening', (tester) async {
     final app = await pumpApp(
       tester,

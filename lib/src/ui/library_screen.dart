@@ -78,8 +78,9 @@ class LibraryScreen extends ConsumerWidget {
             // Scrollable, so pulling down still rescans.
             builder: (context, constraints) => SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              child: SizedBox(
-                height: constraints.maxHeight,
+              // At least the screen, to centre it; taller with a large font.
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: _Empty(folder: folder.folder ?? ''),
               ),
             ),
