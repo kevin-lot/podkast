@@ -9,6 +9,8 @@ import 'artwork.dart';
 import 'formatting.dart';
 import 'player/player_screen.dart';
 
+String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
+
 /// Every downloaded episode in one place, to play or free up space.
 class DownloadsScreen extends ConsumerWidget {
   const DownloadsScreen({super.key});
@@ -49,18 +51,13 @@ class DownloadsScreen extends ConsumerWidget {
                 if (index == 0) {
                   return ListTile(
                     title: Text(
-                      '${items.length} episode'
-                      '${items.length == 1 ? '' : 's'} · '
-                      '${formatBytes(bytesOnDisk)} on '
-                      'this device',
+                      '${_episodes(items.length)} · '
+                      '${formatBytes(bytesOnDisk)} on this device',
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                   );
                 }
-                return _DownloadTile(
-                  downloads: downloads,
-                  info: items[index - 1],
-                );
+                return _DownloadTile(info: items[index - 1]);
               },
               itemCount: items.length + 1,
             ),
@@ -85,25 +82,23 @@ class DownloadsScreen extends ConsumerWidget {
           ),
         ],
         content: Text(
-          '${items.length} episode${items.length == 1 ? '' : 's'}, '
+          '${_episodes(items.length)}, '
           '${formatBytes(downloads.totalBytesOnDisk)}.',
         ),
         title: const Text('Delete all downloads?'),
       ),
       context: context,
     );
-    if (confirmed ?? false) {
-      for (final item in items) {
-        await downloads.delete(item.podcast, item.episode);
-      }
+    if (confirmed != true) return;
+    for (final item in items) {
+      await downloads.delete(item.podcast, item.episode);
     }
   }
 }
 
 class _DownloadTile extends ConsumerWidget {
-  const _DownloadTile({required this.downloads, required this.info});
+  const _DownloadTile({required this.info});
 
-  final DownloadManager downloads;
   final DownloadInfo info;
 
   @override
@@ -140,7 +135,7 @@ class _DownloadTile extends ConsumerWidget {
         icon: Icon(
           info.isDownloading ? Icons.cancel_outlined : Icons.delete_outline,
         ),
-        onPressed: () => downloads.delete(podcast, episode),
+        onPressed: () => ref.read(downloadsProvider).delete(podcast, episode),
         tooltip: info.isDownloading ? 'Cancel download' : 'Delete download',
       ),
     );

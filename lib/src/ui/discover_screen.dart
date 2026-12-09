@@ -82,12 +82,16 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     });
   }
 
-  String _errorText(Object error) => switch (error) {
-    PodcastIndexException(statusCode: null, :final message) => message,
-    PodcastIndexException(statusCode: 401) =>
-      'Podcast Index rejected the API credentials.',
-    _ => 'Could not reach the podcast directory.',
-  };
+  Widget _error(Object error) => _Message(
+    icon: Icons.cloud_off,
+    onRetry: _retry,
+    text: switch (error) {
+      PodcastIndexException(statusCode: null, :final message) => message,
+      PodcastIndexException(statusCode: 401) =>
+        'Podcast Index rejected the API credentials.',
+      _ => 'Could not reach the podcast directory.',
+    },
+  );
 
   Widget _list(String title, List<Podcast> podcasts) => ListView.builder(
     itemBuilder: (context, index) {
@@ -163,11 +167,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       text: 'No podcasts found for “$_query”.',
     ),
     AsyncData(value: final podcasts) => _list('Results', podcasts),
-    AsyncError(:final error) => _Message(
-      icon: Icons.cloud_off,
-      onRetry: _retry,
-      text: _errorText(error),
-    ),
+    AsyncError(:final error) => _error(error),
     _ => const Center(child: CircularProgressIndicator()),
   };
 
@@ -177,11 +177,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     if (podcasts == null) {
       // Never fetched: the first refresh is on its way, or failed.
       return switch (refresh) {
-        AsyncError(:final error) => _Message(
-          icon: Icons.cloud_off,
-          onRetry: _retry,
-          text: _errorText(error),
-        ),
+        AsyncError(:final error) => _error(error),
         _ => const Center(child: CircularProgressIndicator()),
       };
     }

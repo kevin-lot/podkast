@@ -49,6 +49,14 @@ void main() {
     expect(path, endsWith('.sqlite'));
   });
 
+  testWidgets('back up names the folder and the file', (tester) async {
+    await pumpApp(tester, exportFolder: () async => download.path);
+    final path = await backUp(tester);
+    final folder = download.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+    final name = File(path).uri.pathSegments.last;
+    expect(find.text('Backed up to $folder/$name.'), findsOneWidget);
+  });
+
   testWidgets('back up says it runs, and ignores a second tap', (tester) async {
     await pumpApp(tester, exportFolder: () async => download.path);
     await openSettings(tester);
