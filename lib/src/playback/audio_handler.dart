@@ -320,12 +320,11 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   Future<void> switchTo(Episode episode, Podcast podcast) async {
     final next = NowPlaying(episode: episode, podcast: podcast);
-    if (_nowPlaying.value == next &&
-        _status.value.error == null &&
-        !_needsLoad) {
+    final inPlayerNow = _nowPlaying.value == next;
+    if (inPlayerNow && _status.value.error == null && !_needsLoad) {
       return _player.playing ? null : play();
     }
-    final seeked = _nowPlaying.value == next ? _seekedBeforeLoad : null;
+    final seeked = inPlayerNow ? _seekedBeforeLoad : null;
     _needsLoad = false;
     _seekedBeforeLoad = null;
 
@@ -441,11 +440,13 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   /// Whether [item] needs no resuming: ended, listened to, or failed.
-  bool _isFinished(NowPlaying item) =>
-      (item == _nowPlaying.value &&
-          (_status.value.phase == PlayerPhase.completed ||
-              _status.value.error != null)) ||
-      (history.progressOf(item.podcast, item.episode)?.isFinished ?? false);
+  bool _isFinished(NowPlaying item) {
+    final listened = history.progressOf(item.podcast, item.episode);
+    if (listened?.isFinished ?? false) return true;
+    if (item != _nowPlaying.value) return false;
+    final status = _status.value;
+    return status.phase == PlayerPhase.completed || status.error != null;
+  }
 
   /// The current episode leaves the player: the next queued one takes its
   /// place, playing if it was playing, paused if not; or the player empties.

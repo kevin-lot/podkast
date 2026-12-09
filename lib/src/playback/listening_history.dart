@@ -227,11 +227,11 @@ class ListeningHistory extends ChangeNotifier {
   /// Marks [episodes] played in one write and one notification. The episode
   /// in the player goes through `Playback.markPlayed`.
   Future<void> markAllPlayed(Podcast podcast, Iterable<Episode> episodes) =>
-      _recordAll(podcast, episodes, (episode) {
-        final duration =
-            progressOf(podcast, episode)?.duration ?? episode.duration;
-        return (position: duration ?? Duration.zero, completed: true);
-      });
+      _recordAll(
+        podcast,
+        episodes,
+        (episode) => (position: _endOf(podcast, episode), completed: true),
+      );
 
   /// [episodes] of [podcast] back to unplayed, at once (see
   /// [markAllPlayed]).
@@ -243,16 +243,12 @@ class ListeningHistory extends ChangeNotifier {
       );
 
   /// Marks [episode] as listened to the end ("Played"), by hand.
-  Future<void> markPlayed(Podcast podcast, Episode episode) {
-    final duration = progressOf(podcast, episode)?.duration ?? episode.duration;
-    return record(
-      podcast,
-      episode,
-      completed: true,
-      duration: duration,
-      position: duration ?? Duration.zero,
-    );
-  }
+  Future<void> markPlayed(Podcast podcast, Episode episode) => record(
+    podcast,
+    episode,
+    completed: true,
+    position: _endOf(podcast, episode),
+  );
 
   /// Clears "Played": the episode starts over from the beginning.
   Future<void> markUnplayed(Podcast podcast, Episode episode) =>
@@ -284,6 +280,13 @@ class ListeningHistory extends ChangeNotifier {
     await _store.save(key, progress);
     await _evictOldest();
   }
+
+  /// The end of [episode], where "played" puts it. Zero when its length is not
+  /// known.
+  Duration _endOf(Podcast podcast, Episode episode) =>
+      progressOf(podcast, episode)?.duration ??
+      episode.duration ??
+      Duration.zero;
 
   /// Forgets the oldest entries past [maxEntries]. Frees 1% more, so the sort
   /// does not run at each save (every 5 s while playing).

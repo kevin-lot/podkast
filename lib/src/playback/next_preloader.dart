@@ -45,7 +45,9 @@ class NextPreloader {
   /// kept, and it can be fetched again later.
   void cancel() {
     _fetching = null;
-    _stopFetch();
+    final stop = _stop;
+    _stop = null;
+    stop?.call();
   }
 
   /// The fetched file of [item], when whole.
@@ -143,12 +145,5 @@ class NextPreloader {
     final segment = item.episode.audioUrl.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
     return '$directory/$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
-  }
-
-  /// Stops the fetch in progress, if any.
-  void _stopFetch() {
-    final stop = _stop;
-    _stop = null;
-    stop?.call();
   }
 }

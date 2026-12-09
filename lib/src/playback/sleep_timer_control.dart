@@ -56,10 +56,9 @@ mixin SleepTimerControl on BaseAudioHandler {
       elapsed,
       remainingInEpisode: _remainingInEpisode(),
     );
-    if (expired) {
-      cancelSleepTimer();
-      unawaited(pause());
-    }
+    if (!expired) return;
+    cancelSleepTimer();
+    unawaited(pause());
   }
 
   /// At the end of an episode: whether the timer ends playback there (it

@@ -64,6 +64,9 @@ class PlayerChapters {
 
   bool get _onSpeaker => _caster?.isCasting ?? false;
 
+  static String _keyOf(NowPlaying item) =>
+      episodeKey(item.podcast.feedUrl, item.episode.guid);
+
   /// Loads the chapters of each episode of [nowPlaying], and again when a
   /// read of its feed changes them, or when [caster] starts or stops.
   void follow(ValueListenable<NowPlaying?> nowPlaying, {Caster? caster}) {
@@ -106,7 +109,7 @@ class PlayerChapters {
         when row?.chaptersUrl == '$url') {
       return decodeChapters(stored);
     }
-    final key = episodeKey(item.podcast.feedUrl, item.episode.guid);
+    final key = _keyOf(item);
     // A block body: `remove` returns this very future, and `whenComplete`
     // would wait for it, forever.
     return _inFlight[(key, url)] ??= _download(item, key, url).whenComplete(() {
@@ -138,7 +141,7 @@ class PlayerChapters {
   /// The feed chapters of [item]'s row, on each change.
   Stream<(String?, String?)> _feedChapters(NowPlaying item) {
     final episodes = _db.episodes;
-    final key = episodeKey(item.podcast.feedUrl, item.episode.guid);
+    final key = _keyOf(item);
     return (_db.selectOnly(episodes)
           ..addColumns([episodes.chapters, episodes.chaptersUrl])
           ..where(episodes.episodeKey.equals(key)))
@@ -172,7 +175,7 @@ class PlayerChapters {
   }
 
   Future<EpisodeRow?> _row(NowPlaying item) {
-    final key = episodeKey(item.podcast.feedUrl, item.episode.guid);
+    final key = _keyOf(item);
     return (_db.select(
       _db.episodes,
     )..where((e) => e.episodeKey.equals(key))).getSingleOrNull();
