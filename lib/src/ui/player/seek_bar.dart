@@ -42,7 +42,6 @@ class _SeekBarState extends ConsumerState<SeekBar> {
 
   @override
   Widget build(BuildContext context) {
-    final playback = widget.playback;
     final cast = ref.watch(castStateProvider);
     final status = ref.watch(playbackStatusProvider);
     final playbackAt = ref.watch(playbackPositionProvider);
@@ -51,6 +50,8 @@ class _SeekBarState extends ConsumerState<SeekBar> {
     final totalMs =
         ((casting ? cast.duration : status.duration)?.inMilliseconds ?? 0)
             .toDouble();
+    // A slider needs a max above its min, also before the length is known.
+    final sliderMax = totalMs == 0 ? 1.0 : totalMs;
     final at = casting ? cast.position : playbackAt;
     final positionMs =
         _dragMs ?? at.inMilliseconds.toDouble().clamp(0.0, totalMs);
@@ -75,12 +76,12 @@ class _SeekBarState extends ConsumerState<SeekBar> {
                 data: SliderTheme.of(context)
                     .copyWith(trackHeight: SeekBar.trackHeight),
                 child: Slider(
-                  max: totalMs == 0 ? 1 : totalMs,
+                  max: sliderMax,
                   onChangeEnd: totalMs == 0
                       ? null
                       : (value) async {
                           final to = Duration(milliseconds: value.round());
-                          await seekTo(ref, playback, to);
+                          await seekTo(ref, widget.playback, to);
                           if (mounted) setState(() => _dragMs = null);
                         },
                   onChanged: totalMs == 0
@@ -90,9 +91,9 @@ class _SeekBarState extends ConsumerState<SeekBar> {
                       ? null
                       : status.bufferedPosition.inMilliseconds.toDouble().clamp(
                           0.0,
-                          totalMs == 0 ? 1 : totalMs,
+                          sliderMax,
                         ),
-                  value: shownMs.clamp(0.0, totalMs == 0 ? 1 : totalMs),
+                  value: shownMs.clamp(0.0, sliderMax),
                 ),
               ),
               curve: Curves.easeOutCubic,

@@ -84,10 +84,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                               Expanded(
                                 child: idle
                                     ? const IdleTitles()
-                                    : NowPlayingTitles(
-                                        nowPlaying: nowPlaying,
-                                        playback: playback,
-                                      ),
+                                    : NowPlayingTitles(nowPlaying: nowPlaying),
                               ),
                             ],
                           ),

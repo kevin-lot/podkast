@@ -78,7 +78,7 @@ class _Column extends StatelessWidget {
             const SizedBox(height: 12),
             idle
                 ? const IdleTitles()
-                : NowPlayingTitles(nowPlaying: nowPlaying, playback: playback),
+                : NowPlayingTitles(nowPlaying: nowPlaying),
             const SizedBox(height: 10),
             TransportButtons(playback: playback),
           ],
