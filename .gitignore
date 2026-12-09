@@ -54,3 +54,7 @@ app.*.map.json
 
 # The Podcast Index key of the old builds: no longer used, never commit it.
 podcast_index.json
+
+# >>> hardening
+.claude/skills/hardening
+# <<< hardening

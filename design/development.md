@@ -62,8 +62,8 @@ The agent job cannot push: the code of the new package versions
 (`build_runner`, the tests) runs without write access. A separate job pushes
 the branch and opens the pull request.
 
-Start it by hand: *Actions → Update the Dart and Flutter packages → Run
-workflow*. Its schedule is paused. After a change to the `.md` file,
+It runs each Monday. To start it by hand: *Actions → Update the
+Dart and Flutter packages → Run workflow*. After a change to the `.md` file,
 compile it with the `gh aw` extension, and commit the two files:
 
 ```bash
