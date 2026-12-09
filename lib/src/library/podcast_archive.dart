@@ -279,13 +279,10 @@ class PodcastArchive extends ChangeNotifier {
           job.saved++;
         } on FetchCancelled {
           break;
-        } on HostLimited catch (e) {
-          debugPrint('Saving ${episode.audioUrl} failed: $e');
-          job.failed++;
-          job.limited++;
         } on Exception catch (e) {
           debugPrint('Saving ${episode.audioUrl} failed: $e');
           job.failed++;
+          if (e is HostLimited) job.limited++;
         }
         notifyListeners();
         _downloads.keepAliveFor(job, job.total - job.handled);

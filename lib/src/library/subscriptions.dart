@@ -54,22 +54,7 @@ class SubscriptionStore extends ChangeNotifier {
     final notFollowed = followed.isEmpty
         ? "feed_url NOT LIKE 'file:%'"
         : "feed_url NOT IN ($marks) AND feed_url NOT LIKE 'file:%'";
-    await _db.transaction(() async {
-      await _db.customUpdate(
-        'DELETE FROM episodes WHERE $notFollowed '
-        'AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})',
-        updateKind: UpdateKind.delete,
-        updates: {_db.episodes},
-        variables: followed,
-      );
-      await _db.customUpdate(
-        'DELETE FROM podcasts WHERE $notFollowed '
-        'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
-        updateKind: UpdateKind.delete,
-        updates: {_db.podcasts},
-        variables: followed,
-      );
-    });
+    await StoredFeeds(_db).forgetFeeds(notFollowed, followed);
     notifyListeners();
     await _details?.cancel();
     _details = _subscribed().watch().listen(_update);

@@ -88,6 +88,26 @@ class StoredFeeds {
 
   static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
 
+  /// Deletes the feeds that match the SQL condition [where], and their
+  /// episodes. What the queue, the player or a download points at stays.
+  Future<void> forgetFeeds(String where, List<Variable<String>> variables) =>
+      _db.transaction(() async {
+        await _db.customUpdate(
+          'DELETE FROM episodes WHERE $where '
+          'AND episode_key NOT IN ($inUseKeysSql)',
+          updateKind: UpdateKind.delete,
+          updates: {_db.episodes},
+          variables: variables,
+        );
+        await _db.customUpdate(
+          'DELETE FROM podcasts WHERE $where '
+          'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
+          updateKind: UpdateKind.delete,
+          updates: {_db.podcasts},
+          variables: variables,
+        );
+      });
+
   /// The stored episodes of [keys], with their podcasts, by key; keys
   /// without a row are left out.
   Future<Map<String, ({Podcast podcast, Episode episode})>> itemsOf(
@@ -95,18 +115,12 @@ class StoredFeeds {
   ) async {
     final wanted = keys.toSet().toList();
     if (wanted.isEmpty) return {};
-    final rows = await (_db.select(_db.episodes).join([
-      innerJoin(
-        _db.podcasts,
-        _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
-      ),
-    ])..where(_db.episodes.episodeKey.isIn(wanted))).get();
+    final rows =
+        await (_joinPodcasts()..where(_db.episodes.episodeKey.isIn(wanted)))
+            .get();
     return {
       for (final row in rows)
-        row.readTable(_db.episodes).episodeKey: (
-          podcast: podcastOf(row.readTable(_db.podcasts)),
-          episode: episodeOf(row.readTable(_db.episodes)),
-        ),
+        row.readTable(_db.episodes).episodeKey: _itemOf(row),
     };
   }
 
@@ -225,34 +239,20 @@ class StoredFeeds {
   }) {
     final subscribed = _db.selectOnly(_db.subscriptions)
       ..addColumns([_db.subscriptions.feedUrl]);
-    final query =
-        _db.select(_db.episodes).join([
-            innerJoin(
-              _db.podcasts,
-              _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
-            ),
-          ])
-          ..where(
-            _db.episodes.feedUrl.isInQuery(subscribed) &
-                _db.episodes.removedAt.isNull() &
-                _db.episodes.publishedAt.isNotNull(),
-          )
-          ..orderBy([
-            OrderingTerm(
-              expression: _db.episodes.publishedAt,
-              mode: OrderingMode.desc,
-            ),
-          ])
-          ..limit(limit);
-    return query.watch().map(
-      (rows) => [
-        for (final row in rows)
-          (
-            podcast: podcastOf(row.readTable(_db.podcasts)),
-            episode: episodeOf(row.readTable(_db.episodes)),
-          ),
-      ],
-    );
+    final query = _joinPodcasts()
+      ..where(
+        _db.episodes.feedUrl.isInQuery(subscribed) &
+            _db.episodes.removedAt.isNull() &
+            _db.episodes.publishedAt.isNotNull(),
+      )
+      ..orderBy([
+        OrderingTerm(
+          expression: _db.episodes.publishedAt,
+          mode: OrderingMode.desc,
+        ),
+      ])
+      ..limit(limit);
+    return query.watch().map((rows) => [for (final row in rows) _itemOf(row)]);
   }
 
   /// The listening summary, computed by the database, with the rhythm of
@@ -345,6 +345,20 @@ class StoredFeeds {
       podcast: podcastOf(row),
     );
   }
+
+  ({Podcast podcast, Episode episode}) _itemOf(TypedResult row) => (
+    podcast: podcastOf(row.readTable(_db.podcasts)),
+    episode: episodeOf(row.readTable(_db.episodes)),
+  );
+
+  /// Each episode with its podcast.
+  JoinedSelectStatement<HasResultSet, dynamic> _joinPodcasts() =>
+      _db.select(_db.episodes).join([
+        innerJoin(
+          _db.podcasts,
+          _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
+        ),
+      ]);
 
   Future<PodcastRow?> _row(String url) => (_db.select(
     _db.podcasts,

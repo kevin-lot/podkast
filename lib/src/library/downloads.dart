@@ -245,7 +245,6 @@ class DownloadManager extends ChangeNotifier {
       var received = 0;
       var lastNotified = DateTime.fromMillisecondsSinceEpoch(0);
       final sink = part.openWrite();
-      transfer.sink = sink;
       try {
         await for (final chunk in response.limitedTo(maxAudioBytes)) {
           if (transfer.cancelled) break;
@@ -414,5 +413,4 @@ class DownloadManager extends ChangeNotifier {
 
 class _Transfer {
   bool cancelled = false;
-  IOSink? sink;
 }

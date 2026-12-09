@@ -73,24 +73,9 @@ class FeedRepository implements EpisodeSource {
     final urls = [for (final url in feedUrls) url.toString()];
     if (urls.isEmpty) return;
     final marks = List.filled(urls.length, '?').join(', ');
-    final variables = [for (final url in urls) Variable<String>(url)];
-    // What the queue, the player or a download points at stays.
-    await _db.transaction(() async {
-      await _db.customUpdate(
-        'DELETE FROM episodes WHERE feed_url IN ($marks) '
-        'AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})',
-        updateKind: UpdateKind.delete,
-        updates: {_db.episodes},
-        variables: variables,
-      );
-      await _db.customUpdate(
-        'DELETE FROM podcasts WHERE feed_url IN ($marks) '
-        'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
-        updateKind: UpdateKind.delete,
-        updates: {_db.podcasts},
-        variables: variables,
-      );
-    });
+    await _stored.forgetFeeds('feed_url IN ($marks)', [
+      for (final url in urls) Variable<String>(url),
+    ]);
   }
 
   /// Its page is open: the episodes stored so far are no longer new.
