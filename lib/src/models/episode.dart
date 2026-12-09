@@ -58,7 +58,7 @@ class Episode {
   final String? description;
   final Duration? duration;
 
-  /// Identifier within the feed: the `<guid>`, else a computed `h1:` one
+  /// Identifier within the feed: the `<guid>`, or a computed `h1:` one
   /// (see `episodeIdFor`).
   final String guid;
 

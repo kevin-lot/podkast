@@ -65,7 +65,7 @@ class PodcastHeader extends ConsumerWidget {
                     if (!podcast.feedUrl.isScheme('file')) ...[
                       _AppleRatingLine(podcast: podcast),
                       const SizedBox(height: 12),
-                      // On one line when they fit, else the save goes under.
+                      // On one line when they fit; if not, the save goes under.
                       Wrap(
                         crossAxisAlignment: .center,
                         runSpacing: 8,

@@ -303,7 +303,7 @@ class PodcastArchive extends ChangeNotifier {
   }
 
   /// Moves the fetched [temp] file to [path]: a rename when both are on
-  /// the same disk, else a copy. Both are whole or not at all.
+  /// the same disk, a copy when not. Both are whole or not at all.
   Future<void> _moveInto(File temp, String path) async {
     try {
       await temp.rename(path);

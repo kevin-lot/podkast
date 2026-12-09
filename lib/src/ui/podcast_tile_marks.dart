@@ -187,14 +187,13 @@ class TileCounts extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
               ],
-              if (unplayed == 0)
-                Icon(Icons.done_all, color: colors.unplayed, size: 14)
-              else
-                _Count(
-                  color: colors.unplayed,
-                  count: unplayed,
-                  icon: Icons.library_music,
-                ),
+              unplayed == 0
+                  ? Icon(Icons.done_all, color: colors.unplayed, size: 14)
+                  : _Count(
+                      color: colors.unplayed,
+                      count: unplayed,
+                      icon: Icons.library_music,
+                    ),
             ],
           ),
         ),

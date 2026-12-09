@@ -15,7 +15,7 @@ ImageProvider artworkImage(Uri url) => url.isScheme('file')
       );
 
 /// Square podcast artwork with rounded corners. Without an image, shows
-/// [fallbackTitle] on a colour, else a podcast icon.
+/// [fallbackTitle] on a colour, or a podcast icon.
 class Artwork extends StatefulWidget {
   const Artwork({
     super.key,

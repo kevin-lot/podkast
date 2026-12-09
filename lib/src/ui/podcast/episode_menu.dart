@@ -58,22 +58,21 @@ class EpisodeMenu extends ConsumerWidget {
               title: Text('Play next'),
             ),
           ),
-        if (playback.history.progressOf(podcast, episode)?.isFinished ?? false)
-          const PopupMenuItem(
-            value: _EpisodeAction.markUnplayed,
-            child: ListTile(
-              leading: Icon(Icons.remove_done),
-              title: Text('Mark as unplayed'),
-            ),
-          )
-        else
-          const PopupMenuItem(
-            value: _EpisodeAction.markPlayed,
-            child: ListTile(
-              leading: Icon(Icons.done_all),
-              title: Text('Mark as played'),
-            ),
-          ),
+        (playback.history.progressOf(podcast, episode)?.isFinished ?? false)
+            ? const PopupMenuItem(
+                value: _EpisodeAction.markUnplayed,
+                child: ListTile(
+                  leading: Icon(Icons.remove_done),
+                  title: Text('Mark as unplayed'),
+                ),
+              )
+            : const PopupMenuItem(
+                value: _EpisodeAction.markPlayed,
+                child: ListTile(
+                  leading: Icon(Icons.done_all),
+                  title: Text('Mark as played'),
+                ),
+              ),
         if (canDownload)
           switch (status) {
             null => const PopupMenuItem(

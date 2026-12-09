@@ -115,7 +115,7 @@ List<int> _ctoc(
   required bool topLevel,
 }) => _frame('CTOC', [
   ...latin1.encode(element), 0, //
-  if (topLevel) 0x03 else 0x01,
+  topLevel ? 0x03 : 0x01,
   entries.length,
   for (final entry in entries) ...[...latin1.encode(entry), 0],
 ]);

@@ -170,7 +170,7 @@ void main() {
       expect(asked.queryParameters['id'], '7');
     });
 
-    test('else by feed URL; no or zero id means none', () async {
+    test('without a feed id, by feed URL; no or zero id means none', () async {
       late Uri asked;
       final client = _client((request) async {
         asked = request.url;

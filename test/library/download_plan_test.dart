@@ -6,7 +6,7 @@ void main() {
   const mb = 1000 * 1000;
   const reserve = DownloadPlan.reserve;
 
-  test('estimates from the feed size, else the duration, else 50 MB', () {
+  test('estimates from the feed size, or the duration, or 50 MB', () {
     expect(DownloadPlan.estimatedBytes(_episode(size: 42 * mb)), 42 * mb);
     // An hour at 128 kbit/s.
     expect(

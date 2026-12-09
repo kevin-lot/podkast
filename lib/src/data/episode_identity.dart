@@ -23,7 +23,7 @@ String computedId(Uri audioUrl, DateTime? publishedAt) {
   return '$computedIdPrefix${sha1.convert(utf8.encode(source))}';
 }
 
-/// The `<guid>`, else `h1:` and a SHA-1 of the audio URL and the date. Not
+/// The `<guid>`, or `h1:` and a SHA-1 of the audio URL and the date. Not
 /// the title: publishers fix typos in titles.
 String episodeIdFor({
   required Uri audioUrl,

@@ -118,7 +118,7 @@ int _id3v2Size(RandomAccessFile raf) {
 }
 
 /// Encoder delay and padding from the LAME extension of a Xing/Info header,
-/// else 0. LAME and ffmpeg write it.
+/// or 0. LAME and ffmpeg write it.
 int _lameGapSamples(Uint8List b, int at) {
   final flags = _uint32(b, at + 4);
   // The extension follows the optional frames, bytes, TOC and quality fields.

@@ -141,10 +141,10 @@ List<String> _listed(_Toc toc, Map<String, _Toc> tocs, Set<String> seen) {
   if (!seen.add(toc.element)) return const [];
   return [
     for (final entry in toc.entries)
-      if (tocs[entry] case final nested?)
-        ..._listed(nested, tocs, seen)
-      else
-        entry,
+      ...switch (tocs[entry]) {
+        final nested? => _listed(nested, tocs, seen),
+        null => [entry],
+      },
   ];
 }
 
@@ -229,7 +229,7 @@ _Toc? _toc(Uint8List data) {
   );
 }
 
-/// UTF-16: a byte order mark first, else [bigEndian].
+/// UTF-16: a byte order mark first, or [bigEndian].
 String _utf16(Uint8List bytes, {required bool bigEndian}) {
   var big = bigEndian;
   var start = 0;

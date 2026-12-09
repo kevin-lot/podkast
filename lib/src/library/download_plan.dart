@@ -33,8 +33,8 @@ class DownloadPlan {
     final free => bytes > free - reserve,
   };
 
-  /// The feed's size when it gives one, else from the duration at
-  /// 128 kbit/s (podcasts are mostly 64 to 128), else 50 MB.
+  /// The feed's size when it gives one, or from the duration at
+  /// 128 kbit/s (podcasts are mostly 64 to 128), or 50 MB.
   static int estimatedBytes(Episode episode) {
     if (episode.sizeInBytes case final size? when size > 0) return size;
     if (episode.duration case final duration?) {

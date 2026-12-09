@@ -147,7 +147,7 @@ DateTime? _dateOf(RegExpMatch? dated) {
   return DateTime(y, m, d);
 }
 
-/// Deletes the extracted covers no file uses, else the cache only grows.
+/// Deletes the extracted covers no file uses: the cache must not only grow.
 /// Covers written since [before] stay: a show scan may have just written them.
 void _deleteUnusedCovers(
   String cachePath,

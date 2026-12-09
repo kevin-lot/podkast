@@ -65,7 +65,7 @@ void main() {
   });
 
   /// No frame shows the mark. It must be built at least once, off stage:
-  /// else the indicator started no pull, and nothing was tested.
+  /// if not, the indicator started no pull, and nothing was tested.
   Future<void> expectNoMarkWhile(
     WidgetTester tester,
     Future<void> Function() scroll,
