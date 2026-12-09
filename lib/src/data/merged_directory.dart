@@ -66,12 +66,11 @@ class MergedDirectory implements PodcastDirectory {
     final index = _settle(_index.search(term, max: max));
     final apple = _settle(_apple.search(term, max: max));
     final (fromIndex, fromApple) = await (index, apple).wait;
-    if (fromIndex.error case final error? when fromApple.error != null) {
-      debugPrint('Apple search failed: ${fromApple.error}');
-      Error.throwWithStackTrace(error, fromIndex.stackTrace!);
-    }
     if (fromApple.error case final error?) {
       debugPrint('Apple search failed: $error');
+    }
+    if (fromIndex.error case final error? when fromApple.error != null) {
+      Error.throwWithStackTrace(error, fromIndex.stackTrace!);
     }
     final merged = merge(apple: fromApple.podcasts, index: fromIndex.podcasts);
     final typed = term.trim().toLowerCase();

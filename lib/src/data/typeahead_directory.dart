@@ -40,16 +40,18 @@ class TypeaheadDirectory implements PodcastDirectory {
               .any((w) => w.startsWith(partial)),
     );
 
-    final typed = _normalize(term.trim());
+    final typed = _normalize(term);
     final seen = <Uri>{};
     final merged = [
       for (final podcast in [...exact, ...completions])
         if (seen.add(podcast.feedUrl)) podcast,
     ];
     // Stable: titles containing what was typed first, then the rest.
-    final first = merged.where((p) => _normalize(p.title).contains(typed));
-    final rest = merged.where((p) => !_normalize(p.title).contains(typed));
-    return [...first, ...rest].take(max).toList();
+    bool matches(Podcast p) => _normalize(p.title).contains(typed);
+    return [
+      ...merged.where(matches),
+      ...merged.where((p) => !matches(p)),
+    ].take(max).toList();
   }
 
   @override

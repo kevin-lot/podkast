@@ -84,8 +84,9 @@ Duration? parseNormalPlayTime(String? value) {
 /// some feeds use it against the spec.
 DateTime? parseRfc822Date(String? value) {
   if (value == null) return null;
-  final match = _rfc822.firstMatch(value.trim());
-  if (match == null) return DateTime.tryParse(value.trim())?.toUtc();
+  final trimmed = value.trim();
+  final match = _rfc822.firstMatch(trimmed);
+  if (match == null) return DateTime.tryParse(trimmed)?.toUtc();
 
   final month = _months[match[2]!.toLowerCase()];
   if (month == null) return null;
@@ -318,16 +319,12 @@ class RssFeedClient implements FeedFetcher {
         'If-Modified-Since': ?lastModified,
       });
     final response = await _http.send(request);
-    if (response.statusCode != 200) {
+    final status = response.statusCode;
+    if (status != 200) {
       // The body is not read: drop it, and the connection.
       await response.stream.listen(null).cancel();
-    }
-    if (response.statusCode == 304) return const FeedNotModified();
-    if (response.statusCode != 200) {
-      throw FeedException(
-        'Could not load feed (${response.statusCode})',
-        statusCode: response.statusCode,
-      );
+      if (status == 304) return const FeedNotModified();
+      throw FeedException('Could not load feed ($status)', statusCode: status);
     }
     // Off the UI's isolate: a long-running show's feed is megabytes of XML.
     // Feeds are almost always UTF-8, but servers often omit the charset.
