@@ -27,9 +27,8 @@ Read the file of a subject before you change it; update it with the code.
 
 ## Rules
 
-- Tool versions come from `mise.toml` only (local and CI): to upgrade
-  Flutter, change it there, then run `mise lock --platform linux-x64`: the
-  CI installs only the versions of `mise.lock`.
+- To upgrade Flutter, change `mise.toml`, then run
+  `mise lock --platform linux-x64`.
 - Build the APK with `mise run local:deploy-apk` only: it sets the version
   from git. It also installs the APK on the phone when one is ready: run it
   only when the user asks for an install.
@@ -44,10 +43,6 @@ Read the file of a subject before you change it; update it with the code.
 - Releases: a tag `v<version>` (minor for features, patch for fixes), then
   `mise run local:create-release` (releases file of `design/`). Tag, push and
   release only when the user asks.
-- `dependencies-github-agentic-workflow.md` is the source of its
-  `.lock.yml`: change the `.md`, then run
-  `gh aw compile dependencies-github-agentic-workflow`. Never edit the
-  `.lock.yml`.
 
 ## Memory
 
@@ -55,7 +50,6 @@ Read the file of a subject before you change it; update it with the code.
 
 ## Conventions
 
-- Tests next to each change; `flutter analyze` must stay clean.
 - No `else` at all, stricter than the Hardening rule: also not in an `if`
   that gives a value. Use a guard clause, a conditional expression or a
   `switch`. Comments say "or" or "if not". Generated code is excluded.
