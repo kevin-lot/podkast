@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/podcast.dart';
 import 'formatting.dart';
 
+final _www = RegExp(r'^www\.');
+
 /// The feed's host, without `www.`.
-String feedHost(Uri feedUrl) =>
-    feedUrl.host.replaceFirst(RegExp('^www\\.'), '');
+String feedHost(Uri feedUrl) => feedUrl.host.replaceFirst(_www, '');
 
 /// What tells apart a show listed under many feeds. For example:
 /// "91 episodes · 25 Nov 2026 · host" (count, last episode, feed host).

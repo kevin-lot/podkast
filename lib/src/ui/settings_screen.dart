@@ -2,7 +2,7 @@
 /// the subscriptions as OPML, the backup, and the podcasts folder.
 library;
 
-import 'dart:io' show FileSystemException;
+import 'dart:io' show File, FileSystemException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,10 +27,7 @@ Future<void> _backUp(BuildContext context, WidgetRef ref) async {
   try {
     final folder = await ref.read(exportFolderProvider)();
     final file = await backups.export(folder);
-    final name = file.uri.pathSegments.last;
-    result = SnackBar(
-      content: Text('Backed up to ${folderName(folder)}/$name.'),
-    );
+    result = SnackBar(content: Text('Backed up to ${_savedAt(folder, file)}.'));
   } on Exception catch (e) {
     result = SnackBar(content: Text('Backup failed: $e'));
   }
@@ -38,6 +35,8 @@ Future<void> _backUp(BuildContext context, WidgetRef ref) async {
     ..hideCurrentSnackBar()
     ..showSnackBar(result);
 }
+
+String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
 
 Future<void> _export(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
@@ -52,11 +51,10 @@ Future<void> _export(BuildContext context, WidgetRef ref) async {
   try {
     final folder = await ref.read(exportFolderProvider)();
     final file = await exportSubscriptions(subscriptions, folder);
-    final name = file.uri.pathSegments.last;
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          '${_podcasts(count)} exported to ${folderName(folder)}/$name.',
+          '${_podcasts(count)} exported to ${_savedAt(folder, file)}.',
         ),
       ),
     );
@@ -155,6 +153,10 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
   await ref.read(appExitProvider)();
 }
 
+/// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.
+String _savedAt(String folder, File file) =>
+    '${folderName(folder)}/${file.uri.pathSegments.last}';
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -164,7 +166,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
-    final done = all.where((d) => d.isDone).toList();
+    final doneCount = all.where((d) => d.isDone).length;
     final folder = ref.watch(localFolderProvider).folder;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -175,10 +177,10 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.download_for_offline_outlined),
             onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
             subtitle: Text(
-              done.isEmpty
+              doneCount == 0
                   ? 'Nothing downloaded'
-                  : '${done.length} episode${done.length == 1 ? '' : 's'}'
-                        ' · ${formatBytes(bytesOnDisk)} on this device',
+                  : '${_episodes(doneCount)} · ${formatBytes(bytesOnDisk)} '
+                        'on this device',
             ),
             title: const Text('Downloads'),
           ),

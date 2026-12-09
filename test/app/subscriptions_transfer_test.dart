@@ -53,6 +53,21 @@ void main() {
     );
   });
 
+  testWidgets('export names the folder and the file', (tester) async {
+    await pumpApp(tester, exportFolder: () async => download.path);
+    await openDartWeekly(tester); // Subscribes.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await openSettings(tester);
+    await tester.tap(find.text('Export subscriptions'));
+    await settleIo(tester, find.textContaining('exported to'));
+
+    final folder = download.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+    final name = download.listSync().single.uri.pathSegments.last;
+    expect(find.text('1 podcast exported to $folder/$name.'), findsOneWidget);
+  });
+
   testWidgets('nothing to export without subscriptions', (tester) async {
     await pumpApp(tester, exportFolder: () async => download.path);
     await openSettings(tester);

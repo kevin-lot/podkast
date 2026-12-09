@@ -4,6 +4,7 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/models/podcast.dart';
 
 import '../support/app_harness.dart';
@@ -91,7 +92,50 @@ void main() {
     expect(directory.trendingCalls, 1);
   });
 
+  testWidgets('Trending that fails says so, and Retry asks again', (
+    tester,
+  ) async {
+    final directory = FakeDirectory()..offline = true;
+    await pumpApp(tester, directory: directory);
+    await openFindPodcasts(tester);
+    expect(find.text('Could not reach the podcast directory.'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off), findsOneWidget);
+
+    directory.offline = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trending Show'), findsOneWidget);
+    expect(directory.trendingCalls, 2);
+  });
+
   group('search', () {
+    testWidgets('a failed search tells why, and Retry searches again', (
+      tester,
+    ) async {
+      final directory = _FailingSearch(
+        const PodcastIndexException('No key.', statusCode: 401),
+      );
+      await pumpApp(tester, directory: directory);
+      await openFindPodcasts(tester);
+      await tester.enterText(find.byType(SearchBar), 'dart');
+      await waitForSearch(tester);
+      expect(
+        find.text('Podcast Index rejected the API credentials.'),
+        findsOneWidget,
+      );
+
+      directory.error = const PodcastIndexException('No key.');
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('No key.'), findsOneWidget);
+      expect(directory.searches, ['dart', 'dart']);
+
+      directory.error = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dart Weekly'), findsOneWidget);
+    });
+
     testWidgets('fast typing sends a single request', (tester) async {
       final directory = FakeDirectory();
       await pumpApp(tester, directory: directory);
@@ -119,4 +163,19 @@ void main() {
       expect(find.text('Trending'), findsOneWidget);
     });
   });
+}
+
+/// Each search fails with [error], while it is set.
+class _FailingSearch extends FakeDirectory {
+  _FailingSearch(this.error);
+
+  Object? error;
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    final error = this.error;
+    if (error == null) return super.search(term, max: max);
+    searches.add(term);
+    throw error;
+  }
 }

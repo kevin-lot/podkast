@@ -142,6 +142,32 @@ void main() {
       expect(find.text('1 episode · 1 KB on this device'), findsOneWidget);
     });
 
+    testWidgets('delete all asks first, and deletes nothing on cancel', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester, downloadClient: okServer);
+      await downloadInRealTime(tester, app.downloads, nullSafetyEpisode);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 episode · 1 KB on this device'), findsOneWidget);
+      await tester.tap(find.text('Downloads'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Delete all'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 episode, 1 KB.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(app.downloads.all, hasLength(1));
+
+      await tester.tap(find.text('Delete all'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete all'));
+      await settleIo(tester, () => app.downloads.all.isEmpty);
+      expect(app.downloads.all, isEmpty);
+      expect(find.textContaining('No downloads.'), findsOneWidget);
+    });
+
     testWidgets('unsubscribing deletes downloads, after confirmation', (
       tester,
     ) async {
