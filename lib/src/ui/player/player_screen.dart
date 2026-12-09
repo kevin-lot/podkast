@@ -45,14 +45,18 @@ class PlayerScreen extends ConsumerStatefulWidget {
   final Animation<double>? sheet;
 
   /// The sheet of the player; a [controller] moves it (see [slideUpRoute]).
+  /// In landscape, it comes from the side player, on the left.
   static Route<void> route(
     BuildContext context, {
     AnimationController? controller,
-  }) => slideUpRoute(
-    context,
-    (_) => const NowPlayingColors(child: PlayerScreen()),
-    controller: controller,
-  );
+  }) {
+    Widget player(BuildContext _) =>
+        const NowPlayingColors(child: PlayerScreen());
+    if (controller == null && PlayerDock.of(context) == PlayerDock.side) {
+      return slideInRoute(context, player);
+    }
+    return slideUpRoute(context, player, controller: controller);
+  }
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
@@ -128,8 +132,8 @@ class _ArtworkWithControls extends ConsumerWidget {
   }
 }
 
-/// The artwork grows from the top of the sheet as it rises. So it shows while
-/// the finger drags the mini player up.
+/// The artwork grows as its route opens: a sheet, or a page from the left.
+/// So it shows while the finger drags the mini player up.
 class _GrowsWithSheet extends StatelessWidget {
   const _GrowsWithSheet({required this.child, required this.sheet});
 

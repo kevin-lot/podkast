@@ -371,6 +371,172 @@ void main() {
       expect(tester.getBottomLeft(cast).dy, lessThanOrEqualTo(400));
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('the full player comes from the left; a swipe left closes it', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+      final art = find.descendant(matching: find.byType(Artwork), of: player);
+      Future<void> open() async {
+        await tester.tap(find.byType(SidePlayer));
+        await settle(tester);
+      }
+
+      await tester.tap(find.byType(SidePlayer));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // On its way in: from the left, not from below.
+      expect(tester.getTopLeft(player).dx, lessThan(0));
+      expect(tester.getTopLeft(player).dy, 0);
+      await settle(tester);
+      expect(tester.getTopLeft(player), Offset.zero);
+
+      // A slow swipe of less than half the width: the player comes back.
+      await tester.timedDrag(art, const Offset(-300, 0), Durations.long4);
+      await settle(tester);
+      expect(tester.getTopLeft(player), Offset.zero);
+
+      // A slow swipe of more than half the width closes it.
+      await tester.timedDrag(art, const Offset(-600, 0), Durations.extralong4);
+      await settle(tester);
+      expect(player, findsNothing);
+      expect(find.byType(SidePlayer), findsOneWidget);
+
+      await open();
+      await tester.fling(art, const Offset(-200, 0), 1500);
+      await settle(tester);
+      expect(player, findsNothing);
+
+      // The seek bar keeps its own swipes.
+      await open();
+      await tester.drag(
+        find.descendant(matching: find.byType(Slider), of: player),
+        const Offset(-200, 0),
+      );
+      await settle(tester);
+      expect(tester.getTopLeft(player), Offset.zero);
+
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(player, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the phone turned with the player from the left open: a '
+        'swipe left still closes it', (tester) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      await tester.tap(find.byType(SidePlayer));
+      await settle(tester);
+
+      tester.view.physicalSize = const Size(400, 900);
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+      expect(tester.getTopLeft(player), Offset.zero);
+      await tester.fling(
+        find.descendant(matching: find.byType(Artwork), of: player),
+        const Offset(-200, 0),
+        1500,
+      );
+      await settle(tester);
+      expect(player, findsNothing);
+      expect(find.byType(MiniPlayer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a swipe while the player comes in: it does not jump', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+
+      await tester.tap(find.byType(SidePlayer));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final before = tester.getTopLeft(player).dx;
+      final finger = await tester.startGesture(const Offset(700, 200));
+      await finger.moveBy(const Offset(-30, 0));
+      await tester.pump();
+      expect(
+        tester.getTopLeft(player).dx,
+        inInclusiveRange(before - 31, before),
+      );
+      await finger.up();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final animated in [true, false]) {
+      testWidgets('the player empties during a swipe: it closes, and the '
+          'swipe ends (animations: $animated)', (tester) async {
+        phoneOnItsSide(tester);
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: !animated);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final app = await pumpApp(tester);
+        await openDartWeekly(tester);
+        await tester.tap(find.text('Null safety deep dive'));
+        await settle(tester);
+        await tester.tap(find.byType(SidePlayer));
+        await settle(tester);
+
+        final finger = await tester.startGesture(const Offset(700, 200));
+        await finger.moveBy(const Offset(-40, 0));
+        await tester.pump();
+        app.playback.nowPlaying.value = null;
+        await tester.pump();
+        await finger.moveBy(const Offset(40, 0));
+        await tester.pump();
+        await finger.up();
+        await settle(tester);
+        expect(find.byType(PlayerScreen), findsNothing);
+        expect(
+          tester
+              .state<NavigatorState>(find.byType(Navigator).first)
+              .userGestureInProgress,
+          isFalse,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the player from the left: at once without animations, and '
+        'it closes when it empties', (tester) async {
+      phoneOnItsSide(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+
+      await tester.tap(find.byType(SidePlayer));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(PlayerScreen)), Offset.zero);
+
+      app.playback.nowPlaying.value = null;
+      await settle(tester);
+      expect(find.byType(PlayerScreen), findsNothing);
+      expect(find.text('Nothing playing'), findsOneWidget);
+    });
   });
 
   testWidgets('the artwork rests in pause; the thumb glides on +10 s', (
