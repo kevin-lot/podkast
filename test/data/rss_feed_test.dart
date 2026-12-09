@@ -332,5 +332,19 @@ void main() {
         throwsA(isA<FeedException>()),
       );
     });
+
+    test('an HTTP error keeps its status code, and is not a 304', () async {
+      final client = RssFeedClient(
+        httpClient: MockClient((_) async => http.Response('<rss/>', 500)),
+      );
+      await expectLater(
+        client.fetchFeed(_feedUrl, etag: '"v1"'),
+        throwsA(
+          isA<FeedException>()
+              .having((e) => e.statusCode, 'statusCode', 500)
+              .having((e) => e.message, 'message', contains('500')),
+        ),
+      );
+    });
   });
 }

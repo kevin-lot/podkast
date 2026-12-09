@@ -8,6 +8,8 @@ final _audioExtension = RegExp(
   caseSensitive: false,
 );
 
+final _hostName = RegExp(r'^([a-z0-9-]+\.)+[a-z]{2,}$', caseSensitive: false);
+
 /// The host of [audioUrl], without `www.`. Measurement redirects (podtrac,
 /// chtbl) carry the real host in their path: it is read there.
 String audioHost(Uri audioUrl) {
@@ -45,8 +47,4 @@ List<({String host, int episodes})> audioHosts(Iterable<Episode> episodes) {
 
 /// `media.example.com`, not `redirect.mp3` nor `track`.
 bool _isHostName(String segment) =>
-    RegExp(
-      r'^([a-z0-9-]+\.)+[a-z]{2,}$',
-      caseSensitive: false,
-    ).hasMatch(segment) &&
-    !_audioExtension.hasMatch(segment);
+    _hostName.hasMatch(segment) && !_audioExtension.hasMatch(segment);
