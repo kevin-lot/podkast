@@ -4,6 +4,11 @@ String? _nonEmpty(Object? value) {
   return trimmed.isEmpty ? null : trimmed;
 }
 
+int? _positive(Object? value) => switch (value) {
+  final int number when number > 0 => number,
+  _ => null,
+};
+
 Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;
 
 /// A podcast directory a search result came from.
@@ -44,35 +49,25 @@ class Podcast {
   );
 
   /// Builds a [Podcast] from a Podcast Index `feed` object.
-  factory Podcast.fromPodcastIndex(Map<String, dynamic> json) {
-    final artwork = _nonEmpty(json['artwork']) ?? _nonEmpty(json['image']);
-    return Podcast(
-      artworkUrl: artwork == null ? null : Uri.tryParse(artwork),
-      author: _nonEmpty(json['author']) ?? _nonEmpty(json['ownerName']),
-      description: _nonEmpty(json['description']),
-      episodeCount: switch (json['episodeCount']) {
-        final int count when count > 0 => count,
-        _ => null,
-      },
-      feedUrl: Uri.parse(json['url'] as String),
-      foundBy: const {DirectorySource.podcastIndex},
-      id: json['id'] as int?,
-      itunesId: switch (json['itunesId']) {
-        final int id when id > 0 => id,
-        _ => null,
-      },
-      lastEpisodeAt: switch (json['newestItemPubdate']) {
-        final int seconds when seconds > 0 =>
-          DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
-        _ => null,
-      },
-      link: switch (_nonEmpty(json['link'])) {
-        final String link => Uri.tryParse(link),
-        null => null,
-      },
-      title: _nonEmpty(json['title']) ?? 'Untitled podcast',
-    );
-  }
+  factory Podcast.fromPodcastIndex(Map<String, dynamic> json) => Podcast(
+    artworkUrl: _uri(_nonEmpty(json['artwork']) ?? _nonEmpty(json['image'])),
+    author: _nonEmpty(json['author']) ?? _nonEmpty(json['ownerName']),
+    description: _nonEmpty(json['description']),
+    episodeCount: _positive(json['episodeCount']),
+    feedUrl: Uri.parse(json['url'] as String),
+    foundBy: const {DirectorySource.podcastIndex},
+    id: json['id'] as int?,
+    itunesId: _positive(json['itunesId']),
+    lastEpisodeAt: switch (json['newestItemPubdate']) {
+      final int seconds when seconds > 0 => DateTime.fromMillisecondsSinceEpoch(
+        seconds * 1000,
+        isUtc: true,
+      ),
+      _ => null,
+    },
+    link: _uri(_nonEmpty(json['link'])),
+    title: _nonEmpty(json['title']) ?? 'Untitled podcast',
+  );
 
   final Uri? artworkUrl;
   final String? author;
@@ -105,21 +100,15 @@ class Podcast {
   static Podcast? fromItunes(Map<String, dynamic> json) {
     final feed = _uri(_nonEmpty(json['feedUrl']));
     if (feed == null || !feed.hasScheme) return null;
-    final artwork =
-        _nonEmpty(json['artworkUrl600']) ?? _nonEmpty(json['artworkUrl100']);
     return Podcast(
-      artworkUrl: artwork == null ? null : Uri.tryParse(artwork),
+      artworkUrl: _uri(
+        _nonEmpty(json['artworkUrl600']) ?? _nonEmpty(json['artworkUrl100']),
+      ),
       author: _nonEmpty(json['artistName']),
-      episodeCount: switch (json['trackCount']) {
-        final int count when count > 0 => count,
-        _ => null,
-      },
+      episodeCount: _positive(json['trackCount']),
       feedUrl: feed,
       foundBy: const {DirectorySource.apple},
-      itunesId: switch (json['collectionId']) {
-        final int id when id > 0 => id,
-        _ => null,
-      },
+      itunesId: _positive(json['collectionId']),
       lastEpisodeAt: switch (json['releaseDate']) {
         final String date => DateTime.tryParse(date),
         _ => null,

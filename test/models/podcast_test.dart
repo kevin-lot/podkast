@@ -1,0 +1,67 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/models/podcast.dart';
+
+void main() {
+  group('fromPodcastIndex', () {
+    test('keeps positive counts and ids, and the link', () {
+      final podcast = Podcast.fromPodcastIndex({
+        'artwork': 'https://x/art.png',
+        'episodeCount': 3,
+        'itunesId': 42,
+        'link': ' https://x/site ',
+        'title': 'T',
+        'url': 'https://x/f.xml',
+      });
+      expect(podcast.artworkUrl, Uri.parse('https://x/art.png'));
+      expect(podcast.episodeCount, 3);
+      expect(podcast.itunesId, 42);
+      expect(podcast.link, Uri.parse('https://x/site'));
+    });
+
+    test('drops zero, negative or other counts and ids, and empty texts', () {
+      for (final (count, id) in [(0, 0), (-1, -5), ('3', '42')]) {
+        final podcast = Podcast.fromPodcastIndex({
+          'artwork': ' ',
+          'episodeCount': count,
+          'image': '',
+          'itunesId': id,
+          'link': '',
+          'url': 'https://x/f.xml',
+        });
+        expect(podcast.artworkUrl, isNull);
+        expect(podcast.episodeCount, isNull, reason: '$count');
+        expect(podcast.itunesId, isNull, reason: '$id');
+        expect(podcast.link, isNull);
+        expect(podcast.title, 'Untitled podcast');
+      }
+    });
+  });
+
+  group('fromItunes', () {
+    Map<String, dynamic> result(Object? count, Object? id) => {
+      'collectionId': id,
+      'feedUrl': 'https://x/f.xml',
+      'trackCount': count,
+    };
+
+    test('keeps positive counts and ids, and the small artwork', () {
+      final podcast = Podcast.fromItunes({
+        ...result(3, 42),
+        'artworkUrl100': 'https://x/100.jpg',
+        'artworkUrl600': '',
+      })!;
+      expect(podcast.artworkUrl, Uri.parse('https://x/100.jpg'));
+      expect(podcast.episodeCount, 3);
+      expect(podcast.itunesId, 42);
+    });
+
+    test('drops zero, negative or other counts and ids', () {
+      for (final (count, id) in [(0, 0), (-1, -5), ('3', '42')]) {
+        final podcast = Podcast.fromItunes(result(count, id))!;
+        expect(podcast.artworkUrl, isNull);
+        expect(podcast.episodeCount, isNull, reason: '$count');
+        expect(podcast.itunesId, isNull, reason: '$id');
+      }
+    });
+  });
+}
