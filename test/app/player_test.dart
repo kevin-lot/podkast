@@ -483,12 +483,23 @@ void main() {
       expect(next.colorScheme.surface, isNot(podcast.colorScheme.surface));
       expect(tester.widget<Material>(frame).color, next.colorScheme.surface);
 
-      // TalkBack: a tap on the handle closes the player.
+      // TalkBack: under "Up next", the handle does not close "Up next".
       final dismiss = find.descendant(
         matching: find.bySemanticsLabel('Dismiss'),
         of: frame,
       );
-      tester.widget<Semantics>(dismiss).properties.onTap!();
+      void tapHandle() => tester.widget<Semantics>(dismiss).properties.onTap!();
+      await tester.tap(find.byType(QueueButton));
+      await settle(tester);
+      tapHandle();
+      await settle(tester);
+      expect(find.byType(QueueScreen), findsOneWidget);
+      expect(player, findsOneWidget);
+
+      // On top, a tap on the handle closes the player.
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      tapHandle();
       await settle(tester);
       expect(player, findsNothing);
 

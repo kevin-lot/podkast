@@ -25,18 +25,18 @@ back.
   - a gap of 24 px stays between the sheet and the right edge of the screen;
   - the screen under it is darker. A tap on that screen closes the sheet.
 - The downloads screen opens the full player in the same way.
-- A swipe to the left closes the page. The page follows the finger.
+- A swipe to the left closes the sheet. The sheet follows the finger.
 
 | Release of the swipe | Result |
 | --- | --- |
-| Faster than 700 px/s to the left | The page closes |
-| Faster than 700 px/s to the right | The page comes back |
-| Slow, less than half of the width | The page comes back |
-| Slow, more than half of the width | The page closes |
+| Faster than 700 px/s to the left | The sheet closes |
+| Faster than 700 px/s to the right | The sheet comes back |
+| Slow, less than half of the width | The sheet comes back |
+| Slow, more than half of the width | The sheet closes |
 
 - The seek bar keeps its horizontal swipes: a swipe on it seeks.
-- The back button closes the page.
-- The page closes when nothing is left to play, as the sheet does.
+- The back button closes the sheet.
+- The sheet closes when nothing is left to play, as the bottom sheet does.
 
 ### Both
 - One theme (`sheetTheme`) gives the corners and the size of the handle to
