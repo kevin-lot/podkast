@@ -21,10 +21,6 @@ network:
     - defaults
     # git submodule update: the agent fetches tools/hardening after its merge of main.
     - github.com
-    # Gradle, its plugins and Maven Central: the ktlint rule set of Hardening.
-    - java
-    # The Gradle distribution: services.gradle.org redirects to a GitHub release.
-    - release-assets.githubusercontent.com
 on:
   # Each Monday, and by hand. gh aw chooses a fixed time of the day for this repository.
   schedule: weekly on monday
@@ -59,16 +55,7 @@ safe-outputs:
     required-title-prefix: "build(deps): "
     target: "*"
     title: false
-sandbox:
-  agent:
-    # Gradle builds the ktlint rule set of Hardening there: the sandbox gives a read-only home.
-    # The home of a GitHub-hosted runner.
-    mounts:
-      - /home/runner/.gradle:/home/runner/.gradle:rw
 steps:
-  # A bind mount needs its folder: Docker creates a missing one for root only.
-  - name: Gradle home
-    run: mkdir --parents /home/runner/.gradle
   - name: System packages
     run: |
       sudo apt-get --quiet=2 update

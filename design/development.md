@@ -18,7 +18,7 @@ dart run build_runner build -d --workspace
 GitHub Actions checks the workflows (actionlint), the shell scripts
 (shellcheck, shfmt), the generated code of each app (`build_runner` must
 change nothing) and the format, then runs `mise run hardening:check`
-(`dart analyze` on all the apps, ktlint and the repository rules) and the
+(`dart analyze` on all the apps and the repository rules) and the
 tests of each app on every push (`.github/workflows/ci.yml`). Locally, the
 same checks, at the root:
 
