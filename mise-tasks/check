@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check the code as the CI does: workflows and their security, shell, format, analyze, test"
+#MISE description="Check the code as the CI does: workflows and their security, shell, generated code, format, analyze, test"
 set -euo pipefail
 
 # A test that fails on purpose, and the message of its failure.
@@ -24,6 +24,21 @@ check_failed_test_ends() {
   echo "${failing_app_path} did not end with its own failure:" >&2
   tail --lines=40 "${log_path}" >&2
   rm --force "${log_path}"
+  exit 1
+}
+
+# The generated code must be the output of build_runner for the current
+# source. The check compares the working tree before and after the build, so
+# local changes do not make it fail.
+check_generated() {
+  local before
+  before="$(git status --porcelain && git diff)"
+  dart run build_runner build --delete-conflicting-outputs
+  if [[ "$(git status --porcelain && git diff)" == "${before}" ]]; then
+    return
+  fi
+  echo 'The generated code was not current: build_runner changed it.' >&2
+  git status --short >&2
   exit 1
 }
 
@@ -55,6 +70,7 @@ ends_with_own_failure() {
 main() {
   check_workflows
   check_shell
+  check_generated
   check_dart
   flutter test
   check_failed_test_ends

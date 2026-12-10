@@ -8,7 +8,8 @@ dart run build_runner build -d
 ```
 
 GitHub Actions checks the workflows (actionlint), the shell scripts
-(shellcheck, shfmt) and the format, then runs `mise run hardening:check`
+(shellcheck, shfmt), the generated code (`build_runner` must change
+nothing) and the format, then runs `mise run hardening:check`
 (`flutter analyze`, ktlint and the repository rules) and the tests on every
 push (`.github/workflows/ci.yml`). Locally, the same checks:
 
