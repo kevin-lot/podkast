@@ -12,21 +12,25 @@ import 'package:podkast/src/providers/services.dart';
 import '../support/fakes.dart';
 
 void main() {
-  late Completer<void> gate;
+  late _SlowSource source;
+  late _SlowTrending trending;
   late ProviderContainer container;
 
   setUp(() {
-    gate = Completer<void>();
+    source = _SlowSource();
+    trending = _SlowTrending();
     container = ProviderContainer(
       overrides: [
-        episodeSourceProvider(dartPodcast.feedUrl)
-            .overrideWithValue(_SlowSource(gate)),
-        trendingProvider.overrideWithValue(_SlowTrending(gate)),
+        episodeSourceProvider(dartPodcast.feedUrl).overrideWithValue(source),
+        trendingProvider.overrideWithValue(trending),
       ],
       retry: noRetry,
     );
   });
   tearDown(() => container.dispose());
+
+  FeedRefresh feedRefresh() =>
+      container.read(feedRefreshProvider(dartPodcast).notifier);
 
   // The page closes while the refresh runs: the provider is disposed.
   test(
@@ -36,13 +40,11 @@ void main() {
         feedRefreshProvider(dartPodcast),
         (_, _) {},
       );
-      final refreshing = container
-          .read(feedRefreshProvider(dartPodcast).notifier)
-          .refresh();
+      final refreshing = feedRefresh().refresh();
       page.close();
       await container.pump();
 
-      gate.complete();
+      source.calls.single.complete();
       await expectLater(refreshing, completes);
     },
   );
@@ -57,7 +59,7 @@ void main() {
       page.close();
       await container.pump();
 
-      gate.complete();
+      trending.calls.single.complete();
       await expectLater(refreshing, completes);
     },
   );
@@ -68,37 +70,64 @@ void main() {
       feedRefreshProvider(dartPodcast),
       (_, next) => seen.add(next),
     );
-    final refreshing = container
-        .read(feedRefreshProvider(dartPodcast).notifier)
-        .refresh();
-    gate.complete();
+    final refreshing = feedRefresh().refresh();
+    source.calls.single.complete();
     await refreshing;
     expect(seen, [isA<AsyncLoading<void>>(), isA<AsyncData<void>>()]);
   });
+
+  // For example, the refresh at open, then a pull to refresh.
+  test('of two refreshes, the newer one gives the result', () async {
+    container.listen(feedRefreshProvider(dartPodcast), (_, _) {});
+    final older = feedRefresh().refresh(force: false);
+    final newer = feedRefresh().refresh();
+    final [olderCall, newerCall] = source.calls;
+
+    newerCall.complete();
+    await newer;
+    olderCall.completeError(TimeoutException('Slow network'));
+    await older;
+    expect(
+      container.read(feedRefreshProvider(dartPodcast)),
+      isA<AsyncData<void>>(),
+    );
+  });
+
+  test('of two Trending refreshes, the newer one gives the result', () async {
+    container.listen(trendingRefreshProvider, (_, _) {});
+    final notifier = container.read(trendingRefreshProvider.notifier);
+    final older = notifier.refresh(force: false);
+    final newer = notifier.refresh();
+    final [olderCall, newerCall] = trending.calls;
+
+    newerCall.completeError(TimeoutException('Slow network'));
+    await newer;
+    olderCall.complete();
+    await older;
+    expect(container.read(trendingRefreshProvider), isA<AsyncError<void>>());
+  });
 }
 
-/// Each refresh waits for [gate].
+/// Each refresh waits for its own completer in [calls].
 class _SlowSource implements EpisodeSource {
-  _SlowSource(this.gate);
-
-  final Completer<void> gate;
+  final calls = <Completer<void>>[];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<void> refresh(Podcast podcast, {bool force = false}) => gate.future;
+  Future<void> refresh(Podcast podcast, {bool force = false}) =>
+      (calls..add(Completer())).last.future;
 }
 
-/// Each refresh waits for [gate].
+/// Each refresh waits for its own completer in [calls].
 class _SlowTrending implements TrendingStore {
-  _SlowTrending(this.gate);
-
-  final Completer<void> gate;
+  final calls = <Completer<void>>[];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<void> refresh({bool force = false}) => gate.future;
+  Future<void> refresh({bool force = false}) =>
+      (calls..add(Completer())).last.future;
 }
