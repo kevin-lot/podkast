@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+#MISE description="Update the packages with the dependency agent (Claude), on the current branch, as the GitHub workflow does"
+set -euo pipefail
+
+# The steps are in .github/prompts/dependencies.md, also read by the GitHub
+# workflow. Here there is no sandbox: the agent works in this checkout with
+# your rights, but runs only the commands below. It commits and does not
+# push. Extra arguments go to claude, for example --model opus.
+
+readonly prompt_path='.github/prompts/dependencies.md'
+# The same as engine: in .github/workflows/dependencies-github-agentic-workflow.md.
+readonly effort='low'
+readonly model='claude-sonnet-5-5'
+# The commands of tools: in the workflow, and the git commands that the steps
+# need.
+readonly allowed_tools=(
+  'Bash(dart format:*)'
+  'Bash(dart run build_runner:*)'
+  'Bash(flutter pub:*)'
+  'Bash(git add:*)'
+  'Bash(git checkout:*)'
+  'Bash(git commit:*)'
+  'Bash(git diff:*)'
+  'Bash(git log:*)'
+  'Bash(git status:*)'
+  'Bash(mise run audit)'
+  'Bash(mise run check)'
+  'Edit'
+  'Glob'
+  'Grep'
+  'Read'
+  'Write'
+)
+
+# The start of the prompt, before the shared steps.
+readonly prompt_start='Work on the current branch: never change the branch and never push.'
+# The end of the prompt, after the shared steps.
+readonly prompt_end='If you made commits, give the text of step 4 as your last answer.'
+
+# The agent commits: its commits must not go on main or mix with local changes.
+check_branch() {
+  if [[ "$(git branch --show-current)" == 'main' ]]; then
+    echo 'Run this task on a branch, in a worktree: never on main.' >&2
+    exit 1
+  fi
+  if [[ -n "$(git status --porcelain)" ]]; then
+    echo 'Commit or remove your changes first: the agent commits.' >&2
+    exit 1
+  fi
+}
+
+main() {
+  check_branch
+  claude --print \
+    --add-dir "${HOME}/.pub-cache/hosted" \
+    --allowedTools "${allowed_tools[@]}" \
+    --effort "${effort}" \
+    --model "${model}" \
+    "$@" \
+    -- "$(printf '%s\n\n%s\n\n%s\n' "${prompt_start}" "$(<"${prompt_path}")" "${prompt_end}")"
+}
+
+main "$@"
