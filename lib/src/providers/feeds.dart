@@ -59,11 +59,13 @@ class FeedRefresh extends _$FeedRefresh {
   /// Reads the episodes again; without [force], only when stale.
   Future<void> refresh({bool force = true}) async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
+    final result = await AsyncValue.guard(
       () => ref
           .read(episodeSourceProvider(podcast.feedUrl))
           .refresh(podcast, force: force),
     );
+    // The page can close during the refresh: then nobody reads the result.
+    if (ref.mounted) state = result;
   }
 }
 
@@ -75,8 +77,9 @@ class TrendingRefresh extends _$TrendingRefresh {
 
   Future<void> refresh({bool force = true}) async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
+    final result = await AsyncValue.guard(
       () => ref.read(trendingProvider).refresh(force: force),
     );
+    if (ref.mounted) state = result;
   }
 }
