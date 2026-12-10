@@ -2,11 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// The frame of the sheets, from the bottom and from the left: the corners,
-/// the handle and the barrier. Their colours come from the colour scheme.
+/// The frame of the sheets, from the bottom and from the left: the corners
+/// and the handle. Their colours come from the colour scheme.
 const sheetTheme = BottomSheetThemeData(
   dragHandleSize: Size(32, 4),
-  modalBarrierColor: Colors.black54,
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
   ),
@@ -31,11 +30,17 @@ void closeSlideUps(BuildContext context) {
 /// side player is (landscape). A swipe to the left closes it.
 Route<void> slideInRoute(BuildContext context, WidgetBuilder builder) =>
     _SlideInRoute(
+      // The default of a bottom sheet route, as for [slideUpRoute].
       barrierColor:
           Theme.of(context).bottomSheetTheme.modalBarrierColor ??
-          sheetTheme.modalBarrierColor,
+          Colors.black54,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       builder: builder,
+      // The colours of the caller, as a bottom sheet keeps them.
+      themes: InheritedTheme.capture(
+        from: context,
+        to: Navigator.of(context).context,
+      ),
       transitionDuration: motionDuration(context, _SlideInRoute.duration),
     );
 
@@ -53,7 +58,6 @@ Route<void> slideUpRoute(
   constraints: const BoxConstraints(),
   enableDrag: true,
   isScrollControlled: true,
-  modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
   sheetAnimationStyle: animationsOff(context)
       ? AnimationStyle.noAnimation
       : null,
@@ -200,6 +204,7 @@ class _SlideInRoute extends PageRoute<void> {
     required this.barrierColor,
     required this.barrierLabel,
     required this.builder,
+    required this.themes,
     required this.transitionDuration,
   });
 
@@ -226,6 +231,8 @@ class _SlideInRoute extends PageRoute<void> {
 
   final WidgetBuilder builder;
 
+  final CapturedThemes themes;
+
   @override
   final Duration transitionDuration;
 
@@ -243,7 +250,36 @@ class _SlideInRoute extends PageRoute<void> {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
+  ) => themes.wrap(Builder(builder: _frame));
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
   ) {
+    // Linear under the finger, so the page does not lag behind it.
+    final moves = navigator?.userGestureInProgress ?? false
+        ? animation
+        : animation.drive(CurveTween(curve: _curve));
+    return SlideTransition(position: moves.drive(_fromLeft), child: child);
+  }
+
+  @override
+  void dispose() {
+    // Removed during a swipe: the end of the drag never comes.
+    if (_dragging) navigator?.didStopUserGesture();
+    super.dispose();
+  }
+
+  void _drag(DragUpdateDetails details, double width) {
+    // Closed by the app during the swipe: its exit animation goes on.
+    if (!_dragging || !isCurrent) return;
+    controller!.value += details.primaryDelta! / width;
+  }
+
+  Widget _frame(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final theme = Theme.of(context);
     final sheet = theme.bottomSheetTheme;
@@ -275,7 +311,10 @@ class _SlideInRoute extends PageRoute<void> {
               _SideHandle(
                 color:
                     sheet.dragHandleColor ?? theme.colorScheme.onSurfaceVariant,
-                onTap: () => navigator?.pop(),
+                // Only this sheet: not "Up next" or a menu above it.
+                onTap: () {
+                  if (isCurrent) navigator?.pop();
+                },
                 // Turned a quarter: tall and thin.
                 size: Size(handle.height, handle.width),
               ),
@@ -284,33 +323,6 @@ class _SlideInRoute extends PageRoute<void> {
         ),
       ),
     );
-  }
-
-  @override
-  Widget buildTransitions(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    // Linear under the finger, so the page does not lag behind it.
-    final moves = navigator?.userGestureInProgress ?? false
-        ? animation
-        : animation.drive(CurveTween(curve: _curve));
-    return SlideTransition(position: moves.drive(_fromLeft), child: child);
-  }
-
-  @override
-  void dispose() {
-    // Removed during a swipe: the end of the drag never comes.
-    if (_dragging) navigator?.didStopUserGesture();
-    super.dispose();
-  }
-
-  void _drag(DragUpdateDetails details, double width) {
-    // Closed by the app during the swipe: its exit animation goes on.
-    if (!_dragging || !isCurrent) return;
-    controller!.value += details.primaryDelta! / width;
   }
 
   void _grab() {
@@ -362,7 +374,6 @@ class _SlideUpRoute extends ModalBottomSheetRoute<void> {
     super.backgroundColor,
     super.constraints,
     super.enableDrag,
-    super.modalBarrierColor,
     super.sheetAnimationStyle,
     super.showDragHandle,
     super.transitionAnimationController,

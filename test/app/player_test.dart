@@ -5,7 +5,6 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/artwork.dart';
-import 'package:podkast/src/ui/common.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
@@ -465,8 +464,14 @@ void main() {
         tester
             .widgetList<ModalBarrier>(find.byType(ModalBarrier))
             .map((barrier) => barrier.color),
-        contains(sheetTheme.modalBarrierColor),
+        contains(Colors.black54),
       );
+      // The colours of the podcast, as the side player has them: no strip
+      // of another colour beside the player.
+      final podcast = Theme.of(tester.element(find.byType(SidePlayer)));
+      final app = Theme.of(tester.element(find.byType(PodcastScreen)));
+      expect(podcast.colorScheme.surface, isNot(app.colorScheme.surface));
+      expect(tester.widget<Material>(frame).color, podcast.colorScheme.surface);
 
       // TalkBack: a tap on the handle closes the player.
       final dismiss = find.descendant(

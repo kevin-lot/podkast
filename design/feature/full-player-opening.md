@@ -39,9 +39,10 @@ back.
 - The page closes when nothing is left to play, as the sheet does.
 
 ### Both
-- One theme (`sheetTheme`) gives the corners, the size of the handle and the
-  colour of the barrier to the two sheets. The colours of the sheet and of
-  the handle come from the colour scheme.
+- One theme (`sheetTheme`) gives the corners and the size of the handle to
+  the two sheets. The barrier is the default of a bottom sheet route.
+- The colours of the sheet and of the handle come from the colour scheme of
+  the caller: the podcast colours of the mini player or of the side player.
 - Without animations (Android setting), the player opens at once.
 - The route stays the same when the phone turns: a sheet stays a sheet.
 
