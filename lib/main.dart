@@ -80,6 +80,8 @@ Future<void> main() async {
   final sounds = PodcastSoundStore(settings);
   await sounds.load();
   final cache = await getApplicationCacheDirectory();
+  // The archive saves covers here, and the scan reads them.
+  final covers = '${support.path}/covers';
   // Downloaded episodes play from their file, so they work offline.
   Uri audioUriFor(Podcast podcast, Episode episode) =>
       downloads.localFileFor(podcast, episode) ?? episode.audioUrl;
@@ -100,7 +102,7 @@ Future<void> main() async {
     permission: AndroidAudioFilesPermission(),
     scanner: LocalScanner(
       artworkCachePath: '${cache.path}/artwork',
-      savedCoversPath: '${support.path}/covers',
+      savedCoversPath: covers,
     ),
   );
   // Shows the stored shows, then scans in the background, and again on
@@ -143,7 +145,7 @@ Future<void> main() async {
         ),
         archiveProvider.overrideWithValue(
           PodcastArchive(
-            coversDirectory: '${support.path}/covers',
+            coversDirectory: covers,
             downloads: downloads,
             tempDirectory: '${cache.path}/archive',
           ),
@@ -170,6 +172,12 @@ Future<void> main() async {
   );
 }
 
+ThemeData _theme(Brightness brightness) => ThemeData(
+  colorScheme: .fromSeed(brightness: brightness, seedColor: Colors.deepPurple),
+  pageTransitionsTheme: pageTransitions,
+  tooltipTheme: tooltips,
+);
+
 /// Takes the files deleted from the podcasts folder out of the queue.
 Future<void> _unqueue(Playback playback, Set<Uri> audioUrls) async {
   final queued = playback.upNext.value;
@@ -187,17 +195,9 @@ class PodkastApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    darkTheme: ThemeData(
-      colorScheme: .fromSeed(brightness: .dark, seedColor: Colors.deepPurple),
-      pageTransitionsTheme: pageTransitions,
-      tooltipTheme: tooltips,
-    ),
+    darkTheme: _theme(.dark),
     home: const RootScreen(),
-    theme: ThemeData(
-      colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      pageTransitionsTheme: pageTransitions,
-      tooltipTheme: tooltips,
-    ),
+    theme: _theme(.light),
     title: 'Podkast',
   );
 }
