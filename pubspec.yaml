@@ -1,0 +1,10 @@
+# The pub workspace of the apps: one `flutter pub get` here gets the
+# packages of each app, with one pubspec.lock.
+name: workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - apps/podkast
