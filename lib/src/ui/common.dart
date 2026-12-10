@@ -26,23 +26,26 @@ void closeSlideUps(BuildContext context) {
   });
 }
 
-/// Opens a screen as a sheet that slides in from the left edge, where the
-/// side player is (landscape). A swipe to the left closes it.
-Route<void> slideInRoute(BuildContext context, WidgetBuilder builder) =>
-    _SlideInRoute(
-      // The default of a bottom sheet route, as for [slideUpRoute].
-      barrierColor:
-          Theme.of(context).bottomSheetTheme.modalBarrierColor ??
-          Colors.black54,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      builder: builder,
-      // The colours of the caller, as a bottom sheet keeps them.
-      themes: InheritedTheme.capture(
-        from: context,
-        to: Navigator.of(context).context,
-      ),
-      transitionDuration: motionDuration(context, _SlideInRoute.duration),
-    );
+/// A sheet from the left edge, where the side player is (landscape); a swipe
+/// left closes it. [colors] gives it live colours (e.g. the podcast's).
+Route<void> slideInRoute(
+  BuildContext context,
+  WidgetBuilder builder, {
+  Widget Function(Widget child)? colors,
+}) => _SlideInRoute(
+  // The default of a bottom sheet route, as for [slideUpRoute].
+  barrierColor:
+      Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54,
+  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+  builder: builder,
+  colors: colors,
+  // The colours of the caller, as a bottom sheet keeps them.
+  themes: InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context).context,
+  ),
+  transitionDuration: motionDuration(context, _SlideInRoute.duration),
+);
 
 /// Opens a screen as a full-height sheet that slides up. A [controller] lets
 /// the mini player move it; the route disposes of it.
@@ -204,6 +207,7 @@ class _SlideInRoute extends PageRoute<void> {
     required this.barrierColor,
     required this.barrierLabel,
     required this.builder,
+    required this.colors,
     required this.themes,
     required this.transitionDuration,
   });
@@ -231,6 +235,9 @@ class _SlideInRoute extends PageRoute<void> {
 
   final WidgetBuilder builder;
 
+  /// Around the frame too: its handle strip has the colours of the screen.
+  final Widget Function(Widget child)? colors;
+
   final CapturedThemes themes;
 
   @override
@@ -250,7 +257,10 @@ class _SlideInRoute extends PageRoute<void> {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-  ) => themes.wrap(Builder(builder: _frame));
+  ) {
+    final frame = Builder(builder: _frame);
+    return themes.wrap(colors?.call(frame) ?? frame);
+  }
 
   @override
   Widget buildTransitions(

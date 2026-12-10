@@ -4,6 +4,7 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
@@ -431,7 +432,7 @@ void main() {
       tester,
     ) async {
       phoneOnItsSide(tester);
-      await pumpApp(tester);
+      final app = await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
       await settle(tester);
@@ -469,9 +470,18 @@ void main() {
       // The colours of the podcast, as the side player has them: no strip
       // of another colour beside the player.
       final podcast = Theme.of(tester.element(find.byType(SidePlayer)));
-      final app = Theme.of(tester.element(find.byType(PodcastScreen)));
-      expect(podcast.colorScheme.surface, isNot(app.colorScheme.surface));
+      final screen = Theme.of(tester.element(find.byType(PodcastScreen)));
+      expect(podcast.colorScheme.surface, isNot(screen.colorScheme.surface));
       expect(tester.widget<Material>(frame).color, podcast.colorScheme.surface);
+      // The next episode is of another podcast: the frame follows the player.
+      app.playback.nowPlaying.value = NowPlaying(
+        episode: nullSafetyEpisode,
+        podcast: trendingPodcast,
+      );
+      await settle(tester);
+      final next = Theme.of(tester.element(find.byType(SidePlayer)));
+      expect(next.colorScheme.surface, isNot(podcast.colorScheme.surface));
+      expect(tester.widget<Material>(frame).color, next.colorScheme.surface);
 
       // TalkBack: a tap on the handle closes the player.
       final dismiss = find.descendant(

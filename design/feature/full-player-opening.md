@@ -43,6 +43,9 @@ back.
   the two sheets. The barrier is the default of a bottom sheet route.
 - The colours of the sheet and of the handle come from the colour scheme of
   the caller: the podcast colours of the mini player or of the side player.
+- In landscape, the frame has the live colours of the podcast that plays.
+  When the next episode is of another podcast, the frame changes with the
+  player. The bottom sheet keeps the colours of its opening.
 - Without animations (Android setting), the player opens at once.
 - The route stays the same when the phone turns: a sheet stays a sheet.
 
