@@ -53,30 +53,40 @@ Stream<List<Podcast>?> trendingPodcasts(Ref ref) =>
 /// done, or failed (e.g. offline: what's shown may be old).
 @riverpod
 class FeedRefresh extends _$FeedRefresh {
+  /// The number of refreshes started: only the newest one gives the result.
+  var _started = 0;
+
   @override
   AsyncValue<void>? build(Podcast podcast) => null;
 
   /// Reads the episodes again; without [force], only when stale.
   Future<void> refresh({bool force = true}) async {
+    final run = ++_started;
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
+    final result = await AsyncValue.guard(
       () => ref
           .read(episodeSourceProvider(podcast.feedUrl))
           .refresh(podcast, force: force),
     );
+    // The page can close during the refresh: then nobody reads the result.
+    if (ref.mounted && run == _started) state = result;
   }
 }
 
 /// The last refresh of "Trending" (see [FeedRefresh]).
 @riverpod
 class TrendingRefresh extends _$TrendingRefresh {
+  var _started = 0;
+
   @override
   AsyncValue<void>? build() => null;
 
   Future<void> refresh({bool force = true}) async {
+    final run = ++_started;
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
+    final result = await AsyncValue.guard(
       () => ref.read(trendingProvider).refresh(force: force),
     );
+    if (ref.mounted && run == _started) state = result;
   }
 }
