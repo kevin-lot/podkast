@@ -79,7 +79,7 @@ file. It is in `lib/src/local/id3_chapters.dart`, next to `mp3_duration.dart`.
 - An episode with chapters shows them in the full player. Without
   chapters, the player does not change.
 - A new chapter source goes into `PlayerChapters.load`, at its place in
-  the order. Update `design/feature/chapters.md`.
+  the order. Update `design/podkast/feature/chapters.md`.
 - A data change in `Episodes` from the feed also compares the chapters.
 - The chapters file follows the limits of the other downloads: `http` or
   `https` only, a timeout, at most 1 MB.

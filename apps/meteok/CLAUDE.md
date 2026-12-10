@@ -12,7 +12,8 @@ README of this folder (install on the phone). Don't copy them here.
 
 ## Design
 
-The design, the features and the decisions: [design/DESIGN.md](design/DESIGN.md).
+The design, the features and the decisions: `design/meteok/` of the root,
+listed in [design/DESIGN.md](../../design/DESIGN.md).
 Read the file of a subject before you change it; update it with the code.
 
 ## Rules

@@ -2,7 +2,7 @@ import '../models/podcast.dart';
 import 'podcast_index_client.dart';
 
 /// Search matches whole words, but while typing the last word is incomplete.
-/// So it also searches without it (design/feature/search.md).
+/// So it also searches without it (design/podkast/feature/search.md).
 class TypeaheadDirectory implements PodcastDirectory {
   TypeaheadDirectory(this._inner);
 

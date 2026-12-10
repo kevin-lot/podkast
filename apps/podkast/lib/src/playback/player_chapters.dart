@@ -1,5 +1,5 @@
 /// The chapters of the episode in the player, from the best of its sources.
-/// The order of the sources is in design/feature/chapters.md.
+/// The order of the sources is in design/podkast/feature/chapters.md.
 library;
 
 import 'dart:async';

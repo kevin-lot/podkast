@@ -1,7 +1,7 @@
 # Development of Podkast
 
 The checks, the dependencies and Hardening are the same for all the apps:
-`design/development.md` of the root. Run the commands of this file in
+[development.md](../development.md). Run the commands of this file in
 `apps/podkast`.
 
 Regenerate the drift and Riverpod code after a change of the database or a

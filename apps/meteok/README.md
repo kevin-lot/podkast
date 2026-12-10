@@ -5,7 +5,7 @@ personal app: built for my own devices only, not published in a store.
 
 For now, it shows only an empty screen.
 
-All the docs: [doc/DOC.md](doc/DOC.md).
+All the docs: [doc/DOC.md](../../doc/DOC.md) of the root.
 
 ## Install
 

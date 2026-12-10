@@ -2,5 +2,10 @@
 
 The docs for the people who use the apps.
 
-- [Podkast](../apps/podkast/doc/DOC.md): the podcast app.
-- [Meteok](../apps/meteok/doc/DOC.md): the weather app.
+## Podkast
+
+- [Features](podkast/features.md): what the app does, screen by screen.
+
+## Meteok
+
+The app has no feature yet.

@@ -14,7 +14,7 @@ a store.
 - Chapters, from the feed or from the MP3 file.
 - Progress saved every 5 seconds, a full backup, OPML import and export.
 
-All the docs: [doc/DOC.md](doc/DOC.md).
+All the docs: [doc/DOC.md](../../doc/DOC.md) of the root.
 
 ## Install
 

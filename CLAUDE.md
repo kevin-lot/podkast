@@ -6,8 +6,8 @@ Load the skill `/hardening` before you change code, and follow its last step whe
 
 A pub workspace with two Flutter apps for Android: Podkast
 (`apps/podkast`) and Meteok (`apps/meteok`). Each app has its own
-`CLAUDE.md`, `design/` and `doc/`: read the `CLAUDE.md` of an app before
-you change it.
+`CLAUDE.md`: read it before you change the app. The design and the docs
+of all the apps are in `design/` and `doc/`, one subfolder for each app.
 
 Commands live in two places, the one reference for each: the README
 "Setup" (tools, build, install on the phone) and the development file of
@@ -15,7 +15,7 @@ Commands live in two places, the one reference for each: the README
 
 ## Design
 
-The design of the repository, its decisions and the design of each app:
+The design of the repository and of each app, with their decisions:
 [design/DESIGN.md](design/DESIGN.md).
 
 ## Rules

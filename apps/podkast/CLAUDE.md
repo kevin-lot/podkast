@@ -2,13 +2,13 @@
 
 The rules of the repository are in the `CLAUDE.md` of the root: read it
 first. Commands: the README "Setup" of the root (tools, checks), the README
-of this folder (install on the phone), and the development file of
-`design/` (code generation, schema changes). Don't copy them here.
+of this folder (install on the phone), and `design/podkast/development.md` of
+the root (code generation, schema changes). Don't copy them here.
 
 ## Scope
 
 - Android (the user's phone) is the only platform
-  ([decision 0004](design/decision/0004-android-only.md)). The tests run
+  ([decision 0004](../../design/podkast/decision/0004-android-only.md)). The tests run
   on the computer, with fakes for the Android services.
 - Prefer the best Android solution (for example the native Google Cast
   SDK).
@@ -18,7 +18,8 @@ of this folder (install on the phone), and the development file of
 
 ## Design
 
-The design, the features and the decisions: [design/DESIGN.md](design/DESIGN.md).
+The design, the features and the decisions: `design/podkast/` of the root,
+listed in [design/DESIGN.md](../../design/DESIGN.md).
 Read the file of a subject before you change it; update it with the code.
 
 ## Rules

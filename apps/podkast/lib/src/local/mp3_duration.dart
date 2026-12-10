@@ -24,7 +24,7 @@ const _sampleRates = {
 const _syncSearchWindow = 64 * 1024;
 
 /// The duration of an MP3 file, from its frame headers. The estimate of
-/// `audio_metadata_reader` is wrong for some LAME files (design/feature/mp3-duration.md).
+/// `audio_metadata_reader` is wrong for some LAME files (design/podkast/feature/mp3-duration.md).
 Duration? mp3Duration(File file) {
   final RandomAccessFile raf;
   try {

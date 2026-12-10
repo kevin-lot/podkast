@@ -11,7 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 
 // Android 15 cuts the network of an app in the background: this service keeps the app in the foreground.
-// The downloads run in Dart (design/feature/background-downloads.md).
+// The downloads run in Dart (design/podkast/feature/background-downloads.md).
 class DownloadService : Service() {
     companion object {
         private const val CHANNEL_ID = "me.kevinlot.podkast.downloads"
@@ -42,7 +42,7 @@ class DownloadService : Service() {
             context.stopService(Intent(context, DownloadService::class.java))
         }
 
-        // DEFAULT, with no sound and no vibration: design/notifications.md tells why.
+        // DEFAULT, with no sound and no vibration: design/podkast/notifications.md tells why.
         private fun createChannel(context: Context) {
             val channel = NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_DEFAULT)
             channel.enableVibration(false)

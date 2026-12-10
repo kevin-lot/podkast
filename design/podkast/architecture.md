@@ -64,4 +64,4 @@ The backup is one SQLite file: a copy of `podkast.sqlite` made with
 `shared_preferences` choices. Secrets stay out. A restore copies the file
 to the support folder. The next start puts it in place of the database,
 before anything opens it. Drift then upgrades an older schema. The
-decision: [0001](decisions/0001-backup.md).
+decision: [0001](decision/0001-backup.md).

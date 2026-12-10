@@ -7,7 +7,7 @@ ThemeData _theme(Brightness brightness) => ThemeData(
   colorScheme: .fromSeed(brightness: brightness, seedColor: Colors.blue),
 );
 
-/// The app: one screen for now (design/roadmap.md).
+/// The app: one screen for now (design/meteok/roadmap.md).
 class MeteokApp extends StatelessWidget {
   const MeteokApp({super.key});
 

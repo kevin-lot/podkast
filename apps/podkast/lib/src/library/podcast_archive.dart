@@ -46,7 +46,7 @@ class ArchiveJob {
 }
 
 /// A one-off copy of a podcast into the device folder, to keep it when its
-/// server goes. Layout and rules: design/feature/save-to-device.md.
+/// server goes. Layout and rules: design/podkast/feature/save-to-device.md.
 class PodcastArchive extends ChangeNotifier {
   PodcastArchive({
     required this._coversDirectory,
