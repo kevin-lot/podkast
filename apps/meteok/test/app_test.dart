@@ -1,10 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' show AppLifecycleState, Widget;
+import 'package:material_ui/material_ui.dart'
+    show AppLifecycleState, LinearProgressIndicator, Widget;
 import 'package:meteok/main.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
@@ -94,6 +96,28 @@ void main() {
     expect(calls, 2);
     expect(find.textContaining('location of the phone is off'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+  });
+
+  testWidgets('try again after a problem: the wait shows', (tester) async {
+    var calls = 0;
+    final second = Completer<Place>();
+    await tester.pumpWidget(
+      app(
+        place: () {
+          calls++;
+          if (calls == 1) return Future.error(const NoPosition());
+          return second.future;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    second.complete((latitude: 48.86, longitude: 2.35));
+    await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 

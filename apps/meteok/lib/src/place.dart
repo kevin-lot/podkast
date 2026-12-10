@@ -8,6 +8,10 @@ import 'package:geolocator/geolocator.dart';
 /// The longest wait for a position.
 const placeTimeout = Duration(seconds: 20);
 
+/// The open permission request. A reload during the dialog waits for it:
+/// Android refuses a second request.
+Future<LocationPermission>? _asking;
+
 typedef Place = ({double latitude, double longitude});
 
 /// The place of the phone now. It asks for the permission when Android
@@ -16,7 +20,9 @@ Future<Place> currentPlace() async {
   if (!await Geolocator.isLocationServiceEnabled()) throw const LocationOff();
   var permission = await Geolocator.checkPermission();
   if (permission == LocationPermission.denied) {
-    permission = await Geolocator.requestPermission();
+    permission = await (_asking ??= Geolocator.requestPermission().whenComplete(
+      () => _asking = null,
+    ));
   }
   if (permission == LocationPermission.deniedForever) {
     throw const LocationRefused(forever: true);

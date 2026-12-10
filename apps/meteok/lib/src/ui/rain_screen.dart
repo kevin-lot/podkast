@@ -291,7 +291,8 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           child: ListView(
             padding: const .fromLTRB(24, 16, 24, 24),
             children: [
-              if (rain.isLoading && rain.hasValue)
+              // Without a forecast or a problem, _Searching shows the wait.
+              if (rain.isLoading && (rain.hasValue || rain.hasError))
                 const LinearProgressIndicator(),
               // Above the old forecast: the user must know it is not new.
               if (rain.error case final error?) ...[
