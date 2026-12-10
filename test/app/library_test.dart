@@ -4,8 +4,10 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/main.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/ui/app_logo.dart';
+import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/spinning_refresh.dart';
 
@@ -264,5 +266,26 @@ void main() {
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.tooltipTheme.preferBelow, isFalse);
     expect(app.darkTheme!.tooltipTheme.preferBelow, isFalse);
+  });
+
+  testWidgets('light and dark themes: one seed, one motion, two brightnesses', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    for (final (theme, brightness) in [
+      (app.theme!, Brightness.light),
+      (app.darkTheme!, Brightness.dark),
+    ]) {
+      expect(
+        theme.colorScheme,
+        ColorScheme.fromSeed(
+          brightness: brightness,
+          seedColor: Colors.deepPurple,
+        ),
+      );
+      expect(theme.pageTransitionsTheme, pageTransitions);
+      expect(theme.tooltipTheme, tooltips);
+    }
   });
 }
