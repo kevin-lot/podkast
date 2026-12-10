@@ -2,6 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
+/// The frame of the sheets, from the bottom and from the left: the corners
+/// and the handle. Their colours come from the colour scheme.
+const sheetTheme = BottomSheetThemeData(
+  dragHandleSize: Size(32, 4),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  ),
+);
+
 /// Closes the sheet or the slide-in page of [context] and all routes above
 /// it: "Up next", a menu, a dialog.
 void closeSlideUps(BuildContext context) {
@@ -17,13 +26,26 @@ void closeSlideUps(BuildContext context) {
   });
 }
 
-/// Opens a screen that slides in from the left edge, where the side player
-/// is (landscape). A swipe to the left closes it.
-Route<void> slideInRoute(BuildContext context, WidgetBuilder builder) =>
-    _SlideInRoute(
-      builder: builder,
-      transitionDuration: motionDuration(context, _SlideInRoute.duration),
-    );
+/// A sheet from the left edge, where the side player is (landscape); a swipe
+/// left closes it. [colors] gives it live colours (e.g. the podcast's).
+Route<void> slideInRoute(
+  BuildContext context,
+  WidgetBuilder builder, {
+  Widget Function(Widget child)? colors,
+}) => _SlideInRoute(
+  // The default of a bottom sheet route, as for [slideUpRoute].
+  barrierColor:
+      Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54,
+  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+  builder: builder,
+  colors: colors,
+  // The colours of the caller, as a bottom sheet keeps them.
+  themes: InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context).context,
+  ),
+  transitionDuration: motionDuration(context, _SlideInRoute.duration),
+);
 
 /// Opens a screen as a full-height sheet that slides up. A [controller] lets
 /// the mini player move it; the route disposes of it.
@@ -144,14 +166,58 @@ class _PullDownToCloseState extends State<PullDownToClose> {
   }
 }
 
-/// A full page that follows a horizontal swipe, as a sheet follows a vertical
-/// one (see [slideInRoute]).
+/// The drag handle of a sheet from the left, on its right edge: the one of a
+/// bottom sheet, turned a quarter. A tap on it closes the sheet (TalkBack).
+class _SideHandle extends StatelessWidget {
+  const _SideHandle({
+    required this.color,
+    required this.onTap,
+    required this.size,
+  });
+
+  final Color color;
+  final VoidCallback onTap;
+  final Size size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    container: true,
+    label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    onTap: onTap,
+    child: SizedBox(
+      width: kMinInteractiveDimension,
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(size.width / 2),
+            color: color,
+          ),
+          child: SizedBox.fromSize(size: size),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A bottom sheet turned a quarter (see [slideInRoute], [sheetTheme]): it
+/// follows a horizontal swipe, with its corners and handle on the right.
 class _SlideInRoute extends PageRoute<void> {
-  _SlideInRoute({required this.builder, required this.transitionDuration});
+  _SlideInRoute({
+    required this.barrierColor,
+    required this.barrierLabel,
+    required this.builder,
+    required this.colors,
+    required this.themes,
+    required this.transitionDuration,
+  });
 
   static const duration = Duration(milliseconds: 300);
-
   static const _curve = Easing.emphasizedDecelerate;
+
+  /// Between the sheet and the right edge, as the status bar is above a
+  /// bottom sheet: the screen under it shows.
+  static const _edgeGap = 24.0;
 
   /// In logical pixels per second, as for a bottom sheet.
   static const _flingVelocity = 700.0;
@@ -161,19 +227,30 @@ class _SlideInRoute extends PageRoute<void> {
   /// The page follows the finger: from the start to the end of a drag.
   var _dragging = false;
 
+  @override
+  final Color? barrierColor;
+
+  @override
+  final String barrierLabel;
+
   final WidgetBuilder builder;
+
+  /// Around the frame too: its handle strip has the colours of the screen.
+  final Widget Function(Widget child)? colors;
+
+  final CapturedThemes themes;
 
   @override
   final Duration transitionDuration;
 
   @override
-  Color? get barrierColor => null;
-
-  @override
-  String? get barrierLabel => null;
+  bool get barrierDismissible => true;
 
   @override
   bool get maintainState => true;
+
+  @override
+  bool get opaque => false;
 
   @override
   Widget buildPage(
@@ -181,13 +258,8 @@ class _SlideInRoute extends PageRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final width = MediaQuery.sizeOf(context).width;
-    return GestureDetector(
-      onHorizontalDragEnd: _release,
-      onHorizontalDragStart: (_) => _grab(),
-      onHorizontalDragUpdate: (details) => _drag(details, width),
-      child: builder(context),
-    );
+    final frame = Builder(builder: _frame);
+    return themes.wrap(colors?.call(frame) ?? frame);
   }
 
   @override
@@ -215,6 +287,52 @@ class _SlideInRoute extends PageRoute<void> {
     // Closed by the app during the swipe: its exit animation goes on.
     if (!_dragging || !isCurrent) return;
     controller!.value += details.primaryDelta! / width;
+  }
+
+  Widget _frame(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final theme = Theme.of(context);
+    final sheet = theme.bottomSheetTheme;
+    // The top corner of a bottom sheet, on the right of this one.
+    final corner = switch (sheet.shape ?? sheetTheme.shape) {
+      RoundedRectangleBorder(:final BorderRadius borderRadius) =>
+        borderRadius.topLeft,
+      _ => Radius.zero,
+    };
+    final handle = sheet.dragHandleSize ?? sheetTheme.dragHandleSize!;
+    return SafeArea(
+      bottom: false,
+      left: false,
+      minimum: const EdgeInsets.only(right: _edgeGap),
+      top: false,
+      child: GestureDetector(
+        onHorizontalDragEnd: _release,
+        onHorizontalDragStart: (_) => _grab(),
+        onHorizontalDragUpdate: (details) => _drag(details, width),
+        child: Material(
+          clipBehavior: Clip.antiAlias,
+          color: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.horizontal(right: corner),
+          ),
+          child: Row(
+            children: [
+              Expanded(child: builder(context)),
+              _SideHandle(
+                color:
+                    sheet.dragHandleColor ?? theme.colorScheme.onSurfaceVariant,
+                // Only this sheet: not "Up next" or a menu above it.
+                onTap: () {
+                  if (isCurrent) navigator?.pop();
+                },
+                // Turned a quarter: tall and thin.
+                size: Size(handle.height, handle.width),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _grab() {

@@ -50,12 +50,18 @@ class PlayerScreen extends ConsumerStatefulWidget {
     BuildContext context, {
     AnimationController? controller,
   }) {
-    Widget player(BuildContext _) =>
-        const NowPlayingColors(child: PlayerScreen());
     if (controller == null && PlayerDock.of(context) == PlayerDock.side) {
-      return slideInRoute(context, player);
+      return slideInRoute(
+        context,
+        (_) => const PlayerScreen(),
+        colors: (child) => NowPlayingColors(child: child),
+      );
     }
-    return slideUpRoute(context, player, controller: controller);
+    return slideUpRoute(
+      context,
+      (_) => const NowPlayingColors(child: PlayerScreen()),
+      controller: controller,
+    );
   }
 
   @override

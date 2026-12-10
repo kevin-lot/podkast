@@ -39,6 +39,7 @@ import 'src/playback/queue_store.dart';
 import 'src/providers/provider_scope.dart';
 import 'src/providers/services.dart';
 import 'src/ratings/apple_ratings.dart';
+import 'src/ui/common.dart';
 import 'src/ui/motion.dart';
 import 'src/ui/root_screen.dart';
 
@@ -173,6 +174,7 @@ Future<void> main() async {
 }
 
 ThemeData _theme(Brightness brightness) => ThemeData(
+  bottomSheetTheme: sheetTheme,
   colorScheme: .fromSeed(brightness: brightness, seedColor: Colors.deepPurple),
   pageTransitionsTheme: pageTransitions,
   tooltipTheme: tooltips,
