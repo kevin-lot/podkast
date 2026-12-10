@@ -1,14 +1,13 @@
 # shellcheck shell=bash
 # Sourced by the tasks that put the app on the phone (local:deploy-apk and
-# local:run-profile). Not a task: mise runs only the executable files.
-
-PACKAGE="me.kevinlot.podkast"
+# local:run-profile), after lib/app.sh. Not a task: mise runs only the
+# executable files.
 
 # Prints the versionCode of the app on the phone <serial>, or nothing.
 installed_build() {
   local serial=$1
   # adb has no long form of -s.
-  adb -s "${serial}" shell dumpsys package "${PACKAGE}" \
+  adb -s "${serial}" shell dumpsys package "${APP_PACKAGE}" \
     | sed --quiet --regexp-extended 's/.*versionCode=([0-9]+).*/\1/p' | head --lines=1
 }
 
