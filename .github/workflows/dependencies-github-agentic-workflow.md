@@ -97,48 +97,27 @@ tools:
 
 # Update the Dart and Flutter packages
 
-Read CLAUDE.md first and follow it, and the CLAUDE.md of each app in `apps/`. Your branch is
-`deps/github-agentic-workflow`. The repository is a pub workspace: run each command at the root,
-where `pubspec.lock` is for all the apps.
+## Branch
 
-Run each command alone, exactly as written: no `;`, `&&`, `|`, loop or redirection. Bash
-refuses each command that is not in the list of this workflow. If Bash refuses a command, run
-its parts one at a time.
+Your branch is `deps/github-agentic-workflow`.
 
 1. Look for an open pull request of this repository whose head branch is
    `deps/github-agentic-workflow`.
    - If there is one, run `git checkout deps/github-agentic-workflow`, then
      `git merge origin/main`. You add your commits to this pull request.
    - If there is none, run `git checkout -B deps/github-agentic-workflow origin/main`.
-   - Then run `git submodule update --depth=1 --init`: the branch can pin another commit of
-     Hardening (`tools/hardening`), the plugin of `mise run check`. Never change
-     `tools/hardening` yourself: only the merge of main moves it.
-2. Run `flutter pub upgrade`. If pubspec.lock changes, run
-   `dart run build_runner build -d --workspace`,
-   then `mise run check`. When it passes, commit with the message "build(deps): update the
-   packages to their compatible versions".
-   Then run `mise run audit`. Each package with an advisory and a fixed version: update it to
-   that version, as in step 3.
-3. Run `flutter pub outdated`. Each direct dependency or dev dependency whose "Latest" is
-   above its "Resolvable" is a major update. Do them one at a time (packages of one family,
-   like drift and drift_dev, or riverpod and riverpod_generator, together):
-   - Change the version constraint in the pubspec.yaml of each app that uses the package
-     (`apps/<app>/pubspec.yaml`), then run `flutter pub get`.
-   - Read the changes of the package in its source under ~/.pub-cache/hosted (CHANGELOG.md,
-     renamed items) and fix the code.
-   - Run `dart run build_runner build -d --workspace` when the package generates code, then
-     `mise run check` until it passes. Add a test when the behaviour can change.
-   - Commit with the message "build(deps): <package> <version>" and a body that tells what
-     changed in the code.
-   - If you cannot make the check pass, undo this package (git checkout) and go on with the
-     next one.
-4. If you made no commit, stop: propose nothing.
-5. Write a text that lists each update, each package that you had to leave out, with the
-   reason, and each advisory that `mise run audit` still shows.
-   - If the pull request of step 1 is open, push your commits to it, and add the text to the
-     end of its body.
-   - Else, create a pull request from the branch `deps/github-agentic-workflow`, with the text
-     as its body.
+2. Run `git submodule update --depth=1 --init`: the branch can pin another commit of
+   Hardening (`tools/hardening`), the plugin of `mise run check`. Never change
+   `tools/hardening` yourself: only the merge of main moves it.
 
-Never change the files under .github/, apps/podkast/drift_schemas/ or mise-tasks/, a mise.toml
-file or podcast_index.json.
+<!-- The steps: gh aw puts them before this text. -->
+{{#runtime-import .github/prompts/dependencies.md}}
+
+## Result
+
+If you made commits, give the text of step 4:
+
+- If the pull request of the section "Branch" is open, push your commits to it, and add the text
+  to the end of its body.
+- Else, create a pull request from the branch `deps/github-agentic-workflow`, with the text as
+  its body.
