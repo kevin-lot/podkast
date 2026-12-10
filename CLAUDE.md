@@ -1,0 +1,48 @@
+<!-- >>> hardening -->
+Load the skill `/hardening` before you change code, and follow its last step when the change is done.
+<!-- <<< hardening -->
+
+# Apps: notes for Claude
+
+A pub workspace with two Flutter apps for Android: Podkast
+(`apps/podkast`) and Meteok (`apps/meteok`). Each app has its own
+`CLAUDE.md`, `design/` and `doc/`: read the `CLAUDE.md` of an app before
+you change it.
+
+Commands live in two places, the one reference for each: the README
+"Setup" (tools, build, install on the phone) and the development file of
+`design/` (checks, dependencies). Don't copy them here.
+
+## Design
+
+The design of the repository, its decisions and the design of each app:
+[design/DESIGN.md](design/DESIGN.md).
+
+## Rules
+
+- Android (the user's phone) is the only platform of each app.
+- Run `flutter pub get` at the root: one `pubspec.lock` for all the apps.
+- To upgrade Flutter, change `mise.toml`, then run
+  `mise lock --platform linux-x64`.
+- The build tasks (`local:*`) run in the folder of an app
+  (`cd apps/podkast`). Build an APK with `mise run local:deploy-apk` only:
+  it sets the version from git. It also installs the APK on the phone when
+  one is ready: run it only when the user asks for an install.
+- Never run `flutter run` or `flutter install` directly: a lower build
+  number makes flutter uninstall the app, and its data is lost. Use
+  `mise run local:deploy-apk` or `mise run local:run-profile`.
+- Releases: one tag prefix for each app (`design/releases.md`). Tag, push
+  and release only when the user asks.
+- Code for two apps goes in a package of `packages/` only when the second
+  app needs it ([decision 0001](design/decision/0001-monorepo.md)).
+
+## Memory
+
+@.memory/MEMORY.md
+
+## Conventions
+
+- No `else` at all, stricter than the Hardening rule: also not in an `if`
+  that gives a value. Use a guard clause, a conditional expression or a
+  `switch`. Comments say "or" or "if not". Generated code is excluded.
+- UI text in simple English.

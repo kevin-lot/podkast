@@ -16,23 +16,16 @@ a store.
 
 All the docs: [doc/DOC.md](doc/DOC.md).
 
-## Setup
+## Install
 
-1. Get the plugin that checks the coding rules (`tools/hardening`, a
-   git submodule).
+First set up the repository: the README of the root (tools and packages).
+Then, from the root:
 
-   ```bash
-   git submodule update --init
-   ```
-
-2. Install the pinned tools with [mise](https://mise.jdx.dev)
-   (`mise.toml`):
+1. Build and install on an Android phone:
 
    ```bash
-   mise install
+   cd apps/podkast
    ```
-
-3. Build and install on an Android phone:
 
    ```bash
    mise run local:deploy-apk
@@ -42,12 +35,8 @@ All the docs: [doc/DOC.md](doc/DOC.md).
    app keeps its data. Without one phone ready (none, more than one, or
    debugging not allowed), it only builds and tells why.
 
-4. In the settings, enter your Podcast Index key (free at
+2. In the settings, enter your Podcast Index key (free at
    <https://api.podcastindex.org/signup>).
-
-The tasks under `local:` run only on your computer: they need the phone or
-files that only your computer has. The CI runs only `mise run check` and
-`mise run audit`.
 
 To measure the app on the phone (profile mode, with DevTools):
 

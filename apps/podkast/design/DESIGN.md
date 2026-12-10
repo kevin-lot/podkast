@@ -2,17 +2,16 @@
 
 How Podkast is built, why, and what comes next. For the developers and the
 agents. Read the file of a subject before you change it, and update it with
-the code.
+the code. The workspace, the checks, the dependencies and the releases are
+in the design of the root (`design/DESIGN.md`).
 
 - [Architecture](architecture.md): the layers, the folders, and how data is
   kept.
 - [Database schema history](database-schema.md): what each version of the
   schema added.
-- [Development](development.md): code generation, checks, dependencies,
-  schema changes.
+- [Development](development.md): code generation, schema changes.
 - [Notifications](notifications.md): the Android notification channels,
   their importance, and why.
-- [Releases](releases.md): versions from git tags, build numbers, releases.
 - [Roadmap](roadmap.md): what comes next.
 
 ## Features

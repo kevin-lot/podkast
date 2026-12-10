@@ -1,13 +1,9 @@
-<!-- >>> hardening -->
-Load the skill `/hardening` before you change code, and follow its last step when the change is done.
-<!-- <<< hardening -->
-
 # Podkast: notes for Claude
 
-Commands live in two places, the one reference for each: the README "Setup"
-(tools, build, install on the phone) and the development file of `design/`
-(code generation, checks, dependencies, schema changes). Don't copy them
-here.
+The rules of the repository are in the `CLAUDE.md` of the root: read it
+first. Commands: the README "Setup" of the root (tools, checks), the README
+of this folder (install on the phone), and the development file of
+`design/` (code generation, schema changes). Don't copy them here.
 
 ## Scope
 
@@ -27,30 +23,10 @@ Read the file of a subject before you change it; update it with the code.
 
 ## Rules
 
-- To upgrade Flutter, change `mise.toml`, then run
-  `mise lock --platform linux-x64`.
-- Build the APK with `mise run local:deploy-apk` only: it sets the version
-  from git. It also installs the APK on the phone when one is ready: run it
-  only when the user asks for an install.
-- On the phone, use `mise run local:deploy-apk` or
-  `mise run local:run-profile`. Never run `flutter run` or
-  `flutter install` directly: a lower build number makes flutter uninstall
-  the app, and its data is lost.
 - No secret in the app or the repository: the user enters the Podcast
   Index key in the settings (`PodcastIndexKeyStore`). The old
   `podcast_index.json` may still be on the computer: never print it, never
   commit it.
 - Releases: a tag `v<version>` (minor for features, patch for fixes), then
-  `mise run local:create-release` (releases file of `design/`). Tag, push and
-  release only when the user asks.
-
-## Memory
-
-@.memory/MEMORY.md
-
-## Conventions
-
-- No `else` at all, stricter than the Hardening rule: also not in an `if`
-  that gives a value. Use a guard clause, a conditional expression or a
-  `switch`. Comments say "or" or "if not". Generated code is excluded.
-- UI text in simple English.
+  `mise run local:create-release` in this folder (`design/releases.md` of
+  the root). Tag, push and release only when the user asks.

@@ -21,7 +21,7 @@ android {
         // Android 15 and later only: design/decision/0005-android-15-minimum.md.
         minSdk = 35
         targetSdk = flutter.targetSdkVersion
-        // The mise tasks give the version and the build number from git (design/releases.md).
+        // The mise tasks give the version and the build number from git (design/releases.md of the root).
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

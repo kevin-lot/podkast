@@ -1,0 +1,62 @@
+# Apps
+
+Two Flutter apps for **Android 15** or later, in one repository:
+
+| App | Folder | What it does |
+|---|---|---|
+| Podkast | `apps/podkast` | Podcasts: search, downloads, queue, Cast, chapters. |
+| Meteok | `apps/meteok` | The weather. Only an empty screen for now. |
+
+They are personal apps: built for my own devices only, not published in a
+store.
+
+All the docs: [doc/DOC.md](doc/DOC.md).
+
+## Setup
+
+1. Get the plugin that checks the coding rules (`tools/hardening`, a
+   git submodule).
+
+   ```bash
+   git submodule update --init
+   ```
+
+2. Install the pinned tools with [mise](https://mise.jdx.dev)
+   (`mise.toml`), and let mise read the `mise.toml` of each app:
+
+   ```bash
+   mise install
+   ```
+
+   ```bash
+   mise trust apps/podkast/mise.toml apps/meteok/mise.toml
+   ```
+
+3. Get the packages of all the apps (one pub workspace):
+
+   ```bash
+   flutter pub get
+   ```
+
+4. Check all the apps, as the CI does:
+
+   ```bash
+   mise run check
+   ```
+
+## Build and install
+
+The build tasks (`local:*`) run in the folder of an app. For example, to
+build Podkast and install it on the phone:
+
+```bash
+cd apps/podkast
+```
+
+```bash
+mise run local:deploy-apk
+```
+
+The tasks under `local:` run only on your computer: they need the phone or
+files that only your computer has. The CI runs only `mise run check` and
+`mise run audit`.
