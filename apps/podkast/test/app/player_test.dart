@@ -1336,6 +1336,38 @@ void main() {
       );
     });
 
+    testWidgets('back while the player rises after a drag: it goes down from '
+        'there', (tester) async {
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      final height =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      final player = find.byType(PlayerScreen);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(MiniPlayer)),
+      );
+      for (var moved = 0.0; moved < height * 0.5; moved += 20) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final rising = tester.getTopLeft(player).dy;
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      // It turns back where it is: no jump up.
+      expect(tester.getTopLeft(player).dy, greaterThan(rising - 10));
+      await settle(tester);
+      expect(player, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('without animations, the player opens at once', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
