@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' show Widget;
+import 'package:material_ui/material_ui.dart' show AppLifecycleState, Widget;
 import 'package:meteok/main.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
@@ -73,6 +73,85 @@ void main() {
       findsOneWidget,
     );
     semantics.dispose();
+  });
+
+  testWidgets('a new reading fails: the problem above the old forecast', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      app(
+        place: () async {
+          calls++;
+          if (calls > 1) throw const LocationOff();
+          return (latitude: 48.86, longitude: 2.35);
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(refreshPeriod);
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.textContaining('location of the phone is off'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+  });
+
+  testWidgets('a dialog of Android does not read the place again', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      app(
+        place: () async {
+          calls++;
+          return (latitude: 48.86, longitude: 2.35);
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final binding = tester.binding;
+    // The permission dialog or the notification shade: inactive, then back.
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    // Back from the background: a new reading.
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
+
+  testWidgets('in the background, the timers do not read the place', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      app(
+        place: () async {
+          calls++;
+          return (latitude: 48.86, longitude: 2.35);
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final binding = tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(refreshPeriod * 3);
+    expect(calls, 1);
+    binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(calls, 2);
   });
 
   testWidgets('no rain at all: the dry sentence', (tester) async {

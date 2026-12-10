@@ -83,7 +83,13 @@ class MeteoFranceClient {
         'token': _token,
       },
     );
-    final response = await _http.get(url).timeout(meteoFranceTimeout);
+    final http.Response response;
+    try {
+      response = await _http.get(url).timeout(meteoFranceTimeout);
+    } on http.ClientException {
+      // Its text holds the address, thus the token.
+      throw const MeteoFranceUnreachable();
+    }
     // The API answers 400 to a place outside its radars.
     if (response.statusCode == 400) throw const NoRainForecastHere();
     if (response.statusCode != 200) {
@@ -101,6 +107,11 @@ class MeteoFranceError implements Exception {
 
   @override
   String toString() => 'MeteoFranceError: HTTP $statusCode';
+}
+
+/// No answer from Météo-France: no network, or the server is down.
+class MeteoFranceUnreachable implements Exception {
+  const MeteoFranceUnreachable();
 }
 
 /// No rain forecast at this place: Météo-France covers France and the

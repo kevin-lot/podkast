@@ -29,16 +29,23 @@ final class NoRain extends RainSummary {
   final DateTime until;
 }
 
-/// It rains now. [stops] is null when the rain lasts to the end of the
-/// forecast. [again] is the start of the next rain after [stops].
+/// It rains now. [stops] is null when the rain lasts to [until], the end of
+/// the forecast. [again] is the start of the next rain after [stops].
 final class RainNow extends RainSummary {
-  const RainNow({required this.level, this.again, this.stops});
+  const RainNow({
+    required this.level,
+    required this.until,
+    this.again,
+    this.stops,
+  });
 
   final DateTime? again;
 
   final RainLevel level;
 
   final DateTime? stops;
+
+  final DateTime until;
 }
 
 /// The rain starts at [starts]. [level] is the strongest level of this
@@ -100,6 +107,7 @@ class RainForecast {
         again: wetAgain == -1 ? null : ahead[wetAgain].start,
         level: ahead.first.level,
         stops: stops,
+        until: ahead.last.end,
       );
     }
     final rain = ahead.sublist(firstWet, dryAfter == -1 ? null : dryAfter);

@@ -58,7 +58,8 @@ void main() {
       summary,
       isA<RainNow>()
           .having((s) => s.stops, 'stops', isNull)
-          .having((s) => s.again, 'again', isNull),
+          .having((s) => s.again, 'again', isNull)
+          .having((s) => s.until, 'until', stepStart(9)),
     );
   });
 

@@ -284,11 +284,6 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   Widget build(BuildContext context) {
     final rain = ref.watch(rainProvider);
     final now = ref.watch(clockProvider)();
-    final Widget content = switch (rain) {
-      AsyncValue(:final value?) => _Forecast(forecast: value, now: now),
-      AsyncError(:final error) => _Problem(error: error, onRetry: _reload),
-      _ => const _Searching(),
-    };
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
@@ -298,7 +293,14 @@ class _RainScreenState extends ConsumerState<RainScreen> {
             children: [
               if (rain.isLoading && rain.hasValue)
                 const LinearProgressIndicator(),
-              content,
+              // Above the old forecast: the user must know it is not new.
+              if (rain.error case final error?) ...[
+                _Problem(error: error, onRetry: _reload),
+                if (rain.hasValue) const SizedBox(height: 32),
+              ],
+              if (rain.value case final forecast?)
+                _Forecast(forecast: forecast, now: now),
+              if (!rain.hasValue && !rain.hasError) const _Searching(),
             ],
           ),
         ),
@@ -309,18 +311,16 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _refresh?.cancel();
-    _tick?.cancel();
+    _stopTimers();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _reload);
-    _refresh = Timer.periodic(refreshPeriod, (_) => _reload());
-    // The minutes of the headline change while the forecast stays.
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
+    // Not onResume: a dialog of Android, as the permission, also resumes.
+    _lifecycle = AppLifecycleListener(onHide: _stopTimers, onShow: _show);
+    _startTimers();
   }
 
   Future<void> _pull() async {
@@ -331,6 +331,23 @@ class _RainScreenState extends ConsumerState<RainScreen> {
 
   // The phone can move: a new forecast also needs a new place.
   void _reload() => ref.invalidate(placeProvider);
+
+  void _show() {
+    _reload();
+    _startTimers();
+  }
+
+  void _startTimers() {
+    _stopTimers();
+    _refresh = Timer.periodic(refreshPeriod, (_) => _reload());
+    // The minutes of the headline change while the forecast stays.
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
+  }
+
+  void _stopTimers() {
+    _refresh?.cancel();
+    _tick?.cancel();
+  }
 }
 
 class _Searching extends StatelessWidget {

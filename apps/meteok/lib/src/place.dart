@@ -1,6 +1,8 @@
 /// The place of the phone, from the location service of Android.
 library;
 
+import 'dart:async';
+
 import 'package:geolocator/geolocator.dart';
 
 /// The longest wait for a position.
@@ -22,14 +24,23 @@ Future<Place> currentPlace() async {
   if (permission == LocationPermission.denied) {
     throw const LocationRefused(forever: false);
   }
-  // A shower is 1 to 3 km wide: a position to about 100 m is enough.
-  final position = await Geolocator.getCurrentPosition(
-    locationSettings: const LocationSettings(
-      accuracy: LocationAccuracy.medium,
-      timeLimit: placeTimeout,
-    ),
-  );
-  return (latitude: position.latitude, longitude: position.longitude);
+  try {
+    // A shower is 1 to 3 km wide: a position to about 100 m is enough.
+    final position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.medium,
+        timeLimit: placeTimeout,
+      ),
+    );
+    return (latitude: position.latitude, longitude: position.longitude);
+  } on TimeoutException {
+    throw const NoPosition();
+  } on LocationServiceDisabledException {
+    // The user turned the location off after the check.
+    throw const LocationOff();
+  } on PermissionDeniedException {
+    throw const LocationRefused(forever: false);
+  }
 }
 
 /// Opens the settings of the app, where the user can give the permission.
@@ -54,4 +65,9 @@ final class LocationRefused extends LocationProblem {
   const LocationRefused({required this.forever});
 
   final bool forever;
+}
+
+/// The phone found no position in time, for example indoors.
+final class NoPosition extends LocationProblem {
+  const NoPosition();
 }

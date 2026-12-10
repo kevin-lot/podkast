@@ -36,7 +36,7 @@ String headline(RainSummary summary, DateTime now) => switch (summary) {
   NoRain() => 'No rain',
   RainNow(stops: final stops?) =>
     'Rain stops in ${_minutes(stops.difference(now))}',
-  RainNow() => 'Rain for the next hour',
+  RainNow(:final until) => 'Rain until ${clock(until)}',
   RainSoon(:final starts) => 'Rain in ${_minutes(starts.difference(now))}',
 };
 
@@ -53,7 +53,10 @@ String problem(Object error) => switch (error) {
   LocationOff() => 'The location of the phone is off. Turn it on.',
   LocationRefused() =>
     'Meteok needs your location to show the rain where you are.',
+  MeteoFranceError(statusCode: 401 || 403) =>
+    'Météo-France refused the token of this build. The app needs a new one.',
   MissingToken() => 'This build has no Météo-France token.',
+  NoPosition() => "Can't find where you are. Go near a window, then try again.",
   NoRainForecastHere() =>
     'Météo-France has no rain forecast here. It covers France only.',
   _ => "Can't get the forecast. Check the connection, then try again.",

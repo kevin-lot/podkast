@@ -68,6 +68,26 @@ void main() {
     });
   });
 
+  test('a network error keeps the token out of the error', () async {
+    final client = MeteoFranceClient(
+      MockClient(
+        (request) async =>
+            throw http.ClientException('Failed host lookup', request.url),
+      ),
+      token: 'a-token',
+    );
+    await expectLater(
+      client.rain(_place),
+      throwsA(
+        isA<MeteoFranceUnreachable>().having(
+          (e) => '$e',
+          'text',
+          isNot(contains('a-token')),
+        ),
+      ),
+    );
+  });
+
   test('an HTTP error keeps the token out of its text', () async {
     final client = MeteoFranceClient(
       MockClient((_) async => http.Response('Forbidden', 403)),

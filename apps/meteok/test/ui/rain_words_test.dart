@@ -30,14 +30,15 @@ void main() {
       again: stepStart(7),
       level: RainLevel.heavy,
       stops: stepStart(3),
+      until: stepStart(9),
     );
     expect(headline(summary, now), 'Rain stops in 13 min');
     expect(detail(summary), 'Heavy rain now, again at ${clock(stepStart(7))}');
   });
 
-  test('rain now for all the hour', () {
-    const summary = RainNow(level: RainLevel.light);
-    expect(headline(summary, now), 'Rain for the next hour');
+  test('rain now to the end of the forecast: until its end, not "an hour"', () {
+    final summary = RainNow(level: RainLevel.light, until: stepStart(9));
+    expect(headline(summary, now), 'Rain until ${clock(stepStart(9))}');
     expect(detail(summary), 'Light rain now');
   });
 
@@ -82,5 +83,13 @@ void main() {
     expect(problem(const MissingToken()), contains('token'));
     expect(problem(const NoRainForecastHere()), contains('covers France'));
     expect(problem(const MeteoFranceError(500)), contains('try again'));
+    expect(problem(const MeteoFranceUnreachable()), contains('connection'));
+    expect(problem(const NoPosition()), contains("Can't find where you are"));
+  });
+
+  test('a refused token is not a problem of connection', () {
+    for (final code in [401, 403]) {
+      expect(problem(MeteoFranceError(code)), contains('refused the token'));
+    }
   });
 }
