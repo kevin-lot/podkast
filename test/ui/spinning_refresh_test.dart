@@ -184,4 +184,23 @@ void main() {
     );
     expect(circle.color, Colors.purple);
   });
+
+  // Nothing fades: the mark goes in the same frame, with no error.
+  testWidgets('without animations, the mark goes when the refresh ends', (
+    tester,
+  ) async {
+    final refreshing = await pumpList(tester, reduceMotion: true);
+    await tester.fling(find.text('Item 0'), const Offset(0, 300), 1000);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const ValueKey('mark')), findsOneWidget);
+
+    refreshing.complete();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('mark')), findsNothing);
+  });
 }

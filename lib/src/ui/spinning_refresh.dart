@@ -139,6 +139,17 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     super.dispose();
   }
 
+  /// Without animations, nothing fades: the mark goes with the status. If
+  /// not, the fade's onEnd would call setState during a build.
+  bool _goneAtOnce(RefreshIndicatorStatus? status) =>
+      animationsOff(context) &&
+      switch (status) {
+        RefreshIndicatorStatus.done ||
+        RefreshIndicatorStatus.canceled ||
+        null => true,
+        _ => false,
+      };
+
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth != 0 || !_pulling) return false;
     final more = switch (notification) {
@@ -155,7 +166,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
   }
 
   void _onStatus(RefreshIndicatorStatus? status) {
-    setState(() => _status = status);
+    setState(() => _status = _goneAtOnce(status) ? null : status);
     switch (status) {
       case RefreshIndicatorStatus.drag:
         _pull = 0;
