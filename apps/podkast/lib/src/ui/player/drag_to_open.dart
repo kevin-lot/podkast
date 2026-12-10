@@ -113,6 +113,8 @@ class _DragToOpenState extends State<DragToOpen> {
   }
 
   void _dragStarted(DragStartDetails _) {
+    // The last one may still go back: its end never comes now.
+    _removePreview();
     final sheet = _sheet ??= _newSheet();
     sheet.value = 0;
     final preview = _preview = switch (widget.axis) {
@@ -167,7 +169,10 @@ class _SheetPreview extends StatelessWidget {
           children: [
             Positioned.fill(
               child: ColoredBox(
-                color: barrier.withValues(alpha: barrier.a * sheet.value),
+                // As the barrier of the route ([ModalRoute.barrierCurve]).
+                color: barrier.withValues(
+                  alpha: barrier.a * Curves.ease.transform(sheet.value),
+                ),
               ),
             ),
             Positioned.fill(

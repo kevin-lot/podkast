@@ -12,6 +12,10 @@ const sheetTheme = BottomSheetThemeData(
   ),
 );
 
+/// The curve of the barrier of a route ([ModalRoute.barrierCurve]), for the
+/// previews of its sheet.
+const _barrierCurve = Curves.ease;
+
 /// Closes the sheet or the slide-in page of [context] and all routes above
 /// it: "Up next", a menu, a dialog.
 void closeSlideUps(BuildContext context) {
@@ -59,7 +63,9 @@ OverlayEntry slideInPreview(
               children: [
                 Positioned.fill(
                   child: ColoredBox(
-                    color: barrier.withValues(alpha: barrier.a * open),
+                    color: barrier.withValues(
+                      alpha: barrier.a * _barrierCurve.transform(open),
+                    ),
                   ),
                 ),
                 Positioned.fill(
@@ -445,7 +451,8 @@ class _SlideInRoute extends PageRoute<void> {
     final controller = this.controller!;
     final from = controller.value;
     final pushed = super.didPush();
-    if (from == 0) return pushed;
+    // Already open (no animations): nothing left to make linear.
+    if (from == 0 || !controller.isAnimating) return pushed;
     _fromFinger = true;
     navigator!.didStartUserGesture();
     void ended(AnimationStatus status) {

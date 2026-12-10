@@ -28,6 +28,13 @@ void main() {
       )
       .fraction;
 
+  /// The alpha of the darkest black barrier on screen: 0 without one.
+  double barrierIn(WidgetTester tester) => tester
+      .widgetList<ColoredBox>(find.byType(ColoredBox))
+      .map((box) => box.color)
+      .where((color) => color.r == 0 && color.g == 0 && color.b == 0)
+      .fold(0, (darkest, color) => color.a > darkest ? color.a : darkest);
+
   testWidgets('the artwork outline fills as the episode plays', (tester) async {
     final app = await pumpApp(tester);
     final mini = find.byType(MiniPlayer);
@@ -597,11 +604,15 @@ void main() {
         final left = tester.getTopLeft(player).dx;
         expect(left, inInclusiveRange(-900 + distance - 30, -900 + distance));
         expect(tester.getTopLeft(player).dy, 0);
+        final barrier = barrierIn(tester);
+        expect(barrier, greaterThan(0));
         await tester.pump(const Duration(milliseconds: 300));
         await finger.up();
         await tester.pump();
-        // From where the finger let it go: it does not jump.
+        // From where the finger let it go: the sheet and the barrier do not
+        // jump.
         expect((tester.getTopLeft(player).dx - left).abs(), lessThan(30));
+        expect(barrierIn(tester), closeTo(barrier, 0.03));
         await settle(tester);
       }
 
@@ -626,6 +637,58 @@ void main() {
       await tester.fling(find.byType(SidePlayer), const Offset(100, 0), 1500);
       await settle(tester);
       expect(tester.getTopLeft(player), Offset.zero);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a drag of the side player without animations: the player '
+        'opens, and takes taps', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+
+      await tester.timedDrag(
+        find.byType(SidePlayer),
+        const Offset(500, 0),
+        Durations.long4,
+      );
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+      expect(tester.getTopLeft(player), Offset.zero);
+      // No gesture left on: the routes take the taps again.
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      expect(navigator.userGestureInProgress, isFalse);
+      await tester.tap(
+        find.descendant(matching: find.byTooltip('Up next'), of: player),
+      );
+      await settle(tester);
+      expect(find.byType(QueueScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('two quick drags of the side player leave no sheet behind', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+
+      // The second drag starts while the first sheet goes back.
+      await tester.drag(find.byType(SidePlayer), const Offset(100, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.drag(find.byType(SidePlayer), const Offset(100, 0));
+      await settle(tester);
+      expect(find.byType(PlayerScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
