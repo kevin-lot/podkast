@@ -674,6 +674,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the player empties during a drag of the side player: no '
+        'sheet stays', (tester) async {
+      phoneOnItsSide(tester);
+      final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(SidePlayer)),
+      );
+      for (var moved = 0; moved < 200; moved += 20) {
+        await finger.moveBy(const Offset(20, 0));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(barrierIn(tester), greaterThan(0));
+      app.playback.nowPlaying.value = null;
+      await tester.pump();
+      await finger.up();
+      await settle(tester);
+      expect(find.byType(PlayerScreen), findsNothing);
+      expect(barrierIn(tester), 0);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('two quick drags of the side player leave no sheet behind', (
       tester,
     ) async {
@@ -1283,8 +1308,18 @@ void main() {
         final top = tester.getTopLeft(find.byType(PlayerScreen)).dy;
         expect(top, greaterThan(height * 0.2));
         expect(top, lessThan(height - distance * 0.5));
+        final barrier = barrierIn(tester);
+        expect(barrier, greaterThan(0));
         await tester.pump(const Duration(milliseconds: 300));
         await gesture.up();
+        await tester.pump();
+        // From where the finger let it go: the sheet and the barrier do not
+        // jump.
+        expect(
+          (tester.getTopLeft(find.byType(PlayerScreen)).dy - top).abs(),
+          lessThan(30),
+        );
+        expect(barrierIn(tester), closeTo(barrier, 0.03));
         await settle(tester);
       }
 

@@ -118,7 +118,7 @@ Route<void> slideUpRoute(
   isScrollControlled: true,
   sheetAnimationStyle: animationsOff(context)
       ? AnimationStyle.noAnimation
-      : null,
+      : _restOfTheWay(controller),
   showDragHandle: true,
   transitionAnimationController: controller,
   useSafeArea: true,
@@ -127,6 +127,15 @@ Route<void> slideUpRoute(
 /// The default of a bottom sheet route, as for [slideUpRoute].
 Color _barrierColor(BuildContext context) =>
     Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
+
+/// From where the finger let the bottom sheet go, the curve of the sheet
+/// only for the rest of the way: it does not jump. Null: the default.
+AnimationStyle? _restOfTheWay(AnimationController? controller) {
+  final from = controller?.value ?? 0;
+  if (from == 0) return null;
+  // As a bottom sheet after a drag on it ([BottomSheet]).
+  return AnimationStyle(curve: Split(from, endCurve: Easing.legacyDecelerate));
+}
 
 /// The colours of the caller, as a bottom sheet keeps them.
 CapturedThemes _themesOf(BuildContext context) =>

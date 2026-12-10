@@ -71,6 +71,17 @@ class _DragToOpenState extends State<DragToOpen> {
   }
 
   @override
+  void didUpdateWidget(DragToOpen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Nothing left to play: the drag ends, with no call to its end.
+    if (!oldWidget.enabled || widget.enabled) return;
+    // Not during the build: the preview and its overlay rebuild.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _dragCancelled();
+    });
+  }
+
+  @override
   void dispose() {
     _removePreview();
     _sheet?.dispose();
