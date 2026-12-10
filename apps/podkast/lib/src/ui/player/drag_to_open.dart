@@ -180,9 +180,8 @@ class _SheetPreview extends StatelessWidget {
           children: [
             Positioned.fill(
               child: ColoredBox(
-                // As the barrier of the route ([ModalRoute.barrierCurve]).
                 color: barrier.withValues(
-                  alpha: barrier.a * Curves.ease.transform(sheet.value),
+                  alpha: barrier.a * sheetBarrierCurve.transform(sheet.value),
                 ),
               ),
             ),
