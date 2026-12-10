@@ -388,14 +388,19 @@ void main() {
         await settle(tester);
       }
 
+      double artWidth() =>
+          tester.getBottomRight(art).dx - tester.getTopLeft(art).dx;
       await tester.tap(find.byType(SidePlayer));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       // On its way in: from the left, not from below.
       expect(tester.getTopLeft(player).dx, lessThan(0));
       expect(tester.getTopLeft(player).dy, 0);
+      // The artwork slides with the sheet: it does not grow from a corner.
+      final comingIn = artWidth();
       await settle(tester);
       expect(tester.getTopLeft(player), Offset.zero);
+      expect(artWidth(), moreOrLessEquals(comingIn));
 
       // A slow swipe of less than half the width: the player comes back.
       await tester.timedDrag(art, const Offset(-300, 0), Durations.long4);
@@ -560,6 +565,99 @@ void main() {
       );
       await finger.up();
       await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a drag of the side player to the right opens the player', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+
+      /// Drags the side player right by [distance], slowly, and lets go.
+      Future<void> dragRight(double distance) async {
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byType(SidePlayer)),
+        );
+        for (var moved = 0.0; moved < distance; moved += 20) {
+          await finger.moveBy(const Offset(20, 0));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        // Held: the sheet follows the finger, from the left edge.
+        final left = tester.getTopLeft(player).dx;
+        expect(left, inInclusiveRange(-900 + distance - 30, -900 + distance));
+        expect(tester.getTopLeft(player).dy, 0);
+        await tester.pump(const Duration(milliseconds: 300));
+        await finger.up();
+        await tester.pump();
+        // From where the finger let it go: it does not jump.
+        expect((tester.getTopLeft(player).dx - left).abs(), lessThan(30));
+        await settle(tester);
+      }
+
+      // Let go before 40 %: it goes back.
+      await dragRight(200);
+      expect(player, findsNothing);
+
+      // Let go past 40 %: it opens.
+      await dragRight(500);
+      expect(tester.getTopLeft(player), Offset.zero);
+
+      // A swipe left still closes it.
+      await tester.fling(
+        find.descendant(matching: find.byType(Artwork), of: player),
+        const Offset(-200, 0),
+        1500,
+      );
+      await settle(tester);
+      expect(player, findsNothing);
+
+      // A fast fling to the right opens it too.
+      await tester.fling(find.byType(SidePlayer), const Offset(100, 0), 1500);
+      await settle(tester);
+      expect(tester.getTopLeft(player), Offset.zero);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('"Up next" comes from the left, as the player', (tester) async {
+      phoneOnItsSide(tester);
+      final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      await app.playback.addToQueue(olderEpisode, dartPodcast);
+      await settle(tester);
+      await tester.tap(find.byType(SidePlayer));
+      await settle(tester);
+      final queue = find.byType(QueueScreen);
+
+      await tester.tap(
+        find.descendant(
+          matching: find.byTooltip('Up next'),
+          of: find.byType(PlayerScreen),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // On its way in: from the left, not from below.
+      expect(tester.getTopLeft(queue).dx, lessThan(0));
+      await settle(tester);
+      expect(tester.getTopLeft(queue).dx, 0);
+      // Clear of the status bar.
+      expect(
+        tester.getTopLeft(find.text('Now playing')).dy,
+        greaterThanOrEqualTo(24),
+      );
+
+      // A swipe left closes it, back to the player.
+      await tester.fling(find.text('Now playing'), const Offset(-200, 0), 1500);
+      await settle(tester);
+      expect(queue, findsNothing);
+      expect(tester.getTopLeft(find.byType(PlayerScreen)), Offset.zero);
       expect(tester.takeException(), isNull);
     });
 

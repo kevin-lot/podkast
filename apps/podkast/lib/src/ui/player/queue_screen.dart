@@ -9,6 +9,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
 import '../common.dart';
+import '../layout.dart';
 import '../motion.dart';
 import '../podcast_colors.dart';
 
@@ -17,10 +18,19 @@ import '../podcast_colors.dart';
 class QueueScreen extends ConsumerStatefulWidget {
   const QueueScreen({super.key});
 
-  static Route<void> route(BuildContext context) => slideUpRoute(
-    context,
-    (_) => const NowPlayingColors(child: QueueScreen()),
-  );
+  /// From where the player came: the left in landscape, the bottom if not.
+  static Route<void> route(BuildContext context) =>
+      PlayerDock.of(context) == PlayerDock.side
+      ? slideInRoute(
+          context,
+          // Clear of the status bar, as the bottom sheet is.
+          (_) => const SafeArea(child: QueueScreen()),
+          colors: (child) => NowPlayingColors(child: child),
+        )
+      : slideUpRoute(
+          context,
+          (_) => const NowPlayingColors(child: QueueScreen()),
+        );
 
   @override
   ConsumerState<QueueScreen> createState() => _QueueScreenState();

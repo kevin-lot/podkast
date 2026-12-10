@@ -26,24 +26,71 @@ void closeSlideUps(BuildContext context) {
   });
 }
 
-/// A sheet from the left edge, where the side player is (landscape); a swipe
-/// left closes it. [colors] gives it live colours (e.g. the podcast's).
+/// The position of a sheet from the left, 0 closed to 1 open, for a finger
+/// that drags it out of the side player (see [slideInPreview]).
+AnimationController slideInController(BuildContext context) =>
+    AnimationController(
+      duration: motionDuration(context, _SlideInRoute.duration),
+      vsync: Navigator.of(context),
+    );
+
+/// The sheet of [slideInRoute] at [sheet], before its route: a push would
+/// cancel the pointers, and so the drag.
+OverlayEntry slideInPreview(
+  BuildContext context,
+  WidgetBuilder builder, {
+  required Animation<double> sheet,
+  Widget Function(Widget child)? colors,
+}) {
+  final barrier = _barrierColor(context);
+  final themes = _themesOf(context);
+  final frame = Builder(
+    builder: (context) => _SideSheet(onClose: () {}, child: builder(context)),
+  );
+  return OverlayEntry(
+    builder: (_) => ExcludeSemantics(
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: sheet,
+          builder: (context, child) {
+            final open = sheet.value.clamp(0.0, 1.0);
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: barrier.withValues(alpha: barrier.a * open),
+                  ),
+                ),
+                Positioned.fill(
+                  child: FractionalTranslation(
+                    translation: Offset(open - 1, 0),
+                    child: child,
+                  ),
+                ),
+              ],
+            );
+          },
+          child: themes.wrap(colors?.call(frame) ?? frame),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A sheet from the left edge, where the side player is (landscape). The
+/// route disposes of [controller] ([slideInController]).
 Route<void> slideInRoute(
   BuildContext context,
   WidgetBuilder builder, {
   Widget Function(Widget child)? colors,
+  AnimationController? controller,
 }) => _SlideInRoute(
-  // The default of a bottom sheet route, as for [slideUpRoute].
-  barrierColor:
-      Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54,
+  barrierColor: _barrierColor(context),
   barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
   builder: builder,
   colors: colors,
-  // The colours of the caller, as a bottom sheet keeps them.
-  themes: InheritedTheme.capture(
-    from: context,
-    to: Navigator.of(context).context,
-  ),
+  themes: _themesOf(context),
+  transitionController: controller,
   transitionDuration: motionDuration(context, _SlideInRoute.duration),
 );
 
@@ -68,6 +115,14 @@ Route<void> slideUpRoute(
   transitionAnimationController: controller,
   useSafeArea: true,
 );
+
+/// The default of a bottom sheet route, as for [slideUpRoute].
+Color _barrierColor(BuildContext context) =>
+    Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
+
+/// The colours of the caller, as a bottom sheet keeps them.
+CapturedThemes _themesOf(BuildContext context) =>
+    InheritedTheme.capture(from: context, to: Navigator.of(context).context);
 
 /// A screen title with a muted count after it: "Subscriptions  12".
 class CountedTitle extends StatelessWidget {
@@ -200,8 +255,76 @@ class _SideHandle extends StatelessWidget {
   );
 }
 
-/// A bottom sheet turned a quarter (see [slideInRoute], [sheetTheme]): it
-/// follows a horizontal swipe, with its corners and handle on the right.
+/// A bottom sheet turned a quarter ([sheetTheme]): its corners and handle
+/// on the right.
+class _SideSheet extends StatelessWidget {
+  const _SideSheet({
+    required this.child,
+    required this.onClose,
+    this.onDragEnd,
+    this.onDragStart,
+    this.onDragUpdate,
+  });
+
+  /// Between the sheet and the right edge, as the status bar is above a
+  /// bottom sheet: the screen under it shows.
+  static const _edgeGap = 24.0;
+
+  final Widget child;
+
+  /// A tap on the handle (TalkBack).
+  final VoidCallback onClose;
+
+  final GestureDragEndCallback? onDragEnd;
+  final GestureDragStartCallback? onDragStart;
+  final GestureDragUpdateCallback? onDragUpdate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final sheet = theme.bottomSheetTheme;
+    // The top corner of a bottom sheet, on the right of this one.
+    final corner = switch (sheet.shape ?? sheetTheme.shape) {
+      RoundedRectangleBorder(:final BorderRadius borderRadius) =>
+        borderRadius.topLeft,
+      _ => Radius.zero,
+    };
+    final handle = sheet.dragHandleSize ?? sheetTheme.dragHandleSize!;
+    return SafeArea(
+      bottom: false,
+      left: false,
+      minimum: const EdgeInsets.only(right: _edgeGap),
+      top: false,
+      child: GestureDetector(
+        onHorizontalDragEnd: onDragEnd,
+        onHorizontalDragStart: onDragStart,
+        onHorizontalDragUpdate: onDragUpdate,
+        child: Material(
+          clipBehavior: Clip.antiAlias,
+          color: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.horizontal(right: corner),
+          ),
+          child: Row(
+            children: [
+              Expanded(child: child),
+              _SideHandle(
+                color:
+                    sheet.dragHandleColor ?? theme.colorScheme.onSurfaceVariant,
+                onTap: onClose,
+                // Turned a quarter: tall and thin.
+                size: Size(handle.height, handle.width),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A sheet from the left (see [slideInRoute]): it follows a horizontal
+/// swipe.
 class _SlideInRoute extends PageRoute<void> {
   _SlideInRoute({
     required this.barrierColor,
@@ -209,15 +332,12 @@ class _SlideInRoute extends PageRoute<void> {
     required this.builder,
     required this.colors,
     required this.themes,
+    required this.transitionController,
     required this.transitionDuration,
   });
 
   static const duration = Duration(milliseconds: 300);
   static const _curve = Easing.emphasizedDecelerate;
-
-  /// Between the sheet and the right edge, as the status bar is above a
-  /// bottom sheet: the screen under it shows.
-  static const _edgeGap = 24.0;
 
   /// In logical pixels per second, as for a bottom sheet.
   static const _flingVelocity = 700.0;
@@ -226,6 +346,10 @@ class _SlideInRoute extends PageRoute<void> {
 
   /// The page follows the finger: from the start to the end of a drag.
   var _dragging = false;
+
+  /// Pushed part of the way open by the finger on the side player: it goes
+  /// on from there, linear as after a swipe, so it does not jump.
+  var _fromFinger = false;
 
   @override
   final Color? barrierColor;
@@ -239,6 +363,9 @@ class _SlideInRoute extends PageRoute<void> {
   final Widget Function(Widget child)? colors;
 
   final CapturedThemes themes;
+
+  /// Given by the side player, or null: the route makes its own.
+  final AnimationController? transitionController;
 
   @override
   final Duration transitionDuration;
@@ -277,9 +404,32 @@ class _SlideInRoute extends PageRoute<void> {
   }
 
   @override
+  AnimationController createAnimationController() =>
+      transitionController ?? super.createAnimationController();
+
+  @override
+  TickerFuture didPush() {
+    final controller = this.controller!;
+    final from = controller.value;
+    final pushed = super.didPush();
+    if (from == 0) return pushed;
+    _fromFinger = true;
+    navigator!.didStartUserGesture();
+    void ended(AnimationStatus status) {
+      if (status.isAnimating) return;
+      controller.removeStatusListener(ended);
+      _stopFromFinger();
+    }
+
+    controller.addStatusListener(ended);
+    return pushed;
+  }
+
+  @override
   void dispose() {
     // Removed during a swipe: the end of the drag never comes.
     if (_dragging) navigator?.didStopUserGesture();
+    _stopFromFinger();
     super.dispose();
   }
 
@@ -291,47 +441,15 @@ class _SlideInRoute extends PageRoute<void> {
 
   Widget _frame(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final theme = Theme.of(context);
-    final sheet = theme.bottomSheetTheme;
-    // The top corner of a bottom sheet, on the right of this one.
-    final corner = switch (sheet.shape ?? sheetTheme.shape) {
-      RoundedRectangleBorder(:final BorderRadius borderRadius) =>
-        borderRadius.topLeft,
-      _ => Radius.zero,
-    };
-    final handle = sheet.dragHandleSize ?? sheetTheme.dragHandleSize!;
-    return SafeArea(
-      bottom: false,
-      left: false,
-      minimum: const EdgeInsets.only(right: _edgeGap),
-      top: false,
-      child: GestureDetector(
-        onHorizontalDragEnd: _release,
-        onHorizontalDragStart: (_) => _grab(),
-        onHorizontalDragUpdate: (details) => _drag(details, width),
-        child: Material(
-          clipBehavior: Clip.antiAlias,
-          color: theme.colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.horizontal(right: corner),
-          ),
-          child: Row(
-            children: [
-              Expanded(child: builder(context)),
-              _SideHandle(
-                color:
-                    sheet.dragHandleColor ?? theme.colorScheme.onSurfaceVariant,
-                // Only this sheet: not "Up next" or a menu above it.
-                onTap: () {
-                  if (isCurrent) navigator?.pop();
-                },
-                // Turned a quarter: tall and thin.
-                size: Size(handle.height, handle.width),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return _SideSheet(
+      // Only this sheet: not "Up next" or a menu above it.
+      onClose: () {
+        if (isCurrent) navigator?.pop();
+      },
+      onDragEnd: _release,
+      onDragStart: (_) => _grab(),
+      onDragUpdate: (details) => _drag(details, width),
+      child: builder(context),
     );
   }
 
@@ -373,6 +491,12 @@ class _SlideInRoute extends PageRoute<void> {
     }
 
     controller.addStatusListener(ended);
+  }
+
+  void _stopFromFinger() {
+    if (!_fromFinger) return;
+    _fromFinger = false;
+    navigator?.didStopUserGesture();
   }
 }
 
