@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The rain forecast comes from Météo-France. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The rain where the phone is. The user can give only the approximate place. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
         android:label="Meteok"
         android:name="${applicationName}"

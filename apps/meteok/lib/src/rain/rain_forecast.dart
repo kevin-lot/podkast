@@ -1,0 +1,125 @@
+/// The rain of the next hour at one place, and what it means for the user.
+library;
+
+/// What the user must know first: when the rain starts or stops.
+sealed class RainSummary {
+  const RainSummary();
+}
+
+/// The strength of the rain in a step, weakest first: the summary compares
+/// the levels by their index.
+enum RainLevel {
+  dry,
+  light,
+  moderate,
+  heavy;
+
+  bool get isWet => this != dry;
+}
+
+/// No step of the forecast is still to come: it must be updated.
+final class ForecastEnded extends RainSummary {
+  const ForecastEnded();
+}
+
+/// No rain until [until], the end of the forecast.
+final class NoRain extends RainSummary {
+  const NoRain({required this.until});
+
+  final DateTime until;
+}
+
+/// It rains now. [stops] is null when the rain lasts to the end of the
+/// forecast. [again] is the start of the next rain after [stops].
+final class RainNow extends RainSummary {
+  const RainNow({required this.level, this.again, this.stops});
+
+  final DateTime? again;
+
+  final RainLevel level;
+
+  final DateTime? stops;
+}
+
+/// The rain starts at [starts]. [level] is the strongest level of this
+/// rain. [stops] is null when it lasts to the end of the forecast.
+final class RainSoon extends RainSummary {
+  const RainSoon({required this.level, required this.starts, this.stops});
+
+  final RainLevel level;
+
+  final DateTime starts;
+
+  final DateTime? stops;
+}
+
+/// The forecast of Météo-France for the next hour at [place].
+class RainForecast {
+  const RainForecast({
+    required this.place,
+    required this.steps,
+    required this.updated,
+    this.flagged = false,
+  });
+
+  /// Météo-France marks the product as not available at this place. Its
+  /// meaning is not documented: the forecast may be less precise.
+  final bool flagged;
+
+  /// The name of the place of the forecast.
+  final String place;
+
+  /// The steps in the order of time, without a gap.
+  final List<RainStep> steps;
+
+  /// When Météo-France made the forecast.
+  final DateTime updated;
+
+  static int _indexFrom(List<RainStep> steps, int start, {required bool wet}) =>
+      steps.indexWhere((step) => step.level.isWet == wet, start);
+
+  static RainLevel _stronger(RainLevel a, RainLevel b) =>
+      a.index >= b.index ? a : b;
+
+  /// The summary at [now]: the steps that ended before [now] are ignored.
+  RainSummary summary(DateTime now) {
+    final ahead = [
+      for (final step in steps)
+        if (step.end.isAfter(now)) step,
+    ];
+    if (ahead.isEmpty) return const ForecastEnded();
+    final firstWet = ahead.indexWhere((step) => step.level.isWet);
+    if (firstWet == -1) return NoRain(until: ahead.last.end);
+    final dryAfter = _indexFrom(ahead, firstWet, wet: false);
+    final stops = dryAfter == -1 ? null : ahead[dryAfter].start;
+    if (firstWet == 0 && !ahead.first.start.isAfter(now)) {
+      final wetAgain = dryAfter == -1
+          ? -1
+          : _indexFrom(ahead, dryAfter, wet: true);
+      return RainNow(
+        again: wetAgain == -1 ? null : ahead[wetAgain].start,
+        level: ahead.first.level,
+        stops: stops,
+      );
+    }
+    final rain = ahead.sublist(firstWet, dryAfter == -1 ? null : dryAfter);
+    return RainSoon(
+      level: rain.map((step) => step.level).reduce(_stronger),
+      starts: ahead[firstWet].start,
+      stops: stops,
+    );
+  }
+}
+
+/// The rain from [start] to [end].
+class RainStep {
+  const RainStep({required this.end, required this.level, required this.start});
+
+  final DateTime end;
+
+  final RainLevel level;
+
+  final DateTime start;
+
+  Duration get length => end.difference(start);
+}

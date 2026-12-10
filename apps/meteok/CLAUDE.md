@@ -8,7 +8,11 @@ README of this folder (install on the phone). Don't copy them here.
 
 - Android (the user's phone) is the only platform, Android 15 and later, as
   Podkast ([decision 0001](../../design/decision/0001-monorepo.md)).
-- The features are not decided yet: ask before you plan one.
+- One feature for now: the rain of the next hour where the phone is
+  (`design/meteok/feature/rain-next-hour.md`). Ask before you plan another
+  one (`design/meteok/roadmap.md`).
+- The rain API needs a token at build time, out of git (`.memory/`). Never
+  write the token in a file of git, a log or an error.
 
 ## Design
 
