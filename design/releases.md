@@ -8,6 +8,9 @@ gives the name of the app, its Android package and the prefix of its tags.
 | Podkast | `apps/podkast` | `v1.2.3` |
 | Meteok | `apps/meteok` | `meteok-v1.2.3` |
 
+The tasks also run from a subfolder of an app. Only the releases of Podkast
+become the latest release of the repository (`APP_LATEST_RELEASE`).
+
 Podkast keeps the tags `v1.0.0` to `v1.7.1` of the time before the
 workspace: its build numbers keep growing, and the phone accepts each new
 build as an update.

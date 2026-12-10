@@ -10,7 +10,7 @@ readonly failing_app_message='Reached the end, with the app open.'
 # The format, then flutter analyze with the Dart plugin and the other rules
 # of Hardening.
 check_dart() {
-  dart format --output=none --set-exit-if-changed apps/*/lib apps/*/test
+  dart format --output=none --set-exit-if-changed apps
   mise run hardening:check
 }
 

@@ -30,7 +30,8 @@ build_apk() {
 # Creates the GitHub release of <tag>, with the APK and the notes.
 publish_release() {
   local apk_path=$1 notes_path=$2 tag=$3
-  gh release create "${tag}" "${apk_path}" --latest --notes-file "${notes_path}" \
+  gh release create "${tag}" "${apk_path}" --latest="${APP_LATEST_RELEASE:-false}" \
+    --notes-file "${notes_path}" \
     --title "${APP_NAME} ${tag#"${APP_TAG_PREFIX}"}" --verify-tag
 }
 

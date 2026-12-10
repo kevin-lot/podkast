@@ -29,7 +29,11 @@ All the docs: [doc/DOC.md](doc/DOC.md).
    ```
 
    ```bash
-   mise trust apps/podkast/mise.toml apps/meteok/mise.toml
+   mise trust apps/podkast/mise.toml
+   ```
+
+   ```bash
+   mise trust apps/meteok/mise.toml
    ```
 
 3. Get the packages of all the apps (one pub workspace):

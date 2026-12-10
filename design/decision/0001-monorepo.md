@@ -15,8 +15,10 @@ copies of these tools, and their versions would drift apart.
 - The root keeps the tools of all the apps: `mise.toml`, `mise-tasks/`,
   `tools/hardening`, `.github/`, the analysis options.
 - Podkast moved with `git mv`, so `git log --follow` keeps its history.
-  Its files did not change: the drift schemas and the generated code stay
-  the same.
+  The move kept the content of the files: the drift schemas and the
+  generated code stay the same. Only `pubspec.yaml` (`resolution:
+  workspace`), one comment of `build.gradle.kts` and the ignore list of
+  `android/` changed.
 
 ### Packages
 - A pub workspace: the `pubspec.yaml` of the root lists the apps, and each
