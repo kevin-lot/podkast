@@ -90,8 +90,8 @@ writes it.
 
 The steps of the agent are in `.github/prompts/dependencies.md`. The workflow
 reads this file when it runs: a change to the steps needs no compile. The
-workflow adds its own start (the branch of the pull request) and end (the
-pull request).
+workflow adds its sections "Branch" (the branch of the pull request) and
+"Result" (the pull request).
 
 The same agent runs locally, on the current branch:
 
@@ -100,7 +100,7 @@ mise run local:dependencies
 ```
 
 Run it in a worktree, on a new branch, with no local changes: the task
-refuses main and a changed working tree. There is no sandbox: the agent
+refuses main, a detached HEAD and a changed working tree. There is no sandbox: the agent
 works with your rights, but runs only the commands of the task. It commits
 and does not push. Extra arguments go to `claude`, for example
 `mise run local:dependencies --model opus`. The model, the effort and the

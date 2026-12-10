@@ -32,15 +32,17 @@ readonly allowed_tools=(
   'Write'
 )
 
-# The start of the prompt, before the shared steps.
-readonly prompt_start='Work on the current branch: never change the branch and never push.'
-# The end of the prompt, after the shared steps.
-readonly prompt_end='If you made commits, give the text of step 4 as your last answer.'
+# The sections "Branch" and "Result" that the shared steps ask for.
+readonly prompt_branch=$'## Branch\n\nWork on the current branch: never change the branch and never push.'
+readonly prompt_result=$'## Result\n\nIf you made commits, give the text of step 4 as your last answer.'
 
-# The agent commits: its commits must not go on main or mix with local changes.
+# The agent commits: its commits must go on a branch other than main, and
+# must not mix with local changes.
 check_branch() {
-  if [[ "$(git branch --show-current)" == 'main' ]]; then
-    echo 'Run this task on a branch, in a worktree: never on main.' >&2
+  local branch
+  branch="$(git branch --show-current)"
+  if [[ -z "${branch}" || "${branch}" == 'main' ]]; then
+    echo 'Run this task on a branch other than main, in a worktree.' >&2
     exit 1
   fi
   if [[ -n "$(git status --porcelain)" ]]; then
@@ -52,12 +54,12 @@ check_branch() {
 main() {
   check_branch
   claude --print \
-    --add-dir "${HOME}/.pub-cache/hosted" \
+    --add-dir "${PUB_CACHE:-${HOME}/.pub-cache}/hosted" \
     --allowedTools "${allowed_tools[@]}" \
     --effort "${effort}" \
     --model "${model}" \
     "$@" \
-    -- "$(printf '%s\n\n%s\n\n%s\n' "${prompt_start}" "$(<"${prompt_path}")" "${prompt_end}")"
+    -- "$(printf '%s\n\n%s\n\n%s\n' "$(<"${prompt_path}")" "${prompt_branch}" "${prompt_result}")"
 }
 
 main "$@"

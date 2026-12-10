@@ -99,7 +99,7 @@ tools:
 
 ## Branch
 
-Do this first. Your branch is `deps/github-agentic-workflow`.
+Your branch is `deps/github-agentic-workflow`.
 
 1. Look for an open pull request of this repository whose head branch is
    `deps/github-agentic-workflow`.
@@ -110,13 +110,14 @@ Do this first. Your branch is `deps/github-agentic-workflow`.
    Hardening (`tools/hardening`), the plugin of `mise run check`. Never change
    `tools/hardening` yourself: only the merge of main moves it.
 
+<!-- The steps: gh aw puts them before this text. -->
 {{#runtime-import .github/prompts/dependencies.md}}
 
 ## Result
 
 If you made commits, give the text of step 4:
 
-- If the pull request of the branch step is open, push your commits to it, and add the text
+- If the pull request of the section "Branch" is open, push your commits to it, and add the text
   to the end of its body.
 - Else, create a pull request from the branch `deps/github-agentic-workflow`, with the text as
   its body.

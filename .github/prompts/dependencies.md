@@ -1,8 +1,11 @@
 <!-- The steps of the dependency agent, for GitHub Agentic Workflows
 (.github/workflows/dependencies-github-agentic-workflow.md) and for the local
-task `mise run local:dependencies`. Each one adds its own start and end. -->
+task `mise run local:dependencies`. Each one adds its sections "Branch" and
+"Result". gh aw puts this file before the text of the workflow. -->
 
-Read CLAUDE.md first and follow it, and the CLAUDE.md of each app in `apps/`. The repository
+Do the section "Branch" of this prompt first, then the steps below, then the section "Result".
+
+Read CLAUDE.md and follow it, and the CLAUDE.md of each app in `apps/`. The repository
 is a pub workspace: run each command at the root, where `pubspec.lock` is for all the apps.
 
 Run each command alone, exactly as written: no `;`, `&&`, `|`, loop or redirection. Bash
