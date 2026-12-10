@@ -186,119 +186,6 @@ final class ListeningCountsProvider
 
 String _$listeningCountsHash() => r'048f106d320ab86a6f4d64f7673ff6ede3f079a3';
 
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-
-@ProviderFor(FeedRefresh)
-final feedRefreshProvider = FeedRefreshFamily._();
-
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-final class FeedRefreshProvider
-    extends $NotifierProvider<FeedRefresh, AsyncValue<void>?> {
-  /// The last refresh of a podcast's episodes: null before any, loading,
-  /// done, or failed (e.g. offline: what's shown may be old).
-  FeedRefreshProvider._({
-    required FeedRefreshFamily super.from,
-    required Podcast super.argument,
-  }) : super(
-         retry: null,
-         name: r'feedRefreshProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$feedRefreshHash();
-
-  @override
-  String toString() {
-    return r'feedRefreshProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  FeedRefresh create() => FeedRefresh();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(AsyncValue<void>? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<AsyncValue<void>?>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is FeedRefreshProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$feedRefreshHash() => r'a88ca4939095c2a5f368a26fa82ee6f25d65f93f';
-
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-
-final class FeedRefreshFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          FeedRefresh,
-          AsyncValue<void>?,
-          AsyncValue<void>?,
-          AsyncValue<void>?,
-          Podcast
-        > {
-  FeedRefreshFamily._()
-    : super(
-        retry: null,
-        name: r'feedRefreshProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// The last refresh of a podcast's episodes: null before any, loading,
-  /// done, or failed (e.g. offline: what's shown may be old).
-
-  FeedRefreshProvider call(Podcast podcast) =>
-      FeedRefreshProvider._(argument: podcast, from: this);
-
-  @override
-  String toString() => r'feedRefreshProvider';
-}
-
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-
-abstract class _$FeedRefresh extends $Notifier<AsyncValue<void>?> {
-  late final _$args = ref.$arg as Podcast;
-  Podcast get podcast => _$args;
-
-  AsyncValue<void>? build(Podcast podcast);
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<void>?, AsyncValue<void>?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<AsyncValue<void>?, AsyncValue<void>?>,
-              AsyncValue<void>?,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, () => build(_$args));
-  }
-}
-
 /// A podcast and its episodes, live. Null while never read.
 
 @ProviderFor(podcastFeed)
@@ -467,64 +354,6 @@ final class PodcastStatsFamily extends $Family
   String toString() => r'podcastStatsProvider';
 }
 
-/// The last refresh of "Trending" (see [FeedRefresh]).
-
-@ProviderFor(TrendingRefresh)
-final trendingRefreshProvider = TrendingRefreshProvider._();
-
-/// The last refresh of "Trending" (see [FeedRefresh]).
-final class TrendingRefreshProvider
-    extends $NotifierProvider<TrendingRefresh, AsyncValue<void>?> {
-  /// The last refresh of "Trending" (see [FeedRefresh]).
-  TrendingRefreshProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'trendingRefreshProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$trendingRefreshHash();
-
-  @$internal
-  @override
-  TrendingRefresh create() => TrendingRefresh();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(AsyncValue<void>? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<AsyncValue<void>?>(value),
-    );
-  }
-}
-
-String _$trendingRefreshHash() => r'5bc5ad72c195a164d92d4ec503770fc0656cf82b';
-
-/// The last refresh of "Trending" (see [FeedRefresh]).
-
-abstract class _$TrendingRefresh extends $Notifier<AsyncValue<void>?> {
-  AsyncValue<void>? build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<void>?, AsyncValue<void>?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<AsyncValue<void>?, AsyncValue<void>?>,
-              AsyncValue<void>?,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 /// Podcast Index results for [query] (3 letters or more).
 
 @ProviderFor(searchResults)
@@ -652,3 +481,174 @@ final class TrendingPodcastsProvider
 }
 
 String _$trendingPodcastsHash() => r'2be4774a4c99b6b53f4f8b4c820cc597dbdcfb7f';
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+
+@ProviderFor(FeedRefresh)
+final feedRefreshProvider = FeedRefreshFamily._();
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+final class FeedRefreshProvider
+    extends $NotifierProvider<FeedRefresh, AsyncValue<void>?> {
+  /// The last refresh of a podcast's episodes: null before any, loading,
+  /// done, or failed (e.g. offline: what's shown may be old).
+  FeedRefreshProvider._({
+    required FeedRefreshFamily super.from,
+    required Podcast super.argument,
+  }) : super(
+         retry: null,
+         name: r'feedRefreshProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$feedRefreshHash();
+
+  @override
+  String toString() {
+    return r'feedRefreshProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  FeedRefresh create() => FeedRefresh();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AsyncValue<void>? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AsyncValue<void>?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is FeedRefreshProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$feedRefreshHash() => r'72f9be1b2a8234f78fd95a2a4c6a6226788fb759';
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+
+final class FeedRefreshFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          FeedRefresh,
+          AsyncValue<void>?,
+          AsyncValue<void>?,
+          AsyncValue<void>?,
+          Podcast
+        > {
+  FeedRefreshFamily._()
+    : super(
+        retry: null,
+        name: r'feedRefreshProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The last refresh of a podcast's episodes: null before any, loading,
+  /// done, or failed (e.g. offline: what's shown may be old).
+
+  FeedRefreshProvider call(Podcast podcast) =>
+      FeedRefreshProvider._(argument: podcast, from: this);
+
+  @override
+  String toString() => r'feedRefreshProvider';
+}
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+
+abstract class _$FeedRefresh extends $Notifier<AsyncValue<void>?> {
+  late final _$args = ref.$arg as Podcast;
+  Podcast get podcast => _$args;
+
+  AsyncValue<void>? build(Podcast podcast);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>?, AsyncValue<void>?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>?, AsyncValue<void>?>,
+              AsyncValue<void>?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
+}
+
+/// The last refresh of "Trending" (see [FeedRefresh]).
+
+@ProviderFor(TrendingRefresh)
+final trendingRefreshProvider = TrendingRefreshProvider._();
+
+/// The last refresh of "Trending" (see [FeedRefresh]).
+final class TrendingRefreshProvider
+    extends $NotifierProvider<TrendingRefresh, AsyncValue<void>?> {
+  /// The last refresh of "Trending" (see [FeedRefresh]).
+  TrendingRefreshProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'trendingRefreshProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$trendingRefreshHash();
+
+  @$internal
+  @override
+  TrendingRefresh create() => TrendingRefresh();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AsyncValue<void>? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AsyncValue<void>?>(value),
+    );
+  }
+}
+
+String _$trendingRefreshHash() => r'fbbc60d879147a60a4a1610f06ee0bc1e7a36c9b';
+
+/// The last refresh of "Trending" (see [FeedRefresh]).
+
+abstract class _$TrendingRefresh extends $Notifier<AsyncValue<void>?> {
+  AsyncValue<void>? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>?, AsyncValue<void>?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>?, AsyncValue<void>?>,
+              AsyncValue<void>?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
