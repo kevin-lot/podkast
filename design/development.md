@@ -1,26 +1,36 @@
 # Development
 
-Regenerate drift and Riverpod code after changing the database or a
-provider:
+The repository is a pub workspace (`pubspec.yaml` at the root): each app of
+`apps/` is a member. Run the pub commands at the root:
 
 ```bash
-dart run build_runner build -d
+flutter pub get
+```
+
+Regenerate the drift and Riverpod code of all the apps after a change of a
+database or a provider (or `dart run build_runner build -d` in the folder
+of one app):
+
+```bash
+dart run build_runner build -d --workspace
 ```
 
 GitHub Actions checks the workflows (actionlint), the shell scripts
-(shellcheck, shfmt), the generated code (`build_runner` must change
-nothing) and the format, then runs `mise run hardening:check`
-(`flutter analyze`, ktlint and the repository rules) and the tests on every
-push (`.github/workflows/ci.yml`). Locally, the same checks:
+(shellcheck, shfmt), the generated code of each app (`build_runner` must
+change nothing) and the format, then runs `mise run hardening:check`
+(`dart analyze` on all the apps, ktlint and the repository rules) and the
+tests of each app on every push (`.github/workflows/ci.yml`). Locally, the
+same checks, at the root:
 
 ```bash
 mise run check
 ```
 
-After the tests, the check runs `test/support/failing_app.dart` alone. This
-test fails on purpose: the run must end, and not hang until the timeout.
+After the tests of an app, the check runs its
+`test/support/failing_app.dart` alone, when the app has one. This test fails
+on purpose: the run must end, and not hang until the timeout.
 
-`flutter analyze` also checks the coding rules with the plugin of
+The analysis options of the root apply to each app. The analyzer also checks the coding rules with the plugin of
 Hardening (`tools/hardening`, a git submodule): for example the named
 arguments in alphabetical order, and comments of 1 or 2 lines.
 
@@ -33,7 +43,7 @@ mise run hardening:fix
 ```
 
 ```bash
-mise run hardening:fix -- lib/main.dart
+mise run hardening:fix -- apps/podkast/lib/main.dart
 ```
 
 After a change of Hardening, move the submodule and write the managed
@@ -87,29 +97,11 @@ have a fixed version. Locally:
 mise run audit
 ```
 
-When an advisory has no fix, or does not touch Podkast, accept it in
+When an advisory has no fix, or does not touch the apps, accept it in
 `osv-scanner.toml`, with the reason:
 
 ```toml
 [[IgnoredVulns]]
 id = "GHSA-xxxx-xxxx-xxxx"
-reason = "<package>, no fixed version. <Why it does not touch Podkast.>"
+reason = "<package>, no fixed version. <Why it does not touch the apps.>"
 ```
-
-## Changing the database schema
-
-`drift_schemas/` keeps the schema of every version, `database.steps.dart` one
-typed step per upgrade, and `test/drift/` tests every upgrade path.
-
-1. Change the tables in `lib/src/db/database.dart` and increase
-   `schemaVersion`.
-2. Save the new version and regenerate the steps:
-
-   ```bash
-   dart run drift_dev make-migrations
-   ```
-
-3. Write the `fromNToM` step. Data to copy goes in a class in
-   `lib/src/db/imports/` that writes with the versioned schema (`SchemaM`).
-4. Add a data test in `test/drift/podkast/migration_test.dart`, then run
-   `flutter test test/drift`.

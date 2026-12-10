@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-#MISE description="Run the app in profile mode on the phone, versioned from git, without data loss"
+#MISE description="Run the app of this folder in profile mode on the phone, versioned from git, without data loss"
+#MISE dir="{{cwd}}"
 set -euo pipefail
 
 # A build with a lower versionCode than the installed app is a downgrade:
@@ -7,6 +8,9 @@ set -euo pipefail
 # data. This task gives the build the git version, as local:deploy-apk does.
 # It stops before the build when the phone has a newer build.
 
+# Stops unless the task runs in the folder of an app.
+# shellcheck source=mise-tasks/lib/app.sh
+source "$(dirname "$0")/../lib/app.sh"
 # Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/lib/version.sh
 source "$(dirname "$0")/../lib/version.sh"

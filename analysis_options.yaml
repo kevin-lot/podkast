@@ -29,12 +29,8 @@ analyzer:
     # >>> hardening
     - tools/hardening/**
     # <<< hardening
-    - android/**
-    - build/**
-    - ios/**
-    - macos/**
-    - web/**
-    - windows/**
+    - apps/*/android/**
+    - apps/*/build/**
 
 linter:
   # On top of flutter_lints. Sorted.

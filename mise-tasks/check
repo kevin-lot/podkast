@@ -2,26 +2,31 @@
 #MISE description="Check the code as the CI does: workflows and their security, shell, generated code, format, analyze, test"
 set -euo pipefail
 
-# A test that fails on purpose, and the message of its failure.
+# A test that fails on purpose in an app folder, and the message of its
+# failure.
 readonly failing_app_path='test/support/failing_app.dart'
 readonly failing_app_message='Reached the end, with the app open.'
 
 # The format, then flutter analyze with the Dart plugin and the other rules
 # of Hardening.
 check_dart() {
-  dart format --output=none --set-exit-if-changed lib test
+  dart format --output=none --set-exit-if-changed apps
   mise run hardening:check
 }
 
 # A failed app test must end the run with its own failure, and not hang.
+# Only in an app with that test.
 check_failed_test_ends() {
   local log_path
+  if [[ ! -f "${failing_app_path}" ]]; then
+    return
+  fi
   log_path="$(mktemp)"
   if ends_with_own_failure "${log_path}"; then
     rm --force "${log_path}"
     return
   fi
-  echo "${failing_app_path} did not end with its own failure:" >&2
+  echo "${PWD}/${failing_app_path} did not end with its own failure:" >&2
   tail --lines=40 "${log_path}" >&2
   rm --force "${log_path}"
   exit 1
@@ -29,9 +34,12 @@ check_failed_test_ends() {
 
 # The generated code must be the output of build_runner for the current
 # source. The check compares the working tree before and after the build, so
-# local changes do not make it fail.
+# local changes do not make it fail. Only in an app that uses build_runner.
 check_generated() {
   local before
+  if ! grep --quiet '^  build_runner:' pubspec.yaml; then
+    return
+  fi
   before="$(git status --porcelain && git diff)"
   dart run build_runner build --delete-conflicting-outputs
   if [[ "$(git status --porcelain && git diff)" == "${before}" ]]; then
@@ -67,13 +75,26 @@ ends_with_own_failure() {
     && grep --fixed-strings --quiet "${failing_app_message}" "${log_path}"
 }
 
+# Runs <command> in the folder of each app.
+in_each_app() {
+  local app
+  for app in apps/*/; do
+    (cd "${app}" && "$@")
+  done
+}
+
+# The tests of the app of this folder.
+test_app() {
+  flutter test
+  check_failed_test_ends
+}
+
 main() {
   check_workflows
   check_shell
-  check_generated
+  in_each_app check_generated
   check_dart
-  flutter test
-  check_failed_test_ends
+  in_each_app test_app
 }
 
 main "$@"

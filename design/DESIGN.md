@@ -1,39 +1,60 @@
-# Podkast design
+# Design
 
-How Podkast is built, why, and what comes next. For the developers and the
-agents. Read the file of a subject before you change it, and update it with
-the code.
+How the repository and its apps are built, why, and what comes next. For
+the developers and the agents. Read the file of a subject before you change
+it, and update it with the code.
 
-- [Architecture](architecture.md): the layers, the folders, and how data is
-  kept.
-- [Database schema history](database-schema.md): what each version of the
-  schema added.
-- [Development](development.md): code generation, checks, dependencies,
-  schema changes.
-- [Notifications](notifications.md): the Android notification channels,
-  their importance, and why.
-- [Releases](releases.md): versions from git tags, build numbers, releases.
-- [Roadmap](roadmap.md): what comes next.
+## Repository
 
-## Features
+- [Development](development.md): the workspace, code generation, checks,
+  dependencies.
+- [Releases](releases.md): versions from git tags, build numbers, releases,
+  for each app.
+
+### Decisions
+
+- [0001. One repository for the apps, as a pub workspace](decision/0001-monorepo.md)
+
+## Podkast
+
+The podcast app (`apps/podkast`).
+
+- [Architecture](podkast/architecture.md): the layers, the folders, and how
+  data is kept.
+- [Database schema history](podkast/database-schema.md): what each version
+  of the schema added.
+- [Development](podkast/development.md): code generation, schema changes.
+- [Notifications](podkast/notifications.md): the Android notification
+  channels, their importance, and why.
+- [Roadmap](podkast/roadmap.md): what comes next.
+
+### Features
 
 One behaviour in each file, with its rules and examples.
 
-- [Cast](feature/cast.md)
-- [Chapters](feature/chapters.md)
-- [Device folder](feature/device-folder.md)
-- [Downloads in the background](feature/background-downloads.md)
-- [Feeds](feature/feeds.md)
-- [Full player opening](feature/full-player-opening.md)
-- [MP3 duration](feature/mp3-duration.md)
-- [Playback service](feature/playback-service.md)
-- [Save a podcast to the device](feature/save-to-device.md)
-- [Search](feature/search.md)
+- [Cast](podkast/feature/cast.md)
+- [Chapters](podkast/feature/chapters.md)
+- [Device folder](podkast/feature/device-folder.md)
+- [Downloads in the background](podkast/feature/background-downloads.md)
+- [Feeds](podkast/feature/feeds.md)
+- [Full player opening](podkast/feature/full-player-opening.md)
+- [MP3 duration](podkast/feature/mp3-duration.md)
+- [Playback service](podkast/feature/playback-service.md)
+- [Save a podcast to the device](podkast/feature/save-to-device.md)
+- [Search](podkast/feature/search.md)
 
-## Decisions
+### Decisions
 
-- [0001. A backup is one SQLite file, restored at the next start](decision/0001-backup.md)
-- [0002. Show the chapters of an episode, from the best of three sources](decision/0002-chapters.md)
-- [0003. Search for a show by the address of its feed](decision/0003-search-by-feed-address.md) (rejected)
-- [0004. Android is the only platform](decision/0004-android-only.md)
-- [0005. Android 15 is the minimum version](decision/0005-android-15-minimum.md)
+Podkast has its own numbers.
+
+- [0001. A backup is one SQLite file, restored at the next start](podkast/decision/0001-backup.md)
+- [0002. Show the chapters of an episode, from the best of three sources](podkast/decision/0002-chapters.md)
+- [0003. Search for a show by the address of its feed](podkast/decision/0003-search-by-feed-address.md) (rejected)
+- [0004. Android is the only platform](podkast/decision/0004-android-only.md)
+- [0005. Android 15 is the minimum version](podkast/decision/0005-android-15-minimum.md)
+
+## Meteok
+
+The weather app (`apps/meteok`).
+
+- [Roadmap](meteok/roadmap.md): what comes next.

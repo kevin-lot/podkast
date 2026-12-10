@@ -2,47 +2,39 @@
 Load the skill `/hardening` before you change code, and follow its last step when the change is done.
 <!-- <<< hardening -->
 
-# Podkast: notes for Claude
+# Apps: notes for Claude
 
-Commands live in two places, the one reference for each: the README "Setup"
-(tools, build, install on the phone) and the development file of `design/`
-(code generation, checks, dependencies, schema changes). Don't copy them
-here.
+A pub workspace with two Flutter apps for Android: Podkast
+(`apps/podkast`) and Meteok (`apps/meteok`). Each app has its own
+`CLAUDE.md`: read it before you change the app. The design and the docs
+of all the apps are in `design/` and `doc/`, one subfolder for each app.
 
-## Scope
-
-- Android (the user's phone) is the only platform
-  ([decision 0004](design/decision/0004-android-only.md)). The tests run
-  on the computer, with fakes for the Android services.
-- Prefer the best Android solution (for example the native Google Cast
-  SDK).
-- No HTTP server on the phone (for example to cast local files).
-- A Play Store release for a few people is not decided: ask before you
-  plan for it or for other platforms.
+Commands live in two places, the one reference for each: the README
+"Setup" (tools, build, install on the phone) and the development file of
+`design/` (checks, dependencies). Don't copy them here.
 
 ## Design
 
-The design, the features and the decisions: [design/DESIGN.md](design/DESIGN.md).
-Read the file of a subject before you change it; update it with the code.
+The design of the repository and of each app, with their decisions:
+[design/DESIGN.md](design/DESIGN.md).
 
 ## Rules
 
+- Android (the user's phone) is the only platform of each app.
+- Run `flutter pub get` at the root: one `pubspec.lock` for all the apps.
 - To upgrade Flutter, change `mise.toml`, then run
   `mise lock --platform linux-x64`.
-- Build the APK with `mise run local:deploy-apk` only: it sets the version
-  from git. It also installs the APK on the phone when one is ready: run it
-  only when the user asks for an install.
-- On the phone, use `mise run local:deploy-apk` or
-  `mise run local:run-profile`. Never run `flutter run` or
-  `flutter install` directly: a lower build number makes flutter uninstall
-  the app, and its data is lost.
-- No secret in the app or the repository: the user enters the Podcast
-  Index key in the settings (`PodcastIndexKeyStore`). The old
-  `podcast_index.json` may still be on the computer: never print it, never
-  commit it.
-- Releases: a tag `v<version>` (minor for features, patch for fixes), then
-  `mise run local:create-release` (releases file of `design/`). Tag, push and
-  release only when the user asks.
+- The build tasks (`local:*`) run in the folder of an app
+  (`cd apps/podkast`). Build an APK with `mise run local:deploy-apk` only:
+  it sets the version from git. It also installs the APK on the phone when
+  one is ready: run it only when the user asks for an install.
+- Never run `flutter run` or `flutter install` directly: a lower build
+  number makes flutter uninstall the app, and its data is lost. Use
+  `mise run local:deploy-apk` or `mise run local:run-profile`.
+- Releases: one tag prefix for each app (`design/releases.md`). Tag, push
+  and release only when the user asks.
+- Code for two apps goes in a package of `packages/` only when the second
+  app needs it ([decision 0001](design/decision/0001-monorepo.md)).
 
 ## Memory
 

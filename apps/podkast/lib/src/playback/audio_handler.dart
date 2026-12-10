@@ -1,0 +1,572 @@
+import 'dart:async';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:just_audio/just_audio.dart';
+
+import '../library/settings.dart' show MemorySettings;
+import '../models/episode.dart';
+import '../models/podcast.dart';
+import 'audio_player.dart';
+import 'listening_history.dart';
+import 'media_item.dart';
+import 'next_preloader.dart';
+import 'playback.dart';
+import 'playback_errors.dart';
+import 'podcast_sound.dart';
+import 'progress_tracking.dart';
+import 'queue_control.dart';
+import 'queue_store.dart';
+import 'remote_volume.dart';
+import 'sleep_timer_control.dart';
+
+/// Where to play an episode from: a downloaded file, or its URL.
+typedef AudioUriResolver = Uri Function(Podcast podcast, Episode episode);
+
+/// Starts the background audio service and returns the [Playback].
+Future<PodkastAudioHandler> initPlayback({
+  required ListeningHistory history,
+  required PodcastSoundStore sounds,
+  AudioUriResolver? audioUriFor,
+  NextPreloader? preloader,
+  QueueStore? queueStore,
+}) async {
+  final session = await AudioSession.instance;
+  await session.configure(const AudioSessionConfiguration.speech());
+
+  final handler = await AudioService.init(
+    builder: () {
+      // Android's loudness enhancer, on the player's audio session.
+      final boost = AndroidLoudnessBoost();
+      return PodkastAudioHandler(
+        audioUriFor: audioUriFor,
+        boost: boost,
+        history: history,
+        player: createAudioPlayer(pipeline: boost.pipeline),
+        preloader: preloader,
+        queueStore: queueStore,
+        sounds: sounds,
+      );
+    },
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'me.kevinlot.podkast.playback',
+      androidNotificationChannelName: 'Playback',
+      // Stays in the foreground while paused: Android refuses to start it again
+      // from the background, and then no network (design/podkast/feature/playback-service.md).
+      androidStopForegroundOnPause: false,
+      fastForwardInterval: fastForwardInterval,
+      rewindInterval: rewindInterval,
+    ),
+  );
+  await handler.loadQueue();
+  return handler;
+}
+
+/// Bridges just_audio to `audio_service` (system media controls) and to
+/// [Playback]. The queue methods are in [QueueControl].
+class PodkastAudioHandler extends BaseAudioHandler
+    with
+        SeekHandler,
+        RemoteVolumeRouting,
+        SleepTimerControl,
+        QueueControl,
+        PlaybackErrors,
+        ProgressTracking
+    implements Playback {
+  PodkastAudioHandler({
+    required this.history,
+    AudioUriResolver? audioUriFor,
+    LoudnessBoost? boost,
+    AudioPlayer? player,
+    this.preloadBefore = const Duration(minutes: 10),
+    QueueStore? queueStore,
+    PodcastSoundStore? sounds,
+    this.stopAfterPause = const Duration(minutes: 15),
+    this._preloader,
+  }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
+       _boost = boost ?? const NoLoudnessBoost(),
+       _player = player ?? createAudioPlayer(),
+       queueStore = queueStore ?? InMemoryQueueStore(),
+       _audioUriFor = audioUriFor ?? ((_, episode) => episode.audioUrl) {
+    _subscriptions = [
+      _player.playbackEventStream.listen(
+        (_) => _broadcast(),
+        onError: onPlayerError,
+      ),
+      // Errors while playing (a connection lost mid-episode): since
+      // just_audio 0.10 they come here, not as playbackEventStream errors.
+      _player.errorStream.listen(onPlaybackError),
+      _player.playingStream.listen((playing) {
+        _broadcast();
+        _stopLater(playing: playing);
+      }),
+      // Each podcast's speed, set as its episode loads: shown at once.
+      _player.speedStream.listen((_) => _broadcast()),
+      _player.durationStream.listen(_onDuration),
+      _player.positionStream.listen(_onPosition),
+    ];
+    // Save before the OS may suspend or kill the app.
+    _lifecycle = AppLifecycleListener(
+      onDetach: saveProgress,
+      onHide: saveProgress,
+      onInactive: saveProgress,
+    );
+  }
+
+  late final AppLifecycleListener _lifecycle;
+  late final List<StreamSubscription<Object?>> _subscriptions;
+
+  /// The episode in [nowPlaying] was restored and not loaded in the player.
+  bool _needsLoad = false;
+
+  final _nowPlaying = ValueNotifier<NowPlaying?>(null);
+  final _status = ValueNotifier(const PlaybackStatus());
+  final _position = ValueNotifier(Duration.zero);
+
+  @override
+  final ListeningHistory history;
+
+  /// How long before the end of the episode the next one is fetched.
+  final Duration preloadBefore;
+
+  @override
+  final QueueStore queueStore;
+
+  @override
+  final PodcastSoundStore sounds;
+
+  /// After this pause, the player stops and leaves the foreground, as Android
+  /// expects. The episode stays in the mini player.
+  final Duration stopAfterPause;
+
+  final AudioUriResolver _audioUriFor;
+  final LoudnessBoost _boost;
+  Timer? _pauseTimer;
+  final AudioPlayer _player;
+
+  /// Fetches the next queued episode before its turn, if set.
+  final NextPreloader? _preloader;
+
+  /// Where play starts after a seek before load: near the end, the saved
+  /// progress would count as played and start over.
+  Duration? _seekedBeforeLoad;
+
+  @override
+  bool get canBoost => _boost is! NoLoudnessBoost;
+
+  @override
+  NowPlaying? get inPlayer => _nowPlaying.value;
+
+  @override
+  Duration? get knownDuration => _status.value.duration;
+
+  @override
+  ValueListenable<NowPlaying?> get nowPlaying => _nowPlaying;
+
+  @override
+  ValueListenable<Duration> get position => _position;
+
+  @override
+  ValueListenable<PlaybackStatus> get status => _status;
+
+  @override
+  AudioPlayer get timedPlayer => _player;
+
+  @override
+  void broadcastState() => _broadcast();
+
+  Future<void> dispose() async {
+    _pauseTimer?.cancel();
+    await saveProgress();
+    disposeSleepTimer();
+    disposeQueue();
+    _lifecycle.dispose();
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    await _player.dispose();
+    _nowPlaying.dispose();
+    _status.dispose();
+    _position.dispose();
+  }
+
+  @override
+  void fail(String message) {
+    // Play tries to load it again.
+    _needsLoad = _nowPlaying.value != null;
+    _status.value = _status.value.copyWith(
+      error: message,
+      phase: PlayerPhase.idle,
+      playing: false,
+    );
+    playbackState.add(
+      playbackState.value.copyWith(
+        errorMessage: message,
+        playing: false,
+        processingState: AudioProcessingState.error,
+      ),
+    );
+  }
+
+  @override
+  Future<void> fastForward() => seekBy(fastForwardInterval);
+
+  /// Restores the queue and the episode of the player. The episode shows
+  /// paused at its position; it loads only when played.
+  Future<void> loadQueue() async {
+    final saved = await queueStore.load();
+    final current = await queueStore.loadCurrent();
+    if (current != null && _nowPlaying.value == null) {
+      _nowPlaying.value = current;
+      _showPaused(current);
+    }
+    restoreQueue(saved);
+    _broadcast();
+  }
+
+  @override
+  Future<void> markPlayed(Episode episode, Podcast podcast) async {
+    final item = NowPlaying(episode: episode, podcast: podcast);
+    if (_nowPlaying.value != item) {
+      return history.markPlayed(podcast, episode);
+    }
+    // Out of the player first: saving its position on the way out would
+    // undo "played".
+    await _leavePlayer();
+    await history.markPlayed(podcast, episode);
+  }
+
+  @override
+  Future<void> pause() async {
+    await _player.pause();
+    await saveProgress();
+  }
+
+  /// `AudioPlayer.play` completes only at a pause, so do not wait. An episode
+  /// played to its end starts again, from any control.
+  @override
+  Future<void> play() async {
+    final current = _nowPlaying.value;
+    if (_needsLoad && current != null) {
+      return switchTo(current.episode, current.podcast);
+    }
+    if (_status.value.phase == PlayerPhase.completed) {
+      await _player.seek(Duration.zero);
+    }
+    unawaited(_player.play());
+  }
+
+  @override
+  Future<void> playEpisode(Episode episode, Podcast podcast) async {
+    final next = NowPlaying(episode: episode, podcast: podcast);
+    final current = _nowPlaying.value;
+    // Started by the user over another episode: that one goes first in the
+    // queue, to resume after (and `next` leaves the queue).
+    if (current != null && current != next && !_isFinished(current)) {
+      await setQueue([current, ...upNext.value], playing: next);
+    }
+    await switchTo(episode, podcast);
+  }
+
+  @override
+  Future<void> rewind() => seekBy(-rewindInterval);
+
+  @override
+  Future<void> seek(Duration position) async {
+    if (_needsLoad) return _seekBeforeLoad(position);
+    await _player.seek(position);
+    await saveProgress();
+  }
+
+  @override
+  Future<void> seekBy(Duration offset) {
+    final duration = _player.duration ?? _status.value.duration;
+    var target = _player.position + offset;
+    if (target < Duration.zero) target = Duration.zero;
+    if (duration != null && target > duration) target = duration;
+    return seek(target);
+  }
+
+  @override
+  Future<void> setBoost(int db) async {
+    if (_nowPlaying.value case final current?) {
+      await sounds.setBoost(current.podcast.feedUrl, db);
+    }
+    await _boost.setGain(db);
+  }
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    if (_nowPlaying.value case final current?) {
+      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    }
+    await _player.setSpeed(speed);
+  }
+
+  /// The system's "stop", such as a swiped notification: releases the player
+  /// and the service. The episode stays in the mini player, as after a restart.
+  @override
+  Future<void> stop() async {
+    await saveProgress();
+    await _player.stop();
+    if (_nowPlaying.value case final current?) _showPaused(current);
+    await super.stop();
+  }
+
+  /// Loads and plays [episode], without touching the queue's order (used as
+  /// is by the queue's own chaining, "next", and resuming at startup).
+  @override
+  Future<void> switchTo(Episode episode, Podcast podcast) async {
+    final next = NowPlaying(episode: episode, podcast: podcast);
+    final inPlayerNow = _nowPlaying.value == next;
+    if (inPlayerNow && _status.value.error == null && !_needsLoad) {
+      return _player.playing ? null : play();
+    }
+    final seeked = inPlayerNow ? _seekedBeforeLoad : null;
+    _needsLoad = false;
+    _seekedBeforeLoad = null;
+
+    await saveProgress(); // The episode being replaced, if any.
+    if (upNext.value.contains(next)) {
+      await setQueue([...upNext.value]..remove(next));
+    }
+
+    final resumeAt =
+        seeked ?? history.progressOf(podcast, episode)?.resumePosition;
+    final item = mediaItemFor(next);
+    _nowPlaying.value = next;
+    unawaited(queueStore.saveCurrent(next));
+    clearCompletion();
+    _position.value = resumeAt ?? Duration.zero;
+    _status.value = PlaybackStatus(
+      duration: episode.duration,
+      phase: PlayerPhase.loading,
+      speed: sounds.of(podcast.feedUrl).speed,
+    );
+    mediaItem.add(item);
+
+    final uri = _uriOf(next);
+    try {
+      await _player.setAudioSource(
+        AudioSource.uri(uri, tag: item),
+        initialPosition: resumeAt,
+      );
+      // Once loaded: on the episode before, still "completed", a speed
+      // change would be seen as its end again, and chain the queue twice.
+      await _applySound(podcast);
+    } on PlayerInterruptedException {
+      return; // Another episode was requested while this one was loading.
+    } on PlayerException catch (e) {
+      return onPlayerError(e);
+    } on Exception {
+      // e.g. a PlatformException from a missing or broken audio backend.
+      return fail('Playback failed');
+    }
+    await play();
+    await recordStart(podcast, episode, position: resumeAt ?? Duration.zero);
+  }
+
+  /// [podcast]'s speed and boost, on the player.
+  Future<void> _applySound(Podcast podcast) async {
+    final sound = sounds.of(podcast.feedUrl);
+    await _player.setSpeed(sound.speed);
+    await _boost.setGain(sound.boostDb);
+  }
+
+  void _broadcast() {
+    final phase = switch (_player.processingState) {
+      ProcessingState.idle => PlayerPhase.idle,
+      ProcessingState.loading ||
+      ProcessingState.buffering => PlayerPhase.loading,
+      ProcessingState.ready => PlayerPhase.ready,
+      ProcessingState.completed => PlayerPhase.completed,
+    };
+    // Keep an error visible until a new episode loads.
+    if (_status.value.error != null && phase == PlayerPhase.idle) return;
+    _status.value = _status.value.copyWith(
+      bufferedPosition: _player.bufferedPosition,
+      clearError: phase != PlayerPhase.idle,
+      phase: phase,
+      playing: _player.playing,
+      speed: _player.speed,
+    );
+    if (phase == PlayerPhase.completed) unawaited(_onCompleted());
+    // Seeking back after the end makes it a normal listen again.
+    if (phase == PlayerPhase.ready) clearCompletion();
+
+    playbackState.add(
+      playbackState.value.copyWith(
+        androidCompactActionIndices: const [0, 1, 2],
+        bufferedPosition: _player.bufferedPosition,
+        controls: [
+          MediaControl.rewind,
+          _player.playing ? MediaControl.pause : MediaControl.play,
+          MediaControl.fastForward,
+          if (upNext.value.isNotEmpty) MediaControl.skipToNext,
+        ],
+        playing: _player.playing,
+        processingState: switch (phase) {
+          PlayerPhase.idle => AudioProcessingState.idle,
+          PlayerPhase.loading => AudioProcessingState.buffering,
+          PlayerPhase.ready => AudioProcessingState.ready,
+          PlayerPhase.completed => AudioProcessingState.completed,
+        },
+        speed: _player.speed,
+        systemActions: const {
+          MediaAction.seek,
+          MediaAction.seekForward,
+          MediaAction.seekBackward,
+        },
+        // Not loaded: the empty player is at 0, not where it will start.
+        updatePosition: _needsLoad ? _position.value : _player.position,
+      ),
+    );
+  }
+
+  /// Nothing in the player any more: no mini player, no notification.
+  Future<void> _empty() async {
+    await saveProgress();
+    await _player.stop();
+    _needsLoad = false;
+    _seekedBeforeLoad = null;
+    _nowPlaying.value = null;
+    await queueStore.saveCurrent(null);
+    _position.value = Duration.zero;
+    _status.value = PlaybackStatus(speed: _player.speed);
+    mediaItem.add(null);
+    await super.stop();
+  }
+
+  /// Whether [item] needs no resuming: ended, listened to, or failed.
+  bool _isFinished(NowPlaying item) {
+    final listened = history.progressOf(item.podcast, item.episode);
+    if (listened?.isFinished ?? false) return true;
+    if (item != _nowPlaying.value) return false;
+    final status = _status.value;
+    return status.phase == PlayerPhase.completed || status.error != null;
+  }
+
+  /// The current episode leaves the player: the next queued one takes its
+  /// place, playing if it was playing, paused if not; or the player empties.
+  Future<void> _leavePlayer() async {
+    if (upNext.value.isEmpty) return _empty();
+    if (_player.playing) return skipToNext();
+    final next = upNext.value.first;
+    await saveProgress();
+    await _player.stop();
+    _nowPlaying.value = next;
+    await setQueue(upNext.value.skip(1).toList(), playing: next);
+    await queueStore.saveCurrent(next);
+    clearCompletion();
+    _showPaused(next);
+  }
+
+  /// At the end of an episode, marks it played, then stops or chains the next
+  /// one. Why it stays "playing": design/podkast/feature/playback-service.md.
+  Future<void> _onCompleted() async {
+    if (completionRecorded) return;
+    await recordCompletion();
+    // Before the queue: it also ends a sleep timer set to the end.
+    final stops = stopsAtEndOfEpisode();
+    if (upNext.value.isEmpty) return _empty();
+    if (stops) {
+      await _player.pause();
+      return;
+    }
+    await skipToNext();
+  }
+
+  void _onDuration(Duration? duration) {
+    if (duration == null) return;
+    _status.value = _status.value.copyWith(duration: duration);
+    final item = mediaItem.value;
+    if (item != null && item.duration != duration) {
+      mediaItem.add(item.copyWith(duration: duration));
+    }
+  }
+
+  void _onPosition(Duration position) {
+    // Not loaded: the empty player is at 0, not the saved position.
+    if (_needsLoad) return;
+    _position.value = position;
+    saveProgressIfDue();
+    _preloadNextIfDue();
+  }
+
+  /// Near the end, fetches the next queued episode when it would stream. Stops
+  /// a fetch no longer needed.
+  void _preloadNextIfDue() {
+    final preloader = _preloader;
+    if (preloader == null) return;
+    final next = upNext.value.firstOrNull;
+    final streamed = next != null && !_uriOf(next).isScheme('file');
+    if (preloader.fetching case final fetching?
+        when !streamed || fetching != next) {
+      preloader.cancel();
+    }
+    final duration = _player.duration ?? _status.value.duration;
+    if (next == null || !streamed || duration == null) return;
+    // Not once completed: the next one then loads at once, streamed.
+    if (!_player.playing ||
+        _player.processingState != ProcessingState.ready ||
+        duration - _player.position > preloadBefore) {
+      return;
+    }
+    preloader.prepare(next, keep: _nowPlaying.value);
+  }
+
+  /// Not loaded yet (restored at startup): play starts at [position], kept
+  /// for the next start too unless it is at the end.
+  Future<void> _seekBeforeLoad(Duration position) async {
+    final current = _nowPlaying.value;
+    if (current == null) return;
+    _seekedBeforeLoad = position;
+    _position.value = position;
+    _broadcast();
+    final duration = _status.value.duration;
+    if (EpisodeProgress.reachedEnd(position, duration)) return;
+    await history.record(
+      current.podcast,
+      current.episode,
+      duration: duration,
+      position: position,
+    );
+  }
+
+  /// [current] shown, paused at its saved position, not loaded yet.
+  void _showPaused(NowPlaying current) {
+    final NowPlaying(:podcast, :episode) = current;
+    final progress = history.progressOf(podcast, episode);
+    _needsLoad = true;
+    _seekedBeforeLoad = null;
+    _position.value = progress?.resumePosition ?? Duration.zero;
+    _status.value = PlaybackStatus(
+      duration: progress?.duration ?? episode.duration,
+      speed: sounds.of(podcast.feedUrl).speed,
+    );
+    mediaItem.add(mediaItemFor(current));
+    // Its own speed and boost, shown before it's loaded.
+    unawaited(_applySound(podcast));
+  }
+
+  /// Plans [stop] when playback pauses; playing again cancels it. Not while
+  /// a Cast speaker plays: the phone's player waits, paused, to take over.
+  void _stopLater({required bool playing}) {
+    _pauseTimer?.cancel();
+    if (playing || _nowPlaying.value == null || _needsLoad) return;
+    _pauseTimer = Timer(stopAfterPause, () {
+      if (_player.playing || playsRemotely) return;
+      unawaited(stop());
+    });
+  }
+
+  /// Where [item] plays from: its download, or its fetched file (see
+  /// [NextPreloader]), or its URL.
+  Uri _uriOf(NowPlaying item) {
+    final uri = _audioUriFor(item.podcast, item.episode);
+    if (uri.isScheme('file')) return uri;
+    return _preloader?.fileFor(item) ?? uri;
+  }
+}

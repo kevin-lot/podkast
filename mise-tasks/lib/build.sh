@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Sourced by the tasks that build the release APK (local:deploy-apk and
 # local:create-release), after lib/version.sh. Not a task: mise runs only the
-# executable files.
+# executable files. The paths are in the folder of the app.
 
 RELEASE_APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
 
@@ -12,5 +12,5 @@ build_release_apk() {
   flutter build apk --release --target-platform android-arm64 \
     --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
     --dart-define=APP_VERSION="${VERSION}"
-  echo "Podkast ${VERSION} (${BUILD_NUMBER}): ${RELEASE_APK_PATH}"
+  echo "${APP_NAME} ${VERSION} (${BUILD_NUMBER}): ${RELEASE_APK_PATH}"
 }

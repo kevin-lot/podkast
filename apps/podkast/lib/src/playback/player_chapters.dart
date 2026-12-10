@@ -1,0 +1,204 @@
+/// The chapters of the episode in the player, from the best of its sources.
+/// The order of the sources is in design/podkast/feature/chapters.md.
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
+
+import '../cast/caster.dart';
+import '../data/chapters_file.dart';
+import '../db/database.dart';
+import '../local/id3_chapters.dart';
+import '../models/chapter.dart';
+import '../models/episode.dart';
+import 'audio_handler.dart' show AudioUriResolver;
+import 'playback.dart';
+
+/// Reads the chapters of a local audio file.
+typedef FileChapterReader = Future<List<Chapter>> Function(File file);
+
+/// Loads the chapters of each episode that the player loads. The database
+/// keeps the chapters of a chapters file: it is downloaded once.
+class PlayerChapters {
+  PlayerChapters({
+    required this._audioUriFor,
+    required this._db,
+    required this._fetcher,
+    this._readFile = id3Chapters,
+  });
+
+  final _chapters = ValueNotifier<List<Chapter>>(const []);
+
+  /// Downloads of chapters files in flight, by episode key and URL: a load
+  /// that starts meanwhile shares them.
+  final _inFlight = <(String, Uri), Future<List<Chapter>>>{};
+
+  /// The number of the last load: only its result shows.
+  var _lastLoad = 0;
+
+  /// Whether the last load was for the Cast speaker.
+  var _loadedForSpeaker = false;
+
+  final AudioUriResolver _audioUriFor;
+
+  /// The speaker that plays instead of the phone, if any.
+  Caster? _caster;
+
+  /// The episode whose chapters load or show.
+  NowPlaying? _current;
+
+  final AppDatabase _db;
+
+  /// Changes of the feed chapters of [_current].
+  StreamSubscription<(String?, String?)>? _feedChanges;
+
+  final ChaptersFileFetcher _fetcher;
+  final FileChapterReader _readFile;
+
+  /// The chapters of the episode in the player, in order. Empty while they
+  /// load, and for an episode without chapters.
+  ValueListenable<List<Chapter>> get chapters => _chapters;
+
+  bool get _onSpeaker => _caster?.isCasting ?? false;
+
+  static String _keyOf(NowPlaying item) =>
+      episodeKey(item.podcast.feedUrl, item.episode.guid);
+
+  /// Loads the chapters of each episode of [nowPlaying], and again when a
+  /// read of its feed changes them, or when [caster] starts or stops.
+  void follow(ValueListenable<NowPlaying?> nowPlaying, {Caster? caster}) {
+    _caster = caster;
+    void changed() => _show(nowPlaying.value);
+    nowPlaying.addListener(changed);
+    caster?.addListener(_onCaster);
+    changed();
+  }
+
+  /// The chapters of [item]. The file that plays comes first: its chapters
+  /// match it, also with ads inserted by the server.
+  Future<List<Chapter>> load(NowPlaying item) async {
+    final source = _audioUriFor(item.podcast, item.episode);
+    // A speaker streams from the server: the file can have other ads.
+    if (source.isScheme('file') && !_onSpeaker) {
+      final inFile = await _readFile(File.fromUri(source));
+      if (inFile.isNotEmpty) return inFile;
+    }
+    // The row has the last read of the feed; [item] can be older.
+    final row = await _row(item);
+    final url = row == null
+        ? item.episode.chaptersUrl
+        : Uri.tryParse(row.chaptersUrl ?? '');
+    if (url != null && url.hasScheme) {
+      final fromUrl = await _chaptersFile(item, row, url);
+      if (fromUrl.isNotEmpty) return fromUrl;
+    }
+    return row == null ? item.episode.chapters : decodeChapters(row.chapters);
+  }
+
+  /// The chapters of the file at [url], stored or downloaded. A failure or
+  /// an empty file is not stored: the next play tries again.
+  Future<List<Chapter>> _chaptersFile(
+    NowPlaying item,
+    EpisodeRow? row,
+    Uri url,
+  ) async {
+    if (row?.fetchedChapters case final stored?
+        when row?.chaptersUrl == '$url') {
+      return decodeChapters(stored);
+    }
+    final key = _keyOf(item);
+    // A block body: `remove` returns this very future, and `whenComplete`
+    // would wait for it, forever.
+    return _inFlight[(key, url)] ??= _download(item, key, url).whenComplete(() {
+      _inFlight.remove((key, url));
+    });
+  }
+
+  /// Downloads the chapters file at [url], and stores its chapters in the
+  /// row of [key].
+  Future<List<Chapter>> _download(NowPlaying item, String key, Uri url) async {
+    final List<Chapter> chapters;
+    try {
+      chapters = await _fetcher.fetchChapters(url);
+    } on Exception catch (e) {
+      debugPrint('Chapters of ${item.episode.title}: $e');
+      return const [];
+    }
+    if (chapters.isEmpty) return chapters;
+    // Only while the feed still gives this file.
+    await (_db.update(_db.episodes)..where(
+          (e) => e.episodeKey.equals(key) & e.chaptersUrl.equals('$url'),
+        ))
+        .write(
+          EpisodesCompanion(fetchedChapters: Value(encodeChapters(chapters))),
+        );
+    return chapters;
+  }
+
+  /// The feed chapters of [item]'s row, on each change.
+  Stream<(String?, String?)> _feedChapters(NowPlaying item) {
+    final episodes = _db.episodes;
+    final key = _keyOf(item);
+    return (_db.selectOnly(episodes)
+          ..addColumns([episodes.chapters, episodes.chaptersUrl])
+          ..where(episodes.episodeKey.equals(key)))
+        .watchSingleOrNull()
+        .map(
+          (row) =>
+              (row?.read(episodes.chapters), row?.read(episodes.chaptersUrl)),
+        )
+        .distinct();
+  }
+
+  void _onCaster() {
+    final item = _current;
+    if (item == null || _onSpeaker == _loadedForSpeaker) return;
+    _reload(item);
+  }
+
+  void _reload(NowPlaying item) {
+    final number = ++_lastLoad;
+    _loadedForSpeaker = _onSpeaker;
+    unawaited(
+      load(item).then(
+        (chapters) {
+          // A later load, or another episode, may have started meanwhile.
+          if (number == _lastLoad) _chapters.value = chapters;
+        },
+        onError: (Object e) =>
+            debugPrint('Chapters of ${item.episode.title}: $e'),
+      ),
+    );
+  }
+
+  Future<EpisodeRow?> _row(NowPlaying item) {
+    final key = _keyOf(item);
+    return (_db.select(
+      _db.episodes,
+    )..where((e) => e.episodeKey.equals(key))).getSingleOrNull();
+  }
+
+  void _show(NowPlaying? item) {
+    if (item == _current) return;
+    _current = item;
+    _chapters.value = const [];
+    unawaited(_feedChanges?.cancel());
+    _feedChanges = null;
+    if (item == null) {
+      // A load in flight is for an episode gone.
+      _lastLoad++;
+      return;
+    }
+    // The first value is the row as [load] reads it: only later ones count.
+    _feedChanges = _feedChapters(item)
+        .skip(1)
+        .listen(
+          (_) => _reload(item),
+          onError: (Object e) => debugPrint('Chapters of the feed: $e'),
+        );
+    _reload(item);
+  }
+}

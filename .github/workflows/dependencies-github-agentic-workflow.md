@@ -97,7 +97,9 @@ tools:
 
 # Update the Dart and Flutter packages
 
-Read CLAUDE.md first and follow it. Your branch is `deps/github-agentic-workflow`.
+Read CLAUDE.md first and follow it, and the CLAUDE.md of each app in `apps/`. Your branch is
+`deps/github-agentic-workflow`. The repository is a pub workspace: run each command at the root,
+where `pubspec.lock` is for all the apps.
 
 Run each command alone, exactly as written: no `;`, `&&`, `|`, loop or redirection. Bash
 refuses each command that is not in the list of this workflow. If Bash refuses a command, run
@@ -111,7 +113,8 @@ its parts one at a time.
    - Then run `git submodule update --depth=1 --init`: the branch can pin another commit of
      Hardening (`tools/hardening`), the plugin of `mise run check`. Never change
      `tools/hardening` yourself: only the merge of main moves it.
-2. Run `flutter pub upgrade`. If pubspec.lock changes, run `dart run build_runner build -d`,
+2. Run `flutter pub upgrade`. If pubspec.lock changes, run
+   `dart run build_runner build -d --workspace`,
    then `mise run check`. When it passes, commit with the message "build(deps): update the
    packages to their compatible versions".
    Then run `mise run audit`. Each package with an advisory and a fixed version: update it to
@@ -119,10 +122,11 @@ its parts one at a time.
 3. Run `flutter pub outdated`. Each direct dependency or dev dependency whose "Latest" is
    above its "Resolvable" is a major update. Do them one at a time (packages of one family,
    like drift and drift_dev, or riverpod and riverpod_generator, together):
-   - Change the version constraint in pubspec.yaml, then run `flutter pub get`.
+   - Change the version constraint in the pubspec.yaml of each app that uses the package
+     (`apps/<app>/pubspec.yaml`), then run `flutter pub get`.
    - Read the changes of the package in its source under ~/.pub-cache/hosted (CHANGELOG.md,
      renamed items) and fix the code.
-   - Run `dart run build_runner build -d` when the package generates code, then
+   - Run `dart run build_runner build -d --workspace` when the package generates code, then
      `mise run check` until it passes. Add a test when the behaviour can change.
    - Commit with the message "build(deps): <package> <version>" and a body that tells what
      changed in the code.
@@ -136,5 +140,5 @@ its parts one at a time.
    - Else, create a pull request from the branch `deps/github-agentic-workflow`, with the text
      as its body.
 
-Never change the files under .github/, drift_schemas/ or mise-tasks/, mise.toml or
-podcast_index.json.
+Never change the files under .github/, apps/podkast/drift_schemas/ or mise-tasks/, a mise.toml
+file or podcast_index.json.

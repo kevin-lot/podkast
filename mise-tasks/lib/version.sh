@@ -1,12 +1,13 @@
 # shellcheck shell=bash
-# Sourced by the build tasks (local:*): sets VERSION and BUILD_NUMBER
-# from git. Not a task: mise runs only the executable files.
+# Sourced by the build tasks (local:*), after lib/app.sh: sets VERSION and
+# BUILD_NUMBER from git. Not a task: mise runs only the executable files.
 
-# The version is the last tag vMAJOR.MINOR.PATCH (git describe): a tagged
-# commit is that version, a later one MAJOR.MINOR.PATCH-<commits since>-g<hash>,
-# with -dirty when tracked files have changes; 0.0.0 before the first tag.
-DESCRIBED=$(git describe --tags --match 'v*' --long --dirty 2>/dev/null || true)
-PATTERN='^v([0-9]+)\.([0-9]+)\.([0-9]+)-([0-9]+)-g([0-9a-f]+)(-dirty)?$'
+# The version is the last tag <APP_TAG_PREFIX>MAJOR.MINOR.PATCH of the app
+# (git describe): a tagged commit is that version, a later one
+# MAJOR.MINOR.PATCH-<commits since>-g<hash>, with -dirty when tracked files
+# have changes; 0.0.0 before the first tag. The commits of all the apps count.
+DESCRIBED=$(git describe --tags --match "${APP_TAG_PREFIX}*" --long --dirty 2>/dev/null || true)
+PATTERN="^${APP_TAG_PREFIX}([0-9]+)\.([0-9]+)\.([0-9]+)-([0-9]+)-g([0-9a-f]+)(-dirty)?\$"
 MAJOR=0
 MINOR=0
 PATCH=0
@@ -16,7 +17,7 @@ HASH=$(git rev-parse --short HEAD)
 DIRTY=$(git diff --quiet HEAD || echo "-dirty")
 if [[ -n "${DESCRIBED}" ]]; then
   if [[ ! "${DESCRIBED}" =~ ${PATTERN} ]]; then
-    echo "Tag not vMAJOR.MINOR.PATCH: ${DESCRIBED}" >&2
+    echo "Tag not ${APP_TAG_PREFIX}MAJOR.MINOR.PATCH: ${DESCRIBED}" >&2
     exit 1
   fi
   MAJOR=${BASH_REMATCH[1]}

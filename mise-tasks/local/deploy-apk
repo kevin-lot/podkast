@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-#MISE description="Build the release APK (arm64), versioned from the last git tag, and install it on the phone"
+#MISE description="Build the release APK (arm64) of the app of this folder, versioned from its last git tag, and install it on the phone"
+#MISE dir="{{cwd}}"
 set -euo pipefail
 
+# Stops unless the task runs in the folder of an app.
+# shellcheck source=mise-tasks/lib/app.sh
+source "$(dirname "$0")/../lib/app.sh"
 # Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/lib/version.sh
 source "$(dirname "$0")/../lib/version.sh"
