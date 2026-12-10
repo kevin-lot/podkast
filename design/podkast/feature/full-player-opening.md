@@ -66,7 +66,10 @@ back.
   When the next episode is of another podcast, the frame changes with the
   player. The bottom sheet keeps the colours of its opening.
 - Without animations (Android setting), the player opens at once.
-- The route stays the same when the phone turns: a sheet stays a sheet.
+- When the phone turns, the full player and "Up next" close, with the
+  menus above them. The compact player moves to the other dock: a sheet
+  from the bottom in landscape, or from the left in portrait, would come
+  from a place where nothing is.
 
 ## Examples
 - Good: the phone is on its side. The user taps the side player. The full
@@ -79,3 +82,5 @@ back.
   with square corners. It does not look like the sheet of the portrait mode.
 - Bad: the phone is on its side. The full player comes from the left, and
   "Up next" comes from the bottom.
+- Bad: the full player is open, and the user turns the phone upright. The
+  sheet from the left stays, above the mini player at the bottom.

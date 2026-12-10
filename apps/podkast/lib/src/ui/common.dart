@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'layout.dart';
 import 'motion.dart';
 
 /// The frame of the sheets, from the bottom and from the left: the corners
@@ -94,8 +95,8 @@ Route<void> slideInRoute(
   transitionDuration: motionDuration(context, _SlideInRoute.duration),
 );
 
-/// Opens a screen as a full-height sheet that slides up. A [controller] lets
-/// the mini player move it; the route disposes of it.
+/// Opens a screen as a full-height sheet that slides up. The route disposes
+/// of [controller], with which the mini player moves it.
 Route<void> slideUpRoute(
   BuildContext context,
   WidgetBuilder builder, {
@@ -103,7 +104,8 @@ Route<void> slideUpRoute(
 }) => _SlideUpRoute(
   // The screen's own colour, so the drag handle strip blends in.
   backgroundColor: Theme.of(context).colorScheme.surface,
-  builder: (context) => PullDownToClose(child: builder(context)),
+  builder: (context) =>
+      _ClosesOnTurn(child: PullDownToClose(child: builder(context))),
   // Full width on wide windows too (sheets cap it at 640 by default).
   constraints: const BoxConstraints(),
   enableDrag: true,
@@ -193,6 +195,37 @@ class PullDownToClose extends StatefulWidget {
 
   @override
   State<PullDownToClose> createState() => _PullDownToCloseState();
+}
+
+/// Closes its sheet, and all above it, when the phone turns: the sheet came
+/// from the compact player, which moves to the other dock ([PlayerDock]).
+class _ClosesOnTurn extends StatefulWidget {
+  const _ClosesOnTurn({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ClosesOnTurn> createState() => _ClosesOnTurnState();
+}
+
+class _ClosesOnTurnState extends State<_ClosesOnTurn> {
+  PlayerDock? _dock;
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final dock = PlayerDock.of(context);
+    final turned = _dock != null && _dock != dock;
+    _dock = dock;
+    if (!turned) return;
+    // Not during the build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) closeSlideUps(context);
+    });
+  }
 }
 
 class _PullDownToCloseState extends State<PullDownToClose> {
@@ -385,7 +418,7 @@ class _SlideInRoute extends PageRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final frame = Builder(builder: _frame);
+    final frame = _ClosesOnTurn(child: Builder(builder: _frame));
     return themes.wrap(colors?.call(frame) ?? frame);
   }
 

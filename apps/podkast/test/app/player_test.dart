@@ -517,27 +517,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the phone turned with the player from the left open: a '
-        'swipe left still closes it', (tester) async {
+    testWidgets('the phone turned upright: the player and Up next close', (
+      tester,
+    ) async {
       phoneOnItsSide(tester);
-      await pumpApp(tester);
+      final app = await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
       await settle(tester);
+      await app.playback.addToQueue(olderEpisode, dartPodcast);
+      await settle(tester);
       await tester.tap(find.byType(SidePlayer));
       await settle(tester);
+      await tester.tap(
+        find.descendant(
+          matching: find.byTooltip('Up next'),
+          of: find.byType(PlayerScreen),
+        ),
+      );
+      await settle(tester);
+      expect(find.byType(QueueScreen), findsOneWidget);
 
       tester.view.physicalSize = const Size(400, 900);
       await settle(tester);
-      final player = find.byType(PlayerScreen);
-      expect(tester.getTopLeft(player), Offset.zero);
-      await tester.fling(
-        find.descendant(matching: find.byType(Artwork), of: player),
-        const Offset(-200, 0),
-        1500,
-      );
-      await settle(tester);
-      expect(player, findsNothing);
+      expect(find.byType(QueueScreen), findsNothing);
+      expect(find.byType(PlayerScreen), findsNothing);
+      // Back to the screen under them, with the mini player.
+      expect(find.text('Null safety deep dive'), findsWidgets);
       expect(find.byType(MiniPlayer), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -895,21 +901,21 @@ void main() {
     testWidgets('the inks of the actions do not touch, at $size', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(412, 915);
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
       await settle(tester);
+      // The compact player of this size: the bar, or the column on its side.
+      final compact = size.width > size.height ? SidePlayer : MiniPlayer;
       await tester.tap(
         find.descendant(
           matching: find.text('Dart Weekly'),
-          of: find.byType(MiniPlayer),
+          of: find.byType(compact),
         ),
       );
-      await settle(tester);
-      tester.view.physicalSize = size;
       await settle(tester);
 
       final actions = find
@@ -1158,36 +1164,34 @@ void main() {
       expect(find.byType(PlayerScreen), findsNothing);
     });
 
-    testWidgets('the phone turned with the player open: it still closes', (
+    testWidgets('the phone turned on its side: the player and Up next close', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await pumpApp(tester);
+      final app = await pumpApp(tester);
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
       await settle(tester);
+      await app.playback.addToQueue(olderEpisode, dartPodcast);
+      await settle(tester);
+      // Opened by a drag: the route has the controller of the mini player.
       await tester.fling(find.byType(MiniPlayer), const Offset(0, -300), 1000);
       await settle(tester);
+      await tester.ensureVisible(find.text('Up next (1)'));
+      await tester.tap(find.text('Up next (1)'));
+      await settle(tester);
+      expect(find.byType(QueueScreen), findsOneWidget);
 
-      // On its side: the side player takes the place of the mini player,
-      // which goes.
+      // On its side: the side player takes the place of the mini player.
       tester.view.physicalSize = const Size(915, 412);
       await settle(tester);
-      expect(find.byType(MiniPlayer), findsNothing);
-
-      await tester.fling(
-        find.descendant(
-          matching: find.byType(Artwork),
-          of: find.byType(PlayerScreen),
-        ),
-        const Offset(0, 300),
-        1500,
-      );
-      await settle(tester);
-      expect(tester.takeException(), isNull);
+      expect(find.byType(QueueScreen), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
+      expect(find.byType(MiniPlayer), findsNothing);
+      expect(find.byType(SidePlayer), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the player follows a slow drag of the mini player', (
