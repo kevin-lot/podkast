@@ -23,8 +23,7 @@ class QueueScreen extends ConsumerStatefulWidget {
       PlayerDock.of(context) == PlayerDock.side
       ? slideInRoute(
           context,
-          // Clear of the status bar, as the bottom sheet is.
-          (_) => const SafeArea(child: QueueScreen()),
+          (_) => const QueueScreen(),
           colors: (child) => NowPlayingColors(child: child),
         )
       : slideUpRoute(
@@ -207,6 +206,9 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
             )
           : ReorderableListView.builder(
               header: _NowPlayingHeader(playback: playback),
+              // Clear of the status bar and the gesture bar; the screen's
+              // colour goes under them.
+              padding: MediaQuery.paddingOf(context),
               itemBuilder: (context, index) {
                 final item = queue[index];
                 final key = _keyOf(item);

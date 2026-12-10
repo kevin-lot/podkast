@@ -653,7 +653,10 @@ void main() {
       expect(tester.getTopLeft(queue).dx, lessThan(0));
       await settle(tester);
       expect(tester.getTopLeft(queue).dx, 0);
-      // Clear of the status bar.
+      // Its colour from top to bottom: no strip of the frame.
+      expect(tester.getTopLeft(queue).dy, 0);
+      expect(tester.getBottomLeft(queue).dy, 400);
+      // The list clear of the status bar.
       expect(
         tester.getTopLeft(find.text('Now playing')).dy,
         greaterThanOrEqualTo(24),
