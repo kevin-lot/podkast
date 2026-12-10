@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/main.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/ui/app_logo.dart';
+import 'package:podkast/src/ui/common.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/spinning_refresh.dart';
@@ -286,6 +287,8 @@ void main() {
       );
       expect(theme.pageTransitionsTheme, pageTransitions);
       expect(theme.tooltipTheme, tooltips);
+      // The bottom sheet and the sheet from the left share it.
+      expect(theme.bottomSheetTheme, sheetTheme);
     }
   });
 }

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/artwork.dart';
+import 'package:podkast/src/ui/common.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
@@ -422,6 +423,64 @@ void main() {
       expect(tester.getTopLeft(player), Offset.zero);
 
       await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(player, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the player from the left has the frame of the bottom sheet', (
+      tester,
+    ) async {
+      phoneOnItsSide(tester);
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      await tester.tap(find.byType(SidePlayer));
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+
+      // The corners of the bottom sheet, on the right.
+      final frame = find
+          .ancestor(matching: find.byType(Material), of: player)
+          .first;
+      expect(
+        tester.widget<Material>(frame).shape,
+        const RoundedRectangleBorder(
+          borderRadius: BorderRadius.horizontal(right: Radius.circular(28)),
+        ),
+      );
+      // Its handle on the right edge, tall and thin, then a gap to the edge.
+      final handle = find.descendant(
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is SizedBox && widget.width == 4 && widget.height == 32,
+        ),
+        of: frame,
+      );
+      expect(tester.getCenter(handle).dx, 900 - 24 - 24);
+      expect(tester.getTopRight(player).dx, 900 - 24 - 48);
+      // The screen under it, darker, as under a bottom sheet.
+      expect(
+        tester
+            .widgetList<ModalBarrier>(find.byType(ModalBarrier))
+            .map((barrier) => barrier.color),
+        contains(sheetTheme.modalBarrierColor),
+      );
+
+      // TalkBack: a tap on the handle closes the player.
+      final dismiss = find.descendant(
+        matching: find.bySemanticsLabel('Dismiss'),
+        of: frame,
+      );
+      tester.widget<Semantics>(dismiss).properties.onTap!();
+      await settle(tester);
+      expect(player, findsNothing);
+
+      // A tap on the screen under it closes it too.
+      await tester.tap(find.byType(SidePlayer));
+      await settle(tester);
+      await tester.tapAt(const Offset(900 - 8, 200));
       await settle(tester);
       expect(player, findsNothing);
       expect(tester.takeException(), isNull);
