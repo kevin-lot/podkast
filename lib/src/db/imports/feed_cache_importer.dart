@@ -11,6 +11,9 @@ import '../../data/rss_feed.dart';
 import '../../models/episode.dart';
 import '../database.steps.dart';
 
+/// The Podcast Index and Apple ids of a podcast, when known.
+typedef _PodcastIds = ({int? itunes, int? podcastIndex});
+
 /// Writes through the version-5 shapes, not the app's current tables, so
 /// this step keeps working whatever later versions change.
 class FeedCacheImporter {
@@ -47,7 +50,7 @@ class FeedCacheImporter {
     String url,
     PodcastFeed feed,
     int fetchedAt,
-    (int?, int?)? ids,
+    _PodcastIds? ids,
   ) async {
     final podcast = feed.podcast;
     await _db
@@ -60,8 +63,8 @@ class FeedCacheImporter {
             'description': Variable(podcast.description),
             'artwork_url': Variable(podcast.artworkUrl?.toString()),
             'link': Variable(podcast.link?.toString()),
-            'podcast_index_id': Variable(ids?.$1),
-            'itunes_id': Variable(ids?.$2),
+            'podcast_index_id': Variable(ids?.podcastIndex),
+            'itunes_id': Variable(ids?.itunes),
             // No validators yet: the first refresh is a full fetch.
             'fetched_at': Variable(fetchedAt),
             'changed_at': Variable(fetchedAt),
@@ -98,7 +101,7 @@ class FeedCacheImporter {
   }
 
   /// Podcast Index and Apple ids known from the subscriptions.
-  Future<Map<String, (int?, int?)>> _podcastIds() async {
+  Future<Map<String, _PodcastIds>> _podcastIds() async {
     final rows = await _db
         .customSelect('SELECT feed_url, podcast_json FROM subscriptions')
         .get();
@@ -107,9 +110,12 @@ class FeedCacheImporter {
         row.read<String>('feed_url'): switch (jsonDecode(
           row.read<String>('podcast_json'),
         )) {
-          {'id': final int? id, 'itunesId': final int? itunes} => (id, itunes),
-          {'id': final int? id} => (id, null),
-          _ => (null, null),
+          {'id': final int? id, 'itunesId': final int? itunes} => (
+            itunes: itunes,
+            podcastIndex: id,
+          ),
+          {'id': final int? id} => (itunes: null, podcastIndex: id),
+          _ => (itunes: null, podcastIndex: null),
         },
     };
   }

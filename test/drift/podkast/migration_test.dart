@@ -178,6 +178,46 @@ void main() {
     );
   });
 
+  test('4 to 5 keeps only the ids that the subscription has', () async {
+    const savedAt = 1795000000; // Seconds.
+    String feedUrl(String name) => 'https://example.com/$name.xml';
+    v4.FeedCacheData saved(String name) => v4.FeedCacheData(
+      feedUrl: feedUrl(name),
+      fetchedAt: savedAt,
+      xml: '<rss version="2.0"><channel><title>$name</title></channel></rss>',
+    );
+    v4.SubscriptionsData subscribed(String name, String ids) =>
+        v4.SubscriptionsData(
+          feedUrl: feedUrl(name),
+          podcastJson: '{"title":"$name","feedUrl":"${feedUrl(name)}"$ids}',
+          subscribedAt: savedAt,
+        );
+
+    await verifier.testWithDataIntegrity(
+      createItems: (batch, oldDb) {
+        batch
+          ..insert(oldDb.subscriptions, subscribed('index', ',"id":7'))
+          ..insert(oldDb.subscriptions, subscribed('none', ''))
+          ..insert(oldDb.feedCache, saved('index'))
+          ..insert(oldDb.feedCache, saved('none'))
+          // Not subscribed: no ids to read.
+          ..insert(oldDb.feedCache, saved('other'));
+      },
+      createNew: v5.DatabaseAtV5.new,
+      createOld: v4.DatabaseAtV4.new,
+      newVersion: 5,
+      oldVersion: 4,
+      openTestedDatabase: AppDatabase.new,
+      validateItems: (newDb) async {
+        final podcasts = await newDb.select(newDb.podcasts).get();
+        expect(
+          {for (final p in podcasts) p.title: (p.podcastIndexId, p.itunesId)},
+          {'index': (7, null), 'none': (null, null), 'other': (null, null)},
+        );
+      },
+    );
+  });
+
   test('6 to 7 points the queue, the player and downloads at episode '
       'rows, kept or added', () async {
     const feedUrl = 'https://example.com/dart.xml';
