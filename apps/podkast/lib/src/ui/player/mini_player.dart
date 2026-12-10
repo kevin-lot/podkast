@@ -9,37 +9,18 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
 import '../motion.dart';
-import '../podcast_colors.dart';
 import '../queue_flight.dart';
 import 'controls.dart';
+import 'drag_to_open.dart';
 import 'player_screen.dart';
 
 /// The compact player, docked at the bottom of a screen. A tap opens the full
 /// player; a drag up moves it with the finger.
-class MiniPlayer extends ConsumerStatefulWidget {
+class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
 
   @override
-  ConsumerState<MiniPlayer> createState() => _MiniPlayerState();
-}
-
-class _MiniPlayerState extends ConsumerState<MiniPlayer> {
-  /// The part of the height past which a slow drag opens the player.
-  static const _openAt = 0.4;
-
-  /// Upward fling speed (logical px/s) that opens the full player.
-  static const _openVelocity = 250.0;
-
-  /// The sheet drawn above the screen while the finger moves it. Not a
-  /// route: a push cancels the pointers, and so the drag.
-  OverlayEntry? _preview;
-
-  /// The sheet's position while the finger moves it, 0 closed to 1 open. The
-  /// open route disposes of it, because the mini player can go first.
-  AnimationController? _sheet;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final playback = ref.watch(playbackProvider);
     final nowPlaying = ref.watch(nowPlayingProvider);
     final colors = Theme.of(context).colorScheme;
@@ -49,14 +30,13 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
       color: colors.surfaceContainer,
       child: SafeArea(
         top: false,
-        child: GestureDetector(
-          // Drag up to open: the player follows the finger.
-          onVerticalDragCancel: idle ? null : _dragCancelled,
-          onVerticalDragEnd: idle ? null : _dragEnded,
-          onVerticalDragStart: idle ? null : _dragStarted,
-          onVerticalDragUpdate: idle ? null : _dragMoved,
+        child: DragToOpen(
+          axis: Axis.vertical,
+          enabled: !idle,
           child: InkWell(
-            onTap: idle ? null : _open,
+            onTap: idle
+                ? null
+                : () => Navigator.of(context).push(PlayerScreen.route(context)),
             child: Column(
               mainAxisSize: .min,
               children: [
@@ -97,119 +77,6 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _removePreview();
-    _sheet?.dispose();
-    super.dispose();
-  }
-
-  void _dragCancelled() {
-    _sheet?.value = 0;
-    _removePreview();
-  }
-
-  Future<void> _dragEnded(DragEndDetails details) async {
-    final sheet = _sheet;
-    if (_preview == null || sheet == null) return;
-    final velocity = details.primaryVelocity ?? 0;
-    final open =
-        velocity < -_openVelocity ||
-        velocity <= _openVelocity && sheet.value > _openAt;
-    if (open) {
-      // The route goes on from this position.
-      _removePreview();
-      _open();
-      return;
-    }
-    await sheet.reverse();
-    _removePreview();
-  }
-
-  void _dragMoved(DragUpdateDetails details) {
-    final sheet = _sheet;
-    if (_preview == null || sheet == null) return;
-    final height = MediaQuery.sizeOf(context).height;
-    sheet.value -= (details.primaryDelta ?? 0) / height;
-  }
-
-  void _dragStarted(DragStartDetails _) {
-    final sheet = _sheet ??= _newSheet();
-    sheet.value = 0;
-    final preview = _preview = OverlayEntry(
-      builder: (_) => _SheetPreview(sheet: sheet),
-    );
-    Overlay.of(context).insert(preview);
-  }
-
-  /// A sheet on the navigator's ticker: it lives as long as the route.
-  AnimationController _newSheet() =>
-      BottomSheet.createAnimationController(Navigator.of(context))
-        ..duration = motionDuration(context, const Duration(milliseconds: 250))
-        ..reverseDuration = motionDuration(
-          context,
-          const Duration(milliseconds: 200),
-        );
-
-  /// Opens the player, from where the sheet is.
-  void _open() {
-    final sheet = _sheet ?? _newSheet();
-    _sheet = null;
-    Navigator.of(context).push(PlayerScreen.route(context, controller: sheet));
-  }
-
-  void _removePreview() {
-    _preview?.remove();
-    _preview?.dispose();
-    _preview = null;
-  }
-}
-
-/// The player's sheet at [sheet] of its height, as its route draws it.
-class _SheetPreview extends StatelessWidget {
-  const _SheetPreview({required this.sheet});
-
-  final Animation<double> sheet;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final barrier = theme.bottomSheetTheme.modalBarrierColor ?? Colors.black54;
-    final top = MediaQuery.paddingOf(context).top;
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: sheet,
-        builder: (context, child) => Stack(
-          children: [
-            Positioned.fill(
-              child: ColoredBox(
-                color: barrier.withValues(alpha: barrier.a * sheet.value),
-              ),
-            ),
-            Positioned.fill(
-              top: top,
-              child: FractionalTranslation(
-                translation: Offset(0, 1 - sheet.value.clamp(0, 1)),
-                child: child,
-              ),
-            ),
-          ],
-        ),
-        child: BottomSheet(
-          backgroundColor: theme.colorScheme.surface,
-          builder: (_) => MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: NowPlayingColors(child: PlayerScreen(sheet: sheet)),
-          ),
-          enableDrag: false,
-          onClosing: () {},
-          showDragHandle: true,
         ),
       ),
     );

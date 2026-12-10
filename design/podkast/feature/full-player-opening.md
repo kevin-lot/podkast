@@ -16,10 +16,29 @@ back.
   (`slideUpRoute`).
 - A swipe up on the mini player opens it, and the sheet follows the finger.
 - A swipe down on the sheet, or the back button, closes it.
+- The artwork grows from 40 % to its full size while the sheet rises.
+- "Up next" is a sheet that slides up too.
 
 ### Landscape
 - A tap on the side player opens the full player as a sheet that slides in
   from the left edge (`slideInRoute`).
+- A swipe to the right on the side player opens it too, and the sheet
+  follows the finger (`DragToOpen`). Before the route opens, a preview
+  draws the sheet (`slideInPreview`): a push cancels the drag. When the
+  finger lets go, the route goes on from the same place.
+
+| Release of the swipe on the side player | Result |
+| --- | --- |
+| Faster than 250 px/s to the right | The sheet opens |
+| Faster than 250 px/s to the left | The sheet goes back |
+| Slow, more than 40 % of the width | The sheet opens |
+| Slow, less than 40 % of the width | The sheet goes back |
+
+- The artwork does not grow: it slides in with the sheet. A scale from the
+  top of the artwork, while the sheet comes from the left, looks like a zoom
+  from the top-left corner.
+- "Up next" is a sheet from the left too, with the same frame, above the
+  full player. A swipe to the left closes it, back to the full player.
 - The sheet has the frame of the bottom sheet, turned a quarter:
   - the rounded corners and the drag handle are on its right edge;
   - a gap of 24 px stays between the sheet and the right edge of the screen;
@@ -47,7 +66,10 @@ back.
   When the next episode is of another podcast, the frame changes with the
   player. The bottom sheet keeps the colours of its opening.
 - Without animations (Android setting), the player opens at once.
-- The route stays the same when the phone turns: a sheet stays a sheet.
+- When the phone turns, the full player and "Up next" close, with the
+  menus above them. The compact player moves to the other dock: a sheet
+  from the bottom in landscape, or from the left in portrait, would come
+  from a place where nothing is.
 
 ## Examples
 - Good: the phone is on its side. The user taps the side player. The full
@@ -58,3 +80,7 @@ back.
   where nothing was.
 - Bad: the phone is on its side, and the full player covers all the screen
   with square corners. It does not look like the sheet of the portrait mode.
+- Bad: the phone is on its side. The full player comes from the left, and
+  "Up next" comes from the bottom.
+- Bad: the full player is open, and the user turns the phone upright. The
+  sheet from the left stays, above the mini player at the bottom.

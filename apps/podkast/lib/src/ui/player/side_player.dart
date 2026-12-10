@@ -10,10 +10,11 @@ import '../../providers/state.dart';
 import '../layout.dart';
 import '../queue_flight.dart';
 import 'controls.dart';
+import 'drag_to_open.dart';
 import 'player_screen.dart';
 
-/// The compact player as a full-height column (landscape): artwork, titles
-/// and controls, with the progress down its right edge.
+/// The compact player as a full-height column (landscape), with the progress
+/// on its right edge. A tap or a drag to the right opens the full player.
 class SidePlayer extends ConsumerWidget {
   const SidePlayer({super.key});
 
@@ -32,7 +33,11 @@ class SidePlayer extends ConsumerWidget {
             Expanded(
               child: SafeArea(
                 right: false,
-                child: _Column(nowPlaying: nowPlaying, playback: playback),
+                child: DragToOpen(
+                  axis: Axis.horizontal,
+                  enabled: !idle,
+                  child: _Column(nowPlaying: nowPlaying, playback: playback),
+                ),
               ),
             ),
             // The full height of the screen, out of the safe area: under

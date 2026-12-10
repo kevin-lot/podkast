@@ -37,6 +37,8 @@ migrate_working_dir/
 .pub/
 /apps/*/build/
 /apps/*/coverage/
+# Flutter also writes one at the root of the workspace.
+/build/
 
 # Symbolication related
 app.*.symbols

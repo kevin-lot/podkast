@@ -44,25 +44,23 @@ class PlayerScreen extends ConsumerStatefulWidget {
   /// route: the mini player shows it so while it is dragged up.
   final Animation<double>? sheet;
 
-  /// The sheet of the player; a [controller] moves it (see [slideUpRoute]).
-  /// In landscape, it comes from the side player, on the left.
+  /// The sheet of the player, from the compact player: on the left in
+  /// landscape. A [controller] moves it.
   static Route<void> route(
     BuildContext context, {
     AnimationController? controller,
-  }) {
-    if (controller == null && PlayerDock.of(context) == PlayerDock.side) {
-      return slideInRoute(
-        context,
-        (_) => const PlayerScreen(),
-        colors: (child) => NowPlayingColors(child: child),
-      );
-    }
-    return slideUpRoute(
-      context,
-      (_) => const NowPlayingColors(child: PlayerScreen()),
-      controller: controller,
-    );
-  }
+  }) => PlayerDock.of(context) == PlayerDock.side
+      ? slideInRoute(
+          context,
+          (_) => const PlayerScreen(),
+          colors: (child) => NowPlayingColors(child: child),
+          controller: controller,
+        )
+      : slideUpRoute(
+          context,
+          (_) => const NowPlayingColors(child: PlayerScreen()),
+          controller: controller,
+        );
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
@@ -138,8 +136,8 @@ class _ArtworkWithControls extends ConsumerWidget {
   }
 }
 
-/// The artwork grows as its route opens: a sheet, or a page from the left.
-/// So it shows while the finger drags the mini player up.
+/// The artwork grows as its sheet rises from the bottom. Not from the left:
+/// a scale from its top would look like a zoom from a corner.
 class _GrowsWithSheet extends StatelessWidget {
   const _GrowsWithSheet({required this.child, required this.sheet});
 
@@ -261,17 +259,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         builder: (context) {
           // Never shown: the player opens only with an episode.
           if (nowPlaying == null) return const SizedBox.shrink();
+          final side = PlayerDock.of(context) == PlayerDock.side;
           final artwork = Padding(
             padding: const EdgeInsets.all(_artworkPadding),
             child: _GrowsWithSheet(
-              sheet: sheet ?? ModalRoute.of(context)?.animation,
+              sheet: side ? null : sheet ?? ModalRoute.of(context)?.animation,
               child: _ArtworkWithControls(
                 playback: playback,
                 url: nowPlaying.artworkUrl,
               ),
             ),
           );
-          final side = PlayerDock.of(context) == PlayerDock.side;
           final controls = _PlayerControls(
             nowPlaying: nowPlaying,
             playback: playback,
