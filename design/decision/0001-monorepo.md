@@ -30,7 +30,9 @@ copies of these tools, and their versions would drift apart.
 - mise runs the tasks. `mise run check` checks all the apps.
 - The build tasks (`local:*`) run in the folder of an app. Its `mise.toml`
   gives the name, the Android package and the prefix of its tags.
-- Podkast keeps the tags `v*`. Meteok uses `meteok-v*`.
+- The tags of each app have its name as prefix: `podkast-v*` and
+  `meteok-v*`. The tag `podkast-v1.7.1` is on the commit of the last
+  release `v1.7.1`, so the build numbers of Podkast keep growing.
 
 ### Platform
 - Meteok follows Podkast: Android only, Android 15 and later, the same
@@ -43,9 +45,8 @@ copies of these tools, and their versions would drift apart.
   commits. mise already runs the tasks, and the versions come from git tags,
   not from `pubspec.yaml`. Melos is useful with many packages, or packages
   on pub.dev.
-- New tags `podkast-v*` for Podkast: before its first new tag, the build
-  number would fall to the count of commits. The phone refuses a lower
-  build, and `flutter run` then uninstalls the app with its data.
+- Podkast keeps the tags `v*`: two forms of tags, and `v1.2.3` does not
+  tell which app it is.
 - A shared package now: it is not clear yet what Meteok needs.
 
 ## Consequences

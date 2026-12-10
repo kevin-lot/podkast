@@ -4,7 +4,7 @@ description: "A podcast application"
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-# The version comes from the last git tag v<version>, the build number from
+# The version comes from the last git tag podkast-v<version>, the build number from
 # the commit count: the `local:` build tasks pass them (--build-name,
 # --build-number). This one is only for builds without it.
 version: 0.0.0+1

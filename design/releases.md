@@ -5,15 +5,16 @@ gives the name of the app, its Android package and the prefix of its tags.
 
 | App | Folder | Tag of version 1.2.3 |
 |---|---|---|
-| Podkast | `apps/podkast` | `v1.2.3` |
+| Podkast | `apps/podkast` | `podkast-v1.2.3` |
 | Meteok | `apps/meteok` | `meteok-v1.2.3` |
 
 The tasks also run from a subfolder of an app. Only the releases of Podkast
 become the latest release of the repository (`APP_LATEST_RELEASE`).
 
-Podkast keeps the tags `v1.0.0` to `v1.7.1` of the time before the
-workspace: its build numbers keep growing, and the phone accepts each new
-build as an update.
+The tags `v1.0.0` to `v1.7.1` are the releases of Podkast before the
+workspace. The tag `podkast-v1.7.1` is on the same commit as `v1.7.1`: the
+build numbers of Podkast keep growing, and the phone accepts each new build
+as an update.
 
 `mise run local:deploy-apk` builds for 64-bit ARM phones only (almost all
 phones today): the APK is 24 MB instead of 66 MB. It sets the version from
@@ -23,7 +24,7 @@ only one connected and it allows USB debugging.
 
 The version comes from the git tags of the app, written in no file:
 
-- A commit tagged `v1.2.3` (Podkast) is version `1.2.3`. A later commit is
+- A commit tagged `podkast-v1.2.3` is version `1.2.3`. A later commit is
   `1.2.3-4-gabc1234` (4 commits after, then its hash), with `-dirty` when
   tracked files have changes. Before the first tag: `0.0.0`.
 - The build number (Android's `versionCode`, at most 2 100 000 000) is
@@ -36,7 +37,8 @@ The version comes from the git tags of the app, written in no file:
 - Podkast shows the version at the bottom of the settings and in the
   User-Agent (`Podkast/1.2.3`).
 
-To publish a release of Podkast (for Meteok, the tag is `meteok-v1.2.3`):
+To publish a release of Podkast (for Meteok: `apps/meteok` and
+`meteok-v1.2.3`):
 
 ```bash
 cd apps/podkast
@@ -44,11 +46,11 @@ cd apps/podkast
 
 
 ```bash
-git tag v1.2.3
+git tag podkast-v1.2.3
 ```
 
 ```bash
-git push origin v1.2.3
+git push origin podkast-v1.2.3
 ```
 
 ```bash
@@ -58,7 +60,7 @@ mise run local:create-release
 `mise run local:create-release` builds the APK on this computer, so it is
 signed with the same key as the app on the phone, and the phone accepts it
 as an update. It does not install the APK: run `mise run local:deploy-apk`
-for that. It creates the GitHub release `v1.2.3` with `podkast-1.2.3.apk`
-and the list of the commits of the app folder since the previous tag of
-the app. Use a minor version
-(`1.3.0`) for features, a patch version (`1.2.4`) for fixes.
+for that. It creates the GitHub release `podkast-v1.2.3` with
+`podkast-1.2.3.apk` and the list of the commits of the app folder since the
+previous tag of the app. Use a minor version (`1.3.0`) for features, a
+patch version (`1.2.4`) for fixes.

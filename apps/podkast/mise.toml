@@ -8,6 +8,5 @@ APP_LATEST_RELEASE = "true"
 APP_NAME = "Podkast"
 # The applicationId of android/app/build.gradle.kts.
 APP_PACKAGE = "me.kevinlot.podkast"
-# The tags of the releases: v1.2.3. The tags of v1.0.0 to v1.7.1 are
-# Podkast's, so the build numbers keep growing.
-APP_TAG_PREFIX = "v"
+# The tags of the releases: podkast-v1.2.3.
+APP_TAG_PREFIX = "podkast-v"
