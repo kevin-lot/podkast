@@ -39,8 +39,7 @@ Route<void> slideUpRoute(
   constraints: const BoxConstraints(),
   enableDrag: true,
   isScrollControlled: true,
-  sheetAnimationStyle:
-      motionDuration(context, kThemeAnimationDuration) == Duration.zero
+  sheetAnimationStyle: animationsOff(context)
       ? AnimationStyle.noAnimation
       : null,
   showDragHandle: true,
@@ -91,9 +90,9 @@ class CountedTitle extends StatelessWidget {
         ],
       ],
     );
-    return tooltip == null || count == null
-        ? row
-        : Tooltip(message: tooltip!, child: row);
+    final tooltip = this.tooltip;
+    if (tooltip == null || count == null) return row;
+    return Tooltip(message: tooltip, child: row);
   }
 }
 

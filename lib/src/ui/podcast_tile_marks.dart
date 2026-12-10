@@ -10,6 +10,9 @@ import '../library/podcast_stats.dart';
 import 'motion.dart';
 import 'podcast_colors.dart';
 
+/// Short, so the line fits narrow tiles: the tooltip has the number.
+String _shortCount(int count) => count > 9 ? '9+' : '$count';
+
 /// Three bars that move while [playing]. One small animation, drawn apart
 /// from the rest of the screen. Still without animations.
 class EqualizerBars extends StatelessWidget {
@@ -80,7 +83,7 @@ class NewBadge extends StatelessWidget {
     key: const ValueKey('new-badge'),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     child: Text(
-      count > 9 ? '9+' : '$count',
+      _shortCount(count),
       style: Theme.of(context).textTheme.labelSmall
           ?.copyWith(color: colors.onPrimary, fontWeight: FontWeight.bold),
       textAlign: TextAlign.center,
@@ -252,8 +255,7 @@ class _Count extends StatelessWidget {
       Icon(icon, color: color, size: 14),
       const SizedBox(width: 2),
       Text(
-        // Short, so the line fits narrow tiles: the tooltip has the number.
-        count > 9 ? '9+' : '$count',
+        _shortCount(count),
         style: Theme.of(context).textTheme.labelSmall
             ?.copyWith(color: color, fontWeight: FontWeight.bold),
       ),

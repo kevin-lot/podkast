@@ -271,9 +271,7 @@ class _DownloadBadgeState extends State<DownloadBadge>
     final ended =
         oldWidget.download.status == DownloadStatus.downloading &&
         widget.download.status == DownloadStatus.done;
-    if (!ended || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
-      return;
-    }
+    if (!ended || animationsOff(context)) return;
     _end.forward(from: 0);
   }
 

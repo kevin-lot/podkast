@@ -7,10 +7,19 @@ import 'package:podkast/src/ui/spinning_refresh.dart';
 void main() {
   const mark = ColoredBox(color: Colors.teal, key: ValueKey('mark'));
 
-  Future<Completer<void>> pumpList(WidgetTester tester, {Color? color}) async {
+  Future<Completer<void>> pumpList(
+    WidgetTester tester, {
+    Color? color,
+    bool reduceMotion = false,
+  }) async {
     final refreshing = Completer<void>();
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: reduceMotion),
+          child: child!,
+        ),
         home: Scaffold(
           body: SpinningRefresh(
             color: color,
@@ -62,6 +71,49 @@ void main() {
     refreshing.complete();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('mark')), findsNothing);
+  });
+
+  testWidgets('the mark turns with the finger', (tester) async {
+    await pumpList(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Item 0')),
+    );
+    final turns = <double>[];
+    for (var i = 0; i < 3; i++) {
+      await finger.moveBy(const Offset(0, 20));
+      await tester.pump();
+      turns.add(turnOf(tester));
+    }
+    // A new angle at each move, before the refresh spins it.
+    expect(turns.toSet(), hasLength(3));
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('without animations, the mark comes but does not turn', (
+    tester,
+  ) async {
+    await pumpList(tester, reduceMotion: true);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Item 0')),
+    );
+    for (var i = 0; i < 4; i++) {
+      await finger.moveBy(const Offset(0, 30));
+      await tester.pump();
+    }
+    // Pulled, but not turned with the finger.
+    expect(find.byKey(const ValueKey('mark')), findsOneWidget);
+    expect(turnOf(tester), 0);
+
+    await finger.moveBy(const Offset(0, 200));
+    await finger.up();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // The refresh runs: the mark is there, and nothing spins.
+    expect(find.byKey(const ValueKey('mark')), findsOneWidget);
+    expect(turnOf(tester), 0);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   /// No frame shows the mark. It must be built at least once, off stage:

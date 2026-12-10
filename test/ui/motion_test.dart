@@ -32,6 +32,29 @@ void main() {
         ),
       );
 
+  group('animationsOff', () {
+    Future<bool> offWith(WidgetTester tester, {required bool disabled}) async {
+      late bool off;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: disabled),
+          child: Builder(
+            builder: (context) {
+              off = animationsOff(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return off;
+    }
+
+    testWidgets('follows the system setting', (tester) async {
+      expect(await offWith(tester, disabled: true), isTrue);
+      expect(await offWith(tester, disabled: false), isFalse);
+    });
+  });
+
   testWidgets('the ±10 s icon turns back and returns, and acts at once', (
     tester,
   ) async {
@@ -341,6 +364,10 @@ void main() {
       await tester.startGesture(tester.getCenter(find.byIcon(Icons.speed)));
       await tester.pump();
       expect(scaleOf(tester), 1);
+      // Also after the wait of a tap.
+      await tester.pump(kPressTimeout);
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), 1);
     });
   });
 
@@ -469,6 +496,42 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.getTopLeft(find.text('Next')).dx, 0);
+    });
+
+    // The screen below moves only with a builder that has a delegate.
+    testWidgets('without animations, the screen below does not move', (
+      tester,
+    ) async {
+      final delegated = const ReducibleTransitions(
+        FadeForwardsPageTransitionsBuilder(),
+      ).delegatedTransition!;
+      const below = SizedBox();
+      Future<Widget?> belowWith({required bool reduceMotion}) async {
+        Widget? built;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduceMotion),
+              child: Builder(
+                builder: (context) {
+                  built = delegated(
+                    context,
+                    kAlwaysCompleteAnimation,
+                    const AlwaysStoppedAnimation(0.5),
+                    false,
+                    below,
+                  );
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ),
+        );
+        return built;
+      }
+
+      expect(await belowWith(reduceMotion: true), same(below));
+      expect(await belowWith(reduceMotion: false), isNot(same(below)));
     });
   });
 

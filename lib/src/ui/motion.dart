@@ -19,11 +19,13 @@ const pageTransitions = PageTransitionsTheme(
   },
 );
 
+/// The system "remove animations" setting is on.
+bool animationsOff(BuildContext context) =>
+    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
 /// Honours the system "remove animations" setting.
 Duration motionDuration(BuildContext context, Duration duration) =>
-    MediaQuery.maybeDisableAnimationsOf(context) ?? false
-    ? Duration.zero
-    : duration;
+    animationsOff(context) ? Duration.zero : duration;
 
 /// The artwork of [feedUrl] flies from its tile to its page's header and back.
 /// Without animations, it stays in place.
@@ -38,7 +40,7 @@ class ArtworkHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    if (animationsOff(context)) return child;
     return Hero(tag: tagOf(feedUrl), child: child);
   }
 }
@@ -161,7 +163,7 @@ class ReducibleTransitions extends PageTransitionsBuilder {
     final delegated = inner.delegatedTransition;
     if (delegated == null) return null;
     return (context, animation, secondaryAnimation, allowSnapshotting, child) {
-      if (_reduced(context)) return child;
+      if (animationsOff(context)) return child;
       return delegated(
         context,
         animation,
@@ -178,9 +180,6 @@ class ReducibleTransitions extends PageTransitionsBuilder {
   @override
   Duration get transitionDuration => inner.transitionDuration;
 
-  static bool _reduced(BuildContext context) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
   @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
@@ -189,7 +188,7 @@ class ReducibleTransitions extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (_reduced(context)) return child;
+    if (animationsOff(context)) return child;
     return inner.buildTransitions(
       route,
       context,
@@ -355,7 +354,7 @@ class _EntranceState extends State<Entrance>
   void _enter() {
     final stagger = _stagger;
     if (stagger == null || !stagger.open) return;
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    if (animationsOff(context)) return;
     _wait?.cancel();
     _controller.value = 0;
     _wait = Timer(Entrance.step * stagger.stepsOf(widget.index), () {
@@ -396,7 +395,7 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   }
 
   void _follow() {
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final still = animationsOff(context);
     if (widget.running && !still) {
       if (!_time.isAnimating) _time.repeat();
       return;
@@ -407,8 +406,10 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
 
 class _NudgeIconButtonState extends State<NudgeIconButton>
     with SingleTickerProviderStateMixin {
+  static const _duration = Duration(milliseconds: 320);
+
   late final _controller = AnimationController(
-    duration: const Duration(milliseconds: 320),
+    duration: _duration,
     vsync: this,
   );
 
@@ -460,11 +461,9 @@ class _NudgeIconButtonState extends State<NudgeIconButton>
   }
 
   void _pressed() {
-    _controller.duration = motionDuration(
-      context,
-      const Duration(milliseconds: 320),
-    );
-    _controller.forward(from: 0);
+    _controller
+      ..duration = motionDuration(context, _duration)
+      ..forward(from: 0);
     widget.onPressed?.call();
   }
 }
@@ -490,8 +489,6 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
 
   /// Waits as a tap does: a drag that starts on [child] never sinks it.
   Timer? _wait;
-
-  bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
   Widget build(BuildContext context) => Listener(
@@ -524,7 +521,7 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
   }
 
   void _down(PointerDownEvent event) {
-    if (_still || _pointer != null) return;
+    if (animationsOff(context) || _pointer != null) return;
     _pointer = event.pointer;
     _start = event.position;
     _wait = Timer(kPressTimeout, () {

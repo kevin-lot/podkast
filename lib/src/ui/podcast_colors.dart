@@ -73,6 +73,7 @@ int _argbFromAbgr(int abgr) =>
 
 /// The image of [provider], decoded; at most 5 s.
 Future<ui.Image> _decode(ImageProvider provider) {
+  const timeout = Duration(seconds: 5);
   final decoded = Completer<ui.Image>();
   final stream = provider.resolve(ImageConfiguration.empty);
   late final ImageStreamListener listener;
@@ -88,10 +89,10 @@ Future<ui.Image> _decode(ImageProvider provider) {
   );
   stream.addListener(listener);
   return decoded.future.timeout(
-    const Duration(seconds: 5),
+    timeout,
     onTimeout: () {
       stream.removeListener(listener);
-      throw TimeoutException('Cover not decoded', const Duration(seconds: 5));
+      throw TimeoutException('Cover not decoded', timeout);
     },
   );
 }
