@@ -1,0 +1,22 @@
+# Meteok: notes for Claude
+
+The rules of the repository are in the `CLAUDE.md` of the root: read it
+first. Commands: the README "Setup" of the root (tools, checks) and the
+README of this folder (install on the phone). Don't copy them here.
+
+## Scope
+
+- Android (the user's phone) is the only platform, Android 15 and later, as
+  Podkast ([decision 0001](../../design/decision/0001-monorepo.md)).
+- The features are not decided yet: ask before you plan one.
+
+## Design
+
+The design, the features and the decisions: [design/DESIGN.md](design/DESIGN.md).
+Read the file of a subject before you change it; update it with the code.
+
+## Rules
+
+- Releases: a tag `meteok-v<version>`, then `mise run local:create-release`
+  in this folder (`design/releases.md` of the root). Tag, push and release
+  only when the user asks.

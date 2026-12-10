@@ -7,4 +7,5 @@ environment:
   sdk: ^3.14.0
 
 workspace:
+  - apps/meteok
   - apps/podkast

@@ -1,0 +1,8 @@
+# The app of this folder, for the build tasks of the root (local:*): run
+# them here.
+[env]
+APP_NAME = "Meteok"
+# The applicationId of android/app/build.gradle.kts.
+APP_PACKAGE = "me.kevinlot.meteok"
+# The tags of the releases: meteok-v1.2.3.
+APP_TAG_PREFIX = "meteok-v"
