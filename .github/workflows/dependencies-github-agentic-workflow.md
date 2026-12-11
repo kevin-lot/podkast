@@ -19,8 +19,11 @@ network:
     - api.osv.dev
     - dart
     - defaults
-    # git submodule update: the agent fetches tools/hardening after its merge of main.
+    # git submodule update: the agent fetches tools/hardening after its merge of main. Also the
+    # native library of sqlite3 (its build hook, in `mise run check`): a GitHub release.
     - github.com
+    # github.com redirects the download of a release asset there.
+    - release-assets.githubusercontent.com
 on:
   # Each Monday, and by hand. gh aw chooses a fixed time of the day for this repository.
   schedule: weekly on monday
