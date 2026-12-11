@@ -57,6 +57,9 @@ app.*.map.json
 # The Podcast Index key of the old builds: no longer used, never commit it.
 podcast_index.json
 
+# The values of a build that stay out of git (mise-tasks/lib/app.sh).
+/apps/*/secrets.json
+
 # >>> hardening
 .claude/skills/hardening
 # <<< hardening

@@ -58,3 +58,13 @@ Podkast has its own numbers.
 The weather app (`apps/meteok`).
 
 - [Roadmap](meteok/roadmap.md): what comes next.
+
+### Features
+
+- [Rain in the next hour](meteok/feature/rain-next-hour.md)
+
+### Decisions
+
+Meteok has its own numbers.
+
+- [0001. The rain of the next hour comes from the API of the Météo-France app](meteok/decision/0001-rain-from-the-meteo-france-app.md)

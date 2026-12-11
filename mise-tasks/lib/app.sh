@@ -15,3 +15,10 @@ if [[ ! "${APP_TAG_PREFIX}" =~ ^[a-z][a-z-]*$ ]]; then
 fi
 # From a subfolder too: the paths of the tasks are in the app folder.
 cd "${APP_DIR}" || exit 1
+# The values of the build that stay out of git, for example the token of an
+# API (.gitignore). Without the file, the app builds without them.
+# shellcheck disable=SC2034 # Read by the tasks that source this file.
+BUILD_DEFINES=()
+if [[ -f secrets.json ]]; then
+  BUILD_DEFINES+=(--dart-define-from-file=secrets.json)
+fi
