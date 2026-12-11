@@ -1,5 +1,5 @@
-/// The place of the phone, from the location service of Android (GeoClue
-/// on Linux).
+/// The place of the phone, from the location service of Android. On Linux,
+/// a fixed place: see [placeSourceFor].
 library;
 
 import 'dart:async';
@@ -36,11 +36,12 @@ Future<Place> currentPlace() async {
     throw const LocationRefused(forever: false);
   }
   try {
-    // A shower is 1 to 3 km wide: a position to about 100 m is enough. Not
-    // timeLimit: on Linux, it is the interval of the updates of GeoClue.
+    // A shower is 1 to 3 km wide: a position to about 100 m is enough. At
+    // its timeLimit, Android also stops its request of a position.
     final position = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.medium,
+        timeLimit: placeTimeout,
       ),
     ).timeout(placeTimeout);
     return (latitude: position.latitude, longitude: position.longitude);

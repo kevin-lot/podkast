@@ -34,6 +34,12 @@ showers are around it, and where they go
 - Without the key of the API portal, the map shows the base only, and
   under it: "Enter the Météo-France API key to see the rain on the map",
   with a button to the settings.
+- When Météo-France refuses the key (401 or 403), for example after its
+  end date, the map shows the base only, and under it: "Météo-France
+  refused the API key. Check it in the settings", with the same button.
+  The app asks again at each new reading of the forecast.
+- A new key loads the images again.
+- In the background, or under another screen, the loop stops.
 
 ## Examples
 - Good: the phone is in Lyon. The map shows Lyon in its middle, with the

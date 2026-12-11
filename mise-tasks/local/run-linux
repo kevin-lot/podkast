@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # Only an app with the Linux platform (a linux folder). The phone and its
-# data are not touched. The keys are entered in the app, as on the phone. The other arguments go to flutter run, for example
+# data are not touched. The other arguments go to flutter run, for example
 # --release.
 
 # Stops unless the task runs in the folder of an app.

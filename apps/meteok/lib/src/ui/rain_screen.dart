@@ -366,7 +366,11 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   }
 
   // The phone can move: a new forecast also needs a new place.
-  void _reload() => ref.invalidate(placeProvider);
+  void _reload() {
+    ref.invalidate(placeProvider);
+    // A key of the portal can expire.
+    ref.invalidate(portalKeyRefusedProvider);
+  }
 
   void _show() {
     _reload();

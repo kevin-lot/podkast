@@ -5,26 +5,50 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/motion.dart';
 
 import '../place.dart';
 import '../providers.dart';
 import '../rain/arome_pi.dart';
+import '../rain/meteo_france_client.dart';
 import 'rain_words.dart';
 import 'settings_screen.dart';
 
 /// The tiles of the map. Tests give blank tiles: no network.
 final mapTilesProvider = Provider<TileProvider>((ref) => NetworkTileProvider());
 
+/// Météo-France refuses the key of the portal: the map can show no rain.
+/// False while it is not known, for example with no connection.
+final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
+  final key = ref.watch(portalKeyProvider);
+  if (key.isEmpty) return false;
+  final now = ref.watch(clockProvider)();
+  // The smallest image: only the answer of Météo-France is necessary.
+  final response = await ref
+      .watch(httpClientProvider)
+      .get(
+        aromePiImage(
+          height: 1,
+          north: const LatLng(46.1, 2.1),
+          south: const LatLng(46, 2),
+          time: aromePiSteps(now).first,
+          width: 1,
+        ),
+        headers: {aromePiKeyHeader: key},
+      )
+      .timeout(meteoFranceTimeout);
+  return response.statusCode == 401 || response.statusCode == 403;
+});
+
 /// The image of the rain at an address, with the key of the portal in its
 /// header. Tests give a blank image: no network.
 final rainImageProvider = Provider<ImageProvider Function(Uri, String)>(
-  (ref) =>
-      (address, key) =>
-          NetworkImage(address.toString(), headers: {aromePiKeyHeader: key}),
+  (ref) => RainImage.new,
 );
 
 /// The theme of the map in dark mode: the light tiles of OpenStreetMap,
@@ -74,6 +98,36 @@ class RainFrames extends ConsumerStatefulWidget {
   ConsumerState<RainFrames> createState() => _RainFramesState();
 }
 
+/// The image of the rain at [address], loaded with [key]. A new key loads it
+/// again: [NetworkImage] compares the address only.
+class RainImage extends ImageProvider<RainImage> {
+  const RainImage(this.address, this.key);
+
+  final Uri address;
+
+  final String key;
+
+  @override
+  int get hashCode => Object.hash(address, key);
+
+  @override
+  ImageStreamCompleter loadImage(RainImage key, ImageDecoderCallback decode) {
+    final image = NetworkImage(
+      key.address.toString(),
+      headers: {aromePiKeyHeader: key.key},
+    );
+    return image.loadImage(image, decode);
+  }
+
+  @override
+  Future<RainImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  bool operator ==(Object other) =>
+      other is RainImage && other.address == address && other.key == key;
+}
+
 /// The map of the rain around [place], in its middle. It does not move:
 /// the place is where the phone is.
 class RainMap extends ConsumerWidget {
@@ -90,6 +144,7 @@ class RainMap extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ColorScheme.of(context);
     final key = ref.watch(portalKeyProvider);
+    final refused = ref.watch(portalKeyRefusedProvider).value ?? false;
     final dark = Theme.of(context).brightness == .dark;
     return Column(
       crossAxisAlignment: .start,
@@ -122,7 +177,7 @@ class RainMap extends ConsumerWidget {
                         userAgentPackageName: 'me.kevinlot.meteok',
                       ),
                     ),
-                    if (key.isNotEmpty)
+                    if (key.isNotEmpty && !refused)
                       RainFrames(
                         portalKey: key,
                         steps: aromePiSteps(ref.watch(clockProvider)()),
@@ -138,13 +193,17 @@ class RainMap extends ConsumerWidget {
             ),
           ),
         ),
-        if (key.isEmpty) ...[
+        if (key.isEmpty || refused) ...[
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'Enter the Météo-France API key to see the rain on the map.',
+                  refused
+                      ? 'Météo-France refused the API key. Check it in the '
+                            'settings.'
+                      : 'Enter the Météo-France API key to see the rain on '
+                            'the map.',
                   style: TextTheme.of(context).bodyMedium
                       ?.copyWith(color: colors.onSurfaceVariant),
                 ),
@@ -162,18 +221,13 @@ class RainMap extends ConsumerWidget {
   }
 }
 
-class _RainFramesState extends ConsumerState<RainFrames>
-    with SingleTickerProviderStateMixin {
-  // A ticker, not a timer: it stops when the app is in the background.
-  late final _loop = AnimationController(
-    duration: RainFrames.stepTime * widget.steps.length,
-    vsync: this,
-  );
+class _RainFramesState extends ConsumerState<RainFrames> {
+  late final AppLifecycleListener _lifecycle;
 
-  int get _shownStep => math.min(
-    widget.steps.length - 1,
-    (_loop.value * widget.steps.length).floor(),
-  );
+  var _shown = 0;
+
+  /// A timer, not a ticker: one build for each step, not for each frame.
+  Timer? _timer;
 
   @override
   Widget build(BuildContext context) {
@@ -184,58 +238,75 @@ class _RainFramesState extends ConsumerState<RainFrames>
     final width = math.min(1024, (camera.size.width * pixels).round());
     final height = math.min(1024, (camera.size.height * pixels).round());
     final image = ref.watch(rainImageProvider);
-    return AnimatedBuilder(
-      animation: _loop,
-      builder: (context, _) {
-        final shown = _shownStep;
-        return Stack(
-          children: [
-            OverlayImageLayer(
-              overlayImages: [
-                // Each step loads at once, and shows at its time.
-                for (final (i, time) in widget.steps.indexed)
-                  OverlayImage(
-                    bounds: bounds,
-                    imageProvider: image(
-                      aromePiImage(
-                        height: height,
-                        north: bounds.northEast,
-                        south: bounds.southWest,
-                        time: time,
-                        width: width,
-                      ),
-                      widget.portalKey,
-                    ),
-                    opacity: i == shown ? 0.8 : 0,
+    final shown = math.min(_shown, widget.steps.length - 1);
+    return Stack(
+      children: [
+        OverlayImageLayer(
+          overlayImages: [
+            // Each step loads at once, and shows at its time.
+            for (final (i, time) in widget.steps.indexed)
+              OverlayImage(
+                bounds: bounds,
+                imageProvider: image(
+                  aromePiImage(
+                    height: height,
+                    north: bounds.northEast,
+                    south: bounds.southWest,
+                    time: time,
+                    width: width,
                   ),
-              ],
-            ),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: _StepTime(time: widget.steps[shown]),
-            ),
+                  widget.portalKey,
+                ),
+                opacity: i == shown ? 0.8 : 0,
+              ),
           ],
-        );
-      },
+        ),
+        Positioned(
+          left: 8,
+          top: 8,
+          child: _StepTime(time: widget.steps[shown]),
+        ),
+      ],
     );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      _loop.stop();
-      _loop.value = 0;
-      return;
-    }
-    if (!_loop.isAnimating) unawaited(_loop.repeat());
+    _follow();
   }
 
   @override
   void dispose() {
-    _loop.dispose();
+    _stop();
+    _lifecycle.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _stop, onShow: _follow);
+  }
+
+  void _follow() {
+    if (animationsOff(context)) {
+      _stop();
+      // A build follows a change of the setting.
+      _shown = 0;
+      return;
+    }
+    // Off under another screen, as a ticker.
+    if (!TickerMode.valuesOf(context).enabled) return _stop();
+    _timer ??= Timer.periodic(
+      RainFrames.stepTime,
+      (_) => setState(() => _shown = (_shown + 1) % widget.steps.length),
+    );
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
   }
 }
 

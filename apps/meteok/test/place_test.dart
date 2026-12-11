@@ -33,9 +33,18 @@ void main() {
     },
   );
 
-  testWidgets('GeoClue (Linux) gives no position: no position after the '
-      'time limit', (tester) async {
-    // As on Linux: no permission to ask, and no limit in the plugin.
+  test('Android stops its request at the time limit', () async {
+    final geolocator = _FakeGeolocator(
+      permission: LocationPermission.whileInUse,
+    );
+    GeolocatorPlatform.instance = geolocator;
+    await currentPlace();
+    expect(geolocator.settings?.timeLimit, placeTimeout);
+  });
+
+  testWidgets('a plugin that ignores the time limit: no position after it', (
+    tester,
+  ) async {
     GeolocatorPlatform.instance = _FakeGeolocator(
       permission: LocationPermission.unableToDetermine,
       position: () => Completer<Position>().future,
@@ -72,6 +81,10 @@ class _FakeGeolocator extends GeolocatorPlatform
   var requests = 0;
 
   final LocationPermission permission;
+
+  /// The settings of the last request of a position.
+  LocationSettings? settings;
+
   final FutureOr<Position> Function() _position;
 
   static Position _paris() => Position(
@@ -93,7 +106,10 @@ class _FakeGeolocator extends GeolocatorPlatform
   @override
   Future<Position> getCurrentPosition({
     LocationSettings? locationSettings,
-  }) async => _position();
+  }) async {
+    settings = locationSettings;
+    return _position();
+  }
 
   @override
   Future<bool> isLocationServiceEnabled() async => true;

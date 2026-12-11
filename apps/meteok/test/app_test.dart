@@ -62,6 +62,7 @@ void main() {
     int available = 1,
     MeteoFranceKeys? keys,
     List<int> levels = const [1, 1, 3, 3, 2, 1, 1, 1, 1],
+    int mapStatus = 200,
     Future<Place> Function()? place,
     String portalKey = '',
     ImageProvider Function(Uri, String) rainImage = BlankTiles.rainImage,
@@ -71,10 +72,12 @@ void main() {
       clockProvider.overrideWithValue(() => now),
       httpClientProvider.overrideWithValue(
         MockClient(
-          (_) async => http.Response(
-            jsonEncode(rainJson(levels, available: available)),
-            200,
-          ),
+          (request) async => request.url.path.contains('aromepi')
+              ? http.Response('', mapStatus)
+              : http.Response(
+                  jsonEncode(rainJson(levels, available: available)),
+                  200,
+                ),
         ),
       ),
       mapTilesProvider.overrideWithValue(BlankTiles()),
@@ -461,6 +464,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(mapTime(firstStep), findsOneWidget);
     await tester.pump(RainFrames.stepTime * 2);
+    expect(mapTime(firstStep), findsOneWidget);
+  });
+
+  testWidgets('a refused API key: a message and a way to the settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(mapStatus: 401, portalKey: 'an-old-key'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RainFrames), findsNothing);
+    expect(find.textContaining('refused the API key'), findsOneWidget);
+    final settings = find.widgetWithText(TextButton, 'Settings');
+    await tester.ensureVisible(settings);
+    await tester.pumpAndSettle();
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('in the background, the rain map does not change', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await tester.pump();
+    await tester.pump();
+    final binding = tester.binding;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+    ]) {
+      binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump(RainFrames.stepTime * 3);
+    expect(mapTime(firstStep), findsOneWidget);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump(RainFrames.stepTime);
+    expect(mapTime(firstStep.add(const Duration(minutes: 15))), findsOneWidget);
+  });
+
+  testWidgets('under the settings, the rain map does not change', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.pump(RainFrames.stepTime * 3);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(mapTime(firstStep), findsOneWidget);
   });
 }
