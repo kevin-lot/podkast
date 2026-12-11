@@ -10,7 +10,7 @@ readonly failing_app_message='Reached the end, with the app open.'
 # The format, then flutter analyze with the Dart plugin and the other rules
 # of Hardening.
 check_dart() {
-  dart format --output=none --set-exit-if-changed apps
+  dart format --output=none --set-exit-if-changed apps packages
   mise run hardening:check
 }
 
@@ -75,16 +75,16 @@ ends_with_own_failure() {
     && grep --fixed-strings --quiet "${failing_app_message}" "${log_path}"
 }
 
-# Runs <command> in the folder of each app.
-in_each_app() {
-  local app
-  for app in apps/*/; do
-    (cd "${app}" && "$@")
+# Runs <command> in the folder of each app and of each shared package.
+in_each_member() {
+  local member
+  for member in apps/*/ packages/*/; do
+    (cd "${member}" && "$@")
   done
 }
 
-# The tests of the app of this folder.
-test_app() {
+# The tests of the app or the package of this folder.
+test_member() {
   flutter test
   check_failed_test_ends
 }
@@ -92,9 +92,9 @@ test_app() {
 main() {
   check_workflows
   check_shell
-  in_each_app check_generated
+  in_each_member check_generated
   check_dart
-  in_each_app test_app
+  in_each_member test_member
 }
 
 main "$@"

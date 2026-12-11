@@ -10,7 +10,7 @@ import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/common.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
-import 'package:podkast/src/ui/spinning_refresh.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';

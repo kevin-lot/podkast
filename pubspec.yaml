@@ -9,3 +9,4 @@ environment:
 workspace:
   - apps/meteok
   - apps/podkast
+  - packages/shared_ui

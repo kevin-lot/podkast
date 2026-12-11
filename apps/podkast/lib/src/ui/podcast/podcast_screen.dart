@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
@@ -17,7 +18,6 @@ import '../formatting.dart';
 import '../motion.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
-import '../spinning_refresh.dart';
 import 'episode_tile.dart';
 import 'feed_sources.dart';
 import 'podcast_header.dart';
