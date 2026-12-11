@@ -20,7 +20,10 @@ The design of the repository and of each app, with their decisions:
 
 ## Rules
 
-- Android (the user's phone) is the only platform of each app.
+- Android (the user's phone) is the platform of each app. Meteok also
+  runs on Linux, for tests only, at a fixed place (Bordeaux), with
+  `mise run local:run-linux`
+  (`design/meteok/decision/0002-linux-for-tests.md`).
 - Run `flutter pub get` at the root: one `pubspec.lock` for all the apps.
 - To upgrade Flutter, change `mise.toml`, then run
   `mise lock --platform linux-x64`.

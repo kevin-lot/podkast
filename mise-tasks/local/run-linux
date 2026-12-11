@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Run the app of this folder on Linux, to test it without the phone"
+#MISE dir="{{cwd}}"
+set -euo pipefail
+
+# Only an app with the Linux platform (a linux folder). The phone and its
+# data are not touched. The keys are entered in the app, as on the phone. The other arguments go to flutter run, for example
+# --release.
+
+# Stops unless the task runs in the folder of an app.
+# shellcheck source=mise-tasks/lib/app.sh
+source "$(dirname "$0")/../lib/app.sh"
+
+main() {
+  if [[ ! -d linux ]]; then
+    echo "${APP_NAME} has no Linux platform: it runs on the phone only." >&2
+    exit 1
+  fi
+  flutter run --device-id=linux "$@"
+}
+
+main "$@"
