@@ -1,27 +1,70 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart'
-    show AppLifecycleState, LinearProgressIndicator, Widget;
+    show
+        AppBar,
+        AppLifecycleState,
+        ImageProvider,
+        ListView,
+        Material,
+        Offset,
+        Size,
+        TextButton,
+        TextField,
+        Widget;
 import 'package:meteok/main.dart';
+import 'package:meteok/src/keys.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
+import 'package:meteok/src/ui/app_logo.dart';
+import 'package:meteok/src/ui/rain_map.dart';
 import 'package:meteok/src/ui/rain_screen.dart';
 import 'package:meteok/src/ui/rain_words.dart';
+import 'package:meteok/src/ui/settings_screen.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 import 'forecasts.dart';
 
 void main() {
   final now = firstStep.add(const Duration(minutes: 2));
 
+  /// The time of the step that the map shows.
+  Finder mapTime(DateTime step) => find.descendant(
+    of: find.byType(RainFrames),
+    matching: find.text(clock(step)),
+  );
+
+  setUp(
+    () => SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty(),
+  );
+
+  /// The logo of the app bar turns: a new reading runs.
+  bool updating(WidgetTester tester) => tester
+      .widget<Turning>(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(Turning),
+        ),
+      )
+      .turning;
+
+  /// With [keys], the token comes from them, as in the app.
   Widget app({
     int available = 1,
+    MeteoFranceKeys? keys,
     List<int> levels = const [1, 1, 3, 3, 2, 1, 1, 1, 1],
     Future<Place> Function()? place,
+    String portalKey = '',
+    ImageProvider Function(Uri, String) rainImage = BlankTiles.rainImage,
     String token = 'a-token',
   }) => ProviderScope(
     overrides: [
@@ -34,7 +77,11 @@ void main() {
           ),
         ),
       ),
+      mapTilesProvider.overrideWithValue(BlankTiles()),
+      keysProvider.overrideWithValue(keys ?? MeteoFranceKeys()),
       meteoFranceTokenProvider.overrideWithValue(token),
+      if (keys == null) portalKeyProvider.overrideWithValue(portalKey),
+      rainImageProvider.overrideWithValue(rainImage),
       placeProvider.overrideWith(
         (ref) =>
             place?.call() ?? Future.value((latitude: 48.86, longitude: 2.35)),
@@ -112,10 +159,74 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(updating(tester), isFalse);
     await tester.tap(find.text('Try again'));
     await tester.pump();
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(updating(tester), isTrue);
+    second.complete((latitude: 48.86, longitude: 2.35));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(updating(tester), isFalse);
+  });
+
+  testWidgets('the logo is at the top left, and turns at the first wait', (
+    tester,
+  ) async {
+    final place = Completer<Place>();
+    await tester.pumpWidget(app(place: () => place.future));
+    await tester.pump();
+    final logo = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byType(AppLogo),
+    );
+    expect(logo, findsOneWidget);
+    expect(tester.getCenter(logo).dx, lessThan(56));
+    expect(find.bySemanticsLabel('Meteok'), findsWidgets);
+    final waiting = tester.widget<Turning>(
+      find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Turning),
+      ),
+    );
+    expect(waiting.turning, isTrue);
+    // The first wait has its own logo: the one of the bar stays.
+    expect(updating(tester), isFalse);
+    place.complete((latitude: 48.86, longitude: 2.35));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+  });
+
+  testWidgets('a pull turns the logo in a disc, not the one of the bar', (
+    tester,
+  ) async {
+    var calls = 0;
+    final second = Completer<Place>();
+    await tester.pumpWidget(
+      app(
+        place: () {
+          calls++;
+          return calls == 1
+              ? Future.value((latitude: 48.86, longitude: 2.35))
+              : second.future;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.fling(find.text('Rain in 8 min'), const Offset(0, 400), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final mark = find.descendant(
+      of: find.byType(SpinningRefresh),
+      matching: find.byType(AppLogo),
+    );
+    expect(mark, findsOneWidget);
+    expect(tester.getSize(mark), const Size.square(SpinningRefresh.size));
+    final disc = tester.widget<Material>(
+      find.ancestor(of: mark, matching: find.byType(Material)).first,
+    );
+    expect(disc.color, AppLogo.color);
+    expect(calls, 2);
+    expect(updating(tester), isFalse);
     second.complete((latitude: 48.86, longitude: 2.35));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
@@ -181,7 +292,15 @@ void main() {
   testWidgets('no rain at all: the dry sentence', (tester) async {
     await tester.pumpWidget(app(levels: List.filled(9, 1)));
     await tester.pumpAndSettle();
-    expect(find.text('No rain'), findsOneWidget);
+    expect(find.text('No rain for 58 min'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        // One node: the headline, then its time.
+        RegExp('No rain for 58 min\nuntil ${clock(stepStart(9))}'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(clock(stepStart(9))), findsWidgets);
   });
 
   testWidgets('the permission refused for ever: the settings of the app', (
@@ -215,12 +334,133 @@ void main() {
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 
-  testWidgets('a build without a token: no button that cannot help', (
+  testWidgets('the API key: entered in the settings, the rain on the map', (
     tester,
   ) async {
-    await tester.pumpWidget(app(token: ''));
+    final keys = MeteoFranceKeys();
+    await tester.pumpWidget(app(keys: keys));
     await tester.pumpAndSettle();
-    expect(find.textContaining('no Météo-France token'), findsOneWidget);
-    expect(find.text('Try again'), findsNothing);
+    expect(find.byType(RainFrames), findsNothing);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not set: no rain map'), findsOneWidget);
+    await tester.tap(find.text(keyTitle(MeteoFranceKey.portal)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), ' a-key ');
+    // Save turns on with the text.
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(keys[MeteoFranceKey.portal], 'a-key');
+    expect(find.text('Set: the rain map'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(RainFrames), findsOneWidget);
+  });
+
+  testWidgets('the map: under the graph, on the place, fixed', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final map = tester.widget<RainMap>(find.byType(RainMap));
+    expect(map.place, (latitude: 48.86, longitude: 2.35));
+    expect(
+      tester.getTopLeft(find.byType(RainMap)).dy,
+      greaterThan(tester.getBottomLeft(find.byType(RainTimeline)).dy),
+    );
+    final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
+    expect(options.interactionOptions.flags, InteractiveFlag.none);
+    expect(find.textContaining('OpenStreetMap contributors'), findsOneWidget);
+  });
+
+  testWidgets('a refused token: try again, no settings', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          httpClientProvider.overrideWithValue(
+            MockClient((_) async => http.Response('', 401)),
+          ),
+          keysProvider.overrideWithValue(MeteoFranceKeys()),
+          mapTilesProvider.overrideWithValue(BlankTiles()),
+          meteoFranceTokenProvider.overrideWithValue('an-old-token'),
+          placeProvider.overrideWith(
+            (ref) => Future.value((latitude: 48.86, longitude: 2.35)),
+          ),
+        ],
+        retry: noRetry,
+        child: const MeteokApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('refused the request'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    // The user cannot change the token.
+    expect(find.text('Open settings'), findsNothing);
+  });
+
+  testWidgets('the logo opens the settings', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('Not set: no rain map'), findsOneWidget);
+  });
+
+  testWidgets('no API key: no rain on the map, and a way to the settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.byType(RainFrames), findsNothing);
+    expect(find.textContaining('Enter the Météo-France API key'), findsOne);
+    final settings = find.widgetWithText(TextButton, 'Settings');
+    await tester.ensureVisible(settings);
+    await tester.pumpAndSettle();
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('the rain of the next hour, one step after the other', (
+    tester,
+  ) async {
+    final asked = <(Uri, String)>[];
+    await tester.pumpWidget(
+      app(
+        portalKey: 'a-key',
+        rainImage: (address, key) {
+          asked.add((address, key));
+          return BlankTiles.rainImage(address, key);
+        },
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    final steps = [
+      for (var i = 0; i <= 4; i++) firstStep.add(Duration(minutes: 15 * i)),
+    ];
+    expect(asked.map((ask) => ask.$2).toSet(), {'a-key'});
+    expect(asked.map((ask) => ask.$1.queryParameters['time']).toSet(), {
+      for (final step in steps) '${step.toIso8601String().substring(0, 19)}Z',
+    });
+    expect(asked.any((ask) => ask.$1.toString().contains('a-key')), isFalse);
+    expect(mapTime(steps[0]), findsOneWidget);
+    await tester.pump(RainFrames.stepTime);
+    expect(mapTime(steps[1]), findsOneWidget);
+    await tester.pump(RainFrames.stepTime * 4);
+    expect(mapTime(steps[0]), findsOneWidget);
+  });
+
+  testWidgets('no animations: the rain of now only', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await tester.pumpAndSettle();
+    expect(mapTime(firstStep), findsOneWidget);
+    await tester.pump(RainFrames.stepTime * 2);
+    expect(mapTime(firstStep), findsOneWidget);
   });
 }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(0.6) translate(-512 -528)">
+  <g transform="translate(-14 18)">
+  <!-- K: a raindrop is the stem; the two arms leave from its side. -->
+  <path d="M372 190 C372 190 488 500 488 676 A116 116 0 0 1 256 676 C256 500 372 190 372 190 Z" fill="#FFFFFF"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="88">
+    <path d="M430 540 L742 262"/>
+    <path d="M430 540 L752 786"/>
+  </g>
+  <!-- Light on the drop -->
+  <path d="M318 640 C318 590 330 540 344 496" fill="none" stroke="#90CAF9" stroke-width="22" stroke-linecap="round"/>
+  </g>
+  </g>
+</svg>

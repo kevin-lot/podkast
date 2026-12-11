@@ -62,9 +62,13 @@ The weather app (`apps/meteok`).
 ### Features
 
 - [Rain in the next hour](meteok/feature/rain-next-hour.md)
+- [Rain map](meteok/feature/rain-map.md)
 
 ### Decisions
 
 Meteok has its own numbers.
 
 - [0001. The rain of the next hour comes from the API of the Météo-France app](meteok/decision/0001-rain-from-the-meteo-france-app.md)
+- [0002. Linux is a second platform, for tests](meteok/decision/0002-linux-for-tests.md)
+- [0003. The token is in the code, the key of the map in the settings](meteok/decision/0003-token-in-the-code.md)
+- [0004. The rain map shows AROME-PI on OpenStreetMap](meteok/decision/0004-rain-map-from-arome-pi.md)

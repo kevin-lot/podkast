@@ -23,7 +23,7 @@ APK_PATH="build/app/outputs/flutter-apk/app-profile.apk"
 # flutter run has no --build-number: build the APK first, then run it.
 build_profile_apk() {
   flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
-    --dart-define=APP_VERSION="${VERSION}" "${BUILD_DEFINES[@]}" --profile \
+    --dart-define=APP_VERSION="${VERSION}" --profile \
     --target-platform android-arm64
 }
 

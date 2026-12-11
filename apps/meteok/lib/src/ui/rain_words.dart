@@ -2,7 +2,6 @@
 library;
 
 import '../place.dart';
-import '../providers.dart';
 import '../rain/meteo_france_client.dart';
 import '../rain/rain_forecast.dart';
 
@@ -19,7 +18,7 @@ String clock(DateTime time) {
 /// The line under the headline: how strong and how long.
 String detail(RainSummary summary) => switch (summary) {
   ForecastEnded() => 'The forecast is too old',
-  NoRain(:final until) => 'Dry until ${clock(until)}',
+  NoRain() => 'Dry to the end of the forecast',
   RainNow(:final level, again: final again?) =>
     '${levelName(level)} rain now, again at ${clock(again)}',
   RainNow(:final level) => '${levelName(level)} rain now',
@@ -31,14 +30,31 @@ String detail(RainSummary summary) => switch (summary) {
 };
 
 /// The sentence that the user reads first: when the rain starts or stops.
+/// [headlineTime] gives the time of this change.
 String headline(RainSummary summary, DateTime now) => switch (summary) {
   ForecastEnded() => 'Updating',
-  NoRain() => 'No rain',
+  NoRain(:final until) => 'No rain for ${_minutes(until.difference(now))}',
   RainNow(stops: final stops?) =>
     'Rain stops in ${_minutes(stops.difference(now))}',
-  RainNow(:final until) => 'Rain until ${clock(until)}',
+  RainNow(:final until) => 'Rain for ${_minutes(until.difference(now))}',
   RainSoon(:final starts) => 'Rain in ${_minutes(starts.difference(now))}',
 };
+
+/// The time of the change of the headline, shown beside it.
+DateTime? headlineTime(RainSummary summary) => switch (summary) {
+  ForecastEnded() => null,
+  NoRain(:final until) || RainNow(stops: null, :final until) => until,
+  RainNow(stops: final stops?) => stops,
+  RainSoon(:final starts) => starts,
+};
+
+/// [headlineTime] for a screen reader: a time to the end, or the time of a
+/// change.
+String headlineTimeWords(RainSummary summary, DateTime time) =>
+    switch (summary) {
+      NoRain() || RainNow(stops: null) => 'until ${clock(time)}',
+      _ => 'at ${clock(time)}',
+    };
 
 /// The name of [level], with a capital letter.
 String levelName(RainLevel level) => switch (level) {
@@ -54,8 +70,7 @@ String problem(Object error) => switch (error) {
   LocationRefused() =>
     'Meteok needs your location to show the rain where you are.',
   MeteoFranceError(statusCode: 401 || 403) =>
-    'Météo-France refused the token of this build. The app needs a new one.',
-  MissingToken() => 'This build has no Météo-France token.',
+    'Météo-France refused the request. Meteok may need an update.',
   NoPosition() => "Can't find where you are. Go near a window, then try again.",
   NoRainForecastHere() =>
     'Météo-France has no rain forecast here. It covers France only.',

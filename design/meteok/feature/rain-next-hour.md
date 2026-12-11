@@ -27,6 +27,8 @@ is.
   still gives radar data (for example Strasbourg, Grenoble, Biarritz). The
   app shows this forecast, with a note: "The forecast may be less precise
   here". The meaning of the flag is not documented.
+- On Linux (tests only), the place is always the middle of Bordeaux.
+- A position must come in 20 seconds.
 - The app reads the place and the forecast again:
   - each 5 minutes while the app is in front, never in the background;
   - when the app comes back from the background. A dialog of Android, as
@@ -36,17 +38,33 @@ is.
   user knows that the forecast is not new.
 
 ### Screen
-- At the top: the name of the place and the time of the forecast.
+- The app bar shows the logo of the app at the top left, then "Rain".
+- The logo of the app shows each wait, as in Podkast:
+  - the first reading: a large logo that turns, with "Looking for the rain
+    where you are";
+  - a pull of the screen: the logo comes down in a disc and turns, until
+    the reading ends;
+  - another reading (each 5 minutes, Try again, back from the
+    background): the logo of the app bar turns.
+  - When a turn stops, the logo ends its turn. Without animations (setting
+    of Android), the logo does not turn.
+- Under the app bar: the name of the place and the time of the forecast.
 - The headline tells the next change, from the steps still to come:
 
-  | Rain | Headline | Line under it |
-  |---|---|---|
-  | None in the hour | No rain | Dry until 15:30 |
-  | Later | Rain in 8 min | Moderate rain for 20 min, then dry |
-  | Later, to the end | Rain in 8 min | Light rain until the end of the hour |
-  | Now | Rain stops in 13 min | Heavy rain now, again at 15:10 |
-  | Now, to the end | Rain until 15:30 | Light rain now |
+  | Rain | Icon | Headline | Time beside | Line under it |
+  |---|---|---|---|---|
+  | None in the hour | Cloud | No rain for 58 min | 15:30 | Dry to the end of the forecast |
+  | Later | Umbrella | Rain in 8 min | 14:40 | Moderate rain for 20 min, then dry |
+  | Later, to the end | Umbrella | Rain in 8 min | 14:40 | Light rain until the end of the hour |
+  | Now | Drop | Rain stops in 13 min | 14:45 | Heavy rain now, again at 15:10 |
+  | Now, to the end | Drop | Rain for 58 min | 15:30 | Light rain now |
 
+  - The headline gives the minutes. The time of the same change shows
+    beside it, with a clock. A screen reader says "until 15:30" or "at
+    14:40".
+  - The line under the headline starts with the icon of the level: a cloud
+    when dry, then 1, 2 or 3 drops for light, moderate or heavy rain. The
+    legend of the graph uses the same icons.
   - The level of rain to come is its strongest level.
   - A wait of less than 1 minute shows "1 min".
 - Under the headline: a graph with one bar for each step.
@@ -68,13 +86,14 @@ The screen tells what happened, then what to do.
 | The permission is refused for ever | Open settings, Try again |
 | No forecast at this place (outside France) | Try again |
 | No connection, or an error of the API | Try again |
-| Météo-France refuses the token of the build | Try again |
-| The build has no token | None |
+| Météo-France refuses the token: "Meteok may need an update" | Try again |
 
 ## Examples
 - Good: at 14:32, the steps are dry, then moderate from 14:40 to 15:00.
   The headline is "Rain in 8 min", and the line under it is "Moderate rain
   for 20 min, then dry".
+- Good: at 14:32, all the steps are dry to 15:30. The headline is "No rain
+  for 58 min", with 15:30 beside it.
 - Good: the step of 14:30 was heavy, and it is 14:36. The step ended, so
   the headline is "No rain".
 - Bad: the headline says "Rain for the next hour", but the forecast ends

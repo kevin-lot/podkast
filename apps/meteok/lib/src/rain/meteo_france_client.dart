@@ -9,6 +9,10 @@ import 'package:http/http.dart' as http;
 import '../place.dart';
 import 'rain_forecast.dart';
 
+/// The token of the Météo-France app, public in the library meteofrance-api.
+/// Not an official API: Météo-France can change or block it.
+const meteoFranceAppToken = '__Wj7dVSTjV9YGu1guveLyDq0g7S7TfTjaHBTPTpO0kj8__';
+
 /// The longest wait for an answer.
 const meteoFranceTimeout = Duration(seconds: 20);
 
