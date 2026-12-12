@@ -57,7 +57,8 @@ check_branch() {
 coding_rules() {
   local rules_path
   rules_path="$(mktemp)"
-  mise run prompt apply-guidelines --output "${rules_path}"
+  # set -e is off in $(...): without this, a failure gives empty rules.
+  mise run prompt apply-guidelines --output "${rules_path}" || return 1
   cat "${rules_path}"
   rm --force "${rules_path}"
 }
