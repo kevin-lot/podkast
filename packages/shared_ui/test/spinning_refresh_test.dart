@@ -11,8 +11,9 @@ void main() {
     WidgetTester tester, {
     Color? color,
     bool reduceMotion = false,
+    bool refreshing = false,
   }) async {
-    final refreshing = Completer<void>();
+    final refreshed = Completer<void>();
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => MediaQuery(
@@ -24,7 +25,8 @@ void main() {
           body: SpinningRefresh(
             color: color,
             mark: mark,
-            onRefresh: () => refreshing.future,
+            onRefresh: () => refreshed.future,
+            refreshing: refreshing,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
@@ -36,7 +38,7 @@ void main() {
         ),
       ),
     );
-    return refreshing;
+    return refreshed;
   }
 
   double turnOf(WidgetTester tester) => tester
@@ -183,6 +185,92 @@ void main() {
           .first,
     );
     expect(circle.color, Colors.purple);
+  });
+
+  final shownMark = find.byKey(const ValueKey('mark'));
+
+  testWidgets('a refresh with no pull: the mark comes down, spins, then goes', (
+    tester,
+  ) async {
+    await pumpList(tester, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 100));
+    final top = tester.getCenter(shownMark).dy;
+    await tester.pump(const Duration(milliseconds: 300));
+    final rest = tester.getCenter(shownMark).dy;
+    expect(rest, greaterThan(top));
+    expect(
+      rest,
+      moreOrLessEquals(SpinningRefresh.restsAt + SpinningRefresh.size / 2),
+    );
+    expect(find.bySemanticsLabel('Updating'), findsOneWidget);
+    final before = turnOf(tester);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(turnOf(tester), isNot(before));
+
+    await pumpList(tester);
+    await tester.pumpAndSettle();
+    expect(shownMark, findsNothing);
+  });
+
+  testWidgets(
+    'a pull that starts a refresh: one mark, that stays at its place',
+    (tester) async {
+      final refreshed = await pumpList(tester);
+      await tester.fling(find.text('Item 0'), const Offset(0, 300), 1000);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final rest = tester.getCenter(shownMark).dy;
+      await pumpList(tester, refreshing: true);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getCenter(shownMark).dy, moreOrLessEquals(rest));
+
+      // The pull ends first: the refresh keeps the mark.
+      refreshed.complete();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.getCenter(shownMark).dy, moreOrLessEquals(rest));
+      }
+      await pumpList(tester);
+      await tester.pumpAndSettle();
+      expect(shownMark, findsNothing);
+    },
+  );
+
+  testWidgets('a scroll during a refresh does not move the mark', (
+    tester,
+  ) async {
+    await pumpList(tester, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 400));
+    final rest = tester.getCenter(shownMark).dy;
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Item 5')),
+    );
+    for (final move in [10.0, 20.0, -30.0, -60.0]) {
+      await finger.moveBy(Offset(0, move));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getCenter(shownMark).dy, moreOrLessEquals(rest));
+    }
+    await finger.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.getCenter(shownMark).dy, moreOrLessEquals(rest));
+    await pumpList(tester);
+    await tester.pumpAndSettle();
+    expect(shownMark, findsNothing);
+  });
+
+  testWidgets('without animations, a refresh with no pull shows a still mark', (
+    tester,
+  ) async {
+    await pumpList(tester, reduceMotion: true, refreshing: true);
+    expect(
+      tester.getCenter(shownMark).dy,
+      SpinningRefresh.restsAt + SpinningRefresh.size / 2,
+    );
+    expect(tester.hasRunningAnimations, isFalse);
+    await pumpList(tester, reduceMotion: true);
+    expect(tester.takeException(), isNull);
+    expect(shownMark, findsNothing);
   });
 
   // Nothing fades: the mark goes in the same frame, with no error.

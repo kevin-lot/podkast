@@ -198,9 +198,6 @@ class _Problem extends StatelessWidget {
 class _RainScreenState extends ConsumerState<RainScreen> {
   late final AppLifecycleListener _lifecycle;
 
-  /// A pull to refresh shows its own logo that turns.
-  var _pulling = false;
-
   var _view = _View.now;
 
   Timer? _refresh;
@@ -217,21 +214,10 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   Widget build(BuildContext context) {
     final forecast = ref.watch(_forecast);
     final now = ref.watch(clockProvider)();
-    // Without a forecast or a problem, _Searching shows the wait.
-    final updating =
-        forecast.isLoading &&
-        (forecast.hasValue || forecast.hasError) &&
-        !_pulling;
     return Scaffold(
       appBar: homeBar(
         context,
-        logo: (size) => Semantics(
-          value: updating ? 'Updating' : null,
-          child: Turning(
-            turning: updating,
-            child: AppLogo(size: size),
-          ),
-        ),
+        logo: (size) => AppLogo(size: size),
         onSettings: _openSettings,
         title: const Text('Rain'),
       ),
@@ -251,6 +237,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           color: AppLogo.color,
           mark: const AppLogo(size: SpinningRefresh.size),
           onRefresh: _pull,
+          refreshing: forecast.isLoading,
           child: ListView(
             // Each view starts at its top.
             key: ValueKey(_view),
@@ -264,7 +251,6 @@ class _RainScreenState extends ConsumerState<RainScreen> {
                 if (forecast.hasValue) const SizedBox(height: 32),
               ],
               ..._content(forecast.value, now),
-              if (!forecast.hasValue && !forecast.hasError) const _Searching(),
             ],
           ),
         ),
@@ -322,11 +308,9 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       Navigator.of(context).push(SettingsScreen.route());
 
   Future<void> _pull() async {
-    setState(() => _pulling = true);
     _reload();
     // The screen shows the error: the indicator only waits.
     await ref.read(_forecast.future).then<void>((_) {}, onError: (_) {});
-    if (mounted) setState(() => _pulling = false);
   }
 
   // The phone can move: a new forecast also needs a new place.
@@ -353,20 +337,4 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     _refresh?.cancel();
     _tick?.cancel();
   }
-}
-
-class _Searching extends StatelessWidget {
-  const _Searching();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: .only(top: 120),
-    child: Column(
-      children: [
-        Turning(turning: true, child: AppLogo(size: 72)),
-        SizedBox(height: 24),
-        Text('Looking for the rain where you are'),
-      ],
-    ),
-  );
 }

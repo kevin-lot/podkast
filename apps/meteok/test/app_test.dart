@@ -12,9 +12,7 @@ import 'package:material_ui/material_ui.dart'
         AppLifecycleState,
         Brightness,
         ColorFiltered,
-        IconButton,
         Image,
-        ListView,
         Material,
         MaterialApp,
         NavigationBar,
@@ -71,15 +69,11 @@ void main() {
     }
   }
 
-  /// The logo of the app bar turns: a new reading runs.
-  bool updating(WidgetTester tester) => tester
-      .widget<Turning>(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byType(Turning),
-        ),
-      )
-      .turning;
+  /// The logo in its disc, at the top of the screen: a reading runs.
+  final loader = find.descendant(
+    of: find.byType(SpinningRefresh),
+    matching: find.byType(AppLogo),
+  );
 
   /// With [keys], the key of the portal comes from them, as in the app.
   Widget app({
@@ -309,29 +303,27 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // What a screen reader says on the logo.
-    final button = find.descendant(
-      matching: find.byType(IconButton),
-      of: find.byType(AppBar),
-    );
-    expect(updating(tester), isFalse);
-    expect(tester.getSemantics(button).value, isEmpty);
+    expect(loader, findsNothing);
     await tester.tap(find.text('Try again'));
     await tester.pump();
-    expect(updating(tester), isTrue);
-    expect(tester.getSemantics(button).value, 'Updating');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(loader, findsOneWidget);
+    expect(find.bySemanticsLabel('Updating'), findsOneWidget);
     second.complete((latitude: 48.86, longitude: 2.35));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    expect(updating(tester), isFalse);
+    expect(loader, findsNothing);
   });
 
-  testWidgets('the logo is at the top left, and turns at the first wait', (
-    tester,
-  ) async {
+  testWidgets('the first wait: the logo comes down in a disc', (tester) async {
     final place = Completer<Place>();
     await tester.pumpWidget(app(place: () => place.future));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final top = tester.getTopLeft(loader).dy;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getTopLeft(loader).dy, greaterThan(top));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getSize(loader), const Size.square(SpinningRefresh.size));
     final logo = find.descendant(
       of: find.byType(AppBar),
       matching: find.byType(AppLogo),
@@ -339,21 +331,13 @@ void main() {
     expect(logo, findsOneWidget);
     expect(tester.getCenter(logo).dx, lessThan(56));
     expect(find.bySemanticsLabel('Meteok'), findsWidgets);
-    final waiting = tester.widget<Turning>(
-      find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Turning),
-      ),
-    );
-    expect(waiting.turning, isTrue);
-    // The first wait has its own logo: the one of the bar stays.
-    expect(updating(tester), isFalse);
     place.complete((latitude: 48.86, longitude: 2.35));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(loader, findsNothing);
   });
 
-  testWidgets('a pull turns the logo in a disc, not the one of the bar', (
+  testWidgets('a pull: the same logo in a disc, until the reading ends', (
     tester,
   ) async {
     var calls = 0;
@@ -372,21 +356,17 @@ void main() {
     await tester.fling(find.text('Rain in 8 min'), const Offset(0, 400), 1000);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    final mark = find.descendant(
-      of: find.byType(SpinningRefresh),
-      matching: find.byType(AppLogo),
-    );
-    expect(mark, findsOneWidget);
-    expect(tester.getSize(mark), const Size.square(SpinningRefresh.size));
+    expect(loader, findsOneWidget);
+    expect(tester.getSize(loader), const Size.square(SpinningRefresh.size));
     final disc = tester.widget<Material>(
-      find.ancestor(of: mark, matching: find.byType(Material)).first,
+      find.ancestor(of: loader, matching: find.byType(Material)).first,
     );
     expect(disc.color, AppLogo.color);
     expect(calls, 2);
-    expect(updating(tester), isFalse);
     second.complete((latitude: 48.86, longitude: 2.35));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(loader, findsNothing);
   });
 
   testWidgets('a dialog of Android does not read the place again', (

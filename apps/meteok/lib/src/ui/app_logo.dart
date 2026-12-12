@@ -1,10 +1,4 @@
-/// The logo of the app, and the logo that turns while the app waits.
-library;
-
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_ui/motion.dart';
 
 /// The Meteok icon, as on the launcher (sources in `assets/icon/`).
 class AppLogo extends StatelessWidget {
@@ -32,66 +26,4 @@ class AppLogo extends StatelessWidget {
     semanticLabel: 'Meteok',
     width: size,
   );
-}
-
-/// [child] turns while [turning]. When it stops, it ends its turn. Without
-/// animations, it does not turn.
-class Turning extends StatefulWidget {
-  const Turning({super.key, required this.child, required this.turning});
-
-  final Widget child;
-
-  final bool turning;
-
-  @override
-  State<Turning> createState() => _TurningState();
-}
-
-class _TurningState extends State<Turning> with SingleTickerProviderStateMixin {
-  late final _turn = AnimationController(
-    duration: const Duration(seconds: 1),
-    vsync: this,
-  );
-
-  /// The animation repeats, and does not only end its turn.
-  var _turning = false;
-
-  @override
-  Widget build(BuildContext context) =>
-      RotationTransition(turns: _turn, child: widget.child);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _follow();
-  }
-
-  @override
-  void didUpdateWidget(Turning oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _follow();
-  }
-
-  @override
-  void dispose() {
-    _turn.dispose();
-    super.dispose();
-  }
-
-  void _follow() {
-    if (animationsOff(context)) {
-      _turn.value = 0;
-      _turning = false;
-      return;
-    }
-    if (widget.turning == _turning) return;
-    _turning = widget.turning;
-    // A full turn shows the same logo: it stops with no jump.
-    if (!_turning) {
-      unawaited(_turn.forward());
-      return;
-    }
-    if (_turn.value == 1) _turn.value = 0;
-    unawaited(_turn.repeat());
-  }
 }
