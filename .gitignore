@@ -37,6 +37,8 @@ migrate_working_dir/
 .pub/
 /apps/*/build/
 /apps/*/coverage/
+/packages/*/build/
+/packages/*/coverage/
 # Flutter also writes one at the root of the workspace.
 /build/
 
@@ -57,7 +59,8 @@ app.*.map.json
 # The Podcast Index key of the old builds: no longer used, never commit it.
 podcast_index.json
 
-# The values of a build that stay out of git (mise-tasks/lib/app.sh).
+# The Météo-France token of the old Meteok builds: no longer used, never
+# commit it.
 /apps/*/secrets.json
 
 # >>> hardening

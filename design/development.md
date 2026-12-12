@@ -1,7 +1,8 @@
 # Development
 
 The repository is a pub workspace (`pubspec.yaml` at the root): each app of
-`apps/` is a member. Run the pub commands at the root:
+`apps/` and each package of `packages/` is a member. Run the pub commands at
+the root:
 
 ```bash
 flutter pub get
@@ -19,8 +20,8 @@ GitHub Actions checks the workflows (actionlint), the shell scripts
 (shellcheck, shfmt), the generated code of each app (`build_runner` must
 change nothing) and the format, then runs `mise run hardening:check`
 (`dart analyze` on all the apps and the repository rules) and the
-tests of each app on every push (`.github/workflows/ci.yml`). Locally, the
-same checks, at the root:
+tests of each app and package on every push (`.github/workflows/ci.yml`).
+Locally, the same checks, at the root:
 
 ```bash
 mise run check
@@ -123,3 +124,13 @@ When an advisory has no fix, or does not touch the apps, accept it in
 id = "GHSA-xxxx-xxxx-xxxx"
 reason = "<package>, no fixed version. <Why it does not touch the apps.>"
 ```
+
+## Shared packages
+
+A package of `packages/` keeps the code that two apps use
+([decision 0001](decision/0001-monorepo.md)). An app adds it as a path
+dependency.
+
+- `shared_ui`: the widgets of the two apps. `SpinningRefresh` (pull to
+  refresh with the logo of the app, that turns) and the system setting
+  that removes the animations (`motion.dart`).

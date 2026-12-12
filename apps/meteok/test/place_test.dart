@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:meteok/src/place.dart';
@@ -31,20 +32,60 @@ void main() {
       await expectLater(currentPlace(), throwsA(isA<NoPosition>()));
     },
   );
+
+  test('Android stops its request at the time limit', () async {
+    final geolocator = _FakeGeolocator(
+      permission: LocationPermission.whileInUse,
+    );
+    GeolocatorPlatform.instance = geolocator;
+    await currentPlace();
+    expect(geolocator.settings?.timeLimit, placeTimeout);
+  });
+
+  testWidgets('a plugin that ignores the time limit: no position after it', (
+    tester,
+  ) async {
+    GeolocatorPlatform.instance = _FakeGeolocator(
+      permission: LocationPermission.unableToDetermine,
+      position: () => Completer<Position>().future,
+    );
+    Object? error;
+    unawaited(
+      currentPlace().then<void>((_) {}, onError: (Object e) => error = e),
+    );
+    await tester.pump(placeTimeout - const Duration(seconds: 1));
+    expect(error, isNull);
+    await tester.pump(const Duration(seconds: 1));
+    expect(error, isA<NoPosition>());
+  });
+
+  test('Linux: Bordeaux, without the location service', () async {
+    final source = placeSourceFor(TargetPlatform.linux);
+    expect(source, isA<FixedPlace>());
+    expect(await source.current(), bordeaux);
+  });
+
+  test('Android: the location service', () {
+    expect(placeSourceFor(TargetPlatform.android), isA<DevicePlace>());
+  });
 }
 
 class _FakeGeolocator extends GeolocatorPlatform
     with MockPlatformInterfaceMixin {
   _FakeGeolocator({
     this.permission = LocationPermission.denied,
-    Position Function()? position,
+    FutureOr<Position> Function()? position,
   }) : _position = position ?? _paris;
 
   final answer = Completer<LocationPermission>();
   var requests = 0;
 
   final LocationPermission permission;
-  final Position Function() _position;
+
+  /// The settings of the last request of a position.
+  LocationSettings? settings;
+
+  final FutureOr<Position> Function() _position;
 
   static Position _paris() => Position(
     accuracy: 50,
@@ -65,7 +106,10 @@ class _FakeGeolocator extends GeolocatorPlatform
   @override
   Future<Position> getCurrentPosition({
     LocationSettings? locationSettings,
-  }) async => _position();
+  }) async {
+    settings = locationSettings;
+    return _position();
+  }
 
   @override
   Future<bool> isLocationServiceEnabled() async => true;

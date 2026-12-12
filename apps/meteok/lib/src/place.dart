@@ -1,9 +1,14 @@
-/// The place of the phone, from the location service of Android.
+/// The place of the phone, from the location service of Android. On Linux,
+/// a fixed place: see [placeSourceFor].
 library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+
+/// The middle of Bordeaux: the place of the tests on Linux.
+const bordeaux = (latitude: 44.8378, longitude: -0.5792);
 
 /// The longest wait for a position.
 const placeTimeout = Duration(seconds: 20);
@@ -31,13 +36,14 @@ Future<Place> currentPlace() async {
     throw const LocationRefused(forever: false);
   }
   try {
-    // A shower is 1 to 3 km wide: a position to about 100 m is enough.
+    // A shower is 1 to 3 km wide: a position to about 100 m is enough. At
+    // its timeLimit, Android also stops its request of a position.
     final position = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.medium,
         timeLimit: placeTimeout,
       ),
-    );
+    ).timeout(placeTimeout);
     return (latitude: position.latitude, longitude: position.longitude);
   } on TimeoutException {
     throw const NoPosition();
@@ -55,9 +61,40 @@ Future<void> openAppSettings() => Geolocator.openAppSettings();
 /// Opens the location settings of the phone.
 Future<void> openLocationSettings() => Geolocator.openLocationSettings();
 
+/// Where the app finds its place on [platform]. On Linux, a fixed place: the
+/// location of a computer is not a test of the phone.
+PlaceSource placeSourceFor(TargetPlatform platform) => switch (platform) {
+  TargetPlatform.linux => const FixedPlace(bordeaux),
+  _ => const DevicePlace(),
+};
+
 /// Why the app has no place.
 sealed class LocationProblem implements Exception {
   const LocationProblem();
+}
+
+/// Where the app finds the place of the user.
+abstract interface class PlaceSource {
+  /// The place now. It throws a [LocationProblem] when there is none.
+  Future<Place> current();
+}
+
+/// The place from the location service of the device.
+final class DevicePlace implements PlaceSource {
+  const DevicePlace();
+
+  @override
+  Future<Place> current() => currentPlace();
+}
+
+/// Always the same [place].
+final class FixedPlace implements PlaceSource {
+  const FixedPlace(this.place);
+
+  final Place place;
+
+  @override
+  Future<Place> current() async => place;
 }
 
 /// The location service of the phone is off.

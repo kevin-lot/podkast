@@ -1,10 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'src/keys.dart';
 import 'src/providers.dart';
 import 'src/ui/rain_screen.dart';
 
-void main() => runApp(const ProviderScope(retry: noRetry, child: MeteokApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Before the first screen: if not, it asks for a key that is there.
+  final keys = MeteoFranceKeys();
+  await keys.load();
+  runApp(
+    ProviderScope(
+      overrides: [keysProvider.overrideWithValue(keys)],
+      retry: noRetry,
+      child: const MeteokApp(),
+    ),
+  );
+}
 
 ThemeData _theme(Brightness brightness) => ThemeData(
   colorScheme: .fromSeed(brightness: brightness, seedColor: Colors.blue),

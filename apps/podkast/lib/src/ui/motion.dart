@@ -8,6 +8,9 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/motion.dart';
+
+export 'package:shared_ui/motion.dart';
 
 /// The new screen fades in from the right, as on Android 14; predictive back
 /// stays.
@@ -18,14 +21,6 @@ const pageTransitions = PageTransitionsTheme(
     ),
   },
 );
-
-/// The system "remove animations" setting is on.
-bool animationsOff(BuildContext context) =>
-    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
-/// Honours the system "remove animations" setting.
-Duration motionDuration(BuildContext context, Duration duration) =>
-    animationsOff(context) ? Duration.zero : duration;
 
 /// The artwork of [feedUrl] flies from its tile to its page's header and back.
 /// Without animations, it stays in place.

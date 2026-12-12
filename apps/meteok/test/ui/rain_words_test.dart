@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/place.dart';
-import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/meteo_france_client.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/rain_words.dart';
@@ -38,14 +37,37 @@ void main() {
 
   test('rain now to the end of the forecast: until its end, not "an hour"', () {
     final summary = RainNow(level: RainLevel.light, until: stepStart(9));
-    expect(headline(summary, now), 'Rain until ${clock(stepStart(9))}');
+    expect(headline(summary, now), 'Rain for 58 min');
+    expect(headlineTime(summary), stepStart(9));
+    expect(
+      headlineTimeWords(summary, stepStart(9)),
+      'until ${clock(stepStart(9))}',
+    );
     expect(detail(summary), 'Light rain now');
   });
 
-  test('no rain: until when', () {
+  test('no rain: for how long, and the time beside', () {
     final summary = NoRain(until: stepStart(9));
-    expect(headline(summary, now), 'No rain');
-    expect(detail(summary), 'Dry until ${clock(stepStart(9))}');
+    expect(headline(summary, now), 'No rain for 58 min');
+    expect(headlineTime(summary), stepStart(9));
+    expect(
+      headlineTimeWords(summary, stepStart(9)),
+      'until ${clock(stepStart(9))}',
+    );
+    expect(detail(summary), 'Dry to the end of the forecast');
+  });
+
+  test('the time beside the headline: when the rain starts or stops', () {
+    final soon = RainSoon(level: RainLevel.light, starts: stepStart(2));
+    expect(headlineTime(soon), stepStart(2));
+    expect(headlineTimeWords(soon, stepStart(2)), 'at ${clock(stepStart(2))}');
+    final stopping = RainNow(
+      level: RainLevel.heavy,
+      stops: stepStart(3),
+      until: stepStart(9),
+    );
+    expect(headlineTime(stopping), stepStart(3));
+    expect(headlineTime(const ForecastEnded()), isNull);
   });
 
   test('less than one minute to wait: 1 min, never 0', () {
@@ -80,7 +102,6 @@ void main() {
   test('each problem tells the user what to do', () {
     expect(problem(const LocationOff()), contains('Turn it on'));
     expect(problem(const LocationRefused(forever: true)), contains('location'));
-    expect(problem(const MissingToken()), contains('token'));
     expect(problem(const NoRainForecastHere()), contains('covers France'));
     expect(problem(const MeteoFranceError(500)), contains('try again'));
     expect(problem(const MeteoFranceUnreachable()), contains('connection'));
@@ -89,7 +110,7 @@ void main() {
 
   test('a refused token is not a problem of connection', () {
     for (final code in [401, 403]) {
-      expect(problem(MeteoFranceError(code)), contains('refused the token'));
+      expect(problem(MeteoFranceError(code)), contains('refused the request'));
     }
   });
 }

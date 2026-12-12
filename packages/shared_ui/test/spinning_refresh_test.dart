@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/ui/spinning_refresh.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 void main() {
   const mark = ColoredBox(color: Colors.teal, key: ValueKey('mark'));

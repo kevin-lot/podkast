@@ -22,8 +22,9 @@ cd apps/meteok
 mise run local:deploy-apk
 ```
 
-The rain forecast needs a token at build time, out of git. Without it, the
-app builds, but it shows no forecast.
+For the rain map, the app asks for a key of portail-api.meteofrance.fr
+(AROME-PI API) in its settings (the logo at the top left). It stays on
+the device. The rain forecast needs no key.
 
 The task installs the APK as an update when one phone is ready. Without one
 phone ready, it only builds and tells why.
@@ -31,3 +32,12 @@ phone ready, it only builds and tells why.
 Do not use `flutter run` on the phone: its build number is 1, so it
 uninstalls the app and all its data. The tasks set the build number from
 git.
+
+## Test on Linux
+
+The app also runs on Linux, to try a change without the phone. Its place
+is always Bordeaux. From `apps/meteok`:
+
+```bash
+mise run local:run-linux
+```

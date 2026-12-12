@@ -5,7 +5,7 @@ Two Flutter apps for **Android 15** or later, in one repository:
 | App | Folder | What it does |
 |---|---|---|
 | Podkast | `apps/podkast` | Podcasts: search, downloads, queue, Cast, chapters. |
-| Meteok | `apps/meteok` | The weather. Only an empty screen for now. |
+| Meteok | `apps/meteok` | The rain of the next hour where the phone is. |
 
 They are personal apps: built for my own devices only, not published in a
 store.

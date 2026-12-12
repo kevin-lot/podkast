@@ -5,6 +5,7 @@ library;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 import '../data/rss_feed.dart';
 import '../local/local_library.dart';
@@ -14,7 +15,6 @@ import '../providers/state.dart';
 import 'app_logo.dart';
 import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
-import 'spinning_refresh.dart';
 
 /// Lets the user pick the podcasts folder, then rescans it. Shared by the
 /// settings and the "Folder not found" banner.

@@ -1,9 +1,11 @@
 /// The state of the app: the place and its rain forecast.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import 'keys.dart';
 import 'place.dart';
 import 'rain/meteo_france_client.dart';
 import 'rain/rain_forecast.dart';
@@ -17,17 +19,30 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// The token of the rain API, given to the build (`--dart-define`). Never
-/// in the repository.
-final meteoFranceTokenProvider = Provider<String>(
-  (ref) => const String.fromEnvironment('METEO_FRANCE_TOKEN'),
+/// The keys of Météo-France, read from the device before the start.
+final keysProvider = Provider<MeteoFranceKeys>(
+  (ref) => throw UnimplementedError('Given by main, after the keys are read'),
 );
 
-final placeProvider = FutureProvider<Place>((ref) => currentPlace());
+/// The token of the rain API. Tests give a fake one.
+final meteoFranceTokenProvider = Provider<String>((ref) => meteoFranceAppToken);
+
+final placeProvider = FutureProvider<Place>(
+  (ref) => ref.watch(placeSourceProvider).current(),
+);
+
+final placeSourceProvider = Provider<PlaceSource>(
+  (ref) => placeSourceFor(defaultTargetPlatform),
+);
+
+/// The key of the API portal of Météo-France, for the rain map. Empty while
+/// none is entered.
+final portalKeyProvider = Provider<String>(
+  (ref) => _key(ref, MeteoFranceKey.portal),
+);
 
 final rainProvider = FutureProvider<RainForecast>((ref) async {
   final token = ref.watch(meteoFranceTokenProvider);
-  if (token.isEmpty) throw const MissingToken();
   final place = await ref.watch(placeProvider.future);
   return MeteoFranceClient(
     ref.watch(httpClientProvider),
@@ -39,7 +54,11 @@ final rainProvider = FutureProvider<RainForecast>((ref) async {
 /// shows its question again.
 Duration? noRetry(int retryCount, Object error) => null;
 
-/// The build has no token for the rain API.
-class MissingToken implements Exception {
-  const MissingToken();
+/// The value of [key], read again when the user changes a key.
+String _key(Ref ref, MeteoFranceKey key) {
+  final keys = ref.watch(keysProvider);
+  void changed() => ref.invalidateSelf();
+  keys.addListener(changed);
+  ref.onDispose(() => keys.removeListener(changed));
+  return keys[key] ?? '';
 }
