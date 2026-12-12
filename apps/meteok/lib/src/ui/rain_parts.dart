@@ -137,15 +137,21 @@ class RainLegend extends StatelessWidget {
 
 /// One line under the headline for each rain: its level and its hours.
 class RainPeriods extends StatelessWidget {
-  const RainPeriods({super.key, required this.rain});
+  const RainPeriods({super.key, required this.rain, this.until});
 
   final List<RainStep> rain;
+
+  /// The end of the forecast: see [rainPeriod].
+  final DateTime? until;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       for (final step in rain)
-        _LevelLine(level: step.level, text: rainPeriod(step)),
+        _LevelLine(
+          level: step.level,
+          text: rainPeriod(step, until: until),
+        ),
     ],
   );
 }

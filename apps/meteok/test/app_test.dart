@@ -636,7 +636,7 @@ void main() {
     await tester.pumpWidget(app(levels: List.filled(9, 4)));
     await tester.pumpAndSettle();
     expect(
-      find.text('${clock(stepStart(0))} to ${clock(stepStart(9))}, heavy rain'),
+      find.text('From ${clock(stepStart(0))}, heavy rain'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

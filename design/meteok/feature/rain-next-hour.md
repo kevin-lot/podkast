@@ -66,7 +66,10 @@ is. The bar at the bottom shows the other views
 - Under the headline: one line for each rain still to come, with its hours
   and its strongest level, for example "14:40 to 15:00, moderate rain". The
   views of a day show the same lines.
-  - The steps of rain that touch are one rain.
+  - The steps of rain that touch are one rain. A rain in progress keeps its
+    start, with the strongest level still to come.
+  - A rain that lasts to the end of the forecast has no end: "From 15:10,
+    light rain". It can go on after the hour.
   - A line starts with the icon of the level: 1, 2 or 3 drops for light,
     moderate or heavy rain. The legend of the graph uses the same icons,
     and a cloud when dry.

@@ -120,12 +120,12 @@ class RainStep {
 
 /// The rain in steps that are in the order of time.
 extension RainSteps on List<RainStep> {
-  /// The rain still to come at [now]: all the steps that
-  /// touch are one, with their strongest level.
+  /// The rain still to come at [now]: the steps that touch are one rain. It
+  /// keeps its start, with the strongest level of its steps still to come.
   List<RainStep> rainAfter(DateTime now) {
     final rain = <RainStep>[];
     for (final step in this) {
-      if (!step.level.isWet || !step.end.isAfter(now)) continue;
+      if (!step.level.isWet) continue;
       final last = rain.lastOrNull;
       if (last == null || last.end.isBefore(step.start)) {
         rain.add(step);
@@ -133,10 +133,15 @@ extension RainSteps on List<RainStep> {
       }
       rain.last = RainStep(
         end: step.end,
-        level: last.level.stronger(step.level),
+        level: last.end.isAfter(now)
+            ? last.level.stronger(step.level)
+            : step.level,
         start: last.start,
       );
     }
-    return rain;
+    return [
+      for (final one in rain)
+        if (one.end.isAfter(now)) one,
+    ];
   }
 }

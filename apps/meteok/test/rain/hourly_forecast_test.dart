@@ -68,6 +68,27 @@ void main() {
     expect(rain.map((r) => r.level), [RainLevel.moderate, RainLevel.heavy]);
   });
 
+  test('a rain in progress keeps its start, not its past level', () {
+    final day = parseHours(
+      hoursJson([8, 1, 1, 0], start: DateTime(2026, 12, 10, 10)),
+    ).day(today);
+    final rain = day.steps.rainAfter(DateTime(2026, 12, 10, 11, 10)).single;
+    expect((rain.start.toLocal().hour, rain.end.toLocal().hour), (10, 13));
+    expect(rain.level, RainLevel.light);
+  });
+
+  test('an hour with no rain value: the day is not complete', () {
+    final start = DateTime(2026, 12, 11);
+    DayForecast day(List<num?> rain) =>
+        parseHours(hoursJson(rain, start: start)).day(tomorrow);
+    expect(day(List.filled(24, 0)).completeAfter(today), isTrue);
+    final gap = day([...List.filled(14, 0), null, ...List.filled(9, 0)]);
+    expect(gap.completeAfter(today), isFalse);
+    // The hours that passed do not count.
+    expect(gap.completeAfter(DateTime(2026, 12, 11, 15)), isTrue);
+    expect(day(List.filled(20, 0)).completeAfter(today), isFalse);
+  });
+
   test('outside France, only sums of 6 hours: no forecast here', () {
     expect(
       () => parseHours(hoursJson([1, 2], hours: 'rain_6h', start: today)),

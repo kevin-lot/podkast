@@ -89,6 +89,27 @@ void main() {
     );
   });
 
+  test('a screen reader hears the hours that are not known', () {
+    final steps = forecast(List.filled(4, RainLevel.dry)).steps..removeAt(2);
+    expect(
+      timelineWords(steps),
+      'From ${clock(stepStart(0))}: dry until ${clock(stepStart(2))}, '
+      'not known until ${clock(stepStart(3))}, '
+      'dry until ${clock(stepStart(4))}',
+    );
+  });
+
+  test('a rain to the end of the forecast can go on: no end', () {
+    final step = RainStep(
+      end: stepStart(9),
+      level: RainLevel.light,
+      start: stepStart(7),
+    );
+    final start = clock(stepStart(7));
+    expect(rainPeriod(step, until: stepStart(9)), 'From $start, light rain');
+    expect(rainPeriod(step), '$start to ${clock(stepStart(9))}, light rain');
+  });
+
   test('each problem tells the user what to do', () {
     expect(problem(const LocationOff()), contains('Turn it on'));
     expect(problem(const LocationRefused(forever: true)), contains('location'));

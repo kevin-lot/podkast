@@ -11,10 +11,11 @@ README of this folder (install on the phone). Don't copy them here.
   is for tests only, with no release
   ([decision 0002](../../design/meteok/decision/0002-linux-for-tests.md)):
   the code must work on both.
-- Two features for now: the rain of the next hour where the phone is
-  (`design/meteok/feature/rain-next-hour.md`), and the map of the rain
-  around it (`design/meteok/feature/rain-map.md`). Ask before you plan
-  another one (`design/meteok/roadmap.md`).
+- Three features for now: the rain of the next hour where the phone is
+  (`design/meteok/feature/rain-next-hour.md`), the map of the rain around
+  it (`design/meteok/feature/rain-map.md`), and the rain of today and
+  tomorrow (`design/meteok/feature/rain-today-and-tomorrow.md`). Ask
+  before you plan another one (`design/meteok/roadmap.md`).
 - The token of the Météo-France app is public, in the code. The user
   enters the key of the API portal in the settings
   ([decision 0003](../../design/meteok/decision/0003-token-in-the-code.md)):

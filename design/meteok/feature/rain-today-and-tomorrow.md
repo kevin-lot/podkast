@@ -30,15 +30,19 @@ A bar at the bottom of the screen has three buttons:
 - The headline tells if rain comes: "Rain today", "No rain until midnight",
   "Rain tomorrow" or "No rain tomorrow". For today, only the rain still to
   come counts.
+- When Météo-France does not give the rain of some hours, and the others are
+  dry, the headline is "Some hours are missing": a wrong "No rain" is worse
+  than no forecast.
 - Beside it: the lowest and the highest temperature of the day.
 - Under it: one line for each rain, with its hours and its strongest level,
   for example "10:00 to 16:00, light rain". The hours of rain that touch
   are one rain.
 - The graph goes from midnight to midnight, with a bar for each hour. The
   bars are the same as for the next hour. Météo-France no longer gives the
-  first hours of today: their place stays empty.
-- Under the graph: 0:00, 6:00, 12:00, 18:00 and 0:00, each with its
-  temperature when it is known.
+  first hours of today: their place stays empty. An hour with no rain value
+  also stays empty.
+- Under the graph: 0:00, 6:00, 12:00, 18:00 and 0:00, each at its place in
+  the day, with its temperature when it is known.
 - There is no map: AROME-PI gives only the next hours.
 
 ## Examples

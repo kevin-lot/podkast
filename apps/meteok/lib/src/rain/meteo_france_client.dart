@@ -1,5 +1,5 @@
-/// The rain forecast of the next hour from Météo-France. The only file that
-/// knows its address, its token and its format.
+/// The forecasts of Météo-France for a point: the next hour and the next
+/// days. The only file that knows their address, token and format.
 library;
 
 import 'dart:convert';
@@ -96,8 +96,8 @@ RainForecast parseRain(Object? json) {
   throw const FormatException('Not a rain forecast');
 }
 
-/// The rain of the hours that end at the time of [item]. Null outside France:
-/// there, the API gives only sums of 6 hours, each 3 hours.
+/// The rain of the hours that end at the time of [item]. Null with no value,
+/// as outside France: there, the API gives only sums of 6 hours.
 RainStep? _hours(Object? item) {
   final (hours, rain) = switch (item) {
     {'rain_1h': final num rain} => (1, rain),

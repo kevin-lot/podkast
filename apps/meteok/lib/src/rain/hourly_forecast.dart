@@ -38,6 +38,17 @@ class DayForecast {
 
   /// The temperature at a time, in °C.
   final Map<DateTime, double> temperatures;
+
+  /// Each hour from [now] to the end of the day has its rain: the day can be
+  /// dry. If not, the rain of some hours is not known.
+  bool completeAfter(DateTime now) {
+    var known = now.isAfter(start) ? now : start;
+    for (final step in steps) {
+      if (step.start.isAfter(known)) return false;
+      if (step.end.isAfter(known)) known = step.end;
+    }
+    return !known.isBefore(end);
+  }
 }
 
 /// The forecast of Météo-France for the next days at [place].
@@ -55,7 +66,8 @@ class HourlyForecast {
   /// The temperatures of a day, by its local midnight.
   final Map<DateTime, TemperatureRange> ranges;
 
-  /// One step for each hour, then for 3 hours after about 2 days.
+  /// One step for each hour, then for 3 hours after about 2 days. An hour
+  /// with no rain value has no step.
   final List<RainStep> steps;
 
   /// The temperature at a time in UTC, in °C.

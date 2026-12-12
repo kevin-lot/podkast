@@ -116,7 +116,10 @@ class _Forecast extends StatelessWidget {
           level: level,
           text: headline(summary, now),
         ),
-        RainPeriods(rain: forecast.steps.rainAfter(now)),
+        RainPeriods(
+          rain: forecast.steps.rainAfter(now),
+          until: forecast.steps.last.end,
+        ),
         const SizedBox(height: 32),
         RainTimeline(now: now, steps: forecast.steps),
         const SizedBox(height: 16),
