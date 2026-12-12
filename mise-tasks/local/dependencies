@@ -25,6 +25,8 @@ readonly allowed_tools=(
   'Bash(git status:*)'
   'Bash(mise run audit)'
   'Bash(mise run check)'
+  'Bash(mise run hardening:check-code)'
+  'Bash(mise run hardening:fix-code)'
   'Edit'
   'Glob'
   'Grep'
@@ -51,11 +53,23 @@ check_branch() {
   fi
 }
 
+# The coding rules, that the workflow gives as a file.
+coding_rules() {
+  local rules_path
+  rules_path="$(mktemp)"
+  mise run prompt apply-guidelines --output "${rules_path}"
+  cat "${rules_path}"
+  rm --force "${rules_path}"
+}
+
 main() {
+  local rules
   check_branch
+  rules="$(coding_rules)"
   claude --print \
     --add-dir "${PUB_CACHE:-${HOME}/.pub-cache}/hosted" \
     --allowedTools "${allowed_tools[@]}" \
+    --append-system-prompt "${rules}" \
     --effort "${effort}" \
     --model "${model}" \
     "$@" \

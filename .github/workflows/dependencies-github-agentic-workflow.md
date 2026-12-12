@@ -82,7 +82,6 @@ tools:
     - "mise run audit"
     - "mise run check"
     - "mise run hardening:check-code"
-    - "mise run hardening:fix-code"
   edit:
 ---
 
@@ -98,7 +97,8 @@ Your branch is `deps/github-agentic-workflow`.
      `git merge origin/main`. You add your commits to this pull request.
    - If there is none, run `git checkout -B deps/github-agentic-workflow origin/main`.
 2. Before you change code, read `/tmp/gh-aw/agent/apply-guidelines.md`, the coding rules, and
-   follow them.
+   follow them. The task `hardening:fix-code` does not run here: fix each finding of
+   `mise run check` yourself.
 
 <!-- The steps: gh aw puts them before this text. -->
 {{#runtime-import .github/prompts/dependencies.md}}
