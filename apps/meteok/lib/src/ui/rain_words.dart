@@ -34,8 +34,9 @@ String dayHeadline(DayForecast day, RainPeriod period, DateTime now) {
   // An hour that is not known is not a dry hour.
   if (!day.complete) return 'Some hours are missing';
   return switch (period) {
-    RainPeriod.plus24 => 'No rain for 24 h',
-    // Not "for 48 h": the first 24 hours can have rain.
+    // Not always 24: the period starts at the hour of now.
+    RainPeriod.plus24 => 'No rain for ${_hours(day.end.difference(now))}',
+    // With no time: the first 24 hours can have rain.
     RainPeriod.plus48 => 'No rain',
   };
 }

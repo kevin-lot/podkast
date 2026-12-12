@@ -45,7 +45,8 @@ for the one of the next 48 hours,
 - The map of Now shows each step for 1 second, in a loop. Above the time,
   one line for each step, always 7: full to the step on the screen, empty
   after it. After the last step, the loop starts again with one full line.
-- The line in the middle is now: it is amber, and pale until its step.
+- The line in the middle is now: it is amber, and darker until its step.
+- The lines have a dark track in light mode too: the base is always light.
 - The time is at the same place on the three maps. +24 h and +48 h have
   one step, so no lines: their place stays empty.
 - With the animations off, the map of Now shows one step only, the

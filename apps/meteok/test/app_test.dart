@@ -196,7 +196,7 @@ void main() {
 
     await tester.tap(find.text('+24 h'));
     await tester.pumpAndSettle();
-    expect(find.text('No rain for 24 h'), findsOneWidget);
+    expect(find.text('No rain for 23 h'), findsOneWidget);
     expect(find.text('12° / 12°'), findsOneWidget);
     expect(find.byType(RainTimeline), findsNothing);
     RainMapTime shown() => tester.widget<RainMap>(find.byType(RainMap)).time;

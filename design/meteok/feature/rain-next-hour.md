@@ -96,7 +96,7 @@ The screen tells what happened, then what to do.
 - Good: the step of 14:30 was heavy, and it is 14:36. The step ended, so
   the headline is "No rain".
 - Bad: the headline says "Rain for the next hour", but the forecast ends
-  in 40 minutes. It says "Rain until 15:30".
+  in 40 minutes. It says "Rain for 40 min".
 - Bad: the headline says "Rain in 0 min". The rain is still to come, so the
   wait is at least 1 minute.
 - Bad: at a flagged place, the app shows "No rain forecast here". The

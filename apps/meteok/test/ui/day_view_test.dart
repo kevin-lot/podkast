@@ -42,7 +42,8 @@ void main() {
 
   testWidgets('hours with no value: a gap, and not a dry day', (tester) async {
     await tester.pumpWidget(view(List.filled(24, 0)));
-    expect(find.text('No rain for 24 h'), findsOneWidget);
+    // From 21:40 to 21:00: not 24 hours.
+    expect(find.text('No rain for 23 h'), findsOneWidget);
     final bar = tester.getTopLeft(find.byType(RainBar).at(20));
     await tester.pumpWidget(
       view([...List.filled(14, 0), null, null, ...List.filled(8, 0)]),

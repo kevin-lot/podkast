@@ -42,17 +42,20 @@ starts 24 hours later: a view does not repeat the hours of another one.
   |---|---|
   | In the hour of now | Rain this hour |
   | Later | Rain in 5 h |
-  | None in +24 h | No rain for 24 h |
+  | None in +24 h | No rain for 23 h |
   | None in +48 h | No rain |
 
   - "Rain in" counts from now, also in +48 h. A wait of less than 1 hour
     shows "1 h": the forecast is not precise to the minute.
+  - "No rain for" counts from now to the end of the period: 24 hours in the
+    first half of an hour, then 23.
 - When Météo-France does not give the rain of some hours, and the others are
   dry, the headline is "Some hours are missing": a wrong "No rain" is worse
   than no forecast.
 - Beside it: the lowest and the highest temperature of the period.
 - The graph has a slot for each step. The slots are the same as for the next
-  hour. An hour with no rain value stays empty, at its place.
+  hour. An hour with no rain value has no slot, and its place stays
+  free: it does not look like a dry hour, that has an empty slot.
 - Under the graph: a time each 6 hours, each at its place, with no
   temperature. The two periods have the same times at the same places.
 - Then the [map](rain-map.md) of the middle of the period.
@@ -60,7 +63,7 @@ starts 24 hours later: a view does not repeat the hours of another one.
 ## Examples
 - Good: at 22:35, rain comes at 04:00. The view +24 h starts at 22:00 and
   shows "Rain in 5 h".
-- Good: no rain in the next 24 hours, then rain at 08:00. The view +24 h
-  shows "No rain for 24 h", and +48 h shows "Rain in 33 h".
+- Good: at 22:35, no rain until 08:00 in two days. The view +24 h shows "No
+  rain for 23 h", and +48 h shows "Rain in 33 h".
 - Bad: at 22:35, the graph starts at midnight: almost all of it is empty.
 - Bad: the first 24 hours have rain, and +48 h shows "No rain for 48 h".
