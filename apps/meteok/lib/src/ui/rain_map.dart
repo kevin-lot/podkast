@@ -52,7 +52,8 @@ final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>((
   ref,
   address,
 ) {
-  // To the next reading: the other views do not load it again.
+  // To the next reading: a map that comes back, after a scroll or another
+  // view, does not load it again.
   ref.keepAlive();
   return ref.watch(aromePiProvider).image(address);
 });
@@ -94,7 +95,8 @@ class RainMap extends StatelessWidget {
     builder: (_, constraints) => _SizedRainMap(
       // To about 1 km: the noise of the position does not build it again.
       center: LatLng(_rounded(place.latitude), _rounded(place.longitude)),
-      width: constraints.maxWidth,
+      // A zone with no width has no image.
+      width: math.max(1, constraints.maxWidth),
     ),
   );
 }

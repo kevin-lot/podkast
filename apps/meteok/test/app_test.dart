@@ -18,7 +18,10 @@ import 'package:material_ui/material_ui.dart'
         MaterialApp,
         Offset,
         Scaffold,
+        ScrollableState,
+        Scrollable,
         Size,
+        SizedBox,
         TextButton,
         TextField,
         Widget;
@@ -677,6 +680,61 @@ void main() {
     await pumpMap(tester);
     expect(images, 10);
     expect(find.byType(RainFrames), findsOneWidget);
+  });
+
+  testWidgets('a map that comes back does not load the rain again', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 200);
+    addTearDown(tester.view.reset);
+    var images = 0;
+    await tester.pumpWidget(
+      app(
+        map: (request) {
+          if (request.url.queryParameters['width'] != '1') images++;
+          return blankRain(request);
+        },
+        portalKey: 'a-key',
+      ),
+    );
+    await pumpMap(tester);
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    Future<void> scrollTo(double pixels) async {
+      list.position.jumpTo(pixels);
+      await pumpMap(tester);
+    }
+
+    await scrollTo(500);
+    expect(find.byType(RainFrames), findsOneWidget);
+    await scrollTo(0);
+    expect(find.byType(RainFrames), findsNothing);
+    await scrollTo(500);
+    expect(find.byType(RainFrames), findsOneWidget);
+    expect(images, 5);
+  });
+
+  testWidgets('a map with no width does not fail', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          httpClientProvider.overrideWithValue(
+            MockClient((request) async => blankRain(request)),
+          ),
+          mapTilesProvider.overrideWithValue(BlankTiles()),
+          portalKeyProvider.overrideWithValue('a-key'),
+        ],
+        retry: noRetry,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(width: 0, child: RainMap(place: bordeaux)),
+          ),
+        ),
+      ),
+    );
+    await pumpMap(tester);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a step with no image is not in the loop', (tester) async {
