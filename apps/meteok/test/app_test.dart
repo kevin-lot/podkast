@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart'
         Brightness,
         ColorFiltered,
         Colors,
+        IconButton,
         Image,
         ListView,
         Material,
@@ -309,10 +310,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // What a screen reader says on the logo.
+    final button = find.descendant(
+      matching: find.byType(IconButton),
+      of: find.byType(AppBar),
+    );
     expect(updating(tester), isFalse);
+    expect(tester.getSemantics(button).value, isEmpty);
     await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(updating(tester), isTrue);
+    expect(tester.getSemantics(button).value, 'Updating');
     second.complete((latitude: 48.86, longitude: 2.35));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);

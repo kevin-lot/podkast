@@ -4,9 +4,10 @@
 
 ## Context
 Podkast and Meteok have the same user. Each app had its own theme, and they
-drifted apart: the tooltips of Podkast go above the finger, the ones of
-Meteok were under it. The bar at the bottom had 82 pixels in Podkast and 80
-in Meteok. The title, the margins and the settings were different too.
+drifted apart. The tooltips of Podkast go above the finger. The ones of
+Meteok were under it, and the ones of its bar at the bottom were higher
+than in Podkast. This bar had 80 pixels, and the mini player of Podkast 82.
+The title, the margins and the settings were different too.
 
 ## Decision
 The apps have one design. Only the logo, the seed of the colors and the

@@ -34,8 +34,8 @@ The version comes from the git tags of the app, written in no file:
   update. Limits: minor and patch up to 99, up to 999 commits between two
   tags. The commits of all the apps count. Before its first tag, an app
   counts all the commits of the repository: give it a tag before 999.
-- Podkast shows the version at the bottom of the settings and in the
-  User-Agent (`Podkast/1.2.3`).
+- Each app shows its version at the bottom of the settings. Podkast also
+  gives it in the User-Agent (`Podkast/1.2.3`).
 
 To publish a release of Podkast (for Meteok: `apps/meteok` and
 `meteok-v1.2.3`):
