@@ -247,10 +247,11 @@ class _SpinningRefreshState extends State<SpinningRefresh>
         _status != RefreshIndicatorStatus.armed;
     if (starts) _pull = 0;
     if (starts && !_refreshing) _spin.value = 0;
-    // While it refreshes, the end of a pull does not take the mark away.
+    // The refresh has the mark, or had it: the end of a pull leaves it there.
     final over =
         _goneAtOnce(status) ||
-        _refreshing && status == RefreshIndicatorStatus.canceled;
+        status == RefreshIndicatorStatus.canceled &&
+            (_refreshing || _status == null);
     setState(() => _status = over ? null : status);
     if (busy) _drop.value = 1;
     _turn();

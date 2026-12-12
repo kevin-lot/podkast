@@ -300,12 +300,16 @@ void main() {
       await tester.pump();
     }
     await pumpList(tester);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.getCenter(shownMark).dy, moreOrLessEquals(rest));
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump();
-    expect(shownMark, findsNothing);
+    await tester.pump(const Duration(milliseconds: 50));
+    // The release cancels the pull that the indicator started.
     await finger.up();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.getCenter(shownMark).dy, moreOrLessEquals(rest));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('mark'), skipOffstage: false),
+      findsNothing,
+    );
   });
 
   testWidgets('the mark goes back up with the finger', (tester) async {
