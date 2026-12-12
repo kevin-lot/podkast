@@ -19,8 +19,8 @@ network:
     - api.osv.dev
     - dart
     - defaults
-    # git submodule update: the agent fetches tools/hardening after its merge of main. Also the
-    # native library of sqlite3 (its build hook, in `mise run check`): a GitHub release.
+    # The tasks of Hardening fetch its last commit (`mise run check`). Also the native library of
+    # sqlite3 (its build hook, in `mise run check`): a GitHub release.
     - github.com
     # github.com redirects the download of a release asset there.
     - release-assets.githubusercontent.com
@@ -63,15 +63,15 @@ steps:
     run: |
       sudo apt-get --quiet=2 update
       sudo apt-get --quiet=2 install --yes libsqlite3-dev
-  # The plugin of the coding rules (tools/hardening), for `mise run check`.
-  - name: Hardening
-    run: git submodule update --depth=1 --init
   - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
     env:
       # Install only the files of mise.lock, with their checksums.
       MISE_LOCKED: "1"
     with:
       cache_key_prefix: mise-built
+  # The coding rules, in a file that the agent reads.
+  - name: Coding rules
+    run: mise run prompt apply-guidelines --output /tmp/gh-aw/agent/apply-guidelines.md
 timeout-minutes: 60
 tools:
   # Claude Code's syntax; gh-aw adds the git commands that a pull request needs.
@@ -79,9 +79,10 @@ tools:
     - "dart format:*"
     - "dart run build_runner:*"
     - "flutter pub:*"
-    - "git submodule update --depth=1 --init"
     - "mise run audit"
     - "mise run check"
+    - "mise run hardening:check-code"
+    - "mise run hardening:fix-code"
   edit:
 ---
 
@@ -96,9 +97,8 @@ Your branch is `deps/github-agentic-workflow`.
    - If there is one, run `git checkout deps/github-agentic-workflow`, then
      `git merge origin/main`. You add your commits to this pull request.
    - If there is none, run `git checkout -B deps/github-agentic-workflow origin/main`.
-2. Run `git submodule update --depth=1 --init`: the branch can pin another commit of
-   Hardening (`tools/hardening`), the plugin of `mise run check`. Never change
-   `tools/hardening` yourself: only the merge of main moves it.
+2. Before you change code, read `/tmp/gh-aw/agent/apply-guidelines.md`, the coding rules, and
+   follow them.
 
 <!-- The steps: gh aw puts them before this text. -->
 {{#runtime-import .github/prompts/dependencies.md}}

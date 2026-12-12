@@ -18,8 +18,7 @@ dart run build_runner build -d --workspace
 
 GitHub Actions checks the workflows (actionlint), the shell scripts
 (shellcheck, shfmt), the generated code of each app (`build_runner` must
-change nothing) and the format, then runs `mise run hardening:check`
-(`dart analyze` on all the apps and the repository rules) and the
+change nothing), the format, the coding rules with the analyzer, and the
 tests of each app and package on every push (`.github/workflows/ci.yml`).
 Locally, the same checks, at the root:
 
@@ -31,28 +30,9 @@ After the tests of an app, the check runs its
 `test/support/failing_app.dart` alone, when the app has one. This test fails
 on purpose: the run must end, and not hang until the timeout.
 
-The analysis options of the root apply to each app. The analyzer also checks the coding rules with the plugin of
-Hardening (`tools/hardening`, a git submodule): for example the named
-arguments in alphabetical order, and comments of 1 or 2 lines.
+The analysis options of the root apply to each app.
 
-`mise run hardening:check` also checks the repository rules of Hardening
-(the lock of the tools, the Gradle checksum, the workflows). To apply its
-automatic fixes, to all the files or to some files:
-
-```bash
-mise run hardening:fix
-```
-
-```bash
-mise run hardening:fix -- apps/podkast/lib/main.dart
-```
-
-After a change of Hardening, move the submodule and write the managed
-files, then lock the tools again:
-
-```bash
-mise run hardening:update
-```
+After a change of the tools in `mise.toml`, lock them again:
 
 ```bash
 mise lock --platform linux-x64

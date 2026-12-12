@@ -14,14 +14,7 @@ All the docs: [doc/DOC.md](doc/DOC.md).
 
 ## Setup
 
-1. Get the plugin that checks the coding rules (`tools/hardening`, a
-   git submodule).
-
-   ```bash
-   git submodule update --init
-   ```
-
-2. Install the pinned tools with [mise](https://mise.jdx.dev)
+1. Install the pinned tools with [mise](https://mise.jdx.dev)
    (`mise.toml`), and let mise read the `mise.toml` of each app:
 
    ```bash
@@ -36,13 +29,13 @@ All the docs: [doc/DOC.md](doc/DOC.md).
    mise trust apps/meteok/mise.toml
    ```
 
-3. Get the packages of all the apps (one pub workspace):
+2. Get the packages of all the apps (one pub workspace):
 
    ```bash
    flutter pub get
    ```
 
-4. Check all the apps, as the CI does:
+3. Check all the apps, as the CI does:
 
    ```bash
    mise run check

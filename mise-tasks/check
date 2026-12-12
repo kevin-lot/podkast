@@ -7,11 +7,10 @@ set -euo pipefail
 readonly failing_app_path='test/support/failing_app.dart'
 readonly failing_app_message='Reached the end, with the app open.'
 
-# The format, then flutter analyze with the Dart plugin and the other rules
-# of Hardening.
+# The format, then the coding rules with flutter analyze.
 check_dart() {
   dart format --output=none --set-exit-if-changed apps packages
-  mise run hardening:check
+  mise run hardening:check-code
 }
 
 # A failed app test must end the run with its own failure, and not hang.
