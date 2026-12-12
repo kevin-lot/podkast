@@ -4,7 +4,10 @@
     <!-- The rain where the phone is. The user can give only the approximate place. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- No backup: the key of the user stays on the device. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Meteok"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

@@ -7,7 +7,7 @@ import 'src/ui/rain_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Before the first screen: without the keys, it shows no forecast.
+  // Before the first screen: if not, it asks for a key that is there.
   final keys = MeteoFranceKeys();
   await keys.load();
   runApp(

@@ -10,10 +10,17 @@ import 'package:material_ui/material_ui.dart'
     show
         AppBar,
         AppLifecycleState,
+        Image,
+        ImageConfiguration,
+        ImageDecoderCallback,
         ImageProvider,
+        ImageStreamCompleter,
         ListView,
         Material,
+        MaterialApp,
         Offset,
+        OneFrameImageStreamCompleter,
+        Scaffold,
         Size,
         TextButton,
         TextField,
@@ -31,6 +38,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
+import 'blank_tiles.dart';
 import 'forecasts.dart';
 
 void main() {
@@ -57,7 +65,7 @@ void main() {
       )
       .turning;
 
-  /// With [keys], the token comes from them, as in the app.
+  /// With [keys], the key of the portal comes from them, as in the app.
   Widget app({
     int available = 1,
     MeteoFranceKeys? keys,
@@ -65,7 +73,7 @@ void main() {
     int mapStatus = 200,
     Future<Place> Function()? place,
     String portalKey = '',
-    ImageProvider Function(Uri, String) rainImage = BlankTiles.rainImage,
+    RainImageOf rainImage = blankRain,
     String token = 'a-token',
   }) => ProviderScope(
     overrides: [
@@ -433,9 +441,9 @@ void main() {
     await tester.pumpWidget(
       app(
         portalKey: 'a-key',
-        rainImage: (address, key) {
+        rainImage: (address, key, reading) {
           asked.add((address, key));
-          return BlankTiles.rainImage(address, key);
+          return blankRain(address, key, reading);
         },
       ),
     );
@@ -520,4 +528,127 @@ void main() {
     await tester.pumpAndSettle();
     expect(mapTime(firstStep), findsOneWidget);
   });
+
+  testWidgets('heavy rain: the three drops fit under the headline', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(levels: List.filled(9, 4)));
+    await tester.pumpAndSettle();
+    expect(find.text('Heavy rain now'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the phone moves: the map follows it', (tester) async {
+    var place = (latitude: 48.86, longitude: 2.35);
+    await tester.pumpWidget(app(place: () async => place));
+    await tester.pumpAndSettle();
+    place = (latitude: 45.76, longitude: 4.84);
+    await tester.pump(refreshPeriod);
+    await tester.pumpAndSettle();
+    final camera = MapCamera.of(tester.element(find.byType(TileLayer)));
+    expect(camera.center.latitude, closeTo(45.76, 0.01));
+    expect(camera.center.longitude, closeTo(4.84, 0.01));
+  });
+
+  testWidgets('a new reading of the forecast loads the rain again', (
+    tester,
+  ) async {
+    final readings = <Object>{};
+    await tester.pumpWidget(
+      app(
+        portalKey: 'a-key',
+        rainImage: (address, key, reading) {
+          readings.add(reading);
+          return blankRain(address, key, reading);
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(RainFrames.stepTime * 2);
+    expect(readings, hasLength(1));
+    await tester.pump(refreshPeriod);
+    await tester.pumpAndSettle();
+    expect(readings, hasLength(2));
+  });
+
+  testWidgets('a rain image that fails is not dry weather', (tester) async {
+    await tester.pumpWidget(
+      app(portalKey: 'a-key', rainImage: (_, _, _) => const _FailedImage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Rain not available'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a new key with no network: not refused', (tester) async {
+    final keys = MeteoFranceKeys();
+    await keys.save(MeteoFranceKey.portal, 'an-old-key');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          httpClientProvider.overrideWithValue(
+            MockClient((request) async {
+              if (request.headers['apikey'] == 'an-old-key') {
+                return http.Response('', 401);
+              }
+              throw http.ClientException('No network');
+            }),
+          ),
+          keysProvider.overrideWithValue(keys),
+          mapTilesProvider.overrideWithValue(BlankTiles()),
+          rainImageProvider.overrideWithValue(blankRain),
+        ],
+        retry: noRetry,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: RainMap(place: bordeaux, reading: 'one'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('refused the API key'), findsOneWidget);
+    await keys.save(MeteoFranceKey.portal, 'a-new-key');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('refused the API key'), findsNothing);
+  });
+
+  testWidgets('the key field keeps only what a header accepts', (tester) async {
+    final keys = MeteoFranceKeys();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KeyDialog(keyName: MeteoFranceKey.portal, keys: keys),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'a-\u200bkey\u00e9 ');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(keys[MeteoFranceKey.portal], 'a-key');
+  });
+
+  testWidgets('the rain covers the map exactly', (tester) async {
+    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await tester.pumpAndSettle();
+    final rain = find.descendant(
+      of: find.byType(RainFrames),
+      matching: find.byType(Image),
+    );
+    expect(tester.getRect(rain), tester.getRect(find.byType(FlutterMap)));
+  });
+}
+
+/// An image that the network does not give.
+class _FailedImage extends ImageProvider<_FailedImage> {
+  const _FailedImage();
+
+  @override
+  ImageStreamCompleter loadImage(
+    _FailedImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(Future.error('No network'));
+
+  @override
+  Future<_FailedImage> obtainKey(ImageConfiguration configuration) =>
+      Future.value(this);
 }

@@ -36,11 +36,11 @@ RainLevel summaryLevel(RainSummary summary) => switch (summary) {
 /// [level] as icons in its color: a cloud when dry, then 1 drop for light
 /// rain, 2 for moderate and 3 for heavy.
 class LevelIcon extends StatelessWidget {
-  const LevelIcon({super.key, required this.level, this.size = 16});
+  const LevelIcon({super.key, required this.level});
+
+  static const size = 14.0;
 
   final RainLevel level;
-
-  final double size;
 
   @override
   Widget build(BuildContext context) {

@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/keys.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 
 void main() {
   setUp(
@@ -44,4 +46,19 @@ void main() {
     await keys.remove(MeteoFranceKey.portal);
     expect(changes, 2);
   });
+
+  test('the storage does not answer: no key, and the app starts', () async {
+    SharedPreferencesAsyncPlatform.instance = _BrokenPreferences();
+    final keys = MeteoFranceKeys();
+    await keys.load();
+    expect(keys[MeteoFranceKey.portal], isNull);
+  });
+}
+
+base class _BrokenPreferences extends InMemorySharedPreferencesAsync {
+  _BrokenPreferences() : super.empty();
+
+  @override
+  Future<String?> getString(String key, SharedPreferencesOptions options) =>
+      throw PlatformException(code: 'damaged');
 }

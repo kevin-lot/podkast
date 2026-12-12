@@ -28,6 +28,8 @@ This decision replaces the part "Access" of decision 0001 about the token.
   not encrypted. Other apps cannot read it. This is temporary, while
   Linux is a platform for the development: the encrypted storage of
   Podkast needs a library of the system on Linux (libsecret).
+- Android makes no backup of the app, on the cloud or to a new phone: the
+  key stays on the device.
 - Without the key, the map shows the base only, with a button to the
   settings.
 

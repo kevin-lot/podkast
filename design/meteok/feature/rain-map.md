@@ -10,8 +10,9 @@ showers are around it, and where they go
 ## Feature
 ### Map
 - The map is under the graph and its legend, when a forecast shows.
-- The place of the phone is in the middle of the map. The map shows about
-  50 km around it. No mark on the place.
+- The place of the phone is in the middle of the map, to about 1 km. When
+  the phone moves, the map follows it at the next reading.
+- The map shows about 30 to 40 km around the place. No mark on the place.
 - The map is fixed: the finger does not move or zoom it. A pull of the
   screen still reads the forecast again.
 - The base is OpenStreetMap, in grays: pale in light mode, dark in dark
@@ -38,7 +39,9 @@ showers are around it, and where they go
   end date, the map shows the base only, and under it: "Météo-France
   refused the API key. Check it in the settings", with the same button.
   The app asks again at each new reading of the forecast.
-- A new key loads the images again.
+- A new key or a new reading of the forecast loads the images again.
+- When the image of a step does not load, the map says "Rain not
+  available" for this step: an empty map means no rain.
 - In the background, or under another screen, the loop stops.
 
 ## Examples

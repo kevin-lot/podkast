@@ -2,12 +2,12 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/retry.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/motion.dart';
@@ -19,8 +19,13 @@ import '../rain/meteo_france_client.dart';
 import 'rain_words.dart';
 import 'settings_screen.dart';
 
-/// The tiles of the map. Tests give blank tiles: no network.
-final mapTilesProvider = Provider<TileProvider>((ref) => NetworkTileProvider());
+/// The tiles of the map, with the client of the app: a map that goes closes
+/// a client of its own, and the next map has no tiles.
+final mapTilesProvider = Provider<TileProvider>(
+  (ref) => NetworkTileProvider(
+    httpClient: RetryClient(ref.watch(httpClientProvider)),
+  ),
+);
 
 /// Météo-France refuses the key of the portal: the map can show no rain.
 /// False while it is not known, for example with no connection.
@@ -47,9 +52,7 @@ final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
 
 /// The image of the rain at an address, with the key of the portal in its
 /// header. Tests give a blank image: no network.
-final rainImageProvider = Provider<ImageProvider Function(Uri, String)>(
-  (ref) => RainImage.new,
-);
+final rainImageProvider = Provider<RainImageOf>((ref) => RainImage.new);
 
 /// The theme of the map in dark mode: the light tiles of OpenStreetMap,
 /// as dark grays.
@@ -58,39 +61,39 @@ final _darkTiles = _grays(-0.4, 90);
 /// The theme of the map in light mode: pale grays, so the rain shows.
 final _lightTiles = _grays(0.5, 120);
 
+/// The image of the rain at an address, with a key, for one reading of the
+/// forecast.
+typedef RainImageOf = ImageProvider Function(
+  Uri address,
+  String key,
+  Object reading,
+);
+
 /// Only grays: [scale] times the light of a pixel, plus [lift].
 ColorFilter _grays(double scale, double lift) {
   final row = [0.2126 * scale, 0.7152 * scale, 0.0722 * scale, 0.0, lift];
   return ColorFilter.matrix([...row, ...row, ...row, 0, 0, 0, 1, 0]);
 }
 
-/// Blank tiles, with no network: for tests.
-class BlankTiles extends TileProvider {
-  BlankTiles();
-
-  /// A transparent PNG of 1 × 1 pixel.
-  static final _png = base64Decode(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
-    '60e6kgAAAABJRU5ErkJggg==',
-  );
-
-  /// A blank image of the rain, for [rainImageProvider].
-  static ImageProvider rainImage(Uri address, String key) => MemoryImage(_png);
-
-  @override
-  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
-      MemoryImage(_png);
-}
+double _rounded(double degrees) => (degrees * 100).round() / 100;
 
 /// The rain of [steps] on the map, one step after the other, in a loop.
 /// Without animations, the step of now only.
 class RainFrames extends ConsumerStatefulWidget {
-  const RainFrames({super.key, required this.portalKey, required this.steps});
+  const RainFrames({
+    super.key,
+    required this.portalKey,
+    required this.reading,
+    required this.steps,
+  });
 
   /// The time of one step on the screen.
   static const stepTime = Duration(seconds: 1);
 
   final String portalKey;
+
+  /// The reading of the forecast: a new one loads the images again.
+  final Object reading;
 
   final List<DateTime> steps;
 
@@ -98,17 +101,19 @@ class RainFrames extends ConsumerStatefulWidget {
   ConsumerState<RainFrames> createState() => _RainFramesState();
 }
 
-/// The image of the rain at [address], loaded with [key]. A new key loads it
-/// again: [NetworkImage] compares the address only.
+/// The image of the rain at [address]. A new [key] or [reading] loads it
+/// again: the address stays the same after an error or a new run.
 class RainImage extends ImageProvider<RainImage> {
-  const RainImage(this.address, this.key);
+  const RainImage(this.address, this.key, this.reading);
 
   final Uri address;
 
   final String key;
 
+  final Object reading;
+
   @override
-  int get hashCode => Object.hash(address, key);
+  int get hashCode => Object.hash(address, key, reading);
 
   @override
   ImageStreamCompleter loadImage(RainImage key, ImageDecoderCallback decode) {
@@ -125,26 +130,38 @@ class RainImage extends ImageProvider<RainImage> {
 
   @override
   bool operator ==(Object other) =>
-      other is RainImage && other.address == address && other.key == key;
+      other is RainImage &&
+      other.address == address &&
+      other.key == key &&
+      other.reading == reading;
 }
 
-/// The map of the rain around [place], in its middle. It does not move:
-/// the place is where the phone is.
+/// The map of the rain around [place], in its middle. The finger does not
+/// move it: the place is where the phone is.
 class RainMap extends ConsumerWidget {
-  const RainMap({super.key, required this.place});
+  const RainMap({super.key, required this.place, required this.reading});
 
   static const height = 280.0;
 
-  /// About 50 km around the place: the showers that can come.
+  /// About 30 to 40 km around the place: the showers that can come.
   static const zoom = 9.0;
 
   final Place place;
 
+  /// The reading of the forecast: see [RainFrames.reading].
+  final Object reading;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // To about 1 km: the noise of the position does not build the map again.
+    final center = LatLng(_rounded(place.latitude), _rounded(place.longitude));
     final colors = ColorScheme.of(context);
     final key = ref.watch(portalKeyProvider);
-    final refused = ref.watch(portalKeyRefusedProvider).value ?? false;
+    // Not value: it keeps the answer for the old key.
+    final refused = switch (ref.watch(portalKeyRefusedProvider)) {
+      AsyncData(:final value) => value,
+      _ => false,
+    };
     final dark = Theme.of(context).brightness == .dark;
     return Column(
       crossAxisAlignment: .start,
@@ -158,8 +175,10 @@ class RainMap extends ConsumerWidget {
               child: SizedBox(
                 height: height,
                 child: FlutterMap(
+                  // The map reads its center only once.
+                  key: ValueKey(center),
                   options: MapOptions(
-                    initialCenter: LatLng(place.latitude, place.longitude),
+                    initialCenter: center,
                     initialZoom: zoom,
                     interactionOptions: const InteractionOptions(
                       flags: InteractiveFlag.none,
@@ -180,6 +199,7 @@ class RainMap extends ConsumerWidget {
                     if (key.isNotEmpty && !refused)
                       RainFrames(
                         portalKey: key,
+                        reading: reading,
                         steps: aromePiSteps(ref.watch(clockProvider)()),
                       ),
                     SimpleAttributionLayer(
@@ -221,6 +241,25 @@ class RainMap extends ConsumerWidget {
   }
 }
 
+/// The image of a step did not load.
+class _NoRainImage extends StatelessWidget {
+  const _NoRainImage();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: .circular(12),
+        color: ColorScheme.of(context).surface.withValues(alpha: 0.85),
+      ),
+      child: const Padding(
+        padding: .symmetric(horizontal: 12, vertical: 6),
+        child: Text('Rain not available'),
+      ),
+    ),
+  );
+}
+
 class _RainFramesState extends ConsumerState<RainFrames> {
   late final AppLifecycleListener _lifecycle;
 
@@ -240,14 +279,22 @@ class _RainFramesState extends ConsumerState<RainFrames> {
     final image = ref.watch(rainImageProvider);
     final shown = math.min(_shown, widget.steps.length - 1);
     return Stack(
+      fit: .expand,
       children: [
-        OverlayImageLayer(
-          overlayImages: [
-            // Each step loads at once, and shows at its time.
-            for (final (i, time) in widget.steps.indexed)
-              OverlayImage(
-                bounds: bounds,
-                imageProvider: image(
+        // Each step loads at once, and shows at its time.
+        IndexedStack(
+          index: shown,
+          sizing: .expand,
+          children: [
+            for (final time in widget.steps)
+              Image(
+                // A new time does not keep the image of the old one.
+                key: ValueKey(time),
+                // Without it, an error looks like dry weather.
+                errorBuilder: (_, _, _) => const _NoRainImage(),
+                fit: .fill,
+                gaplessPlayback: true,
+                image: image(
                   aromePiImage(
                     height: height,
                     north: bounds.northEast,
@@ -256,8 +303,9 @@ class _RainFramesState extends ConsumerState<RainFrames> {
                     width: width,
                   ),
                   widget.portalKey,
+                  widget.reading,
                 ),
-                opacity: i == shown ? 0.8 : 0,
+                opacity: const AlwaysStoppedAnimation(0.8),
               ),
           ],
         ),

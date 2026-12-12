@@ -23,9 +23,6 @@ repository, for Meteok only.
 - On Linux, the place is fixed: the middle of Bordeaux. The interface
   `PlaceSource` gives the place: `DevicePlace` (the location service) on
   Android, `FixedPlace` on Linux.
-- The app keeps its own time limit for a position: geolocator sends
-  `timeLimit` to the location service of Linux as the interval of the
-  updates, not as a limit.
 
 ### Run
 - The task `local:run-linux` runs the app on Linux. It stops in an app

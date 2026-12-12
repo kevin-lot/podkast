@@ -26,7 +26,7 @@ and it is not Météo-France.
 - The tiles are in grays: pale in light mode, dark in dark mode. The rain
   shows on them.
 - The map is under the graph. It is fixed, with the place in its middle,
-  at about 50 km around it. No mark on the place.
+  with about 30 to 40 km around it. No mark on the place.
 - The map shows the attribution: OpenStreetMap contributors, Météo-France.
 
 ## Other options

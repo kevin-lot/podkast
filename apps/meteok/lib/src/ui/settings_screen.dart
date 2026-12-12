@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,6 +96,10 @@ class _KeyDialogState extends State<KeyDialog> {
               ),
             ),
             enableSuggestions: false,
+            // An HTTP header refuses the others, and its error shows the key.
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp('[!-~]')),
+            ],
             obscureText: !_shown,
             onChanged: (_) => setState(() {}),
           ),

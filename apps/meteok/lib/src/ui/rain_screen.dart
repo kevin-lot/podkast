@@ -176,7 +176,7 @@ class _Forecast extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            // Under the icon of the headline.
+            // Under the icon of the headline. Three drops must fit.
             SizedBox(
               width: 44,
               child: Align(
@@ -225,7 +225,7 @@ class _Legend extends StatelessWidget {
             Row(
               mainAxisSize: .min,
               children: [
-                LevelIcon(level: level, size: 14),
+                LevelIcon(level: level),
                 const SizedBox(width: 4),
                 Text(levelName(level), style: style),
               ],
@@ -325,11 +325,11 @@ class _RainScreenState extends ConsumerState<RainScreen> {
                 _Forecast(forecast: forecast, now: now),
               // Under the graph, with the place of the forecast.
               if ((rain.value, ref.watch(placeProvider).value) case (
-                _?,
+                final forecast?,
                 final place?,
               )) ...[
                 const SizedBox(height: 24),
-                RainMap(place: place),
+                RainMap(place: place, reading: forecast),
               ],
               if (!rain.hasValue && !rain.hasError) const _Searching(),
             ],

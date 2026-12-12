@@ -1,0 +1,26 @@
+/// A map with no network, for the tests.
+library;
+
+import 'dart:convert';
+
+import 'package:flutter_map/flutter_map.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A transparent PNG of 1 × 1 pixel.
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+  '60e6kgAAAABJRU5ErkJggg==',
+);
+
+/// A blank image of the rain, for `rainImageProvider`.
+ImageProvider blankRain(Uri address, String key, Object reading) =>
+    MemoryImage(_png);
+
+/// Blank tiles, for `mapTilesProvider`.
+class BlankTiles extends TileProvider {
+  BlankTiles();
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(_png);
+}

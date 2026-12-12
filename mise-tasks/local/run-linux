@@ -3,9 +3,8 @@
 #MISE dir="{{cwd}}"
 set -euo pipefail
 
-# Only an app with the Linux platform (a linux folder). The phone and its
-# data are not touched. The other arguments go to flutter run, for example
-# --release.
+# flutter run is safe here: it does not touch the phone and its data. The
+# arguments go to flutter run, for example --release.
 
 # Stops unless the task runs in the folder of an app.
 # shellcheck source=mise-tasks/lib/app.sh

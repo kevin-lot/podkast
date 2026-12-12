@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// One key of Météo-France, and its name in the storage.
@@ -25,10 +26,11 @@ class MeteoFranceKeys extends ChangeNotifier {
 
   final SharedPreferencesAsync _preferences;
 
-  /// Reads the stored keys.
+  /// Reads the stored keys. A key that the storage cannot read is not there:
+  /// the app starts, and the user enters it again.
   Future<void> load() async {
     for (final key in MeteoFranceKey.values) {
-      final value = await _preferences.getString(key.storageName);
+      final value = await _stored(key);
       if (value == null || value.isEmpty) continue;
       _values[key] = value;
     }
@@ -54,4 +56,12 @@ class MeteoFranceKeys extends ChangeNotifier {
 
   /// The value of [key], null while none is entered.
   String? operator [](MeteoFranceKey key) => _values[key];
+
+  Future<String?> _stored(MeteoFranceKey key) async {
+    try {
+      return await _preferences.getString(key.storageName);
+    } on PlatformException {
+      return null;
+    }
+  }
 }
