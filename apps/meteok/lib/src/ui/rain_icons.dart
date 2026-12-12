@@ -5,16 +5,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rain/rain_forecast.dart';
 
-/// The color of [level]. Stronger rain is darker in light mode and lighter
-/// in dark mode: it stands out more from the page.
+/// The color of [level]: stronger rain is darker.
 Color levelColor(RainLevel level, ColorScheme colors) =>
     switch ((level, colors.brightness)) {
       (RainLevel.dry, _) => colors.outlineVariant,
-      (RainLevel.heavy, Brightness.dark) => const Color(0xFFB5D4F4),
+      (RainLevel.heavy, Brightness.dark) => const Color(0xFF2070C8),
       (RainLevel.heavy, Brightness.light) => const Color(0xFF0C447C),
-      (RainLevel.light, Brightness.dark) => const Color(0xFF185FA5),
+      (RainLevel.light, Brightness.dark) => const Color(0xFFB5D4F4),
       (RainLevel.light, Brightness.light) => const Color(0xFF85B7EB),
-      (RainLevel.moderate, _) => const Color(0xFF378ADD),
+      (RainLevel.moderate, Brightness.dark) => const Color(0xFF5B9FE3),
+      (RainLevel.moderate, Brightness.light) => const Color(0xFF378ADD),
     };
 
 /// The icon of the headline: a cloud with no rain, an umbrella for the
@@ -76,37 +76,6 @@ class InfoChip extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// [level] as icons in its color: a cloud when dry, then 1 drop for light
-/// rain, 2 for moderate and 3 for heavy.
-class LevelIcon extends StatelessWidget {
-  const LevelIcon({super.key, required this.level});
-
-  static const size = 14.0;
-
-  final RainLevel level;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = levelColor(level, ColorScheme.of(context));
-    return ExcludeSemantics(
-      child: switch (level) {
-        RainLevel.dry => Icon(
-          Icons.wb_cloudy_outlined,
-          color: ColorScheme.of(context).onSurfaceVariant,
-          size: size,
-        ),
-        _ => Row(
-          mainAxisSize: .min,
-          children: [
-            for (var i = 0; i < level.index; i++)
-              Icon(Icons.water_drop, color: color, size: size),
-          ],
-        ),
-      },
     );
   }
 }
