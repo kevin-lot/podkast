@@ -2,6 +2,7 @@
 library;
 
 import '../place.dart';
+import '../rain/hourly_forecast.dart';
 import '../rain/meteo_france_client.dart';
 import '../rain/rain_forecast.dart';
 
@@ -14,6 +15,19 @@ String clock(DateTime time) {
   final local = time.toLocal();
   return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
 }
+
+/// The sentence of a day that the user reads first.
+String dayHeadline(DayForecast day, DayName name, DateTime now) {
+  if (day.steps.isEmpty) return 'No forecast yet';
+  final wet = day.rainAfter(now).isNotEmpty;
+  return switch (name) {
+    DayName.today => wet ? 'Rain today' : 'No rain until midnight',
+    DayName.tomorrow => wet ? 'Rain tomorrow' : 'No rain tomorrow',
+  };
+}
+
+/// A temperature in °C, as "9°".
+String degrees(double value) => '${value.round()}°';
 
 /// The line under the headline: how strong and how long. None when it is
 /// dry: the headline tells all.
@@ -78,6 +92,15 @@ String problem(Object error) => switch (error) {
   _ => "Can't get the forecast. Check the connection, then try again.",
 };
 
+/// The rain of one part of a day, as "11:00 to 14:00, light rain".
+String rainPeriod(RainStep rain) =>
+    '${clock(rain.start)} to ${clock(rain.end)}, '
+    '${levelName(rain.level).toLowerCase()} rain';
+
+/// The temperatures of a day for a screen reader.
+String rangeWords(TemperatureRange range) =>
+    'from ${range.lowest.round()} to ${range.highest.round()} degrees';
+
 /// The rain of [steps] for a screen reader: one part for each change.
 String timelineWords(List<RainStep> steps) {
   final parts = <String>[];
@@ -99,3 +122,6 @@ String _minutes(Duration duration) {
 }
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+/// The days of the app, in the order of time.
+enum DayName { today, tomorrow }

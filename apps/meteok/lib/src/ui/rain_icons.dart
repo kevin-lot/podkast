@@ -4,7 +4,6 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../rain/rain_forecast.dart';
-import 'rain_words.dart';
 
 /// The color of [level]. Stronger rain is darker in light mode and lighter
 /// in dark mode: it stands out more from the page.
@@ -33,6 +32,54 @@ RainLevel summaryLevel(RainSummary summary) => switch (summary) {
   RainNow(:final level) || RainSoon(:final level) => level,
 };
 
+/// A fact beside the headline, for example its time. A screen reader says
+/// [words].
+class InfoChip extends StatelessWidget {
+  const InfoChip({
+    super.key,
+    required this.icon,
+    required this.text,
+    required this.words,
+  });
+
+  final IconData icon;
+
+  final String text;
+
+  final String words;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ColorScheme.of(context);
+    return Semantics(
+      label: words,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: .circular(16),
+            color: colors.secondaryContainer,
+          ),
+          child: Padding(
+            padding: const .symmetric(horizontal: 10, vertical: 4),
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                Icon(icon, color: colors.onSecondaryContainer, size: 18),
+                const SizedBox(width: 4),
+                Text(
+                  text,
+                  style: TextTheme.of(context).titleMedium
+                      ?.copyWith(color: colors.onSecondaryContainer),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// [level] as icons in its color: a cloud when dry, then 1 drop for light
 /// rain, 2 for moderate and 3 for heavy.
 class LevelIcon extends StatelessWidget {
@@ -60,50 +107,6 @@ class LevelIcon extends StatelessWidget {
           ],
         ),
       },
-    );
-  }
-}
-
-/// The time of the headline, beside it: a clock and the time.
-class TimeChip extends StatelessWidget {
-  const TimeChip({super.key, required this.summary, required this.time});
-
-  final RainSummary summary;
-
-  final DateTime time;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    return Semantics(
-      label: headlineTimeWords(summary, time),
-      child: ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: .circular(16),
-            color: colors.secondaryContainer,
-          ),
-          child: Padding(
-            padding: const .symmetric(horizontal: 10, vertical: 4),
-            child: Row(
-              mainAxisSize: .min,
-              children: [
-                Icon(
-                  Icons.schedule,
-                  color: colors.onSecondaryContainer,
-                  size: 18,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  clock(time),
-                  style: TextTheme.of(context).titleMedium
-                      ?.copyWith(color: colors.onSecondaryContainer),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -1,4 +1,5 @@
-/// The one screen of the app: the rain of the next hour where the phone is.
+/// The main screen of the app: the rain where the phone is, in the next hour,
+/// today and tomorrow.
 library;
 
 import 'dart:async';
@@ -9,10 +10,13 @@ import 'package:shared_ui/spinning_refresh.dart';
 
 import '../place.dart';
 import '../providers.dart';
+import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
 import 'app_logo.dart';
+import 'day_view.dart';
 import 'rain_icons.dart';
 import 'rain_map.dart';
+import 'rain_parts.dart';
 import 'rain_words.dart';
 import 'settings_screen.dart';
 
@@ -20,10 +24,7 @@ import 'settings_screen.dart';
 /// radar of Météo-France changes each 5 minutes.
 const refreshPeriod = Duration(minutes: 5);
 
-/// The height of a bar of heavy rain.
-const _barHeight = 120.0;
-
-/// The rain of the next hour, with a graph of its steps.
+/// The rain now, today or tomorrow: the bar at the bottom changes the view.
 class RainScreen extends ConsumerStatefulWidget {
   const RainScreen({super.key});
 
@@ -31,7 +32,7 @@ class RainScreen extends ConsumerStatefulWidget {
   ConsumerState<RainScreen> createState() => _RainScreenState();
 }
 
-/// The graph of the steps: the width of a bar is the length of its step,
+/// The graph of the next hour: the width of a bar is the length of its step,
 /// its height and its color are the level.
 class RainTimeline extends StatelessWidget {
   const RainTimeline({super.key, required this.now, required this.steps});
@@ -52,15 +53,14 @@ class RainTimeline extends StatelessWidget {
         child: Column(
           children: [
             SizedBox(
-              height: _barHeight,
+              height: RainBar.maxHeight,
               child: Row(
                 crossAxisAlignment: .end,
                 children: [
                   for (final step in steps)
                     Expanded(
                       flex: step.length.inMinutes.clamp(1, 60),
-                      child: _Bar(
-                        color: levelColor(step.level, colors),
+                      child: RainBar(
                         level: step.level,
                         past: !step.end.isAfter(now),
                       ),
@@ -84,36 +84,8 @@ class RainTimeline extends StatelessWidget {
   }
 }
 
-class _Bar extends StatelessWidget {
-  const _Bar({required this.color, required this.level, required this.past});
-
-  final Color color;
-
-  final RainLevel level;
-
-  final bool past;
-
-  double get _height => switch (level) {
-    // A thin line: a dry step still shows its place in the hour.
-    RainLevel.dry => 4,
-    RainLevel.heavy => _barHeight,
-    RainLevel.light => _barHeight * 0.35,
-    RainLevel.moderate => _barHeight * 0.65,
-  };
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .symmetric(horizontal: 1),
-    child: AnimatedContainer(
-      decoration: BoxDecoration(
-        borderRadius: const .vertical(top: .circular(4)),
-        color: past ? color.withValues(alpha: 0.35) : color,
-      ),
-      duration: const Duration(milliseconds: 300),
-      height: _height,
-    ),
-  );
-}
+/// The views, in the order of the bar at the bottom: from now to later.
+enum _View { now, today, tomorrow }
 
 class _Forecast extends StatelessWidget {
   const _Forecast({required this.forecast, required this.now});
@@ -124,8 +96,6 @@ class _Forecast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    final text = TextTheme.of(context);
     final summary = forecast.summary(now);
     final level = summaryLevel(summary);
     final time = headlineTime(summary);
@@ -133,110 +103,34 @@ class _Forecast extends StatelessWidget {
     return Column(
       crossAxisAlignment: .start,
       children: [
-        Row(
-          children: [
-            Icon(
-              Icons.place_outlined,
-              color: colors.onSurfaceVariant,
-              size: 18,
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                forecast.place,
-                overflow: .ellipsis,
-                style: text.labelLarge?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-            Text(
-              'Updated ${clock(forecast.updated)}',
-              style: text.labelLarge?.copyWith(color: colors.onSurfaceVariant),
-            ),
-          ],
-        ),
+        PlaceLine(place: forecast.place, updated: forecast.updated),
         const SizedBox(height: 32),
-        Row(
-          children: [
-            Icon(
-              summaryIcon(summary),
-              color: level.isWet ? levelColor(level, colors) : colors.primary,
-              size: 32,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(headline(summary, now), style: text.headlineMedium),
-            ),
-            if (time != null) ...[
-              const SizedBox(width: 8),
-              TimeChip(summary: summary, time: time),
-            ],
-          ],
+        Headline(
+          chip: time == null
+              ? null
+              : InfoChip(
+                  icon: Icons.schedule,
+                  text: clock(time),
+                  words: headlineTimeWords(summary, time),
+                ),
+          icon: summaryIcon(summary),
+          level: level,
+          text: headline(summary, now),
         ),
-        if (more != null) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              // Under the icon of the headline. Three drops must fit.
-              SizedBox(
-                width: 44,
-                child: Align(
-                  alignment: .centerLeft,
-                  child: LevelIcon(level: level),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  more,
-                  style: text.bodyLarge?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        if (more != null) LevelLine(level: level, text: more),
         const SizedBox(height: 32),
         RainTimeline(now: now, steps: forecast.steps),
         const SizedBox(height: 16),
-        const _Legend(),
+        const RainLegend(),
         if (forecast.flagged) ...[
           const SizedBox(height: 16),
           Text(
             flaggedNote,
-            style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+            style: TextTheme.of(context).bodyMedium
+                ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
           ),
         ],
       ],
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    final style = TextTheme.of(context).labelMedium
-        ?.copyWith(color: colors.onSurfaceVariant);
-    return ExcludeSemantics(
-      child: Wrap(
-        runSpacing: 4,
-        spacing: 16,
-        children: [
-          for (final level in RainLevel.values)
-            Row(
-              mainAxisSize: .min,
-              children: [
-                LevelIcon(level: level),
-                const SizedBox(width: 4),
-                Text(levelName(level), style: style),
-              ],
-            ),
-        ],
-      ),
     );
   }
 }
@@ -285,17 +179,27 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   /// A pull to refresh shows its own logo that turns.
   var _pulling = false;
 
+  var _view = _View.now;
+
   Timer? _refresh;
 
   Timer? _tick;
 
+  /// The forecast of the view.
+  FutureProvider<Object> get _forecast => switch (_view) {
+    _View.now => rainProvider,
+    _View.today || _View.tomorrow => hourlyProvider,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final rain = ref.watch(rainProvider);
+    final forecast = ref.watch(_forecast);
     final now = ref.watch(clockProvider)();
     // Without a forecast or a problem, _Searching shows the wait.
     final updating =
-        rain.isLoading && (rain.hasValue || rain.hasError) && !_pulling;
+        forecast.isLoading &&
+        (forecast.hasValue || forecast.hasError) &&
+        !_pulling;
     return Scaffold(
       appBar: AppBar(
         leading: Semantics(
@@ -310,6 +214,16 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         title: const Text('Rain'),
         titleSpacing: 4,
       ),
+      bottomNavigationBar: NavigationBar(
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.schedule), label: 'Now'),
+          NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
+          NavigationDestination(icon: Icon(Icons.event), label: 'Tomorrow'),
+        ],
+        onDestinationSelected: (index) =>
+            setState(() => _view = _View.values[index]),
+        selectedIndex: _view.index,
+      ),
       body: SafeArea(
         child: SpinningRefresh(
           // The icon fills the disc: its gradient reaches the edge.
@@ -317,26 +231,19 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           mark: const AppLogo(size: SpinningRefresh.size),
           onRefresh: _pull,
           child: ListView(
+            // Each view starts at its top.
+            key: ValueKey(_view),
             // Pull-to-refresh needs it scrollable even when it fits.
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const .fromLTRB(24, 16, 24, 24),
             children: [
               // Above the old forecast: the user must know it is not new.
-              if (rain.error case final error?) ...[
+              if (forecast.error case final error?) ...[
                 _Problem(error: error, onRetry: _reload),
-                if (rain.hasValue) const SizedBox(height: 32),
+                if (forecast.hasValue) const SizedBox(height: 32),
               ],
-              if (rain.value case final forecast?)
-                _Forecast(forecast: forecast, now: now),
-              // Under the graph, with the place of the forecast.
-              if ((rain.value, ref.watch(placeProvider).value) case (
-                _?,
-                final place?,
-              )) ...[
-                const SizedBox(height: 24),
-                RainMap(place: place),
-              ],
-              if (!rain.hasValue && !rain.hasError) const _Searching(),
+              ..._content(forecast.value, now),
+              if (!forecast.hasValue && !forecast.hasError) const _Searching(),
             ],
           ),
         ),
@@ -359,6 +266,37 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     _startTimers();
   }
 
+  List<Widget> _content(Object? forecast, DateTime now) => switch (forecast) {
+    final RainForecast forecast => [
+      _Forecast(forecast: forecast, now: now),
+      // Under the graph, with the place of the forecast.
+      if (ref.watch(placeProvider).value case final place?) ...[
+        const SizedBox(height: 24),
+        RainMap(place: place),
+      ],
+    ],
+    final HourlyForecast forecast => [_day(forecast, now)],
+    _ => const [],
+  };
+
+  Widget _day(HourlyForecast forecast, DateTime now) {
+    final today = now.toLocal();
+    final (name, time) = switch (_view) {
+      _View.tomorrow => (
+        DayName.tomorrow,
+        DateTime(today.year, today.month, today.day + 1),
+      ),
+      _ => (DayName.today, today),
+    };
+    return DayView(
+      day: forecast.day(time),
+      name: name,
+      now: now,
+      place: forecast.place,
+      updated: forecast.updated,
+    );
+  }
+
   Future<void> _openSettings() =>
       Navigator.of(context).push(SettingsScreen.route());
 
@@ -366,7 +304,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     setState(() => _pulling = true);
     _reload();
     // The screen shows the error: the indicator only waits.
-    await ref.read(rainProvider.future).then<void>((_) {}, onError: (_) {});
+    await ref.read(_forecast.future).then<void>((_) {}, onError: (_) {});
     if (mounted) setState(() => _pulling = false);
   }
 

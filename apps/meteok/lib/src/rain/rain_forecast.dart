@@ -15,6 +15,9 @@ enum RainLevel {
   heavy;
 
   bool get isWet => this != dry;
+
+  /// The stronger of this level and [other].
+  RainLevel stronger(RainLevel other) => index >= other.index ? this : other;
 }
 
 /// No step of the forecast is still to come: it must be updated.
@@ -85,9 +88,6 @@ class RainForecast {
   static int _indexFrom(List<RainStep> steps, int start, {required bool wet}) =>
       steps.indexWhere((step) => step.level.isWet == wet, start);
 
-  static RainLevel _stronger(RainLevel a, RainLevel b) =>
-      a.index >= b.index ? a : b;
-
   /// The summary at [now]: the steps that ended before [now] are ignored.
   RainSummary summary(DateTime now) {
     final ahead = [
@@ -112,7 +112,7 @@ class RainForecast {
     }
     final rain = ahead.sublist(firstWet, dryAfter == -1 ? null : dryAfter);
     return RainSoon(
-      level: rain.map((step) => step.level).reduce(_stronger),
+      level: rain.map((step) => step.level).reduce((a, b) => a.stronger(b)),
       starts: ahead[firstWet].start,
       stops: stops,
     );

@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../place.dart';
+import 'hourly_forecast.dart';
 import 'rain_forecast.dart';
 
 /// The token of the Météo-France app, public in the library meteofrance-api.
@@ -19,7 +20,48 @@ const meteoFranceTimeout = Duration(seconds: 20);
 /// The length of the last step: the API gives only the start of each step.
 const _lastStepLength = Duration(minutes: 10);
 
+final _hoursUrl = Uri.https('webservice.meteofrance.com', '/v2/forecast');
+
 final _rainUrl = Uri.https('webservice.meteofrance.com', '/v3/rain');
+
+/// Reads the JSON answer of the forecast of the next days.
+HourlyForecast parseHours(Object? json) {
+  if (json case {
+    'properties': {
+      'daily_forecast': final List<Object?> days,
+      'forecast': final List<Object?> items,
+      'name': final String place,
+    },
+    'update_time': final String updated,
+  }) {
+    final steps = [for (final item in items) ?_hours(item)];
+    if (items.isEmpty) throw const FormatException('No hour');
+    if (steps.isEmpty) throw const NoRainForecastHere();
+    return HourlyForecast(
+      place: place,
+      ranges: {
+        for (final day in days)
+          if (day case {
+            'T_max': final num highest,
+            'T_min': final num lowest,
+            'time': final String time,
+          })
+            _localDay(time): (
+              highest: highest.toDouble(),
+              lowest: lowest.toDouble(),
+            ),
+      },
+      steps: steps,
+      temperatures: {
+        for (final item in items)
+          if (item case {'T': final num value, 'time': final String time})
+            DateTime.parse(time).toUtc(): value.toDouble(),
+      },
+      updated: DateTime.parse(updated),
+    );
+  }
+  throw const FormatException('Not a forecast of the next days');
+}
 
 /// Reads the JSON answer of the rain API.
 RainForecast parseRain(Object? json) {
@@ -54,6 +96,23 @@ RainForecast parseRain(Object? json) {
   throw const FormatException('Not a rain forecast');
 }
 
+/// The rain of the hours that end at the time of [item]. Null outside France:
+/// there, the API gives only sums of 6 hours, each 3 hours.
+RainStep? _hours(Object? item) {
+  final (hours, rain) = switch (item) {
+    {'rain_1h': final num rain} => (1, rain),
+    {'rain_3h': final num rain} => (3, rain),
+    _ => (0, 0),
+  };
+  if (hours == 0) return null;
+  final end = _start(item);
+  return RainStep(
+    end: end,
+    level: rainLevelOf(rain / hours),
+    start: end.subtract(Duration(hours: hours)),
+  );
+}
+
 RainLevel _level(Object? item) => switch (item) {
   {'rain_intensity': 1} => RainLevel.dry,
   {'rain_intensity': 2} => RainLevel.light,
@@ -62,12 +121,19 @@ RainLevel _level(Object? item) => switch (item) {
   _ => throw const FormatException('Unknown rain intensity'),
 };
 
+/// The local midnight of the day of [time], that is "2026-12-13T00:00:00Z"
+/// for the 13th in France.
+DateTime _localDay(String time) {
+  final day = DateTime.parse(time);
+  return DateTime(day.year, day.month, day.day);
+}
+
 DateTime _start(Object? item) => switch (item) {
   {'time': final String time} => DateTime.parse(time),
   _ => throw const FormatException('A step without a time'),
 };
 
-/// The rain API of the Météo-France app: a point, not a map to cut. It is
+/// The API of the Météo-France app: a point, not a map to cut. It is
 /// private and has no documentation (design/meteok/decision).
 class MeteoFranceClient {
   MeteoFranceClient(this._http, {required this._token});
@@ -76,10 +142,17 @@ class MeteoFranceClient {
 
   final String _token;
 
+  /// The rain and the temperature of the next days at [place].
+  Future<HourlyForecast> hours(Place place) async =>
+      parseHours(await _read(_hoursUrl, place));
+
   /// The rain of the next hour at [place].
-  Future<RainForecast> rain(Place place) async {
+  Future<RainForecast> rain(Place place) async =>
+      parseRain(await _read(_rainUrl, place));
+
+  Future<Object?> _read(Uri api, Place place) async {
     // Never in an error or a log: the address holds the token.
-    final url = _rainUrl.replace(
+    final url = api.replace(
       queryParameters: {
         'lang': 'en',
         'lat': '${place.latitude}',
@@ -99,7 +172,7 @@ class MeteoFranceClient {
     if (response.statusCode != 200) {
       throw MeteoFranceError(response.statusCode);
     }
-    return parseRain(jsonDecode(utf8.decode(response.bodyBytes)));
+    return jsonDecode(utf8.decode(response.bodyBytes));
   }
 }
 

@@ -48,9 +48,14 @@ final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
 
 /// The image of the rain at an address. While it loads again, and after an
 /// error, its last image stays.
-final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>(
-  (ref, address) => ref.watch(aromePiProvider).image(address),
-);
+final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>((
+  ref,
+  address,
+) {
+  // To the next reading: the other views do not load it again.
+  ref.keepAlive();
+  return ref.watch(aromePiProvider).image(address);
+});
 
 /// The rain at one time.
 typedef RainFrame = ({Uint8List image, DateTime time});

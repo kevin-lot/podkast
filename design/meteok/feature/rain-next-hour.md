@@ -8,8 +8,9 @@ important information is "rain in 10 minutes" or "the rain stops in 15
 minutes". A forecast of the day does not give it.
 
 ## Feature
-The app has one screen. It shows the rain of the next hour where the phone
-is.
+The app opens on the view "Now": the rain of the next hour where the phone
+is. The bar at the bottom shows the other views
+([rain today and tomorrow](rain-today-and-tomorrow.md)).
 
 ### Place
 - The app uses the position of the phone (GPS), at an accuracy of about
