@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meteok/src/rain/arome_pi.dart';
+
+import '../blank_tiles.dart';
 
 void main() {
   test('the steps: the quarter of now, then each 15 min for one hour', () {
@@ -77,5 +81,51 @@ void main() {
       width: 1,
     );
     expect(address.queryParameters['time'], '2026-12-11T23:15:00Z');
+  });
+
+  test('a refused connection: a new try gets the image', () async {
+    var tries = 0;
+    final client = AromePiClient(
+      MockClient((request) async {
+        tries++;
+        if (tries == 1) throw http.ClientException('Connection refused');
+        return blankRain(request);
+      }),
+      key: 'a-key',
+    );
+    expect(await client.image(Uri.parse('https://example.com')), isNotEmpty);
+    expect(tries, 2);
+  });
+
+  test('an error as a text, with the status 200, is not an image', () async {
+    final client = AromePiClient(
+      MockClient(
+        (_) async => http.Response(
+          '<ServiceExceptionReport/>',
+          200,
+          headers: {'content-type': 'text/xml'},
+        ),
+      ),
+      key: 'a-key',
+    );
+    await expectLater(
+      client.image(Uri.parse('https://example.com')),
+      throwsFormatException,
+    );
+  });
+
+  test('a refused key: 401 or 403 only', () async {
+    for (final (status, refused) in [
+      (200, false),
+      (401, true),
+      (403, true),
+      (500, false),
+    ]) {
+      final client = AromePiClient(
+        MockClient((_) async => http.Response('', status)),
+        key: 'a-key',
+      );
+      expect(await client.refusesKey(DateTime(2026)), refused);
+    }
   });
 }

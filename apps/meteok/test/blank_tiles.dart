@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 
 import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 /// A transparent PNG of 1 × 1 pixel.
@@ -12,9 +13,9 @@ final _png = base64Decode(
   '60e6kgAAAABJRU5ErkJggg==',
 );
 
-/// A blank image of the rain, for `rainImageProvider`.
-ImageProvider blankRain(Uri address, String key, Object reading) =>
-    MemoryImage(_png);
+/// An answer of AROME-PI with no rain.
+http.Response blankRain(http.Request request) =>
+    http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
 
 /// Blank tiles, for `mapTilesProvider`.
 class BlankTiles extends TileProvider {

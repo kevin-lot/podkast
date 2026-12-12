@@ -54,7 +54,7 @@ void main() {
       headlineTimeWords(summary, stepStart(9)),
       'until ${clock(stepStart(9))}',
     );
-    expect(detail(summary), 'Dry to the end of the forecast');
+    expect(detail(summary), isNull);
   });
 
   test('the time beside the headline: when the rain starts or stops', () {

@@ -53,7 +53,7 @@ is.
 
   | Rain | Icon | Headline | Time beside | Line under it |
   |---|---|---|---|---|
-  | None in the hour | Cloud | No rain for 58 min | 15:30 | Dry to the end of the forecast |
+  | None in the hour | Cloud | No rain for 58 min | 15:30 | None |
   | Later | Umbrella | Rain in 8 min | 14:40 | Moderate rain for 20 min, then dry |
   | Later, to the end | Umbrella | Rain in 8 min | 14:40 | Light rain until the end of the hour |
   | Now | Drop | Rain stops in 13 min | 14:45 | Heavy rain now, again at 15:10 |
@@ -62,9 +62,11 @@ is.
   - The headline gives the minutes. The time of the same change shows
     beside it, with a clock. A screen reader says "until 15:30" or "at
     14:40".
-  - The line under the headline starts with the icon of the level: a cloud
-    when dry, then 1, 2 or 3 drops for light, moderate or heavy rain. The
-    legend of the graph uses the same icons.
+  - With no rain in the hour, there is no line under the headline: the
+    headline tells all.
+  - The line under the headline starts with the icon of the level: 1, 2 or
+    3 drops for light, moderate or heavy rain. The legend of the graph uses
+    the same icons, and a cloud when dry.
   - The level of rain to come is its strongest level.
   - A wait of less than 1 minute shows "1 min".
 - Under the headline: a graph with one bar for each step.

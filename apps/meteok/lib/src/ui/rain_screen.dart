@@ -129,6 +129,7 @@ class _Forecast extends StatelessWidget {
     final summary = forecast.summary(now);
     final level = summaryLevel(summary);
     final time = headlineTime(summary);
+    final more = detail(summary);
     return Column(
       crossAxisAlignment: .start,
       children: [
@@ -173,25 +174,29 @@ class _Forecast extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            // Under the icon of the headline. Three drops must fit.
-            SizedBox(
-              width: 44,
-              child: Align(
-                alignment: .centerLeft,
-                child: LevelIcon(level: level),
+        if (more != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              // Under the icon of the headline. Three drops must fit.
+              SizedBox(
+                width: 44,
+                child: Align(
+                  alignment: .centerLeft,
+                  child: LevelIcon(level: level),
+                ),
               ),
-            ),
-            Expanded(
-              child: Text(
-                detail(summary),
-                style: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+              Expanded(
+                child: Text(
+                  more,
+                  style: text.bodyLarge?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
         const SizedBox(height: 32),
         RainTimeline(now: now, steps: forecast.steps),
         const SizedBox(height: 16),
@@ -325,11 +330,11 @@ class _RainScreenState extends ConsumerState<RainScreen> {
                 _Forecast(forecast: forecast, now: now),
               // Under the graph, with the place of the forecast.
               if ((rain.value, ref.watch(placeProvider).value) case (
-                final forecast?,
+                _?,
                 final place?,
               )) ...[
                 const SizedBox(height: 24),
-                RainMap(place: place, reading: forecast),
+                RainMap(place: place),
               ],
               if (!rain.hasValue && !rain.hasError) const _Searching(),
             ],
@@ -370,6 +375,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     ref.invalidate(placeProvider);
     // A key of the portal can expire.
     ref.invalidate(portalKeyRefusedProvider);
+    ref.invalidate(rainImageProvider);
   }
 
   void _show() {

@@ -15,10 +15,11 @@ String clock(DateTime time) {
   return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
 }
 
-/// The line under the headline: how strong and how long.
-String detail(RainSummary summary) => switch (summary) {
+/// The line under the headline: how strong and how long. None when it is
+/// dry: the headline tells all.
+String? detail(RainSummary summary) => switch (summary) {
   ForecastEnded() => 'The forecast is too old',
-  NoRain() => 'Dry to the end of the forecast',
+  NoRain() => null,
   RainNow(:final level, again: final again?) =>
     '${levelName(level)} rain now, again at ${clock(again)}',
   RainNow(:final level) => '${levelName(level)} rain now',

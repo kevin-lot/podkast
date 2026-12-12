@@ -3,8 +3,13 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
+import 'package:http/retry.dart';
 import 'package:latlong2/latlong.dart';
+
+import 'meteo_france_client.dart';
 
 /// The header of the key of the API portal. Never in the address: an error
 /// shows the address.
@@ -82,3 +87,48 @@ int _height({
 /// "2026-12-11T23:00:00Z": the format of the times of the WMS.
 String _wmsTime(DateTime time) =>
     '${time.toUtc().toIso8601String().substring(0, 19)}Z';
+
+/// The images of AROME-PI, with the key of the user.
+class AromePiClient {
+  /// The server refuses some of the connections that open at the same time,
+  /// as for the steps of the map: a new try gets the image.
+  AromePiClient(http.Client client, {required this._key})
+    : _http = RetryClient(
+        client,
+        whenError: (error, _) => error is http.ClientException,
+      );
+
+  final http.Client _http;
+
+  final String _key;
+
+  /// The image at [address], from [aromePiImage].
+  Future<Uint8List> image(Uri address) async {
+    final response = await _get(address);
+    if (response.statusCode != 200) {
+      throw MeteoFranceError(response.statusCode);
+    }
+    // A WMS can also give its errors as a text, with the status 200.
+    final type = response.headers['content-type'] ?? '';
+    if (!type.startsWith('image/')) throw const FormatException('Not an image');
+    return response.bodyBytes;
+  }
+
+  /// Météo-France refuses the key, at [now].
+  Future<bool> refusesKey(DateTime now) async {
+    // The smallest image: only the answer of Météo-France is necessary.
+    final response = await _get(
+      aromePiImage(
+        north: const LatLng(46.1, 2.1),
+        south: const LatLng(46, 2),
+        time: aromePiSteps(now).first,
+        width: 1,
+      ),
+    );
+    return response.statusCode == 401 || response.statusCode == 403;
+  }
+
+  Future<http.Response> _get(Uri address) => _http
+      .get(address, headers: {aromePiKeyHeader: _key})
+      .timeout(meteoFranceTimeout);
+}
