@@ -12,7 +12,6 @@ import 'package:material_ui/material_ui.dart'
         AppLifecycleState,
         Brightness,
         ColorFiltered,
-        Colors,
         IconButton,
         Image,
         ListView,
@@ -148,7 +147,7 @@ void main() {
       (root.theme!, Brightness.light),
       (root.darkTheme!, Brightness.dark),
     ]) {
-      expect(theme, appTheme(brightness: brightness, seed: Colors.blue));
+      expect(theme, appTheme(brightness: brightness, seed: AppLogo.color));
     }
     expect(tester.getSize(find.byType(NavigationBar)).height, bottomBarHeight);
 

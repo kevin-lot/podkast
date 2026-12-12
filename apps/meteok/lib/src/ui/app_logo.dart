@@ -14,7 +14,7 @@ class AppLogo extends StatelessWidget {
 
   /// The middle of the gradient of `meteok.svg`: under the icon, its edge
   /// blends in. A test checks it against the SVG.
-  static const color = Color(0xFF2B85DA);
+  static const color = Color(0xFF2A4C7C);
 
   final double size;
 
