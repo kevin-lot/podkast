@@ -10,6 +10,10 @@ import 'package:geolocator/geolocator.dart';
 /// The middle of Bordeaux: the place of the tests on Linux.
 const bordeaux = (latitude: 44.8378, longitude: -0.5792);
 
+/// The oldest position that Android can give at once. The default of 5 seconds
+/// is too short: a phone that does not move may find no new position.
+const placeMaxAge = Duration(minutes: 2);
+
 /// The longest wait for a position.
 const placeTimeout = Duration(seconds: 20);
 
@@ -39,8 +43,9 @@ Future<Place> currentPlace() async {
     // A shower is 1 to 3 km wide: a position to about 100 m is enough. At
     // its timeLimit, Android also stops its request of a position.
     final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
+      locationSettings: AndroidSettings(
         accuracy: LocationAccuracy.medium,
+        maxUpdateAge: placeMaxAge,
         timeLimit: placeTimeout,
       ),
     ).timeout(placeTimeout);

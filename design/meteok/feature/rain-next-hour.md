@@ -29,7 +29,9 @@ is. The bar at the bottom shows the other views
   app shows this forecast, with a note: "The forecast may be less precise
   here". The meaning of the flag is not documented.
 - On Linux (tests only), the place is always the middle of Bordeaux.
-- A position must come in 20 seconds.
+- A position must come in 20 seconds. Android can give at once a position of
+  the last 2 minutes: while the phone does not move, it may find no new
+  one.
 - The app reads the place and the forecast again:
   - each 5 minutes while the app is in front, never in the background;
   - when the app comes back from the background. A dialog of Android, as
@@ -40,15 +42,12 @@ is. The bar at the bottom shows the other views
 
 ### Screen
 - The app bar shows the logo of the app at the top left, then "Rain".
-- The logo of the app shows each wait, as in Podkast:
-  - the first reading: a large logo that turns, with "Looking for the rain
-    where you are";
-  - a pull of the screen: the logo comes down in a disc and turns, until
-    the reading ends;
-  - another reading (each 5 minutes, Try again, back from the
-    background): the logo of the app bar turns.
-  - When a turn stops, the logo ends its turn. Without animations (setting
-    of Android), the logo does not turn.
+- One loader shows each wait, the same as in Podkast: the logo comes down
+  from the top in a disc, and turns until the reading ends.
+  - It shows for the first reading, a pull of the screen, Try again, the
+    reading of each 5 minutes and the return from the background.
+  - The logo of the app bar never turns.
+  - Without animations (setting of Android), the logo does not turn.
 - Under the app bar: the name of the place and the time of the forecast.
 - The headline tells the next change, from the steps still to come:
 

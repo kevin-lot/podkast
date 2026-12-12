@@ -42,6 +42,19 @@ void main() {
     expect(geolocator.settings?.timeLimit, placeTimeout);
   });
 
+  // With 5 seconds, a phone that does not move may give no position.
+  test('Android can give a position of the last 2 minutes', () async {
+    final geolocator = _FakeGeolocator(
+      permission: LocationPermission.whileInUse,
+    );
+    GeolocatorPlatform.instance = geolocator;
+    await currentPlace();
+    expect(
+      geolocator.settings?.toJson(),
+      containsPair('maxUpdateAge', placeMaxAge.inMilliseconds),
+    );
+  });
+
   testWidgets('a plugin that ignores the time limit: no position after it', (
     tester,
   ) async {
