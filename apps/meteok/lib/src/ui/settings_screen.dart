@@ -52,7 +52,7 @@ class SettingsScreen extends ConsumerWidget {
         const SettingsSection('Online'),
         _KeyTile(
           keyName: MeteoFranceKey.portal,
-          subtitle: portal ? 'Set: the rain map' : 'Not set: no rain map',
+          subtitle: portal ? 'Set: the rain maps' : 'Not set: no rain maps',
         ),
         // The Licence Ouverte of the two asks for the source. Plan IGN may use
         // OpenStreetMap out of France: IGN does not tell.

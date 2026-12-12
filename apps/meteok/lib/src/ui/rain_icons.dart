@@ -17,6 +17,11 @@ Color levelColor(RainLevel level, ColorScheme colors) =>
       (RainLevel.moderate, Brightness.light) => const Color(0xFF378ADD),
     };
 
+/// The height of one line of [style], with the text size of the phone.
+double lineHeight(BuildContext context, TextStyle style) =>
+    (MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!)
+        .ceilToDouble();
+
 /// The icon of the headline: a cloud with no rain, an umbrella for the
 /// rain to come, a drop for the rain now.
 IconData summaryIcon(RainSummary summary) => switch (summary) {
@@ -42,11 +47,18 @@ class InfoChip extends StatelessWidget {
     required this.words,
   });
 
+  static const _padding = EdgeInsets.symmetric(horizontal: 10, vertical: 4);
+
   final IconData icon;
 
   final String text;
 
   final String words;
+
+  /// Its height, with the text size of the phone.
+  static double heightOf(BuildContext context) =>
+      lineHeight(context, TextTheme.of(context).titleMedium!) +
+      _padding.vertical;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +72,7 @@ class InfoChip extends StatelessWidget {
             color: colors.secondaryContainer,
           ),
           child: Padding(
-            padding: const .symmetric(horizontal: 10, vertical: 4),
+            padding: _padding,
             child: Row(
               mainAxisSize: .min,
               children: [

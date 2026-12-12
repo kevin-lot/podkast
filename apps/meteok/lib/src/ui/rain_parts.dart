@@ -9,11 +9,6 @@ import '../rain/rain_forecast.dart';
 import 'rain_icons.dart';
 import 'rain_words.dart';
 
-/// The height of one line of [style], with the text size of the phone.
-double lineHeight(BuildContext context, TextStyle style) =>
-    (MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!)
-        .ceilToDouble();
-
 /// What the user reads first: an icon, a sentence and a fact beside it. Its
 /// height is the same for each sentence.
 class Headline extends StatelessWidget {
@@ -41,7 +36,12 @@ class Headline extends StatelessWidget {
     final colors = ColorScheme.of(context);
     final style = TextTheme.of(context).headlineMedium!;
     return SizedBox(
-      height: math.max(_iconSize, lineHeight(context, style)),
+      // Android makes a small text grow more: the chip can be the highest.
+      height: [
+        _iconSize,
+        lineHeight(context, style),
+        InfoChip.heightOf(context),
+      ].reduce(math.max),
       child: Row(
         children: [
           Icon(

@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart'
         AppBar,
         AppLifecycleState,
         BoxDecoration,
+        Color,
         ColorScheme,
         Brightness,
         ColorFiltered,
@@ -541,7 +542,7 @@ void main() {
     expect(find.byType(RainFrames), findsNothing);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Not set: no rain map'), findsOneWidget);
+    expect(find.text('Not set: no rain maps'), findsOneWidget);
     await tester.tap(find.text(keyTitle(MeteoFranceKey.portal)));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' a-key ');
@@ -550,7 +551,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(keys[MeteoFranceKey.portal], 'a-key');
-    expect(find.text('Set: the rain map'), findsOneWidget);
+    expect(find.text('Set: the rain maps'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(RainFrames), findsOneWidget);
@@ -601,7 +602,7 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('Not set: no rain map'), findsOneWidget);
+    expect(find.text('Not set: no rain maps'), findsOneWidget);
   });
 
   testWidgets('no API key: no rain on the map, and a way to the settings', (
@@ -935,13 +936,41 @@ void main() {
       ];
       expect(lines, hasLength(7));
       final now = lines.removeAt(3);
-      final full = [for (final line in lines) line == colors.primary];
+      final full = [for (final line in lines) line == colors.inversePrimary];
       final before = shown < 3 ? shown + 1 : shown;
       expect(full, [for (var i = 0; i < 6; i++) i < before || shown == 6]);
       // The line of now has its own color, full or not.
       expect(now == RainProgress.nowColor, shown >= 3);
       expect(lines, isNot(contains(now)));
       await tester.pump(RainFrames.stepTime);
+    }
+  });
+
+  testWidgets('the empty lines show on the light map, in the two themes', (
+    tester,
+  ) async {
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const RainProgress(count: 7, shown: 0),
+          theme: appTheme(brightness: brightness, seed: AppLogo.color),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final [full, ..., empty] = [
+        for (final line in tester.widgetList<DecoratedBox>(
+          find.descendant(
+            matching: find.byType(DecoratedBox),
+            of: find.byType(RainProgress),
+          ),
+        ))
+          Color.alphaBlend(
+            (line.decoration as BoxDecoration).color!,
+            const Color(0xFFFFFFFF),
+          ).computeLuminance(),
+      ];
+      expect(empty, lessThan(0.15));
+      expect(full, greaterThan(0.4));
     }
   });
 

@@ -49,7 +49,7 @@ final placeSourceProvider = Provider<PlaceSource>(
   (ref) => placeSourceFor(defaultTargetPlatform),
 );
 
-/// The key of the API portal of Météo-France, for the rain map. Empty while
+/// The key of the API portal of Météo-France, for the rain maps. Empty while
 /// none is entered.
 final portalKeyProvider = Provider<String>(
   (ref) => _key(ref, MeteoFranceKey.portal),

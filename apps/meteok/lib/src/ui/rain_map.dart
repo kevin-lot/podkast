@@ -65,9 +65,6 @@ final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>((
 /// The rain at one time, with no image while it loads or after an error.
 typedef RainFrame = ({Uint8List? image, DateTime time});
 
-/// Behind the time and the lines: they show on all the colors of the map.
-Color _overMap(ColorScheme colors) => colors.surface.withValues(alpha: 0.85);
-
 double _rounded(double degrees) => (degrees * 100).round() / 100;
 
 /// The corners of the image of the rain, for a map of [width] around [center].
@@ -204,6 +201,12 @@ class RainProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ColorScheme.of(context);
+    // The base map is light in the two themes: the lines are dark on it.
+    final (full, surface) = switch (colors.brightness) {
+      Brightness.dark => (colors.primary, colors.surface),
+      Brightness.light => (colors.inversePrimary, colors.inverseSurface),
+    };
+    final track = surface.withValues(alpha: 0.85);
     return Row(
       spacing: 4,
       children: [
@@ -212,9 +215,9 @@ class RainProgress extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 // It shows on the rain, the sea and the roads.
-                border: .all(color: _overMap(colors)),
+                border: .all(color: track),
                 borderRadius: .circular(height / 2),
-                color: _color(i, colors),
+                color: _color(i, full: full, track: track),
               ),
               child: const SizedBox(height: height),
             ),
@@ -223,12 +226,13 @@ class RainProgress extends StatelessWidget {
     );
   }
 
-  Color _color(int line, ColorScheme colors) {
-    final color = line == count ~/ 2 ? nowColor : colors.primary;
-    if (line <= shown) return color;
-    if (color != nowColor) return _overMap(colors);
+  Color _color(int line, {required Color full, required Color track}) {
+    final isNow = line == count ~/ 2;
+    if (line <= shown) return isNow ? nowColor : full;
     // Now stays easy to find before its step.
-    return Color.alphaBlend(nowColor.withValues(alpha: 0.45), _overMap(colors));
+    return isNow
+        ? Color.alphaBlend(nowColor.withValues(alpha: 0.45), track)
+        : track;
   }
 }
 
@@ -474,7 +478,7 @@ class _StepTime extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: .circular(12),
-        color: _overMap(colors),
+        color: colors.surface.withValues(alpha: 0.85),
       ),
       child: Padding(
         padding: const .symmetric(horizontal: 8, vertical: 2),
