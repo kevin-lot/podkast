@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
@@ -90,13 +91,18 @@ class _NowPlayingHeader extends ConsumerWidget {
       children: [
         if (current != null) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            padding: const EdgeInsets.fromLTRB(
+              screenMargin,
+              4,
+              screenMargin,
+              4,
+            ),
             child: Text('Now playing', style: heading),
           ),
           _EpisodeRow(item: current),
         ],
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+          padding: const EdgeInsets.fromLTRB(screenMargin, 8, 8, 0),
           child: Row(
             children: [
               Expanded(child: Text('Up next', style: heading)),

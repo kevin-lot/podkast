@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/settings.dart';
 
 import '../keys.dart';
 import '../providers.dart';
@@ -44,25 +45,24 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final portal = ref.watch(portalKeyProvider).isNotEmpty;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        children: [
-          _KeyTile(
-            keyName: MeteoFranceKey.portal,
-            subtitle: portal ? 'Set: the rain map' : 'Not set: no rain map',
+    return SettingsPage(
+      app: 'Meteok',
+      children: [
+        const SettingsSection('Online'),
+        _KeyTile(
+          keyName: MeteoFranceKey.portal,
+          subtitle: portal ? 'Set: the rain map' : 'Not set: no rain map',
+        ),
+        // The Licence Ouverte of the two asks for the source.
+        const ListTile(
+          leading: Icon(Icons.info_outline),
+          subtitle: Text(
+            'Rain: Météo-France, meteofrance.fr\n'
+            'Map: Plan IGN, cartes.gouv.fr',
           ),
-          // The Licence Ouverte of the two asks for the source.
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            subtitle: Text(
-              'Rain: Météo-France, meteofrance.fr\n'
-              'Map: Plan IGN, cartes.gouv.fr',
-            ),
-            title: Text('Sources'),
-          ),
-        ],
-      ),
+          title: Text('Sources'),
+        ),
+      ],
     );
   }
 }

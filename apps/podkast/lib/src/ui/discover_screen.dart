@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../data/podcast_index_client.dart';
 import '../models/podcast.dart';
@@ -42,7 +43,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(72),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(
+                screenMargin,
+                8,
+                screenMargin,
+                8,
+              ),
               child: SearchBar(
                 controller: _searchController,
                 hintText: 'Search podcasts (3+ letters)',

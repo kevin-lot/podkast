@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../../library/podcast_stats.dart';
 import '../../models/podcast.dart';
@@ -126,7 +127,7 @@ class _StatsView extends StatelessWidget {
     final allPlayed = stats.played == stats.total;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 12),
       child: Column(
         crossAxisAlignment: .stretch,
         children: [

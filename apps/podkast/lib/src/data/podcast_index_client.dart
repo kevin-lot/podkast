@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
+import 'package:shared_ui/app_version.dart';
 
-import '../app_version.dart';
 import '../models/podcast.dart';
 import 'http_client.dart';
 

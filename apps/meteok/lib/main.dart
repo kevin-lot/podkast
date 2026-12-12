@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/app_theme.dart';
 
 import 'src/keys.dart';
 import 'src/providers.dart';
@@ -19,9 +20,8 @@ Future<void> main() async {
   );
 }
 
-ThemeData _theme(Brightness brightness) => ThemeData(
-  colorScheme: .fromSeed(brightness: brightness, seedColor: Colors.blue),
-);
+ThemeData _theme(Brightness brightness) =>
+    appTheme(brightness: brightness, seed: Colors.blue);
 
 /// The app: one screen, the rain of the next hour where the phone is.
 class MeteokApp extends StatelessWidget {

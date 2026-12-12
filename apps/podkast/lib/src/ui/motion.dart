@@ -12,16 +12,6 @@ import 'package:shared_ui/motion.dart';
 
 export 'package:shared_ui/motion.dart';
 
-/// The new screen fades in from the right, as on Android 14; predictive back
-/// stays.
-const pageTransitions = PageTransitionsTheme(
-  builders: {
-    TargetPlatform.android: ReducibleTransitions(
-      PredictiveBackPageTransitionsBuilder(),
-    ),
-  },
-);
-
 /// The artwork of [feedUrl] flies from its tile to its page's header and back.
 /// Without animations, it stays in place.
 class ArtworkHero extends StatelessWidget {
@@ -145,53 +135,6 @@ class PopIn extends StatelessWidget {
     tween: Tween(begin: 0, end: 1),
     child: child,
   );
-}
-
-/// [inner]'s transitions, none when the system removes animations.
-class ReducibleTransitions extends PageTransitionsBuilder {
-  const ReducibleTransitions(this.inner);
-
-  final PageTransitionsBuilder inner;
-
-  @override
-  DelegatedTransitionBuilder? get delegatedTransition {
-    final delegated = inner.delegatedTransition;
-    if (delegated == null) return null;
-    return (context, animation, secondaryAnimation, allowSnapshotting, child) {
-      if (animationsOff(context)) return child;
-      return delegated(
-        context,
-        animation,
-        secondaryAnimation,
-        allowSnapshotting,
-        child,
-      );
-    };
-  }
-
-  @override
-  Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
-
-  @override
-  Duration get transitionDuration => inner.transitionDuration;
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    if (animationsOff(context)) return child;
-    return inner.buildTransitions(
-      route,
-      context,
-      animation,
-      secondaryAnimation,
-      child,
-    );
-  }
 }
 
 /// [child] sinks under the finger, then springs back with a bounce. It only

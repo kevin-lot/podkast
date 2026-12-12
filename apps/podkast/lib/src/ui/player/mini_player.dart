@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
@@ -18,6 +19,12 @@ import 'player_screen.dart';
 /// player; a drag up moves it with the finger.
 class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
+
+  /// The artwork fills the bar, between its margins.
+  static const _artwork =
+      bottomBarHeight - PlaybackProgressBar.thickness - 2 * _margin;
+
+  static const _margin = 12.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,9 +48,16 @@ class MiniPlayer extends ConsumerWidget {
               mainAxisSize: .min,
               children: [
                 // Idle: the same height as the progress bar.
-                idle ? const SizedBox(height: 2) : const PlaybackProgressBar(),
+                idle
+                    ? const SizedBox(height: PlaybackProgressBar.thickness)
+                    : const PlaybackProgressBar(),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                    _margin,
+                    _margin,
+                    4,
+                    _margin,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
@@ -58,7 +72,7 @@ class MiniPlayer extends ConsumerWidget {
                                     url: nowPlaying?.artworkUrl,
                                   ),
                                 ),
-                                size: 56,
+                                size: _artwork,
                               ),
                               const SizedBox(width: 12),
                               Expanded(

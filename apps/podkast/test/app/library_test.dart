@@ -4,12 +4,10 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/main.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/ui/app_logo.dart';
-import 'package:podkast/src/ui/common.dart';
-import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
+import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
@@ -260,16 +258,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('tooltips go above the finger, in light and dark', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.theme!.tooltipTheme.preferBelow, isFalse);
-    expect(app.darkTheme!.tooltipTheme.preferBelow, isFalse);
-  });
-
-  testWidgets('light and dark themes: one seed, one motion, two brightnesses', (
+  testWidgets('the theme of the apps, in purple, light and dark', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -278,17 +267,7 @@ void main() {
       (app.theme!, Brightness.light),
       (app.darkTheme!, Brightness.dark),
     ]) {
-      expect(
-        theme.colorScheme,
-        ColorScheme.fromSeed(
-          brightness: brightness,
-          seedColor: Colors.deepPurple,
-        ),
-      );
-      expect(theme.pageTransitionsTheme, pageTransitions);
-      expect(theme.tooltipTheme, tooltips);
-      // The bottom sheet and the sheet from the left share it.
-      expect(theme.bottomSheetTheme, sheetTheme);
+      expect(theme, appTheme(brightness: brightness, seed: Colors.deepPurple));
     }
   });
 }

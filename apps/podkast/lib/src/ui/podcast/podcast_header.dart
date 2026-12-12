@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../../models/podcast.dart';
 import '../../providers/feeds.dart';
@@ -37,7 +38,7 @@ class PodcastHeader extends ConsumerWidget {
     final description = podcast.description;
     final online = !podcast.feedUrl.isScheme('file');
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(screenMargin),
       child: Column(
         crossAxisAlignment: .start,
         children: [

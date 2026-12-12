@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../../models/episode.dart';
@@ -70,7 +71,7 @@ class _OfflineBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         color: colors.secondaryContainer,
       ),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      margin: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
@@ -321,7 +322,7 @@ class _ReadOnlyHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
     child: Text(
       'Subscribe, then open it from your podcasts to play or download episodes.',
       style: Theme.of(context).textTheme.bodyMedium,

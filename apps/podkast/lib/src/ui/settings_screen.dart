@@ -6,8 +6,8 @@ import 'dart:io' show File, FileSystemException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/settings.dart';
 
-import '../app_version.dart';
 import '../library/backup.dart';
 import '../library/subscriptions_transfer.dart';
 import '../providers/services.dart';
@@ -168,81 +168,56 @@ class SettingsScreen extends ConsumerWidget {
     final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
     final doneCount = all.where((d) => d.isDone).length;
     final folder = ref.watch(localFolderProvider).folder;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        children: [
-          const _Section('Online'),
-          ListTile(
-            leading: const Icon(Icons.download_for_offline_outlined),
-            onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
-            subtitle: Text(
-              doneCount == 0
-                  ? 'Nothing downloaded'
-                  : '${_episodes(doneCount)} · ${formatBytes(bytesOnDisk)} '
-                        'on this device',
-            ),
-            title: const Text('Downloads'),
+    return SettingsPage(
+      app: 'Podkast',
+      children: [
+        const SettingsSection('Online'),
+        ListTile(
+          leading: const Icon(Icons.download_for_offline_outlined),
+          onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
+          subtitle: Text(
+            doneCount == 0
+                ? 'Nothing downloaded'
+                : '${_episodes(doneCount)} · ${formatBytes(bytesOnDisk)} '
+                      'on this device',
           ),
-          const PodcastIndexKeyTile(),
-          const _Section('Subscriptions'),
-          ListTile(
-            leading: const Icon(Icons.upload_file),
-            onTap: () => _export(context, ref),
-            subtitle: const Text('An OPML file in Download, for any app'),
-            title: const Text('Export subscriptions'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.file_open_outlined),
-            onTap: () => _import(context, ref),
-            subtitle: const Text('From an OPML file of any podcast app'),
-            title: const Text('Import subscriptions'),
-          ),
-          const _Section('Backup'),
-          ListTile(
-            leading: const Icon(Icons.save_outlined),
-            onTap: () => _backUp(context, ref),
-            subtitle: const Text('All your data in one file in Download'),
-            title: const Text('Back up'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.restore),
-            onTap: () => _restore(context, ref),
-            subtitle: const Text('Replaces all the data on this device'),
-            title: const Text('Restore a backup'),
-          ),
-          const _Section('On this device'),
-          ListTile(
-            leading: const Icon(Icons.folder_open),
-            onTap: () => chooseFolder(context, ref),
-            subtitle: Text(folder ?? 'None'),
-            title: const Text('Podcasts folder'),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Podkast $appVersion',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
-      ),
+          title: const Text('Downloads'),
+        ),
+        const PodcastIndexKeyTile(),
+        const SettingsSection('Subscriptions'),
+        ListTile(
+          leading: const Icon(Icons.upload_file),
+          onTap: () => _export(context, ref),
+          subtitle: const Text('An OPML file in Download, for any app'),
+          title: const Text('Export subscriptions'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.file_open_outlined),
+          onTap: () => _import(context, ref),
+          subtitle: const Text('From an OPML file of any podcast app'),
+          title: const Text('Import subscriptions'),
+        ),
+        const SettingsSection('Backup'),
+        ListTile(
+          leading: const Icon(Icons.save_outlined),
+          onTap: () => _backUp(context, ref),
+          subtitle: const Text('All your data in one file in Download'),
+          title: const Text('Back up'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.restore),
+          onTap: () => _restore(context, ref),
+          subtitle: const Text('Replaces all the data on this device'),
+          title: const Text('Restore a backup'),
+        ),
+        const SettingsSection('On this device'),
+        ListTile(
+          leading: const Icon(Icons.folder_open),
+          onTap: () => chooseFolder(context, ref),
+          subtitle: Text(folder ?? 'None'),
+          title: const Text('Podcasts folder'),
+        ),
+      ],
     );
   }
-}
-
-class _Section extends StatelessWidget {
-  const _Section(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(
-      title,
-      style: Theme.of(context).textTheme.titleSmall
-          ?.copyWith(color: Theme.of(context).colorScheme.primary),
-    ),
-  );
 }

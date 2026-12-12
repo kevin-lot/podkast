@@ -12,10 +12,13 @@ import 'package:material_ui/material_ui.dart'
         AppLifecycleState,
         Brightness,
         ColorFiltered,
+        Colors,
+        IconButton,
         Image,
         ListView,
         Material,
         MaterialApp,
+        NavigationBar,
         Offset,
         Scaffold,
         ScrollableState,
@@ -24,6 +27,7 @@ import 'package:material_ui/material_ui.dart'
         SizedBox,
         TextButton,
         TextField,
+        Tooltip,
         Widget;
 import 'package:meteok/main.dart';
 import 'package:meteok/src/keys.dart';
@@ -39,6 +43,8 @@ import 'package:meteok/src/ui/rain_words.dart';
 import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_ui/app_theme.dart';
+import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import 'blank_tiles.dart';
@@ -130,6 +136,36 @@ void main() {
     final timeline = tester.widget<RainTimeline>(find.byType(RainTimeline));
     expect(timeline.steps, hasLength(9));
     expect(find.text(flaggedNote), findsNothing);
+  });
+
+  testWidgets('the design of the two apps: the theme, the bars, the tooltips', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final root = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    for (final (theme, brightness) in [
+      (root.theme!, Brightness.light),
+      (root.darkTheme!, Brightness.dark),
+    ]) {
+      expect(theme, appTheme(brightness: brightness, seed: Colors.blue));
+    }
+    expect(tester.getSize(find.byType(NavigationBar)).height, bottomBarHeight);
+
+    final view = find
+        .ancestor(matching: find.byType(Tooltip), of: find.text('Today'))
+        .last;
+    final center = tester.getCenter(view);
+    await tester.longPress(view);
+    await tester.pumpAndSettle();
+    // The label, then the tooltip above it.
+    final words = find.text('Today');
+    expect(words, findsNWidgets(2));
+    final above = center.dy - tooltips.verticalOffset!;
+    expect(
+      tester.getBottomLeft(words.last).dy,
+      inInclusiveRange(above - 8, above),
+    );
   });
 
   testWidgets('the bar at the bottom: now, today and tomorrow', (tester) async {
@@ -274,10 +310,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // What a screen reader says on the logo.
+    final button = find.descendant(
+      matching: find.byType(IconButton),
+      of: find.byType(AppBar),
+    );
     expect(updating(tester), isFalse);
+    expect(tester.getSemantics(button).value, isEmpty);
     await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(updating(tester), isTrue);
+    expect(tester.getSemantics(button).value, 'Updating');
     second.complete((latitude: 48.86, longitude: 2.35));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);

@@ -143,12 +143,14 @@ class NowPlayingTitles extends ConsumerWidget {
 class PlaybackProgressBar extends ConsumerWidget {
   const PlaybackProgressBar({super.key, this.axis = Axis.horizontal});
 
+  static const thickness = 2.0;
+
   final Axis axis;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bar = LinearProgressIndicator(
-      minHeight: 2,
+      minHeight: thickness,
       value: ref.watch(playedFractionProvider),
     );
     if (axis == Axis.horizontal) return bar;

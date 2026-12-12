@@ -14,6 +14,7 @@ it, and update it with the code.
 ### Decisions
 
 - [0001. One repository for the apps, as a pub workspace](decision/0001-monorepo.md)
+- [0002. One design for the apps](decision/0002-one-design-for-the-apps.md)
 
 ## Podkast
 

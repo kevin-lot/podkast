@@ -6,6 +6,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/home_bar.dart';
+import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../place.dart';
@@ -86,6 +88,24 @@ class RainTimeline extends StatelessWidget {
 
 /// The views, in the order of the bar at the bottom: from now to later.
 enum _View { now, today, tomorrow }
+
+/// A view in the bar at the bottom. [NavigationDestination] puts its tooltip
+/// at its own place: this one is at the place of the theme.
+class _Destination extends StatelessWidget {
+  const _Destination({required this.icon, required this.label});
+
+  final IconData icon;
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    // The label already says it.
+    excludeFromSemantics: true,
+    message: label,
+    child: NavigationDestination(icon: Icon(icon), label: label, tooltip: ''),
+  );
+}
 
 class _Forecast extends StatelessWidget {
   const _Forecast({required this.forecast, required this.now});
@@ -203,24 +223,23 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         (forecast.hasValue || forecast.hasError) &&
         !_pulling;
     return Scaffold(
-      appBar: AppBar(
-        leading: Semantics(
+      appBar: homeBar(
+        context,
+        logo: (size) => Semantics(
           value: updating ? 'Updating' : null,
-          child: IconButton(
-            icon: Turning(turning: updating, child: const AppLogo()),
-            onPressed: _openSettings,
-            // The logo opens the settings, as in Podkast.
-            tooltip: 'Settings',
+          child: Turning(
+            turning: updating,
+            child: AppLogo(size: size),
           ),
         ),
+        onSettings: _openSettings,
         title: const Text('Rain'),
-        titleSpacing: 4,
       ),
       bottomNavigationBar: NavigationBar(
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.schedule), label: 'Now'),
-          NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
-          NavigationDestination(icon: Icon(Icons.event), label: 'Tomorrow'),
+          _Destination(icon: Icons.schedule, label: 'Now'),
+          _Destination(icon: Icons.today, label: 'Today'),
+          _Destination(icon: Icons.event, label: 'Tomorrow'),
         ],
         onDestinationSelected: (index) =>
             setState(() => _view = _View.values[index]),
@@ -237,7 +256,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
             key: ValueKey(_view),
             // Pull-to-refresh needs it scrollable even when it fits.
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const .fromLTRB(24, 16, 24, 24),
+            padding: const .fromLTRB(screenMargin, 16, screenMargin, 24),
             children: [
               // Above the old forecast: the user must know it is not new.
               if (forecast.error case final error?) ...[

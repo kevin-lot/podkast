@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/app_theme.dart';
 
 import 'layout.dart';
 import 'motion.dart';
@@ -6,15 +7,6 @@ import 'motion.dart';
 /// The curve of the barrier of a route ([ModalRoute.barrierCurve]), for the
 /// previews of the sheets.
 const sheetBarrierCurve = Curves.ease;
-
-/// The frame of the sheets, from the bottom and from the left: the corners
-/// and the handle. Their colours come from the colour scheme.
-const sheetTheme = BottomSheetThemeData(
-  dragHandleSize: Size(32, 4),
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-  ),
-);
 
 /// Closes the sheet or the slide-in page of [context] and all routes above
 /// it: "Up next", a menu, a dialog.

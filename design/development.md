@@ -111,6 +111,7 @@ A package of `packages/` keeps the code that two apps use
 ([decision 0001](decision/0001-monorepo.md)). An app adds it as a path
 dependency.
 
-- `shared_ui`: the widgets of the two apps. `SpinningRefresh` (pull to
-  refresh with the logo of the app, that turns) and the system setting
-  that removes the animations (`motion.dart`).
+- `shared_ui`: the design of the two apps, the same in each
+  ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
+  the sizes, the bar at the top, the settings, the pull to refresh, and
+  the system setting that removes the animations (`motion.dart`).
