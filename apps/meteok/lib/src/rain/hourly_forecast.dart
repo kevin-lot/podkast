@@ -38,26 +38,6 @@ class DayForecast {
 
   /// The temperature at a time, in °C.
   final Map<DateTime, double> temperatures;
-
-  /// The rain still to come at [now]: one step for all the hours that touch,
-  /// with their strongest level.
-  List<RainStep> rainAfter(DateTime now) {
-    final rain = <RainStep>[];
-    for (final step in steps) {
-      if (!step.level.isWet || !step.end.isAfter(now)) continue;
-      final last = rain.lastOrNull;
-      if (last == null || last.end.isBefore(step.start)) {
-        rain.add(step);
-        continue;
-      }
-      rain.last = RainStep(
-        end: step.end,
-        level: last.level.stronger(step.level),
-        start: last.start,
-      );
-    }
-    return rain;
-  }
 }
 
 /// The forecast of Météo-France for the next days at [place].

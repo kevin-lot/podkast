@@ -46,39 +46,6 @@ class Headline extends StatelessWidget {
   }
 }
 
-/// A line under the headline, with the icon of [level].
-class LevelLine extends StatelessWidget {
-  const LevelLine({super.key, required this.level, required this.text});
-
-  final RainLevel level;
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .only(top: 8),
-    child: Row(
-      children: [
-        // Under the icon of the headline. Three drops must fit.
-        SizedBox(
-          width: 44,
-          child: Align(
-            alignment: .centerLeft,
-            child: LevelIcon(level: level),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            text,
-            style: TextTheme.of(context).bodyLarge
-                ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 /// The name of the place, and the time of its forecast.
 class PlaceLine extends StatelessWidget {
   const PlaceLine({super.key, required this.place, required this.updated});
@@ -166,4 +133,51 @@ class RainLegend extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One line under the headline for each rain: its level and its hours.
+class RainPeriods extends StatelessWidget {
+  const RainPeriods({super.key, required this.rain});
+
+  final List<RainStep> rain;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final step in rain)
+        _LevelLine(level: step.level, text: rainPeriod(step)),
+    ],
+  );
+}
+
+class _LevelLine extends StatelessWidget {
+  const _LevelLine({required this.level, required this.text});
+
+  final RainLevel level;
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const .only(top: 8),
+    child: Row(
+      children: [
+        // Under the icon of the headline. Three drops must fit.
+        SizedBox(
+          width: 44,
+          child: Align(
+            alignment: .centerLeft,
+            child: LevelIcon(level: level),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            text,
+            style: TextTheme.of(context).bodyLarge
+                ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
+          ),
+        ),
+      ],
+    ),
+  );
 }

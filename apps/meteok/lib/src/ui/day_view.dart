@@ -96,7 +96,7 @@ class DayView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rain = day.rainAfter(now);
+    final rain = day.steps.rainAfter(now);
     final level = rain.fold(
       RainLevel.dry,
       (level, step) => level.stronger(step.level),
@@ -119,8 +119,7 @@ class DayView extends StatelessWidget {
           level: level,
           text: dayHeadline(day, name, now),
         ),
-        for (final step in rain)
-          LevelLine(level: step.level, text: rainPeriod(step)),
+        RainPeriods(rain: rain),
         const SizedBox(height: 32),
         DayTimeline(day: day, now: now),
         const SizedBox(height: 16),

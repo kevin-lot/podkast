@@ -9,30 +9,22 @@ import '../forecasts.dart';
 void main() {
   final now = firstStep.add(const Duration(minutes: 2));
 
-  test('rain soon: in how many minutes, how strong, how long', () {
+  test('rain soon: in how many minutes', () {
     final summary = RainSoon(
       level: RainLevel.moderate,
       starts: stepStart(2),
       stops: stepStart(6),
     );
     expect(headline(summary, now), 'Rain in 8 min');
-    expect(detail(summary), 'Moderate rain for 20 min, then dry');
   });
 
-  test('rain soon until the end of the hour', () {
-    final summary = RainSoon(level: RainLevel.light, starts: stepStart(2));
-    expect(detail(summary), 'Light rain until the end of the hour');
-  });
-
-  test('rain now: when it stops, and when it comes again', () {
+  test('rain now: when it stops', () {
     final summary = RainNow(
-      again: stepStart(7),
       level: RainLevel.heavy,
       stops: stepStart(3),
       until: stepStart(9),
     );
     expect(headline(summary, now), 'Rain stops in 13 min');
-    expect(detail(summary), 'Heavy rain now, again at ${clock(stepStart(7))}');
   });
 
   test('rain now to the end of the forecast: until its end, not "an hour"', () {
@@ -43,7 +35,6 @@ void main() {
       headlineTimeWords(summary, stepStart(9)),
       'until ${clock(stepStart(9))}',
     );
-    expect(detail(summary), 'Light rain now');
   });
 
   test('no rain: for how long, and the time beside', () {
@@ -54,7 +45,6 @@ void main() {
       headlineTimeWords(summary, stepStart(9)),
       'until ${clock(stepStart(9))}',
     );
-    expect(detail(summary), isNull);
   });
 
   test('the time beside the headline: when the rain starts or stops', () {

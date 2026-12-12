@@ -59,7 +59,7 @@ void main() {
     final day = parseHours(
       hoursJson([1, 0, 1, 3, 1, 0, 8], start: DateTime(2026, 12, 10, 10)),
     ).day(today);
-    final rain = day.rainAfter(DateTime(2026, 12, 10, 11));
+    final rain = day.steps.rainAfter(DateTime(2026, 12, 10, 11));
     // The rain of 10:00 is over.
     expect(rain.map((r) => (r.start.toLocal().hour, r.end.toLocal().hour)), [
       (12, 15),

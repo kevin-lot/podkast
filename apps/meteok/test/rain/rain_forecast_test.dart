@@ -39,7 +39,7 @@ void main() {
     expect(summary, isA<RainSoon>().having((s) => s.stops, 'stops', isNull));
   });
 
-  test('rain now: when it stops, and when it comes again', () {
+  test('rain now: when it stops', () {
     final summary = forecast([
       _moderate, _light, _dry, _dry, _dry, _dry, _heavy, _dry, _dry, //
     ]).summary(now);
@@ -47,8 +47,7 @@ void main() {
       summary,
       isA<RainNow>()
           .having((s) => s.level, 'level', _moderate)
-          .having((s) => s.stops, 'stops', stepStart(2))
-          .having((s) => s.again, 'again', stepStart(6)),
+          .having((s) => s.stops, 'stops', stepStart(2)),
     );
   });
 
@@ -58,7 +57,6 @@ void main() {
       summary,
       isA<RainNow>()
           .having((s) => s.stops, 'stops', isNull)
-          .having((s) => s.again, 'again', isNull)
           .having((s) => s.until, 'until', stepStart(9)),
     );
   });

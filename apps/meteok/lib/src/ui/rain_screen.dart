@@ -99,7 +99,6 @@ class _Forecast extends StatelessWidget {
     final summary = forecast.summary(now);
     final level = summaryLevel(summary);
     final time = headlineTime(summary);
-    final more = detail(summary);
     return Column(
       crossAxisAlignment: .start,
       children: [
@@ -117,7 +116,7 @@ class _Forecast extends StatelessWidget {
           level: level,
           text: headline(summary, now),
         ),
-        if (more != null) LevelLine(level: level, text: more),
+        RainPeriods(rain: forecast.steps.rainAfter(now)),
         const SizedBox(height: 32),
         RainTimeline(now: now, steps: forecast.steps),
         const SizedBox(height: 16),

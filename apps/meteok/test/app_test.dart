@@ -117,7 +117,12 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    expect(find.text('Moderate rain for 15 min, then dry'), findsOneWidget);
+    expect(
+      find.text(
+        '${clock(stepStart(2))} to ${clock(stepStart(5))}, moderate rain',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Paris 4e'), findsOneWidget);
     final timeline = tester.widget<RainTimeline>(find.byType(RainTimeline));
     expect(timeline.steps, hasLength(9));
@@ -199,6 +204,16 @@ void main() {
     await tester.tap(find.text('Now'));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
+  });
+
+  testWidgets('two showers in the hour: a line for each one', (tester) async {
+    await tester.pumpWidget(app(levels: const [4, 2, 1, 1, 1, 1, 2, 1, 1]));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain stops in 8 min'), findsOneWidget);
+    String period(int start, int end) =>
+        '${clock(stepStart(start))} to ${clock(stepStart(end))}';
+    expect(find.text('${period(0, 2)}, heavy rain'), findsOneWidget);
+    expect(find.text('${period(6, 7)}, light rain'), findsOneWidget);
   });
 
   testWidgets('a place flagged by Météo-France: the forecast and a note', (
@@ -391,7 +406,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No rain for 58 min'), findsOneWidget);
     // No line under it: the headline tells all.
-    expect(find.textContaining('Dry to'), findsNothing);
+    expect(find.textContaining(RegExp(r'\d to \d')), findsNothing);
     expect(find.byType(LevelIcon), findsNWidgets(RainLevel.values.length));
     expect(
       find.bySemanticsLabel(
@@ -620,7 +635,10 @@ void main() {
   ) async {
     await tester.pumpWidget(app(levels: List.filled(9, 4)));
     await tester.pumpAndSettle();
-    expect(find.text('Heavy rain now'), findsOneWidget);
+    expect(
+      find.text('${clock(stepStart(0))} to ${clock(stepStart(9))}, heavy rain'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

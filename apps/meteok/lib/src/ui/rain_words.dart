@@ -1,4 +1,4 @@
-/// The words of the rain screen: the main sentence and the one under it.
+/// The words of the rain screen: the main sentence and the lines under it.
 library;
 
 import '../place.dart';
@@ -19,7 +19,7 @@ String clock(DateTime time) {
 /// The sentence of a day that the user reads first.
 String dayHeadline(DayForecast day, DayName name, DateTime now) {
   if (day.steps.isEmpty) return 'No forecast yet';
-  final wet = day.rainAfter(now).isNotEmpty;
+  final wet = day.steps.rainAfter(now).isNotEmpty;
   return switch (name) {
     DayName.today => wet ? 'Rain today' : 'No rain until midnight',
     DayName.tomorrow => wet ? 'Rain tomorrow' : 'No rain tomorrow',
@@ -28,21 +28,6 @@ String dayHeadline(DayForecast day, DayName name, DateTime now) {
 
 /// A temperature in °C, as "9°".
 String degrees(double value) => '${value.round()}°';
-
-/// The line under the headline: how strong and how long. None when it is
-/// dry: the headline tells all.
-String? detail(RainSummary summary) => switch (summary) {
-  ForecastEnded() => 'The forecast is too old',
-  NoRain() => null,
-  RainNow(:final level, again: final again?) =>
-    '${levelName(level)} rain now, again at ${clock(again)}',
-  RainNow(:final level) => '${levelName(level)} rain now',
-  RainSoon(:final level, :final starts, stops: final stops?) =>
-    '${levelName(level)} rain for ${_minutes(stops.difference(starts))}, '
-        'then dry',
-  RainSoon(:final level) =>
-    '${levelName(level)} rain until the end of the hour',
-};
 
 /// The sentence that the user reads first: when the rain starts or stops.
 /// [headlineTime] gives the time of this change.
@@ -92,7 +77,7 @@ String problem(Object error) => switch (error) {
   _ => "Can't get the forecast. Check the connection, then try again.",
 };
 
-/// The rain of one part of a day, as "11:00 to 14:00, light rain".
+/// One rain with its hours, as "11:00 to 14:00, light rain".
 String rainPeriod(RainStep rain) =>
     '${clock(rain.start)} to ${clock(rain.end)}, '
     '${levelName(rain.level).toLowerCase()} rain';

@@ -52,25 +52,26 @@ is. The bar at the bottom shows the other views
 - Under the app bar: the name of the place and the time of the forecast.
 - The headline tells the next change, from the steps still to come:
 
-  | Rain | Icon | Headline | Time beside | Line under it |
-  |---|---|---|---|---|
-  | None in the hour | Cloud | No rain for 58 min | 15:30 | None |
-  | Later | Umbrella | Rain in 8 min | 14:40 | Moderate rain for 20 min, then dry |
-  | Later, to the end | Umbrella | Rain in 8 min | 14:40 | Light rain until the end of the hour |
-  | Now | Drop | Rain stops in 13 min | 14:45 | Heavy rain now, again at 15:10 |
-  | Now, to the end | Drop | Rain for 58 min | 15:30 | Light rain now |
+  | Rain | Icon | Headline | Time beside |
+  |---|---|---|---|
+  | None in the hour | Cloud | No rain for 58 min | 15:30 |
+  | Later | Umbrella | Rain in 8 min | 14:40 |
+  | Now | Drop | Rain stops in 13 min | 14:45 |
+  | Now, to the end | Drop | Rain for 58 min | 15:30 |
 
   - The headline gives the minutes. The time of the same change shows
     beside it, with a clock. A screen reader says "until 15:30" or "at
     14:40".
-  - With no rain in the hour, there is no line under the headline: the
-    headline tells all.
-  - The line under the headline starts with the icon of the level: 1, 2 or
-    3 drops for light, moderate or heavy rain. The legend of the graph uses
-    the same icons, and a cloud when dry.
-  - The level of rain to come is its strongest level.
   - A wait of less than 1 minute shows "1 min".
-- Under the headline: a graph with one bar for each step.
+- Under the headline: one line for each rain still to come, with its hours
+  and its strongest level, for example "14:40 to 15:00, moderate rain". The
+  views of a day show the same lines.
+  - The steps of rain that touch are one rain.
+  - A line starts with the icon of the level: 1, 2 or 3 drops for light,
+    moderate or heavy rain. The legend of the graph uses the same icons,
+    and a cloud when dry.
+  - With no rain in the hour, there is no line: the headline tells all.
+- Under these lines: a graph with one bar for each step.
   - The width of a bar is the length of its step.
   - The height and the color of a bar are the level. A dry step is a thin
     line.
@@ -93,8 +94,8 @@ The screen tells what happened, then what to do.
 
 ## Examples
 - Good: at 14:32, the steps are dry, then moderate from 14:40 to 15:00.
-  The headline is "Rain in 8 min", and the line under it is "Moderate rain
-  for 20 min, then dry".
+  The headline is "Rain in 8 min", and the line under it is "14:40 to
+  15:00, moderate rain".
 - Good: at 14:32, all the steps are dry to 15:30. The headline is "No rain
   for 58 min", with 15:30 beside it.
 - Good: the step of 14:30 was heavy, and it is 14:36. The step ended, so
