@@ -4,6 +4,7 @@ import 'package:shared_ui/app_theme.dart';
 
 import 'src/keys.dart';
 import 'src/providers.dart';
+import 'src/ui/app_logo.dart';
 import 'src/ui/rain_screen.dart';
 
 Future<void> main() async {
@@ -21,7 +22,7 @@ Future<void> main() async {
 }
 
 ThemeData _theme(Brightness brightness) =>
-    appTheme(brightness: brightness, seed: Colors.blue);
+    appTheme(brightness: brightness, seed: AppLogo.color);
 
 /// The app: one screen, the rain of the next hour where the phone is.
 class MeteokApp extends StatelessWidget {

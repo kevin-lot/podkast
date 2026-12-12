@@ -1,22 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <g transform="translate(512 512) scale(0.6) translate(-527 -518)">
-  <!-- K: the microphone is the stem; the two arms leave from its cradle. -->
-  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Mic stand: pole and base -->
-    <path d="M370 590 V786" stroke-width="72"/>
-    <path d="M286 800 H454" stroke-width="60"/>
-    <!-- Mic cradle (U around the capsule) -->
-    <path d="M262 430 A108 108 0 0 0 478 430" stroke-width="44"/>
-    <!-- K arms -->
-    <path d="M478 512 L726 262" stroke-width="76"/>
-    <path d="M478 512 L736 786" stroke-width="76"/>
-  </g>
-  <!-- Mic capsule with grille lines -->
-  <rect x="306" y="206" width="128" height="300" rx="64" fill="#FFFFFF"/>
-  <g stroke="#5E35B1" stroke-width="14" stroke-linecap="round">
-    <path d="M338 292 H402"/>
-    <path d="M338 342 H402"/>
-    <path d="M338 392 H402"/>
-  </g>
+  <defs>
+    <path id="k" d="M-33 -50 V50 M-33 8 L33 -50 M-8 -10 L33 50" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="25"/>
+  </defs>
+  <!-- A microphone made of K: the capsule, the cradle, the pole and the base. -->
+  <g transform="translate(512 512) scale(0.649) translate(-512 -548)">
+  <use href="#k" transform="translate(396 191) rotate(-13) scale(0.39)"/>
+  <use href="#k" transform="translate(449 163) rotate(-11) scale(0.71)"/>
+  <use href="#k" transform="translate(546 166) rotate(13) scale(0.96)"/>
+  <use href="#k" transform="translate(528 256) rotate(-7) scale(0.51)"/>
+  <use href="#k" transform="translate(617 231) rotate(4) scale(0.70)"/>
+  <use href="#k" transform="translate(409 273) rotate(11) scale(0.71)"/>
+  <use href="#k" transform="translate(633 308) rotate(-3) scale(0.39)"/>
+  <use href="#k" transform="translate(392 355) rotate(8) scale(0.52)"/>
+  <use href="#k" transform="translate(509 369) rotate(14) scale(1.69)"/>
+  <use href="#k" transform="translate(227 413) rotate(-10) scale(0.54)"/>
+  <use href="#k" transform="translate(388 431) rotate(12) scale(0.40)"/>
+  <use href="#k" transform="translate(608 404) rotate(-8) scale(0.96)"/>
+  <use href="#k" transform="translate(796 417) rotate(-6) scale(0.52)"/>
+  <use href="#k" transform="translate(245 510) rotate(8) scale(0.83)"/>
+  <use href="#k" transform="translate(409 490) rotate(-10) scale(0.40)"/>
+  <use href="#k" transform="translate(605 500) rotate(-2) scale(0.40)"/>
+  <use href="#k" transform="translate(781 505) rotate(8) scale(0.76)"/>
+  <use href="#k" transform="translate(478 514) rotate(-1) scale(0.71)"/>
+  <use href="#k" transform="translate(551 527) rotate(9) scale(0.51)"/>
+  <use href="#k" transform="translate(296 596) rotate(-6) scale(0.45)"/>
+  <use href="#k" transform="translate(739 586) rotate(-10) scale(0.43)"/>
+  <use href="#k" transform="translate(357 645) rotate(11) scale(0.79)"/>
+  <use href="#k" transform="translate(437 679) rotate(-10) scale(0.44)"/>
+  <use href="#k" transform="translate(515 689) rotate(8) scale(0.62)"/>
+  <use href="#k" transform="translate(593 678) rotate(-6) scale(0.44)"/>
+  <use href="#k" transform="translate(672 642) rotate(11) scale(0.80)"/>
+  <use href="#k" transform="translate(512 777) rotate(6) scale(0.60)"/>
+  <use href="#k" transform="translate(289 886) rotate(-8) scale(0.61)"/>
+  <use href="#k" transform="translate(379 882) rotate(7) scale(1.00)"/>
+  <use href="#k" transform="translate(465 885) rotate(-5) scale(0.66)"/>
+  <use href="#k" transform="translate(545 884) rotate(9) scale(0.75)"/>
+  <use href="#k" transform="translate(645 882) rotate(-8) scale(1.03)"/>
+  <use href="#k" transform="translate(733 886) rotate(7) scale(0.60)"/>
   </g>
 </svg>
