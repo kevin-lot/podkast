@@ -7,7 +7,8 @@ import 'package:material_ui/material_ui.dart';
 /// player of Podkast, the views of Meteok.
 const bottomBarHeight = 82.0;
 
-/// Between the edge of the screen and its content.
+/// Between the edge of the screen and its content: the one of a [ListTile],
+/// so the texts line up.
 const screenMargin = 16.0;
 
 /// Clearly landscape: a phone on its side is about 2.2; a nearly square

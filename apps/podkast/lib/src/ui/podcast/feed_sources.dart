@@ -2,6 +2,7 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../../data/audio_source.dart';
 import '../../models/episode.dart';
@@ -43,7 +44,7 @@ class FeedSources extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
       child: Column(
         crossAxisAlignment: .start,
         children: [
