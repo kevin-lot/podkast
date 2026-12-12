@@ -11,7 +11,7 @@ import 'package:geolocator/geolocator.dart';
 const bordeaux = (latitude: 44.8378, longitude: -0.5792);
 
 /// The oldest position that Android can give at once. The default of 5 seconds
-/// is too short: while the phone does not move, Android finds no new position.
+/// is too short: a phone that does not move may find no new position.
 const placeMaxAge = Duration(minutes: 2);
 
 /// The longest wait for a position.

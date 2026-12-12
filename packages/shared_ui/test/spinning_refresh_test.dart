@@ -259,6 +259,79 @@ void main() {
     expect(shownMark, findsNothing);
   });
 
+  testWidgets(
+    'a refresh that ends during a pull gives the mark to the finger',
+    (tester) async {
+      await pumpList(tester, refreshing: true);
+      await tester.pump(const Duration(milliseconds: 400));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Item 5')),
+      );
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(const Offset(0, 20));
+        await tester.pump();
+      }
+      await pumpList(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      final pulled = tester.getCenter(shownMark).dy;
+      await finger.moveBy(const Offset(0, 10));
+      await tester.pump();
+      expect(tester.getCenter(shownMark).dy, greaterThan(pulled));
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump();
+      expect(tester.getCenter(shownMark).dy, moreOrLessEquals(pulled));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(shownMark, findsNothing);
+    },
+  );
+
+  testWidgets('a refresh that ends during a scroll: the mark fades in place', (
+    tester,
+  ) async {
+    await pumpList(tester, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 400));
+    final rest = tester.getCenter(shownMark).dy;
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Item 5')),
+    );
+    for (var i = 0; i < 4; i++) {
+      await finger.moveBy(const Offset(0, -20));
+      await tester.pump();
+    }
+    await pumpList(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getCenter(shownMark).dy, moreOrLessEquals(rest));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(shownMark, findsNothing);
+    await finger.up();
+  });
+
+  testWidgets('the mark goes back up with the finger', (tester) async {
+    await pumpList(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Item 5')),
+    );
+    for (var i = 0; i < 9; i++) {
+      await finger.moveBy(const Offset(0, 20));
+      await tester.pump();
+    }
+    var last = tester.getCenter(shownMark).dy;
+    // No more armed on the way: the mark does not jump.
+    for (var i = 0; i < 6; i++) {
+      await finger.moveBy(const Offset(0, -20));
+      await tester.pump();
+      final y = tester.getCenter(shownMark).dy;
+      expect(last - y, inInclusiveRange(-0.01, 13));
+      last = y;
+    }
+    expect(last, lessThan(SpinningRefresh.restsAt));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(shownMark, findsNothing);
+  });
+
   testWidgets('without animations, a refresh with no pull shows a still mark', (
     tester,
   ) async {

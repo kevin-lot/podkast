@@ -60,7 +60,8 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     vsync: this,
   );
 
-  /// How far the list is pulled past its top, in logical pixels.
+  /// How far the finger pulled, in logical pixels. Negative when the list
+  /// goes down more than it was pulled.
   var _pull = 0.0;
 
   /// [SpinningRefresh.refreshing], as the mark follows it.
@@ -83,14 +84,15 @@ class _SpinningRefreshState extends State<SpinningRefresh>
 
   /// 0 above the list, 1 at its place. A cancelled pull fades where the finger
   /// left it: above the list for a scroll down from the top.
-  double get _reach => _pulling || _status == RefreshIndicatorStatus.canceled
+  double get _reach =>
+      !_refreshing && (_pulling || _status == RefreshIndicatorStatus.canceled)
       ? (_pull / SpinningRefresh.pullFor).clamp(0.0, 1.0)
       : _drop.value;
 
   @override
   Widget build(BuildContext context) {
     final shown = _pulling || _busy;
-    final pulled = _pull / SpinningRefresh.pullFor;
+    final pulled = math.max(0, _pull) / SpinningRefresh.pullFor;
     final reduced = animationsOff(context);
     return Stack(
       children: [
@@ -193,15 +195,15 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     _refreshing = widget.refreshing;
     final reduced = animationsOff(context);
     if (_refreshing) {
-      // The refresh takes the mark from the finger, where it is.
-      if (_pulling || _status == RefreshIndicatorStatus.canceled) {
-        _status = null;
-      }
+      // A cancelled pull is over: the refresh has the mark now.
+      if (_status == RefreshIndicatorStatus.canceled) _status = null;
       _showing = true;
       _drop.value = reduced ? 1 : from;
       if (!reduced) _drop.forward();
     }
     if (!_refreshing && reduced) _showing = false;
+    // The finger only scrolls the list: the mark fades at its place.
+    if (!_refreshing && _pulling && _pull <= 0) _status = null;
     _turn();
   }
 
@@ -221,13 +223,14 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     final more = switch (notification) {
       // Clamping (Android): the list stays, the finger goes on.
       OverscrollNotification(:final overscroll) => -overscroll,
-      // Bouncing: the list itself goes past its top.
-      ScrollUpdateNotification(:final scrollDelta?)
-          when notification.metrics.extentBefore == 0 =>
-        -scrollDelta,
+      // Bouncing, or the finger goes back: the list itself moves.
+      ScrollUpdateNotification(:final scrollDelta?) => -scrollDelta,
       _ => 0.0,
     };
-    if (more != 0) setState(() => _pull = math.max(0, _pull + more));
+    final before = _pull;
+    _pull += more;
+    // A scroll down from the top moves no mark: no build for it.
+    if (more != 0 && math.max(before, _pull) > 0) setState(() {});
     return false;
   }
 
@@ -238,14 +241,17 @@ class _SpinningRefreshState extends State<SpinningRefresh>
       RefreshIndicatorStatus.snap || RefreshIndicatorStatus.refresh => true,
       _ => false,
     };
-    if (status == RefreshIndicatorStatus.drag) _pull = 0;
-    // The mark is already there: the finger does not take it.
-    if (_refreshing && !busy) {
-      setState(() => _status = null);
-      return;
-    }
-    setState(() => _status = _goneAtOnce(status) ? null : status);
-    if (status == RefreshIndicatorStatus.drag) _spin.value = 0;
+    // From armed, the finger only goes back: the same pull goes on.
+    final starts =
+        status == RefreshIndicatorStatus.drag &&
+        _status != RefreshIndicatorStatus.armed;
+    if (starts) _pull = 0;
+    if (starts && !_refreshing) _spin.value = 0;
+    // While it refreshes, the end of a pull does not take the mark away.
+    final over =
+        _goneAtOnce(status) ||
+        _refreshing && status == RefreshIndicatorStatus.canceled;
+    setState(() => _status = over ? null : status);
     if (busy) _drop.value = 1;
     _turn();
   }

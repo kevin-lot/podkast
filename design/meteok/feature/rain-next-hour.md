@@ -30,7 +30,8 @@ is. The bar at the bottom shows the other views
   here". The meaning of the flag is not documented.
 - On Linux (tests only), the place is always the middle of Bordeaux.
 - A position must come in 20 seconds. Android can give at once a position of
-  the last 2 minutes: while the phone does not move, it finds no new one.
+  the last 2 minutes: while the phone does not move, it may find no new
+  one.
 - The app reads the place and the forecast again:
   - each 5 minutes while the app is in front, never in the background;
   - when the app comes back from the background. A dialog of Android, as

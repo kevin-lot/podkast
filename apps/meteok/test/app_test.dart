@@ -290,6 +290,32 @@ void main() {
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 
+  testWidgets('the reading of each 5 minutes: the loader, over the forecast', (
+    tester,
+  ) async {
+    var calls = 0;
+    final second = Completer<Place>();
+    await tester.pumpWidget(
+      app(
+        place: () {
+          calls++;
+          return calls == 1
+              ? Future.value((latitude: 48.86, longitude: 2.35))
+              : second.future;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(loader, findsNothing);
+    await tester.pump(refreshPeriod);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(loader, findsOneWidget);
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+    second.complete((latitude: 48.86, longitude: 2.35));
+    await tester.pumpAndSettle();
+    expect(loader, findsNothing);
+  });
+
   testWidgets('try again after a problem: the wait shows', (tester) async {
     var calls = 0;
     final second = Completer<Place>();
