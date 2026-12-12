@@ -34,6 +34,9 @@ The design of the repository and of each app, with their decisions:
   and release only when the user asks.
 - Code for two apps goes in a package of `packages/` only when the second
   app needs it ([decision 0001](design/decision/0001-monorepo.md)).
+- The apps have one design: the same tooltips, bars, margins and settings.
+  Their values are in `packages/shared_ui`, not in an app
+  ([decision 0002](design/decision/0002-one-design-for-the-apps.md)).
 
 ## Memory
 

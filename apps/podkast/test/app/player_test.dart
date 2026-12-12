@@ -14,6 +14,7 @@ import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/podcast/podcast_screen.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -903,8 +904,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(tester.getSize(find.byType(MiniPlayer)), onPodcastScreen);
-    // Taller than the old 68 px bar (44 px artwork).
-    expect(onPodcastScreen.height, greaterThanOrEqualTo(80));
+    // As the bar at the bottom of the other app.
+    expect(onPodcastScreen.height, bottomBarHeight);
   });
 
   testWidgets('sleep timer from the full player', (tester) async {

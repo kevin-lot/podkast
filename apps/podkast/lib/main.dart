@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_ui/app_theme.dart';
 
 import 'src/cast/cast_sync.dart';
 import 'src/cast/google_caster.dart';
@@ -39,13 +40,7 @@ import 'src/playback/queue_store.dart';
 import 'src/providers/provider_scope.dart';
 import 'src/providers/services.dart';
 import 'src/ratings/apple_ratings.dart';
-import 'src/ui/common.dart';
-import 'src/ui/motion.dart';
 import 'src/ui/root_screen.dart';
-
-/// Above the finger: below, the thumb hides them. Below only when there is
-/// no room above, for example in the top bar.
-const tooltips = TooltipThemeData(preferBelow: false, verticalOffset: 32);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -173,12 +168,8 @@ Future<void> main() async {
   );
 }
 
-ThemeData _theme(Brightness brightness) => ThemeData(
-  bottomSheetTheme: sheetTheme,
-  colorScheme: .fromSeed(brightness: brightness, seedColor: Colors.deepPurple),
-  pageTransitionsTheme: pageTransitions,
-  tooltipTheme: tooltips,
-);
+ThemeData _theme(Brightness brightness) =>
+    appTheme(brightness: brightness, seed: Colors.deepPurple);
 
 /// Takes the files deleted from the podcasts folder out of the queue.
 Future<void> _unqueue(Playback playback, Set<Uri> audioUrls) async {
