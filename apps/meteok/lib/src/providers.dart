@@ -7,11 +7,18 @@ import 'package:http/http.dart' as http;
 
 import 'keys.dart';
 import 'place.dart';
+import 'rain/hourly_forecast.dart';
 import 'rain/meteo_france_client.dart';
 import 'rain/rain_forecast.dart';
 
 /// The time now. Tests give a fixed time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// The forecast of today and tomorrow.
+final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
+  final client = ref.watch(meteoFranceProvider);
+  return client.hours(await ref.watch(placeProvider.future));
+});
 
 final httpClientProvider = Provider<http.Client>((ref) {
   final client = http.Client();
@@ -22,6 +29,13 @@ final httpClientProvider = Provider<http.Client>((ref) {
 /// The keys of Météo-France, read from the device before the start.
 final keysProvider = Provider<MeteoFranceKeys>(
   (ref) => throw UnimplementedError('Given by main, after the keys are read'),
+);
+
+final meteoFranceProvider = Provider<MeteoFranceClient>(
+  (ref) => MeteoFranceClient(
+    ref.watch(httpClientProvider),
+    token: ref.watch(meteoFranceTokenProvider),
+  ),
 );
 
 /// The token of the rain API. Tests give a fake one.
@@ -41,13 +55,10 @@ final portalKeyProvider = Provider<String>(
   (ref) => _key(ref, MeteoFranceKey.portal),
 );
 
+/// The rain of the next hour.
 final rainProvider = FutureProvider<RainForecast>((ref) async {
-  final token = ref.watch(meteoFranceTokenProvider);
-  final place = await ref.watch(placeProvider.future);
-  return MeteoFranceClient(
-    ref.watch(httpClientProvider),
-    token: token,
-  ).rain(place);
+  final client = ref.watch(meteoFranceProvider);
+  return client.rain(await ref.watch(placeProvider.future));
 });
 
 /// No retry: the user starts it, and a retry of the location permission

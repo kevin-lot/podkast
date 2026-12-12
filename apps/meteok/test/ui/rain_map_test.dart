@@ -9,15 +9,6 @@ import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/ui/rain_map.dart';
 
 void main() {
-  test('a new key or a new reading is a new image: it loads again', () {
-    final address = Uri.parse('https://example.com/GetMap?time=1');
-    final image = RainImage(address, 'a-key', 1);
-    expect(RainImage(address, 'a-key', 1), image);
-    expect(RainImage(address, 'a-key', 1).hashCode, image.hashCode);
-    expect(RainImage(address, 'new-key', 1), isNot(image));
-    expect(RainImage(address, 'a-key', 2), isNot(image));
-  });
-
   test('a map that goes does not stop the tiles of the next one', () async {
     final container = ProviderContainer.test(
       overrides: [

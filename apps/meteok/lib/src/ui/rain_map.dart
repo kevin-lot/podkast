@@ -3,8 +3,8 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/retry.dart';
@@ -15,9 +15,21 @@ import 'package:shared_ui/motion.dart';
 import '../place.dart';
 import '../providers.dart';
 import '../rain/arome_pi.dart';
-import '../rain/meteo_france_client.dart';
 import 'rain_words.dart';
 import 'settings_screen.dart';
+
+/// The tiles of Plan IGN, for the whole of France, with no key.
+const _planIgn =
+    'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0'
+    '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png'
+    '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+
+final aromePiProvider = Provider<AromePiClient>(
+  (ref) => AromePiClient(
+    ref.watch(httpClientProvider),
+    key: ref.watch(portalKeyProvider),
+  ),
+);
 
 /// The tiles of the map, with the client of the app: a map that goes closes
 /// a client of its own, and the next map has no tiles.
@@ -30,116 +42,46 @@ final mapTilesProvider = Provider<TileProvider>(
 /// Météo-France refuses the key of the portal: the map can show no rain.
 /// False while it is not known, for example with no connection.
 final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
-  final key = ref.watch(portalKeyProvider);
-  if (key.isEmpty) return false;
-  final now = ref.watch(clockProvider)();
-  // The smallest image: only the answer of Météo-France is necessary.
-  final response = await ref
-      .watch(httpClientProvider)
-      .get(
-        aromePiImage(
-          height: 1,
-          north: const LatLng(46.1, 2.1),
-          south: const LatLng(46, 2),
-          time: aromePiSteps(now).first,
-          width: 1,
-        ),
-        headers: {aromePiKeyHeader: key},
-      )
-      .timeout(meteoFranceTimeout);
-  return response.statusCode == 401 || response.statusCode == 403;
+  if (ref.watch(portalKeyProvider).isEmpty) return false;
+  return ref.watch(aromePiProvider).refusesKey(ref.watch(clockProvider)());
 });
 
-/// The image of the rain at an address, with the key of the portal in its
-/// header. Tests give a blank image: no network.
-final rainImageProvider = Provider<RainImageOf>((ref) => RainImage.new);
+/// The image of the rain at an address. While it loads again, and after an
+/// error, its last image stays.
+final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>((
+  ref,
+  address,
+) {
+  // To the next reading: a map that comes back, after a scroll or another
+  // view, does not load it again.
+  ref.keepAlive();
+  return ref.watch(aromePiProvider).image(address);
+});
 
-/// The theme of the map in dark mode: the light tiles of OpenStreetMap,
-/// as dark grays.
-final _darkTiles = _grays(-0.4, 90);
-
-/// The theme of the map in light mode: pale grays, so the rain shows.
-final _lightTiles = _grays(0.5, 120);
-
-/// The image of the rain at an address, with a key, for one reading of the
-/// forecast.
-typedef RainImageOf = ImageProvider Function(
-  Uri address,
-  String key,
-  Object reading,
-);
-
-/// Only grays: [scale] times the light of a pixel, plus [lift].
-ColorFilter _grays(double scale, double lift) {
-  final row = [0.2126 * scale, 0.7152 * scale, 0.0722 * scale, 0.0, lift];
-  return ColorFilter.matrix([...row, ...row, ...row, 0, 0, 0, 1, 0]);
-}
+/// The rain at one time.
+typedef RainFrame = ({Uint8List image, DateTime time});
 
 double _rounded(double degrees) => (degrees * 100).round() / 100;
 
-/// The rain of [steps] on the map, one step after the other, in a loop.
-/// Without animations, the step of now only.
-class RainFrames extends ConsumerStatefulWidget {
-  const RainFrames({
-    super.key,
-    required this.portalKey,
-    required this.reading,
-    required this.steps,
-  });
+/// The rain of [frames] on the map, one after the other, in a loop. Without
+/// animations, the first one only.
+class RainFrames extends StatefulWidget {
+  const RainFrames({super.key, required this.frames});
 
-  /// The time of one step on the screen.
+  /// The time of one frame on the screen.
   static const stepTime = Duration(seconds: 1);
 
-  final String portalKey;
-
-  /// The reading of the forecast: a new one loads the images again.
-  final Object reading;
-
-  final List<DateTime> steps;
+  /// At least one.
+  final List<RainFrame> frames;
 
   @override
-  ConsumerState<RainFrames> createState() => _RainFramesState();
-}
-
-/// The image of the rain at [address]. A new [key] or [reading] loads it
-/// again: the address stays the same after an error or a new run.
-class RainImage extends ImageProvider<RainImage> {
-  const RainImage(this.address, this.key, this.reading);
-
-  final Uri address;
-
-  final String key;
-
-  final Object reading;
-
-  @override
-  int get hashCode => Object.hash(address, key, reading);
-
-  @override
-  ImageStreamCompleter loadImage(RainImage key, ImageDecoderCallback decode) {
-    final image = NetworkImage(
-      key.address.toString(),
-      headers: {aromePiKeyHeader: key.key},
-    );
-    return image.loadImage(image, decode);
-  }
-
-  @override
-  Future<RainImage> obtainKey(ImageConfiguration configuration) =>
-      SynchronousFuture(this);
-
-  @override
-  bool operator ==(Object other) =>
-      other is RainImage &&
-      other.address == address &&
-      other.key == key &&
-      other.reading == reading;
+  State<RainFrames> createState() => _RainFramesState();
 }
 
 /// The map of the rain around [place], in its middle. The finger does not
 /// move it: the place is where the phone is.
-class RainMap extends ConsumerWidget {
-  const RainMap({super.key, required this.place, required this.reading});
+class RainMap extends StatelessWidget {
+  const RainMap({super.key, required this.place});
 
   static const height = 280.0;
 
@@ -148,119 +90,18 @@ class RainMap extends ConsumerWidget {
 
   final Place place;
 
-  /// The reading of the forecast: see [RainFrames.reading].
-  final Object reading;
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // To about 1 km: the noise of the position does not build the map again.
-    final center = LatLng(_rounded(place.latitude), _rounded(place.longitude));
-    final colors = ColorScheme.of(context);
-    final key = ref.watch(portalKeyProvider);
-    // Not value: it keeps the answer for the old key.
-    final refused = switch (ref.watch(portalKeyRefusedProvider)) {
-      AsyncData(:final value) => value,
-      _ => false,
-    };
-    final dark = Theme.of(context).brightness == .dark;
-    return Column(
-      crossAxisAlignment: .start,
-      children: [
-        Semantics(
-          image: true,
-          label: 'Map of the rain around you',
-          child: ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: .circular(12),
-              child: SizedBox(
-                height: height,
-                child: FlutterMap(
-                  // The map reads its center only once.
-                  key: ValueKey(center),
-                  options: MapOptions(
-                    initialCenter: center,
-                    initialZoom: zoom,
-                    interactionOptions: const InteractionOptions(
-                      flags: InteractiveFlag.none,
-                    ),
-                  ),
-                  children: [
-                    ColorFiltered(
-                      colorFilter: dark ? _darkTiles : _lightTiles,
-                      child: TileLayer(
-                        tileProvider: ref.watch(mapTilesProvider),
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        // The tile policy of OpenStreetMap asks for the name
-                        // of the app.
-                        userAgentPackageName: 'me.kevinlot.meteok',
-                      ),
-                    ),
-                    if (key.isNotEmpty && !refused)
-                      RainFrames(
-                        portalKey: key,
-                        reading: reading,
-                        steps: aromePiSteps(ref.watch(clockProvider)()),
-                      ),
-                    SimpleAttributionLayer(
-                      builder: (_) => const Text(
-                        '© OpenStreetMap contributors, Météo-France',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (key.isEmpty || refused) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  refused
-                      ? 'Météo-France refused the API key. Check it in the '
-                            'settings.'
-                      : 'Enter the Météo-France API key to see the rain on '
-                            'the map.',
-                  style: TextTheme.of(context).bodyMedium
-                      ?.copyWith(color: colors.onSurfaceVariant),
-                ),
-              ),
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context).push(SettingsScreen.route()),
-                child: const Text('Settings'),
-              ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// The image of a step did not load.
-class _NoRainImage extends StatelessWidget {
-  const _NoRainImage();
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: .circular(12),
-        color: ColorScheme.of(context).surface.withValues(alpha: 0.85),
-      ),
-      child: const Padding(
-        padding: .symmetric(horizontal: 12, vertical: 6),
-        child: Text('Rain not available'),
-      ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, constraints) => _SizedRainMap(
+      // To about 1 km: the noise of the position does not build it again.
+      center: LatLng(_rounded(place.latitude), _rounded(place.longitude)),
+      // A zone with no width has no image.
+      width: math.max(1, constraints.maxWidth),
     ),
   );
 }
 
-class _RainFramesState extends ConsumerState<RainFrames> {
+class _RainFramesState extends State<RainFrames> {
   late final AppLifecycleListener _lifecycle;
 
   var _shown = 0;
@@ -270,41 +111,21 @@ class _RainFramesState extends ConsumerState<RainFrames> {
 
   @override
   Widget build(BuildContext context) {
-    final camera = MapCamera.of(context);
-    final bounds = camera.visibleBounds;
-    final pixels = MediaQuery.devicePixelRatioOf(context);
-    // The model has cells of about 1.3 km: more pixels show nothing more.
-    final width = math.min(1024, (camera.size.width * pixels).round());
-    final height = math.min(1024, (camera.size.height * pixels).round());
-    final image = ref.watch(rainImageProvider);
-    final shown = math.min(_shown, widget.steps.length - 1);
+    final shown = _shown % widget.frames.length;
     return Stack(
       fit: .expand,
       children: [
-        // Each step loads at once, and shows at its time.
         IndexedStack(
           index: shown,
           sizing: .expand,
           children: [
-            for (final time in widget.steps)
-              Image(
+            for (final frame in widget.frames)
+              Image.memory(
+                frame.image,
                 // A new time does not keep the image of the old one.
-                key: ValueKey(time),
-                // Without it, an error looks like dry weather.
-                errorBuilder: (_, _, _) => const _NoRainImage(),
+                key: ValueKey(frame.time),
                 fit: .fill,
                 gaplessPlayback: true,
-                image: image(
-                  aromePiImage(
-                    height: height,
-                    north: bounds.northEast,
-                    south: bounds.southWest,
-                    time: time,
-                    width: width,
-                  ),
-                  widget.portalKey,
-                  widget.reading,
-                ),
                 opacity: const AlwaysStoppedAnimation(0.8),
               ),
           ],
@@ -312,7 +133,7 @@ class _RainFramesState extends ConsumerState<RainFrames> {
         Positioned(
           left: 8,
           top: 8,
-          child: _StepTime(time: widget.steps[shown]),
+          child: _StepTime(time: widget.frames[shown].time),
         ),
       ],
     );
@@ -348,13 +169,135 @@ class _RainFramesState extends ConsumerState<RainFrames> {
     if (!TickerMode.valuesOf(context).enabled) return _stop();
     _timer ??= Timer.periodic(
       RainFrames.stepTime,
-      (_) => setState(() => _shown = (_shown + 1) % widget.steps.length),
+      (_) => setState(() => _shown++),
     );
   }
 
   void _stop() {
     _timer?.cancel();
     _timer = null;
+  }
+}
+
+/// The [RainMap] at the [width] of the screen: the images of the rain need it.
+class _SizedRainMap extends ConsumerWidget {
+  const _SizedRainMap({required this.center, required this.width});
+
+  final LatLng center;
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ColorScheme.of(context);
+    final key = ref.watch(portalKeyProvider);
+    // Not value: it keeps the answer for the old key.
+    final refused = switch (ref.watch(portalKeyRefusedProvider)) {
+      AsyncData(:final value) => value,
+      _ => false,
+    };
+    final bounds = MapCamera(
+      center: center,
+      crs: const Epsg3857(),
+      nonRotatedSize: Size(width, RainMap.height),
+      rotation: 0,
+      zoom: RainMap.zoom,
+    ).visibleBounds;
+    // The model has cells of about 1.3 km: more pixels show nothing more.
+    final pixels = width * MediaQuery.devicePixelRatioOf(context);
+    final rain = [
+      if (key.isNotEmpty && !refused)
+        for (final time in aromePiSteps(ref.watch(clockProvider)()))
+          (
+            image: ref.watch(
+              rainImageProvider(
+                aromePiImage(
+                  north: bounds.northEast,
+                  south: bounds.southWest,
+                  time: time,
+                  width: math.min(1024, pixels.round()),
+                ),
+              ),
+            ),
+            time: time,
+          ),
+    ];
+    // A step with no image is not in the loop.
+    final frames = [
+      for (final (:image, :time) in rain)
+        if (image.value case final image?) (image: image, time: time),
+    ];
+    // Without a word, a map with no rain looks like dry weather.
+    final unavailable =
+        rain.isNotEmpty &&
+        rain.every((step) => step.image.hasError && !step.image.hasValue);
+    return Column(
+      crossAxisAlignment: .start,
+      children: [
+        Semantics(
+          image: true,
+          label: 'Map of the rain around you',
+          child: ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: .circular(12),
+              child: SizedBox(
+                height: RainMap.height,
+                child: FlutterMap(
+                  // The map reads its center only once.
+                  key: ValueKey(center),
+                  options: MapOptions(
+                    initialCenter: center,
+                    initialZoom: RainMap.zoom,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.none,
+                    ),
+                  ),
+                  children: [
+                    TileLayer(
+                      tileProvider: ref.watch(mapTilesProvider),
+                      urlTemplate: _planIgn,
+                      userAgentPackageName: 'me.kevinlot.meteok',
+                    ),
+                    if (frames.isNotEmpty) RainFrames(frames: frames),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (unavailable) ...[
+          const SizedBox(height: 8),
+          Text(
+            'The rain on the map is not available now.',
+            style: TextTheme.of(context).bodyMedium
+                ?.copyWith(color: colors.onSurfaceVariant),
+          ),
+        ],
+        if (key.isEmpty || refused) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  refused
+                      ? 'Météo-France refused the API key. Check it in the '
+                            'settings.'
+                      : 'Enter the Météo-France API key to see the rain on '
+                            'the map.',
+                  style: TextTheme.of(context).bodyMedium
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).push(SettingsScreen.route()),
+                child: const Text('Settings'),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 }
 
