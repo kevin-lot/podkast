@@ -15,6 +15,9 @@ enum RainLevel {
   heavy;
 
   bool get isWet => this != dry;
+
+  /// The stronger of this level and [other].
+  RainLevel stronger(RainLevel other) => index >= other.index ? this : other;
 }
 
 /// No step of the forecast is still to come: it must be updated.
@@ -30,16 +33,9 @@ final class NoRain extends RainSummary {
 }
 
 /// It rains now. [stops] is null when the rain lasts to [until], the end of
-/// the forecast. [again] is the start of the next rain after [stops].
+/// the forecast.
 final class RainNow extends RainSummary {
-  const RainNow({
-    required this.level,
-    required this.until,
-    this.again,
-    this.stops,
-  });
-
-  final DateTime? again;
+  const RainNow({required this.level, required this.until, this.stops});
 
   final RainLevel level;
 
@@ -82,12 +78,6 @@ class RainForecast {
   /// When Météo-France made the forecast.
   final DateTime updated;
 
-  static int _indexFrom(List<RainStep> steps, int start, {required bool wet}) =>
-      steps.indexWhere((step) => step.level.isWet == wet, start);
-
-  static RainLevel _stronger(RainLevel a, RainLevel b) =>
-      a.index >= b.index ? a : b;
-
   /// The summary at [now]: the steps that ended before [now] are ignored.
   RainSummary summary(DateTime now) {
     final ahead = [
@@ -97,14 +87,10 @@ class RainForecast {
     if (ahead.isEmpty) return const ForecastEnded();
     final firstWet = ahead.indexWhere((step) => step.level.isWet);
     if (firstWet == -1) return NoRain(until: ahead.last.end);
-    final dryAfter = _indexFrom(ahead, firstWet, wet: false);
+    final dryAfter = ahead.indexWhere((step) => !step.level.isWet, firstWet);
     final stops = dryAfter == -1 ? null : ahead[dryAfter].start;
     if (firstWet == 0 && !ahead.first.start.isAfter(now)) {
-      final wetAgain = dryAfter == -1
-          ? -1
-          : _indexFrom(ahead, dryAfter, wet: true);
       return RainNow(
-        again: wetAgain == -1 ? null : ahead[wetAgain].start,
         level: ahead.first.level,
         stops: stops,
         until: ahead.last.end,
@@ -112,7 +98,7 @@ class RainForecast {
     }
     final rain = ahead.sublist(firstWet, dryAfter == -1 ? null : dryAfter);
     return RainSoon(
-      level: rain.map((step) => step.level).reduce(_stronger),
+      level: rain.map((step) => step.level).reduce((a, b) => a.stronger(b)),
       starts: ahead[firstWet].start,
       stops: stops,
     );
@@ -130,4 +116,32 @@ class RainStep {
   final DateTime start;
 
   Duration get length => end.difference(start);
+}
+
+/// The rain in steps that are in the order of time.
+extension RainSteps on List<RainStep> {
+  /// The rain still to come at [now]: the steps that touch are one rain. It
+  /// keeps its start, with the strongest level of its steps still to come.
+  List<RainStep> rainAfter(DateTime now) {
+    final rain = <RainStep>[];
+    for (final step in this) {
+      if (!step.level.isWet) continue;
+      final last = rain.lastOrNull;
+      if (last == null || last.end.isBefore(step.start)) {
+        rain.add(step);
+        continue;
+      }
+      rain.last = RainStep(
+        end: step.end,
+        level: last.end.isAfter(now)
+            ? last.level.stronger(step.level)
+            : step.level,
+        start: last.start,
+      );
+    }
+    return [
+      for (final one in rain)
+        if (one.end.isAfter(now)) one,
+    ];
+  }
 }

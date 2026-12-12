@@ -31,6 +31,7 @@ import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/app_logo.dart';
+import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/rain_icons.dart';
 import 'package:meteok/src/ui/rain_map.dart';
 import 'package:meteok/src/ui/rain_screen.dart';
@@ -78,6 +79,7 @@ void main() {
   /// With [keys], the key of the portal comes from them, as in the app.
   Widget app({
     int available = 1,
+    http.Response Function()? hours,
     MeteoFranceKeys? keys,
     List<int> levels = const [1, 1, 3, 3, 2, 1, 1, 1, 1],
     http.Response Function(http.Request) map = blankRain,
@@ -89,12 +91,14 @@ void main() {
       clockProvider.overrideWithValue(() => now),
       httpClientProvider.overrideWithValue(
         MockClient(
-          (request) async => request.url.path.contains('aromepi')
-              ? map(request)
-              : http.Response(
-                  jsonEncode(rainJson(levels, available: available)),
-                  200,
-                ),
+          (request) async => switch (request.url.path) {
+            '/v2/forecast' => hours!(),
+            '/v3/rain' => http.Response(
+              jsonEncode(rainJson(levels, available: available)),
+              200,
+            ),
+            _ => map(request),
+          },
         ),
       ),
       mapTilesProvider.overrideWithValue(BlankTiles()),
@@ -116,11 +120,103 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    expect(find.text('Moderate rain for 15 min, then dry'), findsOneWidget);
+    expect(
+      find.text(
+        '${clock(stepStart(2))} to ${clock(stepStart(5))}, moderate rain',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Paris 4e'), findsOneWidget);
     final timeline = tester.widget<RainTimeline>(find.byType(RainTimeline));
     expect(timeline.steps, hasLength(9));
     expect(find.text(flaggedNote), findsNothing);
+  });
+
+  testWidgets('the bar at the bottom: now, today and tomorrow', (tester) async {
+    final local = now.toLocal();
+    DateTime at(int day, int hour) =>
+        DateTime(local.year, local.month, local.day + day, hour);
+    final tomorrow = at(1, 0);
+    // The hours from the midnight of today to the one after tomorrow.
+    final rain = List<num>.filled(48, 0);
+    rain[24 + 8] = 0.3;
+    rain[24 + 9] = 3;
+    rain[24 + 15] = 0.1;
+    await tester.pumpWidget(
+      app(
+        hours: () => http.Response(
+          jsonEncode(
+            hoursJson(
+              rain,
+              days: {
+                '${tomorrow.year}-${tomorrow.month}-${tomorrow.day}': (2.6, 9),
+              },
+              start: at(0, 0),
+            ),
+          ),
+          200,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DayView), findsNothing);
+
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    expect(find.text('No rain until midnight'), findsOneWidget);
+    expect(find.byType(RainTimeline), findsNothing);
+    expect(find.byType(RainMap), findsNothing);
+
+    await tester.tap(find.text('Tomorrow'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain tomorrow'), findsOneWidget);
+    expect(find.text('08:00 to 10:00, moderate rain'), findsOneWidget);
+    expect(find.text('15:00 to 16:00, light rain'), findsOneWidget);
+    expect(find.text('3° / 9°'), findsOneWidget);
+    expect(find.text('12:00'), findsOneWidget);
+
+    await tester.tap(find.text('Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(find.byType(RainMap), findsOneWidget);
+  });
+
+  testWidgets('a day that fails: its problem, and the next hour stays', (
+    tester,
+  ) async {
+    var fails = true;
+    final start = DateTime(now.toLocal().year, 12, now.toLocal().day);
+    await tester.pumpWidget(
+      app(
+        hours: () => fails
+            ? http.Response('', 500)
+            : http.Response(
+                jsonEncode(hoursJson(List.filled(48, 0), start: start)),
+                200,
+              ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tomorrow'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Can't get the forecast"), findsOneWidget);
+    fails = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('No rain tomorrow'), findsOneWidget);
+    await tester.tap(find.text('Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+  });
+
+  testWidgets('two showers in the hour: a line for each one', (tester) async {
+    await tester.pumpWidget(app(levels: const [4, 2, 1, 1, 1, 1, 2, 1, 1]));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain stops in 8 min'), findsOneWidget);
+    String period(int start, int end) =>
+        '${clock(stepStart(start))} to ${clock(stepStart(end))}';
+    expect(find.text('${period(0, 2)}, heavy rain'), findsOneWidget);
+    expect(find.text('${period(6, 7)}, light rain'), findsOneWidget);
   });
 
   testWidgets('a place flagged by Météo-France: the forecast and a note', (
@@ -313,7 +409,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No rain for 58 min'), findsOneWidget);
     // No line under it: the headline tells all.
-    expect(find.textContaining('Dry to'), findsNothing);
+    expect(find.textContaining(RegExp(r'\d to \d')), findsNothing);
     expect(find.byType(LevelIcon), findsNWidgets(RainLevel.values.length));
     expect(
       find.bySemanticsLabel(
@@ -542,7 +638,10 @@ void main() {
   ) async {
     await tester.pumpWidget(app(levels: List.filled(9, 4)));
     await tester.pumpAndSettle();
-    expect(find.text('Heavy rain now'), findsOneWidget);
+    expect(
+      find.text('From ${clock(stepStart(0))}, heavy rain'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -587,7 +686,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(800, 120);
+    tester.view.physicalSize = const Size(800, 200);
     addTearDown(tester.view.reset);
     var images = 0;
     await tester.pumpWidget(

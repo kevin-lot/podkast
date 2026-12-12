@@ -1,7 +1,8 @@
-/// The words of the rain screen: the main sentence and the one under it.
+/// The words of the rain screen: the main sentence and the lines under it.
 library;
 
 import '../place.dart';
+import '../rain/hourly_forecast.dart';
 import '../rain/meteo_france_client.dart';
 import '../rain/rain_forecast.dart';
 
@@ -15,20 +16,20 @@ String clock(DateTime time) {
   return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
 }
 
-/// The line under the headline: how strong and how long. None when it is
-/// dry: the headline tells all.
-String? detail(RainSummary summary) => switch (summary) {
-  ForecastEnded() => 'The forecast is too old',
-  NoRain() => null,
-  RainNow(:final level, again: final again?) =>
-    '${levelName(level)} rain now, again at ${clock(again)}',
-  RainNow(:final level) => '${levelName(level)} rain now',
-  RainSoon(:final level, :final starts, stops: final stops?) =>
-    '${levelName(level)} rain for ${_minutes(stops.difference(starts))}, '
-        'then dry',
-  RainSoon(:final level) =>
-    '${levelName(level)} rain until the end of the hour',
-};
+/// The sentence of a day that the user reads first.
+String dayHeadline(DayForecast day, DayName name, DateTime now) {
+  if (day.steps.isEmpty) return 'No forecast yet';
+  final wet = day.steps.rainAfter(now).isNotEmpty;
+  // An hour that is not known is not a dry hour.
+  if (!wet && !day.completeAfter(now)) return 'Some hours are missing';
+  return switch (name) {
+    DayName.today => wet ? 'Rain today' : 'No rain until midnight',
+    DayName.tomorrow => wet ? 'Rain tomorrow' : 'No rain tomorrow',
+  };
+}
+
+/// A temperature in °C, as "9°".
+String degrees(double value) => '${value.round()}°';
 
 /// The sentence that the user reads first: when the rain starts or stops.
 /// [headlineTime] gives the time of this change.
@@ -78,16 +79,31 @@ String problem(Object error) => switch (error) {
   _ => "Can't get the forecast. Check the connection, then try again.",
 };
 
+/// One rain with its hours, as "11:00 to 14:00, light rain". Only "From 11:00"
+/// for a rain that lasts to [until], the end of the forecast: it can go on.
+String rainPeriod(RainStep rain, {DateTime? until}) {
+  final hours = rain.end == until
+      ? 'From ${clock(rain.start)}'
+      : '${clock(rain.start)} to ${clock(rain.end)}';
+  return '$hours, ${levelName(rain.level).toLowerCase()} rain';
+}
+
+/// The temperatures of a day for a screen reader.
+String rangeWords(TemperatureRange range) =>
+    'from ${range.lowest.round()} to ${range.highest.round()} degrees';
+
 /// The rain of [steps] for a screen reader: one part for each change.
 String timelineWords(List<RainStep> steps) {
   final parts = <String>[];
   for (final (i, step) in steps.indexed) {
-    final last = i + 1 == steps.length;
-    if (!last && steps[i + 1].level == step.level) continue;
+    final next = i + 1 == steps.length ? null : steps[i + 1];
+    final gap = next != null && next.start.isAfter(step.end);
+    if (!gap && next?.level == step.level) continue;
     final name = step.level == RainLevel.dry
         ? 'dry'
         : '${levelName(step.level).toLowerCase()} rain';
     parts.add('$name until ${clock(step.end)}');
+    if (gap) parts.add('not known until ${clock(next.start)}');
   }
   return 'From ${clock(steps.first.start)}: ${parts.join(', ')}';
 }
@@ -99,3 +115,6 @@ String _minutes(Duration duration) {
 }
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+/// The days of the app, in the order of time.
+enum DayName { today, tomorrow }

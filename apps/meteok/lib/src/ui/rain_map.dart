@@ -52,7 +52,8 @@ final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>((
   ref,
   address,
 ) {
-  // To the next reading: a map that comes back does not load it again.
+  // To the next reading: a map that comes back, after a scroll or another
+  // view, does not load it again.
   ref.keepAlive();
   return ref.watch(aromePiProvider).image(address);
 });

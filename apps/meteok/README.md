@@ -4,8 +4,9 @@ A weather app made with Flutter, for **Android 15** or later. It is a
 personal app: built for my own devices only, not published in a store.
 
 It shows the rain of the next hour where the phone is: when the rain
-starts or stops, and a graph of the hour. The forecast comes from
-Météo-France, so it covers mainland France only.
+starts or stops, and a graph of the hour. Two other views show the rain
+and the temperatures of today and tomorrow, hour by hour. The forecast
+comes from Météo-France, so it covers mainland France only.
 
 All the docs: [doc/DOC.md](../../doc/DOC.md) of the root.
 

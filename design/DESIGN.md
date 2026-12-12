@@ -63,6 +63,7 @@ The weather app (`apps/meteok`).
 
 - [Rain in the next hour](meteok/feature/rain-next-hour.md)
 - [Rain map](meteok/feature/rain-map.md)
+- [Rain today and tomorrow](meteok/feature/rain-today-and-tomorrow.md)
 
 ### Decisions
 
@@ -73,3 +74,4 @@ Meteok has its own numbers.
 - [0003. The token is in the code, the key of the map in the settings](meteok/decision/0003-token-in-the-code.md)
 - [0004. The rain map shows AROME-PI on OpenStreetMap](meteok/decision/0004-rain-map-from-arome-pi.md)
 - [0005. The base of the rain map is Plan IGN](meteok/decision/0005-plan-ign-for-the-map.md)
+- [0006. The rain of today and tomorrow comes from Météo-France](meteok/decision/0006-days-from-meteo-france.md)
