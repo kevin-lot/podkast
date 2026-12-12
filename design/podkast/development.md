@@ -1,6 +1,6 @@
 # Development of Podkast
 
-The checks, the dependencies and Hardening are the same for all the apps:
+The checks and the dependencies are the same for all the apps:
 [development.md](../development.md). Run the commands of this file in
 `apps/podkast`.
 

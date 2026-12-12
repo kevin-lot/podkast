@@ -1,7 +1,3 @@
-<!-- >>> hardening -->
-Load the skill `/hardening` before you change code, and follow its last step when the change is done.
-<!-- <<< hardening -->
-
 # Apps: notes for Claude
 
 A pub workspace with two Flutter apps for Android: Podkast
@@ -45,7 +41,8 @@ The design of the repository and of each app, with their decisions:
 
 ## Conventions
 
-- No `else` at all, stricter than the Hardening rule: also not in an `if`
-  that gives a value. Use a guard clause, a conditional expression or a
-  `switch`. Comments say "or" or "if not". Generated code is excluded.
+- After a change, run `mise run hardening:fix-code`, then `mise run check`.
+- No `else` at all: also not in an `if` that gives a value. Use a guard
+  clause, a conditional expression or a `switch`. Comments say "or" or "if
+  not". Generated code is excluded.
 - UI text in simple English.
