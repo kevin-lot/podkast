@@ -47,7 +47,8 @@ showers are around it, and where they go
   old image of a step stays until the new one comes, also after an error.
 - The server refuses some of the connections that open at the same time:
   the app tries again, 3 times at most.
-- A step with no image is not in the loop.
+- A step with no image is not in the loop. An image that is empty or cut
+  counts as no image.
 - When no step has an image, the map shows the base only, and under it:
   "The rain on the map is not available now". If not, it looks like dry
   weather.

@@ -48,9 +48,14 @@ final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
 
 /// The image of the rain at an address. While it loads again, and after an
 /// error, its last image stays.
-final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>(
-  (ref, address) => ref.watch(aromePiProvider).image(address),
-);
+final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>((
+  ref,
+  address,
+) {
+  // To the next reading: a map that comes back does not load it again.
+  ref.keepAlive();
+  return ref.watch(aromePiProvider).image(address);
+});
 
 /// The rain at one time.
 typedef RainFrame = ({Uint8List image, DateTime time});
@@ -89,7 +94,8 @@ class RainMap extends StatelessWidget {
     builder: (_, constraints) => _SizedRainMap(
       // To about 1 km: the noise of the position does not build it again.
       center: LatLng(_rounded(place.latitude), _rounded(place.longitude)),
-      width: constraints.maxWidth,
+      // A zone with no width has no image.
+      width: math.max(1, constraints.maxWidth),
     ),
   );
 }

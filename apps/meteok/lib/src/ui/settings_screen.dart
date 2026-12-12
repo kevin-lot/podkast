@@ -34,7 +34,7 @@ class KeyDialog extends StatefulWidget {
   State<KeyDialog> createState() => _KeyDialogState();
 }
 
-/// The keys of Météo-France. The logo of the rain screen opens it.
+/// The keys and the sources. The logo of the rain screen opens it.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 

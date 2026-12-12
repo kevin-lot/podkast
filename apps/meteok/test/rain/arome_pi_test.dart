@@ -97,6 +97,26 @@ void main() {
     expect(tries, 2);
   });
 
+  test('an image that is cut or empty is not an image', () async {
+    final full = blankRain(http.Request('GET', Uri())).bodyBytes;
+    for (final bytes in [<int>[], full.sublist(0, full.length - 4)]) {
+      final client = AromePiClient(
+        MockClient(
+          (_) async => http.Response.bytes(
+            bytes,
+            200,
+            headers: {'content-type': 'image/png'},
+          ),
+        ),
+        key: 'a-key',
+      );
+      await expectLater(
+        client.image(Uri.parse('https://example.com')),
+        throwsFormatException,
+      );
+    }
+  });
+
   test('an error as a text, with the status 200, is not an image', () async {
     final client = AromePiClient(
       MockClient(
