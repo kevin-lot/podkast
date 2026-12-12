@@ -2,6 +2,8 @@
 /// file knows the address, the layer and the steps of the WMS.
 library;
 
+import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart';
 
 /// The header of the key of the API portal. Never in the address: an error
@@ -21,10 +23,9 @@ final _getMap = Uri.parse(
   'MF-NWP-HIGHRES-AROMEPI-001-FRANCE-WMS/GetMap',
 );
 
-/// The rain at [time] from [south] west to [north] east, in [width] ×
-/// [height] pixels. No run in the address: the WMS gives the last run.
+/// The rain at [time] from [south] west to [north] east, [width] pixels wide.
+/// No run in the address: the WMS gives the last run.
 Uri aromePiImage({
-  required int height,
   required LatLng north,
   required LatLng south,
   required DateTime time,
@@ -40,7 +41,7 @@ Uri aromePiImage({
     ].join(','),
     'crs': 'EPSG:4326',
     'format': 'image/png',
-    'height': '$height',
+    'height': '${_height(north: north, south: south, width: width)}',
     'layers': _layer,
     'request': 'GetMap',
     'service': 'WMS',
@@ -64,6 +65,18 @@ List<DateTime> aromePiSteps(DateTime now) {
     utc.minute - utc.minute % _step.inMinutes,
   );
   return [for (var i = 0; i <= 4; i++) first.add(_step * i)];
+}
+
+/// The WMS draws as many pixels for a degree of latitude as of longitude.
+/// With another height, it leaves a part of the image empty.
+int _height({
+  required LatLng north,
+  required LatLng south,
+  required int width,
+}) {
+  final degrees = north.latitude - south.latitude;
+  final pixels = width * degrees / (north.longitude - south.longitude);
+  return math.max(1, pixels.round());
 }
 
 /// "2026-12-11T23:00:00Z": the format of the times of the WMS.

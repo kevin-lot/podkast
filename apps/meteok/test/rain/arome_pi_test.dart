@@ -23,7 +23,6 @@ void main() {
 
   test('the image: the rain layer at the time, latitude first', () {
     final address = aromePiImage(
-      height: 560,
       north: const LatLng(49.2, 2.9),
       south: const LatLng(48.5, 1.8),
       time: DateTime.utc(2026, 12, 11, 23, 15),
@@ -35,7 +34,7 @@ void main() {
       'bbox': '48.5,1.8,49.2,2.9',
       'crs': 'EPSG:4326',
       'format': 'image/png',
-      'height': '560',
+      'height': '509',
       'layers': 'TOTAL_PRECIPITATION_RATE__GROUND_OR_WATER_SURFACE',
       'request': 'GetMap',
       'service': 'WMS',
@@ -47,10 +46,31 @@ void main() {
     });
   });
 
+  test('the pixels are square in degrees: the WMS fills the image', () {
+    // The map of a phone at Bordeaux: 364 × 280 on the screen.
+    final address = aromePiImage(
+      north: const LatLng(45.07, -0.08),
+      south: const LatLng(44.6, -1.08),
+      time: DateTime.utc(2026, 12, 11, 23, 15),
+      width: 728,
+    );
+    expect(address.queryParameters['width'], '728');
+    expect(address.queryParameters['height'], '342');
+  });
+
+  test('a thin zone keeps one pixel of height', () {
+    final address = aromePiImage(
+      north: const LatLng(44.01, 1),
+      south: const LatLng(44, 0),
+      time: DateTime.utc(2026, 12, 11, 23, 15),
+      width: 10,
+    );
+    expect(address.queryParameters['height'], '1');
+  });
+
   test('a local time goes to the WMS in UTC', () {
     final time = DateTime.utc(2026, 12, 11, 23, 15).toLocal();
     final address = aromePiImage(
-      height: 1,
       north: const LatLng(1, 1),
       south: const LatLng(0, 0),
       time: time,

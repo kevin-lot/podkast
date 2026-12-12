@@ -38,7 +38,6 @@ final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
       .watch(httpClientProvider)
       .get(
         aromePiImage(
-          height: 1,
           north: const LatLng(46.1, 2.1),
           south: const LatLng(46, 2),
           time: aromePiSteps(now).first,
@@ -275,7 +274,6 @@ class _RainFramesState extends ConsumerState<RainFrames> {
     final pixels = MediaQuery.devicePixelRatioOf(context);
     // The model has cells of about 1.3 km: more pixels show nothing more.
     final width = math.min(1024, (camera.size.width * pixels).round());
-    final height = math.min(1024, (camera.size.height * pixels).round());
     final image = ref.watch(rainImageProvider);
     final shown = math.min(_shown, widget.steps.length - 1);
     return Stack(
@@ -296,7 +294,6 @@ class _RainFramesState extends ConsumerState<RainFrames> {
                 gaplessPlayback: true,
                 image: image(
                   aromePiImage(
-                    height: height,
                     north: bounds.northEast,
                     south: bounds.southWest,
                     time: time,

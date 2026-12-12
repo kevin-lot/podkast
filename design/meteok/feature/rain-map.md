@@ -31,6 +31,9 @@ showers are around it, and where they go
 - The map shows each step for 1 second, in a loop. The time of the step
   shows at the top left of the map.
 - With the animations off, the map shows the step of now only.
+- The rain covers all the map. The pixels of the image are square in
+  degrees: with other proportions, AROME-PI leaves a part of the image
+  empty and moves the rain. The app then stretches the image on the map.
 - The key goes in a header of the request, never in its address.
 - Without the key of the API portal, the map shows the base only, and
   under it: "Enter the Météo-France API key to see the rain on the map",
